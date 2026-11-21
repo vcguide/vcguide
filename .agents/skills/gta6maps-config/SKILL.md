@@ -1,11 +1,11 @@
 ---
 name: gta6maps-config
-description: Guia do motor 100% configurável via JSON (config/*.config.json) para adicionar novos assets, ícones, regiões, categorias, camadas de mapa, temas e provedores de vídeo sem hardcoding no código.
+description: Guia do motor 100% configurável via JSON (config/*.config.json e config/locales/*.json) para adicionar assets, idiomas, cargos, regiões, categorias, camadas de mapa, temas e provedores de vídeo sem hardcoding nem consultas extras ao banco.
 ---
 
-# Motor de Configuração Dinâmica (`config/*.config.json`)
+# Motor de Configuração Dinâmica & Traduções JSON (`config/`)
 
-Nenhuma regra visual, catálogo de assets, texto institucional, região, categoria, camada de mapa, cor de tema ou provedor de vídeo deve ficar **hardcoded** no código-fonte de `backend/` ou `frontend/`.
+Nenhuma regra visual, catálogo de assets, texto institucional, cargo padrão, região, categoria, camada de mapa, cor de tema, provedor de vídeo ou dicionário de tradução deve ficar **hardcoded** no código-fonte.
 
 ---
 
@@ -14,20 +14,20 @@ Nenhuma regra visual, catálogo de assets, texto institucional, região, categor
 | Arquivo | Finalidade |
 | :--- | :--- |
 | `config/app.config.json` | Identidade da marca, SEO PT-BR, feature flags, paginação, limites de rate-limit e cards da home |
-| `config/map.config.json` | Projeção planar, bounds 2D, centro/zoom inicial, clustering e camadas de tiles (Satélite/Atlas/Estrada) |
-| `config/assets.config.json` | Spritesheets, logos, fallback OG e catálogo extensível de ícones (`iconKey -> path/cor/label`) |
-| `config/theme.config.json` | Gradientes Vice City, cores semânticas (editar=laranja, apagar=vermelho) e tokens de UI |
-| `config/regions.config.json` | Regiões de Leonida (`slug`, `namePt`, `center`, `defaultZoom`, `sortOrder`) |
-| `config/categories.config.json` | Categorias agrupadas em PT-BR (`groupKey`, `iconKey`, `colorHex`, `defaultVisible`) |
-| `config/video-providers.config.json` | Provedores permitidos (YouTube/Shorts, TikTok, Reels), whitelist de hosts, regex e templates seguros |
-| `config/enums.config.json` | ENUMs canônicos de domínio (status de pin, elevação, tipos de submissão, plataformas de cheats) |
+| `config/map.config.json` | Projeção planar, bounds 2D, centro/zoom inicial, clustering e camadas de tiles |
+| `config/assets.config.json` | Sprites, logos, OG fallback, placeholders e catálogo de ícones (`frontend/scripts/validate-assets.mjs` valida existência física) |
+| `config/theme.config.json` | Gradientes Vice City, cores semânticas e tokens de UI |
+| `config/regions.config.json` | Regiões de Leonida (também semeadas em `regions` no boot) |
+| `config/categories.config.json` | Categorias agrupadas em PT-BR (também semeadas em `categories` no boot) |
+| `config/roles.config.json` | Cargos iniciais extensíveis (`member`, `vip`, `creator`, `cartographer`, `moderator`, `admin`, `owner`) semeados em `roles` |
+| `config/video-providers.config.json` | Provedores de vídeo permitidos, whitelist de hosts e templates seguros |
+| `config/enums.config.json` | ENUMs canônicos públicos de domínio (`user_plan`, `user_status`, `session_status`, `platform`, etc.) |
+| `config/locales/*.json` | Traduções **100% em JSON** (`pt-BR.json`, `en-US.json`, etc.) — sem tabela no banco, lookup O(1) em memória |
 
 ---
 
-## 2. Como Adicionar Novos Assets ou Funcionalidades sem Refatorar Código
+## 2. Como Estender sem Alterar Código
 
-1. **Novo ícone/asset no mapa**: adicione a entrada no dicionário `icons` em `config/assets.config.json` e referencie o `iconKey` em `config/categories.config.json`.
-2. **Nova camada de tiles (ex.: Mapa Noturno)**: adicione um objeto em `tileLayers` no `config/map.config.json`.
-3. **Novo provedor de vídeo**: adicione host/regex/template em `config/video-providers.config.json`.
-4. **Validação Estrita**: `ConfigRegistry` (`backend/src/config/ConfigRegistry.ts`) valida todos os JSONs com **Zod** no boot e os expõe em cache via `/v1/public/config`, `/v1/public/enums` e `/v1/public/assets`.
-5. **Volume Compartilhado em Produção**: `docker-compose.yml` monta `./config:/app/config:ro` nos containers `backend` e `frontend`.
+1. **Novo idioma**: crie `config/locales/<codigo>.json` (ex.: `es-ES.json`) — o `TranslationService` descobre automaticamente na inicialização e expõe em `GET /v1/public/translations/:lang`.
+2. **Novo ícone/asset**: adicione o SVG em `frontend/public/assets/icons/`, registre em `config/assets.config.json` e execute `npm run validate:assets`.
+3. **Novo cargo padrão**: adicione em `config/roles.config.json` (ou crie dinamicamente via `POST /v1/admin/roles`).

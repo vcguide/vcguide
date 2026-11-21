@@ -36,6 +36,34 @@ export interface AppConfigDto {
   };
 }
 
+export interface AssetsConfigDto {
+  version: string;
+  sprites: {
+    baseUrl: string;
+    pixelRatio: number;
+    atlasJson: string;
+    atlasImage: string;
+  };
+  branding: {
+    logoLight: string;
+    logoDark: string;
+    ogFallbackImage: string;
+    favicon: string;
+  };
+  placeholders: {
+    videoThumbnail: string;
+    pinScreenshot: string;
+  };
+  icons: Record<
+    string,
+    {
+      path: string;
+      colorHex: string;
+      labelPt: string;
+    }
+  >;
+}
+
 export interface ThemeConfigDto {
   version: string;
   name: string;
@@ -70,14 +98,21 @@ export interface PublicConfigSnapshotDto {
   videoProviders: Record<string, unknown>;
 }
 
+export interface InvalidParamDto {
+  name: string;
+  reason: string;
+}
+
 export interface ProblemDetailsDto {
   type: string;
   title: string;
   status: number;
   detail: string;
   code: string;
+  messageKey?: string;
   instance: string;
   incidentId: string;
   timestamp: number;
+  invalidParams?: InvalidParamDto[];
   errors?: unknown;
 }

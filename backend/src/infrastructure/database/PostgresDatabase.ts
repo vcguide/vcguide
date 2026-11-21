@@ -7,7 +7,7 @@ export type AppDatabase = NodePgDatabase<typeof schema>;
 
 /**
  * POO wrapper around `pg.Pool` and Drizzle ORM enforcing single pool lifecycle,
- * atomic transactions, and non-throwing health probes.
+ * atomic transactions, raw DDL execution, and non-throwing health probes.
  */
 export class PostgresDatabase implements IDatabaseClient {
   private readonly pool: Pool;
@@ -25,6 +25,10 @@ export class PostgresDatabase implements IDatabaseClient {
 
   public getDb(): AppDatabase {
     return this.db;
+  }
+
+  public async queryRaw(sqlText: string): Promise<void> {
+    await this.pool.query(sqlText);
   }
 
   public async withTransaction<T>(fn: (tx: AppDatabase) => Promise<T>): Promise<T> {

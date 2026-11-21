@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 44" fill="none">
+  <defs>
+    <linearGradient id="vcSunsetLight" x1="0" y1="0" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#c026d3"/>
+      <stop offset="55%" stop-color="#f43f5e"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="40" height="40" rx="12" fill="url(#vcSunsetLight)"/>
+  <path d="M22 10C16.477 10 12 14.477 12 20c0 6.5 10 14 10 14s10-7.5 10-14c0-5.523-4.477-10-10-10zm0 13.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" fill="#ffffff"/>
+  <text x="54" y="22" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="800" fill="#09090b">GTA6Maps</text>
+  <text x="54" y="36" font-family="system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" letter-spacing="1.8" fill="#c026d3">BRASIL • LEONIDA</text>
+</svg>

@@ -1,6 +1,7 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
+import fastifyJwt from "@fastify/jwt";
 import rateLimit from "@fastify/rate-limit";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
@@ -9,37 +10,46 @@ import { ConfigRegistry } from "./config/ConfigRegistry.js";
 import { AppError, InternalServerError } from "./domain/errors/AppError.js";
 import { ErrorAuditor } from "./domain/errors/ErrorAuditor.js";
 import type {
-  AuthenticatedUser,
   ICacheService,
   IConfigProvider,
   IDatabaseClient,
   IErrorAuditor,
+  IRoleRepository,
+  ISessionRepository,
   ITokenVerifier,
+  ITranslationService,
+  IUserRepository,
 } from "./domain/interfaces/index.js";
 import { PostgresDatabase } from "./infrastructure/database/PostgresDatabase.js";
+import { DatabaseInitializer } from "./infrastructure/database/DatabaseInitializer.js";
 import { RedisCacheService } from "./infrastructure/cache/RedisCacheService.js";
 import { HealthRepository } from "./repositories/HealthRepository.js";
+import { RoleRepository } from "./repositories/RoleRepository.js";
+import { SessionRepository } from "./repositories/SessionRepository.js";
+import { UserRepository } from "./repositories/UserRepository.js";
+import { AuthService } from "./services/AuthService.js";
 import { HealthService } from "./services/HealthService.js";
 import { PublicCatalogService } from "./services/PublicCatalogService.js";
+import { RoleService } from "./services/RoleService.js";
+import { TranslationService } from "./shared/translations/TranslationService.js";
 import { AuthGuard } from "./presentation/http/middlewares/AuthGuard.js";
-import { PublicSystemController } from "./presentation/http/controllers/PublicSystemController.js";
+import { AuthController } from "./presentation/http/controllers/AuthController.js";
 import { PrivateSystemController } from "./presentation/http/controllers/PrivateSystemController.js";
+import { PublicSystemController } from "./presentation/http/controllers/PublicSystemController.js";
+import { RoleController } from "./presentation/http/controllers/RoleController.js";
 import { registerPublicRoutes } from "./presentation/http/routes/publicRoutes.js";
 import { registerPrivateRoutes } from "./presentation/http/routes/privateRoutes.js";
-
-class DefaultTokenVerifier implements ITokenVerifier {
-  public async verifyRequest(): Promise<AuthenticatedUser | null> {
-    /* Phase 1 wires Better Auth session & Bearer validation here. */
-    return null;
-  }
-}
 
 export interface AppBuilderDependencies {
   env: EnvConfig;
   configProvider?: IConfigProvider;
+  translator?: ITranslationService;
   database?: IDatabaseClient;
   cache?: ICacheService;
   errorAuditor?: IErrorAuditor;
+  userRepo?: IUserRepository;
+  sessionRepo?: ISessionRepository;
+  roleRepo?: IRoleRepository;
   tokenVerifier?: ITokenVerifier;
 }
 
@@ -48,11 +58,13 @@ export interface BuiltApp {
   database: IDatabaseClient;
   cache: ICacheService;
   configProvider: IConfigProvider;
+  translator: ITranslationService;
+  initializeDatabase: () => Promise<void>;
 }
 
 /**
  * Dependency-injected Fastify builder enforcing POO, SOLID, Swagger OpenAPI,
- * strict public/private boundaries, and RFC 9457 global error handling.
+ * JSON-only Translations, JWT/Redis Session Auth, and RFC 9457 global errors.
  */
 export class FastifyAppBuilder {
   private readonly deps: AppBuilderDependencies;
@@ -66,16 +78,16 @@ export class FastifyAppBuilder {
     const configProvider =
       this.deps.configProvider ?? new ConfigRegistry(env.values.CONFIG_DIR);
     const appConfig = configProvider.getAppConfig();
+    const translator =
+      this.deps.translator ??
+      new TranslationService(configProvider.getConfigDir(), appConfig.locale);
 
     const database =
       this.deps.database ?? new PostgresDatabase(env.values.DATABASE_URL);
     const cache = this.deps.cache ?? new RedisCacheService(env.values.REDIS_URL);
-    const errorAuditor =
-      this.deps.errorAuditor ??
-      new ErrorAuditor(
-        database instanceof PostgresDatabase ? database : undefined
-      );
-    const tokenVerifier = this.deps.tokenVerifier ?? new DefaultTokenVerifier();
+
+    const pgDb = database instanceof PostgresDatabase ? database : undefined;
+    const errorAuditor = this.deps.errorAuditor ?? new ErrorAuditor(pgDb);
 
     const app = Fastify({
       logger: env.values.NODE_ENV !== "test",
@@ -91,6 +103,9 @@ export class FastifyAppBuilder {
       max: appConfig.rateLimits.publicMaxRequests,
       timeWindow: appConfig.rateLimits.publicWindowSeconds * 1000,
     });
+    await app.register(fastifyJwt, {
+      secret: env.values.JWT_SECRET,
+    });
 
     await app.register(swagger, {
       openapi: {
@@ -104,6 +119,7 @@ export class FastifyAppBuilder {
             bearerAuth: {
               type: "http",
               scheme: "bearer",
+              bearerFormat: "JWT",
             },
           },
         },
@@ -114,8 +130,13 @@ export class FastifyAppBuilder {
     });
 
     app.setErrorHandler(async (error, request, reply) => {
+      const langHeader =
+        (request.headers["x-language"] as string | undefined) ??
+        request.headers["accept-language"];
+      const lang = translator.resolveLanguage(langHeader);
+
       if (error instanceof AppError) {
-        const problem = error.toProblemDetails(request.url, "handled");
+        const problem = error.toProblemDetails(request.url, translator, lang);
         return reply
           .code(error.statusCode)
           .type("application/problem+json")
@@ -134,23 +155,92 @@ export class FastifyAppBuilder {
       return reply
         .code(500)
         .type("application/problem+json")
-        .send(internal.toProblemDetails(request.url, incidentId));
+        .send(internal.toProblemDetails(request.url, translator, lang, incidentId));
     });
+
+    if (!pgDb && (!this.deps.userRepo || !this.deps.sessionRepo || !this.deps.roleRepo)) {
+      throw new Error(
+        "Custom database implementations require userRepo, sessionRepo, and roleRepo dependencies."
+      );
+    }
+
+    const userRepo = this.deps.userRepo ?? new UserRepository(pgDb!);
+    const sessionRepo = this.deps.sessionRepo ?? new SessionRepository(pgDb!);
+    const roleRepo = this.deps.roleRepo ?? new RoleRepository(pgDb!);
+
+    const authService = new AuthService({
+      userRepo,
+      sessionRepo,
+      roleRepo,
+      cache,
+      jwtSigner: {
+        sign: (payload, expiresInSeconds) =>
+          app.jwt.sign(payload, { expiresIn: expiresInSeconds }),
+      },
+      defaultVersion: env.values.APP_VERSION,
+      defaultHours: env.values.JWT_EXPIRES_HOURS_DEFAULT,
+      fastHours: env.values.JWT_EXPIRES_HOURS_FAST,
+    });
+
+    const tokenVerifier: ITokenVerifier = this.deps.tokenVerifier ?? {
+      verifyRequest: async (authorizationHeader?: string) => {
+        if (!authorizationHeader || !authorizationHeader.startsWith("Bearer ")) {
+          return null;
+        }
+        const token = authorizationHeader.slice(7).trim();
+        if (!token) return null;
+
+        try {
+          const decoded = app.jwt.verify<{ jti?: string }>(token);
+          if (!decoded.jti) return null;
+          return authService.validateSession(decoded.jti);
+        } catch {
+          return null;
+        }
+      },
+    };
 
     const healthRepo = new HealthRepository(database, cache);
     const healthService = new HealthService(healthRepo);
     const publicCatalogService = new PublicCatalogService(configProvider, cache);
+    const roleService = new RoleService(roleRepo, userRepo);
     const authGuard = new AuthGuard(tokenVerifier);
 
     const publicController = new PublicSystemController(
       healthService,
-      publicCatalogService
+      publicCatalogService,
+      translator
     );
-    const privateController = new PrivateSystemController();
+    const privateController = new PrivateSystemController(authService, translator);
+    const authController = new AuthController(
+      authService,
+      translator,
+      env.values.APP_VERSION
+    );
+    const roleController = new RoleController(roleService, translator);
 
-    registerPublicRoutes(app, publicController);
-    registerPrivateRoutes(app, authGuard, privateController);
+    registerPublicRoutes(app, publicController, authController);
+    registerPrivateRoutes(
+      app,
+      authGuard,
+      privateController,
+      authController,
+      roleController
+    );
 
-    return { app, database, cache, configProvider };
+    const initializeDatabase = async () => {
+      if (!pgDb) return;
+      const initializer = new DatabaseInitializer(pgDb, configProvider);
+      await initializer.initialize();
+    };
+
+    return {
+      app,
+      database,
+      cache,
+      configProvider,
+      translator,
+      initializeDatabase,
+    };
   }
 }

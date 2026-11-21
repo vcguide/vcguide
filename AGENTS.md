@@ -1,33 +1,29 @@
 # GTA6Maps Brasil — Diretrizes Mestras de Engenharia & Arquitetura
 
-Projeto brasileiro de mapa interativo para **GTA 6 (Leonida & Vice City)** construído com arquitetura **desacoplada Front-End + Back-End + Configuração JSON**, focado em escalabilidade multi-cliente (Web hoje, iOS/Android no futuro), performance WebGL2 (60fps), guias curtos em vídeo com crédito a criadores BR e SEO programático PT-BR.
+Projeto brasileiro de mapa interativo para **GTA 6 (Leonida & Vice City)** construído com arquitetura **desacoplada Front-End (`frontend/`) + Back-End REST (`backend/`) + Configuração JSON (`config/`)**, pronto para Web e futuros apps nativos.
 
 ---
 
 ## Requisitos Arquiteturais Inegociáveis
 
-1. **POO & SOLID**: Programação Orientada a Objetos estrita com separação em camadas (`Controller -> Service -> Repository -> Infrastructure/Domain`) e Injeção de Dependência via interfaces.
-2. **API REST (Pública vs Privada) & RFC 9457**:
-   - **API Pública (`/v1/public/*`)**: sem autenticação (`health`, `status`, `config`, `enums`, `assets`, catálogo público).
-   - **API Privada (`/v1/*`)**: protegida por `AuthGuard` (`userId` / RBAC `admin`/`moderator`).
-   - Todos os erros HTTP seguem **RFC 9457 Problem Details** com `incidentId` auditado em `log_errors`.
-3. **Separação Lógica de Negócios vs Banco & PK/FK Estritos**:
-   - Queries SQL/Drizzle ficam exclusivamente nos `Repositories` do `backend/`. O `frontend/` é cliente REST puro e **nunca** acessa Postgres ou Redis diretamente.
-   - Toda relação no PostgreSQL possui `PRIMARY KEY` e `FOREIGN KEY` explícitas (`ON DELETE CASCADE | RESTRICT | SET NULL`).
-   - Esquema híbrido: Better Auth (`user`, `session`, `account`, `verification`) com `text` IDs + `timestamp`; tabelas de domínio com `BIGSERIAL` numérico + `BIGINT` epoch ms (`Date.now()`).
-4. **Redis (`gta6maps:*`)**: circuit breaker não-bloqueante, TTL obrigatório, rate limit deslizante e invalidação via `SCAN + PIPELINE DEL` (proibido `KEYS *`).
-5. **Algoritmos Precisos**: matemática espacial 2D, normalização planar, bounding box, otimização de rota de colecionáveis e parsing determinístico residem em `backend/src/domain/algorithms/` com testes unitários.
-6. **Zero Hardcoding (`config/*.config.json`)**: textos, tema, assets/ícones, regiões, categorias, camadas do mapa, provedores de vídeo e ENUMs vivem em JSONs validados por Zod e servidos via API.
-7. **Branches & Deploys Independentes**:
-   - `main`: linha base integrada.
-   - `backend`: deploy isolado do container `gta6maps-backend` (`3401:3001`) sem reiniciar o frontend.
-   - `frontend`: deploy isolado do container `gta6maps-frontend` (`3400:3000`) sem reiniciar backend/bancos.
+1. **POO & SOLID**: separação estrita `Controller -> Service -> Repository -> Domain/Algorithms -> Infrastructure` e Injeção de Dependência via interfaces.
+2. **API REST (Pública vs Privada) & Framework Errors/Messages/Translates**:
+   - **API Pública (`/v1/public/*`)**: `health`, `status`, `config`, `enums`, `assets`, `translations`, `auth/register`, `auth/login`.
+   - **API Privada (`/v1/*`)**: protegida por `AuthGuard` (`@fastify/jwt` + sessão Redis/PG + RBAC).
+   - **RFC 9457 Problem Details**: erros com `incidentId` auditado em `log_errors` (`ErrorAuditor` anti-recursão + fallback FK `23503`).
+   - **Translates 100% JSON (`config/locales/*.json`)**: lookup `O(1)` em memória no back-end e no front-end, sem consultas ao banco.
+3. **PostgreSQL 100% Numérico (`BIGSERIAL` + `BIGINT` Epoch ms) & PK/FK Estritos**:
+   - Queries SQL/Drizzle residem exclusivamente nos `Repositories` do `backend/`. O `frontend/` nunca acessa Postgres ou Redis diretamente.
+   - Todas as tabelas (`roles`, `users`, `users_sessions`, `users_preferences`, `user_oauth_accounts`, `user_roles`, `role_history`, `regions`, `categories`, `pins`, `pin_videos`, `pin_submissions`, `user_checklists`, `cheat_codes`, `log_errors`) usam `BIGSERIAL` numérico (`1, 2, 3...`), `BIGINT` epoch ms (`Date.now()`) e FKs explícitas (`ON DELETE CASCADE | RESTRICT | SET NULL`).
+   - `users` exige e-mail único + `@username` único (case-insensitive) e permite login via `@username` ou `email`.
+4. **Redis (`gta6maps:*`)**: sessões `<1ms` (`gta6maps:session:<uuid>`), cache público, circuit breaker não-bloqueante, TTL obrigatório, rate limit deslizante e invalidação `SCAN + PIPELINE DEL` (proibido `KEYS *`).
+5. **Algoritmos Precisos**: matemática espacial 2D, normalização planar, bounding box e otimização de rota em `backend/src/domain/algorithms/` com testes unitários.
+6. **Zero Hardcoding (`config/*.config.json` & Assets Físicos)**: tudo configurável via JSON validado por Zod + validação física automatizada via `frontend/scripts/validate-assets.mjs`.
+7. **Branches & Deploys Independentes**: `main` (integrada), `backend` (`3401:3001`, `--no-deps backend`), `frontend` (`3400:3000`, `--no-deps frontend`).
 
 ---
 
 ## Topologia de Portas na VPS Compartilhada (Ryzen)
-
-Convivendo na mesma máquina que **KowaMC/panel** e **Cofrinho**:
 
 | Serviço | Container | Host (VPS) | Container | Porta Padrão | Motivo |
 | :--- | :--- | :---: | :---: | :---: | :--- |

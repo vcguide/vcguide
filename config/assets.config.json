@@ -1,20 +1,20 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "sprites": {
-    "baseUrl": "/sprites/leonida-v1",
+    "baseUrl": "/assets/sprites/leonida-v1",
     "pixelRatio": 2,
-    "atlasJson": "/sprites/leonida-v1@2x.json",
-    "atlasImage": "/sprites/leonida-v1@2x.png"
+    "atlasJson": "/assets/sprites/leonida-v1@2x.json",
+    "atlasImage": "/assets/sprites/leonida-v1@2x.svg"
   },
   "branding": {
     "logoLight": "/assets/brand/logo-light.svg",
     "logoDark": "/assets/brand/logo-dark.svg",
-    "ogFallbackImage": "/assets/brand/og-default.png",
+    "ogFallbackImage": "/assets/brand/og-default.svg",
     "favicon": "/favicon.ico"
   },
   "placeholders": {
-    "videoThumbnail": "/assets/placeholders/video-thumb.webp",
-    "pinScreenshot": "/assets/placeholders/pin-preview.webp"
+    "videoThumbnail": "/assets/placeholders/video-thumb.svg",
+    "pinScreenshot": "/assets/placeholders/pin-preview.svg"
   },
   "icons": {
     "bar": { "path": "/assets/icons/bar.svg", "colorHex": "#ec4899", "labelPt": "Bar" },

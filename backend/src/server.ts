@@ -4,7 +4,13 @@ import { FastifyAppBuilder } from "./app.js";
 async function bootstrap(): Promise<void> {
   const env = new EnvConfig();
   const builder = new FastifyAppBuilder({ env });
-  const { app, database, cache } = await builder.build();
+  const { app, database, cache, initializeDatabase } = await builder.build();
+
+  if (env.values.AUTO_MIGRATE) {
+    app.log.info("Executando inicializacao automatica do PostgreSQL (schema + seed JSON)...");
+    await initializeDatabase();
+    app.log.info("PostgreSQL inicializado e sincronizado com sucesso.");
+  }
 
   const shutdown = async (signal: string) => {
     app.log.info(`Recebido ${signal}, encerrando servidor com segurança...`);

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: deploy-backend-${{ github.ref }}
+  group: build-backend-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -54,7 +54,9 @@ jobs:
     name: Deploy Isolado Back-End (VPS Ryzen)
     needs: build-and-package
     runs-on: ubuntu-latest
-    if: ${{ (github.event_name == 'workflow_dispatch' || vars.DEPLOY_ENABLED == 'true') && needs.build-and-package.result == 'success' }}
+    concurrency:
+      group: vps-deploy-gta6maps
+      cancel-in-progress: false
 
     steps:
       - name: Baixar Artefato Back-End
@@ -108,16 +110,23 @@ jobs:
             docker compose up -d postgres redis
             docker compose up -d --build --no-deps backend
 
-            echo "Aguardando healthcheck em http://127.0.0.1:3401/v1/public/health..."
-            for i in $(seq 1 15); do
-              if curl -fsS http://127.0.0.1:3401/v1/public/health >/dev/null 2>&1; then
-                echo "GTA6Maps Back-End online!"
+            echo "Aguardando healthcheck estrito em http://127.0.0.1:3401/v1/public/health?strict=1..."
+            HEALTHY=0
+            for i in $(seq 1 20); do
+              if curl -fsS "http://127.0.0.1:3401/v1/public/health?strict=1" >/dev/null 2>&1; then
+                HEALTHY=1
                 break
               fi
               sleep 2
             done
 
-            curl -fsS http://127.0.0.1:3401/v1/public/health
+            if [ "$HEALTHY" -ne 1 ]; then
+              echo "Falha no healthcheck do backend!"
+              docker logs --tail 60 gta6maps-backend || true
+              exit 1
+            fi
+
+            curl -fsS "http://127.0.0.1:3401/v1/public/health?strict=1"
             echo ""
             docker image prune -f
             docker ps --filter "name=gta6maps"

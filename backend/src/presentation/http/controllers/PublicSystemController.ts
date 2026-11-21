@@ -1,14 +1,21 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import type { ITranslationService } from "../../../domain/interfaces/index.js";
 import type { HealthService } from "../../../services/HealthService.js";
 import type { PublicCatalogService } from "../../../services/PublicCatalogService.js";
 
 export class PublicSystemController {
   private readonly healthService: HealthService;
   private readonly catalogService: PublicCatalogService;
+  private readonly translator: ITranslationService;
 
-  constructor(healthService: HealthService, catalogService: PublicCatalogService) {
+  constructor(
+    healthService: HealthService,
+    catalogService: PublicCatalogService,
+    translator: ITranslationService
+  ) {
     this.healthService = healthService;
     this.catalogService = catalogService;
+    this.translator = translator;
   }
 
   public getHealth = async (
@@ -33,6 +40,7 @@ export class PublicSystemController {
       brand: snapshot.app.brand.name,
       version: snapshot.app.version,
       locale: snapshot.app.locale,
+      languages: this.translator.getAvailableLanguages(),
       features: snapshot.app.features,
       timestamp: Date.now(),
     });
@@ -51,5 +59,30 @@ export class PublicSystemController {
   public getAssets = async (_request: FastifyRequest, reply: FastifyReply) => {
     const assets = await this.catalogService.getAssets();
     return reply.code(200).send(assets);
+  };
+
+  public listTranslations = async (
+    _request: FastifyRequest,
+    reply: FastifyReply
+  ) => {
+    const languages = this.translator.getAvailableLanguages();
+    return reply.code(200).send({
+      defaultLanguage: "pt-BR",
+      languages,
+      timestamp: Date.now(),
+    });
+  };
+
+  public getTranslationDictionary = async (
+    request: FastifyRequest<{ Params: { lang: string } }>,
+    reply: FastifyReply
+  ) => {
+    const resolved = this.translator.resolveLanguage(request.params.lang);
+    const messages = this.translator.getDictionary(resolved);
+    return reply.code(200).send({
+      language: resolved,
+      messages,
+      timestamp: Date.now(),
+    });
   };
 }

@@ -1,11 +1,13 @@
 import type { FastifyInstance } from "fastify";
+import type { AuthController } from "../controllers/AuthController.js";
 import type { PublicSystemController } from "../controllers/PublicSystemController.js";
 
 export function registerPublicRoutes(
   app: FastifyInstance,
-  controller: PublicSystemController
+  systemController: PublicSystemController,
+  authController: AuthController
 ): void {
-  app.get(
+  app.get<{ Querystring: { strict?: string } }>(
     "/v1/public/health",
     {
       schema: {
@@ -19,7 +21,7 @@ export function registerPublicRoutes(
         },
       },
     },
-    controller.getHealth
+    systemController.getHealth
   );
 
   app.get(
@@ -27,10 +29,10 @@ export function registerPublicRoutes(
     {
       schema: {
         tags: ["Público"],
-        summary: "Telemetria pública e feature flags do GTA6Maps",
+        summary: "Telemetria pública, idiomas suportados e feature flags",
       },
     },
-    controller.getStatus
+    systemController.getStatus
   );
 
   app.get(
@@ -38,10 +40,10 @@ export function registerPublicRoutes(
     {
       schema: {
         tags: ["Público"],
-        summary: "Configuração consolidada (app, mapa, tema, regiões, categorias e provedores de vídeo)",
+        summary: "Configuração JSON consolidada (app, mapa, tema, regiões, categorias, vídeos)",
       },
     },
-    controller.getConfig
+    systemController.getConfig
   );
 
   app.get(
@@ -52,7 +54,7 @@ export function registerPublicRoutes(
         summary: "ENUMs canônicos públicos do domínio GTA6Maps",
       },
     },
-    controller.getEnums
+    systemController.getEnums
   );
 
   app.get(
@@ -63,6 +65,50 @@ export function registerPublicRoutes(
         summary: "Catálogo dinâmico de sprites, logos e ícones configurados",
       },
     },
-    controller.getAssets
+    systemController.getAssets
+  );
+
+  app.get(
+    "/v1/public/translations",
+    {
+      schema: {
+        tags: ["Público"],
+        summary: "Lista os idiomas JSON disponíveis no servidor",
+      },
+    },
+    systemController.listTranslations
+  );
+
+  app.get<{ Params: { lang: string } }>(
+    "/v1/public/translations/:lang",
+    {
+      schema: {
+        tags: ["Público"],
+        summary: "Retorna o dicionário JSON de traduções para o idioma solicitado",
+      },
+    },
+    systemController.getTranslationDictionary
+  );
+
+  app.post(
+    "/v1/public/auth/register",
+    {
+      schema: {
+        tags: ["Autenticação"],
+        summary: "Cadastra nova conta com ID numérico, @usuário único e e-mail obrigatório",
+      },
+    },
+    authController.register
+  );
+
+  app.post(
+    "/v1/public/auth/login",
+    {
+      schema: {
+        tags: ["Autenticação"],
+        summary: "Autentica por @usuário ou e-mail e abre sessão em PostgreSQL + Redis",
+      },
+    },
+    authController.login
   );
 }

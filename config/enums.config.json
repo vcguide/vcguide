@@ -1,6 +1,43 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "enums": {
+    "user_plan": [
+      { "value": "free", "labelPt": "Gratuito" },
+      { "value": "vip", "labelPt": "VIP Leonida" },
+      { "value": "administration", "labelPt": "Administração" }
+    ],
+    "user_status": [
+      { "value": "active", "labelPt": "Ativa" },
+      { "value": "pending_verification", "labelPt": "Aguardando Verificação" },
+      { "value": "suspended", "labelPt": "Suspensa" },
+      { "value": "banned", "labelPt": "Banida" },
+      { "value": "deleted", "labelPt": "Excluída" }
+    ],
+    "session_status": [
+      { "value": "active", "labelPt": "Ativa" },
+      { "value": "expired", "labelPt": "Expirada" },
+      { "value": "revoked", "labelPt": "Revogada" }
+    ],
+    "platform": [
+      { "value": "web_desktop", "labelPt": "Web Desktop" },
+      { "value": "web_mobile", "labelPt": "Web Mobile" },
+      { "value": "ios", "labelPt": "iOS App" },
+      { "value": "android", "labelPt": "Android App" },
+      { "value": "api", "labelPt": "Cliente API" }
+    ],
+    "role_assignment_status": [
+      { "value": "active", "labelPt": "Ativado" },
+      { "value": "pending", "labelPt": "Pendente" },
+      { "value": "paused", "labelPt": "Pausado" },
+      { "value": "expired", "labelPt": "Expirado" },
+      { "value": "revoked", "labelPt": "Revogado" }
+    ],
+    "role_history_action": [
+      { "value": "granted", "labelPt": "Concedido" },
+      { "value": "revoked", "labelPt": "Revogado" },
+      { "value": "expired", "labelPt": "Expirado" },
+      { "value": "updated", "labelPt": "Atualizado" }
+    ],
     "pin_status": [
       { "value": "published", "labelPt": "Publicado" },
       { "value": "pending", "labelPt": "Aguardando Revisão" },
@@ -28,11 +65,6 @@
       { "value": "pending", "labelPt": "Em Revisão" },
       { "value": "approved", "labelPt": "Aprovado" },
       { "value": "rejected", "labelPt": "Rejeitado" }
-    ],
-    "user_role": [
-      { "value": "user", "labelPt": "Jogador" },
-      { "value": "moderator", "labelPt": "Moderador" },
-      { "value": "admin", "labelPt": "Administrador" }
     ],
     "cheat_platform": [
       { "value": "ps5", "labelPt": "PlayStation 5" },

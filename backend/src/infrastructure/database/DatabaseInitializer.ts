@@ -1,0 +1,106 @@
+import fs from "node:fs";
+import path from "node:path";
+import type { IConfigProvider } from "../../domain/interfaces/index.js";
+import type { PostgresDatabase } from "./PostgresDatabase.js";
+import { categories, regions, roles } from "./schema.js";
+
+/**
+ * Applies idempotent DDL (`schema.sql`) and seeds initial catalog data
+ * (`roles`, `regions`, `categories`) directly from `config/*.config.json`.
+ */
+export class DatabaseInitializer {
+  private readonly database: PostgresDatabase;
+  private readonly configProvider: IConfigProvider;
+
+  constructor(database: PostgresDatabase, configProvider: IConfigProvider) {
+    this.database = database;
+    this.configProvider = configProvider;
+  }
+
+  public async initialize(): Promise<void> {
+    const schemaSql = this.loadSchemaSql();
+    await this.database.queryRaw(schemaSql);
+    await this.seedFromConfigs();
+  }
+
+  private loadSchemaSql(): string {
+    const candidates = [
+      path.resolve(import.meta.dirname, "schema.sql"),
+      path.resolve(process.cwd(), "dist/infrastructure/database/schema.sql"),
+      path.resolve(process.cwd(), "src/infrastructure/database/schema.sql"),
+    ];
+
+    for (const candidate of candidates) {
+      if (fs.existsSync(candidate)) {
+        return fs.readFileSync(candidate, "utf-8");
+      }
+    }
+
+    throw new Error("Could not locate schema.sql for database initialization.");
+  }
+
+  private async seedFromConfigs(): Promise<void> {
+    const now = Date.now();
+    const rolesCfg = this.configProvider.getRolesConfig().roles;
+    const regionsCfg = this.configProvider.getRegionsConfig().regions;
+    const categoriesCfg = this.configProvider.getCategoriesConfig().categories;
+
+    await this.database.withTransaction(async (tx) => {
+      for (const role of rolesCfg) {
+        await tx
+          .insert(roles)
+          .values({
+            code: role.code,
+            namePt: role.namePt,
+            nameEn: role.nameEn,
+            prefix: role.prefix,
+            colorHex: role.colorHex,
+            weight: role.weight,
+            permissions: role.permissions,
+            isSystem: role.isSystem,
+            isDefault: role.isDefault,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .onConflictDoNothing({ target: roles.code });
+      }
+
+      for (const region of regionsCfg) {
+        await tx
+          .insert(regions)
+          .values({
+            slug: region.slug,
+            namePt: region.namePt,
+            nameEn: region.nameEn,
+            descriptionPt: region.descriptionPt,
+            centerX: region.centerX,
+            centerY: region.centerY,
+            defaultZoom: region.defaultZoom,
+            sortOrder: region.sortOrder,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .onConflictDoNothing({ target: regions.slug });
+      }
+
+      for (const cat of categoriesCfg) {
+        await tx
+          .insert(categories)
+          .values({
+            slug: cat.slug,
+            groupKey: cat.groupKey,
+            groupLabelPt: cat.groupLabelPt,
+            namePt: cat.namePt,
+            nameEn: cat.nameEn,
+            iconKey: cat.iconKey,
+            colorHex: cat.colorHex,
+            defaultVisible: cat.defaultVisible,
+            sortOrder: cat.sortOrder,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .onConflictDoNothing({ target: categories.slug });
+      }
+    });
+  }
+}

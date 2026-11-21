@@ -1,0 +1,163 @@
+name: Deploy Full Stack (Branch main)
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+concurrency:
+  group: build-main-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-all:
+    name: Validar Configs, Back-End & Front-End
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do Codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Validar & Compilar Back-End
+        working-directory: backend
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Validar Assets & Compilar Front-End
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'http://198.89.99.42:3400' }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'http://198.89.99.42:3401' }}
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          npm ci
+          npm run validate:assets
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Empacotar Stack Integrada
+        run: |
+          tar --exclude='backend/node_modules' --exclude='backend/dist' \
+              --exclude='frontend/node_modules' --exclude='frontend/.next' \
+              -czf gta6maps-stack.tar.gz \
+              backend/ \
+              frontend/ \
+              config/ \
+              docker-compose.yml \
+              .env.example
+
+      - name: Publicar Artefato Integrado
+        uses: actions/upload-artifact@v4
+        with:
+          name: gta6maps-stack-artifacts
+          path: gta6maps-stack.tar.gz
+          retention-days: 1
+
+  deploy-stack-vps:
+    name: Deploy Stack Integrada (VPS Ryzen)
+    needs: validate-all
+    runs-on: ubuntu-latest
+    concurrency:
+      group: vps-deploy-gta6maps
+      cancel-in-progress: false
+
+    steps:
+      - name: Baixar Artefato Integrado
+        uses: actions/download-artifact@v4
+        with:
+          name: gta6maps-stack-artifacts
+
+      - name: Configurar SSH da VPS
+        env:
+          SSH_KEY: ${{ secrets.DEV_RYZEN_SSH_KEY || secrets.DEV_VPS_SSH_KEY || secrets.RYZEN_SSH_KEY || secrets.VPS_SSH_KEY }}
+          HOST_IP: ${{ secrets.DEV_RYZEN_IP || secrets.DEV_VPS_IP || secrets.RYZEN_IP || secrets.VPS_IP }}
+        run: |
+          if [ -z "$SSH_KEY" ]; then
+            echo "Erro: Chave SSH da VPS nao configurada nos Secrets."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/vps_key
+          chmod 600 ~/.ssh/vps_key
+
+          TARGET_IP="${HOST_IP:-198.89.99.42}"
+          cat <<EOF > ~/.ssh/config
+          Host vps
+              HostName $TARGET_IP
+              User root
+              IdentityFile ~/.ssh/vps_key
+              StrictHostKeyChecking no
+              UserKnownHostsFile /dev/null
+              ConnectTimeout 20
+              ServerAliveInterval 15
+              ServerAliveCountMax 3
+          EOF
+          chmod 600 ~/.ssh/config
+
+      - name: Enviar Pacote para VPS
+        run: scp gta6maps-stack.tar.gz vps:/tmp/
+
+      - name: Subir 4 Containers no Docker (Frontend, Backend, Postgres, Redis)
+        env:
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'http://198.89.99.42:3400' }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'http://198.89.99.42:3401' }}
+        run: |
+          ssh vps << ENDSSH
+            set -e
+            mkdir -p /opt/gta6maps
+            tar -xzf /tmp/gta6maps-stack.tar.gz -C /opt/gta6maps
+            rm -f /tmp/gta6maps-stack.tar.gz
+            cd /opt/gta6maps
+
+            if [ ! -f .env ]; then
+              cp .env.example .env
+            fi
+
+            export NEXT_PUBLIC_APP_URL="${NEXT_PUBLIC_APP_URL}"
+            export NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL}"
+            docker compose up -d --build --remove-orphans
+
+            echo "Verificando Back-End em http://127.0.0.1:3401/v1/public/health?strict=1..."
+            BACK_OK=0
+            for i in \$(seq 1 25); do
+              if curl -fsS "http://127.0.0.1:3401/v1/public/health?strict=1" >/dev/null 2>&1; then
+                BACK_OK=1
+                break
+              fi
+              sleep 2
+            done
+
+            echo "Verificando Front-End em http://127.0.0.1:3400/api/health..."
+            FRONT_OK=0
+            for i in \$(seq 1 20); do
+              if curl -fsS "http://127.0.0.1:3400/api/health" >/dev/null 2>&1; then
+                FRONT_OK=1
+                break
+              fi
+              sleep 2
+            done
+
+            if [ "\$BACK_OK" -ne 1 ] || [ "\$FRONT_OK" -ne 1 ]; then
+              docker logs --tail 60 gta6maps-backend || true
+              docker logs --tail 60 gta6maps-frontend || true
+              exit 1
+            fi
+
+            curl -fsS "http://127.0.0.1:3401/v1/public/health?strict=1"
+            echo ""
+            curl -fsS "http://127.0.0.1:3400/api/health"
+            echo ""
+            docker image prune -f
+            docker ps --filter "name=gta6maps"
+          ENDSSH

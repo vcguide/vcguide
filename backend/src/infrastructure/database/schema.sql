@@ -1,0 +1,276 @@
+-- =============================================================================
+-- GTA6MAPS BRASIL - IDEMPOTENT POSTGRESQL SCHEMA (BIGSERIAL + BIGINT EPOCH MS)
+-- =============================================================================
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS unaccent;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+-- 1. ROLES (Cargos Extensíveis)
+CREATE TABLE IF NOT EXISTS roles (
+    id BIGSERIAL PRIMARY KEY,
+    code VARCHAR(50) NOT NULL UNIQUE,
+    name_pt VARCHAR(100) NOT NULL,
+    name_en VARCHAR(100),
+    prefix VARCHAR(40) NOT NULL DEFAULT '',
+    color_hex VARCHAR(16) NOT NULL DEFAULT '#94a3b8',
+    weight INTEGER NOT NULL DEFAULT 10,
+    permissions JSONB NOT NULL DEFAULT '[]'::jsonb,
+    is_system BOOLEAN NOT NULL DEFAULT false,
+    is_default BOOLEAN NOT NULL DEFAULT false,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_roles_weight ON roles(weight);
+
+-- 2. USERS (Contas com ID numérico 1, 2, 3... + @ único + histórico/telemetria)
+CREATE TABLE IF NOT EXISTS users (
+    id BIGSERIAL PRIMARY KEY,
+    username VARCHAR(30) NOT NULL,
+    display_name VARCHAR(100),
+    email VARCHAR(255) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    role_id BIGINT NOT NULL REFERENCES roles(id) ON DELETE RESTRICT,
+    plan VARCHAR(32) NOT NULL DEFAULT 'free'
+        CHECK (plan IN ('free', 'vip', 'administration')),
+    status VARCHAR(24) NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'pending_verification', 'suspended', 'banned', 'deleted')),
+    first_login BIGINT,
+    last_login BIGINT,
+    first_ip VARCHAR(45) NOT NULL,
+    last_ip VARCHAR(45) NOT NULL,
+    registered_ip VARCHAR(45) NOT NULL,
+    ip_history JSONB NOT NULL DEFAULT '[]'::jsonb,
+    first_proxy VARCHAR(120),
+    last_proxy VARCHAR(120),
+    first_version VARCHAR(32) NOT NULL,
+    last_version VARCHAR(32) NOT NULL,
+    first_platform VARCHAR(32) NOT NULL,
+    last_platform VARCHAR(32) NOT NULL,
+    last_session_id BIGINT,
+    preferred_language VARCHAR(10) NOT NULL DEFAULT 'pt-BR',
+    avatar_url TEXT,
+    registered_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_users_username_lower ON users (LOWER(username));
+CREATE UNIQUE INDEX IF NOT EXISTS uq_users_email_lower ON users (LOWER(email));
+CREATE INDEX IF NOT EXISTS idx_users_role_id ON users(role_id);
+CREATE INDEX IF NOT EXISTS idx_users_status_plan ON users(status, plan);
+
+-- 3. USERS_SESSIONS
+CREATE TABLE IF NOT EXISTS users_sessions (
+    id BIGSERIAL PRIMARY KEY,
+    session_uuid VARCHAR(36) NOT NULL UNIQUE DEFAULT gen_random_uuid()::text,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    proxy_id VARCHAR(120),
+    login_time BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    logout_time BIGINT,
+    duration BIGINT,
+    status VARCHAR(20) NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'expired', 'revoked')),
+    ip VARCHAR(45) NOT NULL,
+    version VARCHAR(32) NOT NULL,
+    platform VARCHAR(32) NOT NULL,
+    user_agent VARCHAR(255),
+    expires_at BIGINT NOT NULL,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_users_sessions_user_status ON users_sessions(user_id, status);
+CREATE INDEX IF NOT EXISTS idx_users_sessions_expires_at ON users_sessions(expires_at);
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'fk_users_last_session'
+    ) THEN
+        ALTER TABLE users
+        ADD CONSTRAINT fk_users_last_session
+        FOREIGN KEY (last_session_id) REFERENCES users_sessions(id) ON DELETE SET NULL;
+    END IF;
+END $$;
+
+-- 4. USERS_PREFERENCES (Relação 1:1)
+CREATE TABLE IF NOT EXISTS users_preferences (
+    user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    fast_login BOOLEAN NOT NULL DEFAULT true,
+    hide_found_pins BOOLEAN NOT NULL DEFAULT false,
+    default_map_layer VARCHAR(40) NOT NULL DEFAULT 'satellite',
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+
+-- 5. USER_OAUTH_ACCOUNTS (Integração futura Google/Discord mantendo users.id numérico)
+CREATE TABLE IF NOT EXISTS user_oauth_accounts (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    provider VARCHAR(32) NOT NULL,
+    provider_account_id VARCHAR(191) NOT NULL,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_oauth_provider_account ON user_oauth_accounts(provider, provider_account_id);
+CREATE INDEX IF NOT EXISTS idx_oauth_user_id ON user_oauth_accounts(user_id);
+
+-- 6. USER_ROLES & ROLE_HISTORY
+CREATE TABLE IF NOT EXISTS user_roles (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role_id BIGINT NOT NULL REFERENCES roles(id) ON DELETE RESTRICT,
+    status VARCHAR(20) NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'pending', 'paused', 'expired', 'revoked')),
+    granted_by_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    expires_at BIGINT,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_user_roles_user_role ON user_roles(user_id, role_id);
+CREATE INDEX IF NOT EXISTS idx_user_roles_user_status ON user_roles(user_id, status);
+
+CREATE TABLE IF NOT EXISTS role_history (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role_id BIGINT NOT NULL REFERENCES roles(id) ON DELETE RESTRICT,
+    action VARCHAR(20) NOT NULL
+        CHECK (action IN ('granted', 'revoked', 'expired', 'updated')),
+    actor_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    reason TEXT,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_role_history_user_created ON role_history(user_id, created_at DESC);
+
+-- 7. MAPA: REGIONS, CATEGORIES, PINS, PIN_VIDEOS, SUBMISSIONS, CHECKLISTS, CHEATS
+CREATE TABLE IF NOT EXISTS regions (
+    id BIGSERIAL PRIMARY KEY,
+    slug VARCHAR(120) NOT NULL UNIQUE,
+    name_pt VARCHAR(160) NOT NULL,
+    name_en VARCHAR(160),
+    description_pt TEXT,
+    center_x DOUBLE PRECISION NOT NULL DEFAULT 0,
+    center_y DOUBLE PRECISION NOT NULL DEFAULT 0,
+    default_zoom DOUBLE PRECISION NOT NULL DEFAULT 3,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_regions_sort_order ON regions(sort_order);
+
+CREATE TABLE IF NOT EXISTS categories (
+    id BIGSERIAL PRIMARY KEY,
+    slug VARCHAR(120) NOT NULL UNIQUE,
+    group_key VARCHAR(64) NOT NULL,
+    group_label_pt VARCHAR(120) NOT NULL,
+    name_pt VARCHAR(140) NOT NULL,
+    name_en VARCHAR(140),
+    icon_key VARCHAR(80) NOT NULL,
+    color_hex VARCHAR(16) NOT NULL DEFAULT '#ff4d8d',
+    default_visible BOOLEAN NOT NULL DEFAULT true,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_categories_group_sort ON categories(group_key, sort_order);
+
+CREATE TABLE IF NOT EXISTS pins (
+    id BIGSERIAL PRIMARY KEY,
+    slug VARCHAR(180) NOT NULL UNIQUE,
+    title_pt VARCHAR(200) NOT NULL,
+    title_en VARCHAR(200),
+    description_pt TEXT,
+    how_to_reach_pt TEXT,
+    florida_ref_pt TEXT,
+    category_id BIGINT NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
+    region_id BIGINT REFERENCES regions(id) ON DELETE SET NULL,
+    x DOUBLE PRECISION NOT NULL,
+    y DOUBLE PRECISION NOT NULL,
+    elevation_hint VARCHAR(40) NOT NULL DEFAULT 'ground',
+    status VARCHAR(24) NOT NULL DEFAULT 'published'
+        CHECK (status IN ('published', 'pending', 'archived')),
+    verified BOOLEAN NOT NULL DEFAULT false,
+    screenshot_url TEXT,
+    created_by_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    updated_by_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_pins_status_category_region ON pins(status, category_id, region_id);
+CREATE INDEX IF NOT EXISTS idx_pins_coords ON pins(x, y);
+CREATE INDEX IF NOT EXISTS idx_pins_title_trgm ON pins USING gin (title_pt gin_trgm_ops);
+
+CREATE TABLE IF NOT EXISTS pin_videos (
+    id BIGSERIAL PRIMARY KEY,
+    pin_id BIGINT NOT NULL REFERENCES pins(id) ON DELETE CASCADE,
+    provider VARCHAR(32) NOT NULL,
+    video_id VARCHAR(120) NOT NULL,
+    original_url TEXT NOT NULL,
+    start_seconds INTEGER NOT NULL DEFAULT 0,
+    title_pt VARCHAR(200) NOT NULL,
+    creator_name VARCHAR(120) NOT NULL,
+    creator_channel_url TEXT,
+    thumbnail_url TEXT,
+    status VARCHAR(24) NOT NULL DEFAULT 'approved'
+        CHECK (status IN ('pending', 'approved', 'rejected')),
+    votes_count INTEGER NOT NULL DEFAULT 0,
+    submitted_by_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_pin_videos_pin_status ON pin_videos(pin_id, status);
+
+CREATE TABLE IF NOT EXISTS pin_submissions (
+    id BIGSERIAL PRIMARY KEY,
+    target_pin_id BIGINT REFERENCES pins(id) ON DELETE SET NULL,
+    submission_type VARCHAR(32) NOT NULL,
+    payload JSONB NOT NULL,
+    status VARCHAR(24) NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'approved', 'rejected')),
+    moderator_notes TEXT,
+    submitted_by_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    reviewed_by_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    submitter_ip_hash VARCHAR(64),
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    reviewed_at BIGINT
+);
+CREATE INDEX IF NOT EXISTS idx_pin_submissions_status_created ON pin_submissions(status, created_at);
+
+CREATE TABLE IF NOT EXISTS user_checklists (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    pin_id BIGINT NOT NULL REFERENCES pins(id) ON DELETE CASCADE,
+    found_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_user_checklists_user_pin ON user_checklists(user_id, pin_id);
+CREATE INDEX IF NOT EXISTS idx_user_checklists_user_id ON user_checklists(user_id);
+
+CREATE TABLE IF NOT EXISTS cheat_codes (
+    id BIGSERIAL PRIMARY KEY,
+    slug VARCHAR(140) NOT NULL UNIQUE,
+    title_pt VARCHAR(160) NOT NULL,
+    effect_pt TEXT NOT NULL,
+    category VARCHAR(48) NOT NULL,
+    code_ps5 VARCHAR(120),
+    code_xbox VARCHAR(120),
+    code_pc VARCHAR(120),
+    phone_number VARCHAR(40),
+    verified BOOLEAN NOT NULL DEFAULT false,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_cheat_codes_category ON cheat_codes(category);
+
+-- 8. LOG_ERRORS (Auditoria Centralizada de Incidentes)
+CREATE TABLE IF NOT EXISTS log_errors (
+    id BIGSERIAL PRIMARY KEY,
+    incident_id VARCHAR(36) NOT NULL UNIQUE,
+    user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    message TEXT NOT NULL,
+    code VARCHAR(50) NOT NULL DEFAULT 'INTERNAL_ERROR',
+    status_code INTEGER NOT NULL DEFAULT 500,
+    error_trace TEXT,
+    context_data JSONB,
+    timestamp BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    status VARCHAR(20) NOT NULL DEFAULT 'OPEN'
+        CHECK (status IN ('OPEN', 'RESOLVED', 'IGNORED'))
+);
+CREATE INDEX IF NOT EXISTS idx_log_errors_status_ts ON log_errors(status, timestamp DESC);

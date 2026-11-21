@@ -6,6 +6,7 @@ import type {
   MapConfig,
   PublicConfigSnapshot,
   RegionsConfig,
+  RolesConfig,
   ThemeConfig,
   VideoProvidersConfig,
 } from "../../config/ConfigSchemas.js";
@@ -23,6 +24,7 @@ export interface RateLimitResult {
 }
 
 export interface IConfigProvider {
+  getConfigDir(): string;
   getSnapshot(): PublicConfigSnapshot;
   getAppConfig(): AppConfig;
   getMapConfig(): MapConfig;
@@ -31,12 +33,27 @@ export interface IConfigProvider {
   getRegionsConfig(): RegionsConfig;
   getCategoriesConfig(): CategoriesConfig;
   getVideoProvidersConfig(): VideoProvidersConfig;
+  getRolesConfig(): RolesConfig;
   getEnumsConfig(): EnumsConfig;
   reload(): void;
 }
 
+export interface ITranslationService {
+  reload(): void;
+  getAvailableLanguages(): string[];
+  getDictionary(lang?: string): Record<string, string>;
+  resolveLanguage(headerOrLang?: string): string;
+  t(
+    key: string,
+    lang?: string,
+    params?: Record<string, string | number> | Array<string | number>,
+    fallback?: string
+  ): string;
+}
+
 export interface IDatabaseClient {
   ping(): Promise<HealthProbeResult>;
+  queryRaw(sqlText: string): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -65,7 +82,7 @@ export interface IHealthRepository {
 }
 
 export interface ErrorAuditContext {
-  userId?: string | null;
+  userId?: number | null;
   requestUrl?: string;
   method?: string;
   statusCode?: number;
@@ -77,12 +94,178 @@ export interface IErrorAuditor {
   logError(error: unknown, context?: ErrorAuditContext): Promise<string>;
 }
 
+export interface RoleRecord {
+  id: number;
+  code: string;
+  namePt: string;
+  nameEn: string | null;
+  prefix: string;
+  colorHex: string;
+  weight: number;
+  permissions: string[];
+  isSystem: boolean;
+  isDefault: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface IpHistoryEntry {
+  ip: string;
+  lastSeenAt: number;
+}
+
+export interface UserRecord {
+  id: number;
+  username: string;
+  displayName: string | null;
+  email: string;
+  passwordHash: string;
+  roleId: number;
+  plan: string;
+  status: string;
+  firstLogin: number | null;
+  lastLogin: number | null;
+  firstIp: string;
+  lastIp: string;
+  registeredIp: string;
+  ipHistory: IpHistoryEntry[];
+  firstProxy: string | null;
+  lastProxy: string | null;
+  firstVersion: string;
+  lastVersion: string;
+  firstPlatform: string;
+  lastPlatform: string;
+  lastSessionId: number | null;
+  preferredLanguage: string;
+  avatarUrl: string | null;
+  registeredAt: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface SessionRecord {
+  id: number;
+  sessionUuid: string;
+  userId: number;
+  proxyId: string | null;
+  loginTime: number;
+  logoutTime: number | null;
+  duration: number | null;
+  status: string;
+  ip: string;
+  version: string;
+  platform: string;
+  userAgent: string | null;
+  expiresAt: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface AuthenticatedUser {
-  id: string;
-  role: string;
-  name?: string;
+  id: number;
+  username: string;
+  email: string;
+  plan: string;
+  roleId: number;
+  roleCode: string;
+  permissions: string[];
+  sessionId: number;
+  sessionUuid: string;
 }
 
 export interface ITokenVerifier {
   verifyRequest(authorizationHeader?: string): Promise<AuthenticatedUser | null>;
+}
+
+export interface IRoleRepository {
+  findByCode(code: string): Promise<RoleRecord | null>;
+  findById(id: number): Promise<RoleRecord | null>;
+  findDefaultRole(): Promise<RoleRecord | null>;
+  listAll(): Promise<RoleRecord[]>;
+  create(input: {
+    code: string;
+    namePt: string;
+    nameEn?: string | null;
+    prefix?: string;
+    colorHex?: string;
+    weight: number;
+    permissions: string[];
+    isSystem?: boolean;
+    isDefault?: boolean;
+  }): Promise<RoleRecord>;
+  getUserEffectivePermissions(userId: number): Promise<{
+    primaryRole: RoleRecord | null;
+    roles: RoleRecord[];
+    permissions: string[];
+  }>;
+  assignRoleToUser(input: {
+    userId: number;
+    roleId: number;
+    actorUserId: number | null;
+    reason?: string | null;
+    expiresAt?: number | null;
+    makePrimary?: boolean;
+  }): Promise<void>;
+}
+
+export interface CreateUserRepoInput {
+  username: string;
+  displayName?: string | null;
+  email: string;
+  passwordHash: string;
+  roleId: number;
+  plan: string;
+  status: string;
+  ip: string;
+  proxy: string | null;
+  version: string;
+  platform: string;
+  preferredLanguage: string;
+  fastLogin: boolean;
+}
+
+export interface IUserRepository {
+  findById(id: number): Promise<UserRecord | null>;
+  findByUsernameOrEmail(identifier: string): Promise<UserRecord | null>;
+  findByUsernameLower(username: string): Promise<UserRecord | null>;
+  findByEmailLower(email: string): Promise<UserRecord | null>;
+  createWithDefaults(input: CreateUserRepoInput): Promise<UserRecord>;
+  recordLoginActivity(input: {
+    userId: number;
+    sessionId: number;
+    ip: string;
+    proxy: string | null;
+    version: string;
+    platform: string;
+    ipHistory: IpHistoryEntry[];
+    loginAt: number;
+    fastLogin?: boolean;
+  }): Promise<UserRecord>;
+  getFastLoginPreference(userId: number): Promise<boolean>;
+}
+
+export interface ISessionRepository {
+  create(input: {
+    userId: number;
+    proxyId: string | null;
+    ip: string;
+    version: string;
+    platform: string;
+    userAgent: string | null;
+    expiresAt: number;
+    loginTime: number;
+  }): Promise<SessionRecord>;
+  findByUuid(sessionUuid: string): Promise<SessionRecord | null>;
+  listByUserId(userId: number, limit?: number): Promise<SessionRecord[]>;
+  revokeByUuid(sessionUuid: string, logoutTime: number): Promise<boolean>;
+  revokeByIdForUser(
+    sessionId: number,
+    userId: number,
+    logoutTime: number
+  ): Promise<string | null>;
+  extendExpiration(
+    sessionUuid: string,
+    newExpiresAt: number,
+    now: number
+  ): Promise<boolean>;
 }

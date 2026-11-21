@@ -1,67 +1,49 @@
-# Plano de Implementação — GTA6Maps Brasil (Arquitetura Desacoplada)
+# Plano de Implementação — Banco de Dados, Usuários/Sessões/Cargos, Framework Errors/Messages/Translates, Assets & Deploy Online
 
-> **Status Atual:** Fase 0 refatorada e concluída — Front-End (`frontend/`) e Back-End (`backend/`) separados em containers e branches independentes (`main`, `backend`, `frontend`), motor configurável via `config/*.config.json`, 33 Agent Skills + regra global `always_on` em `.agents/`, Docker Compose sem colisão com KowaMC/Cofrinho e 4 pipelines GitHub Actions isolados.
-
----
-
-## 1. Requisitos Arquiteturais & Padrões Obrigatórios
-
-Todos os padrões abaixo estão codificados em `.agents/rules/engineering-standards.md` e nas skills em `.agents/skills/`:
-
-1. **POO & SOLID Estritos**: camadas `Controllers -> Services -> Repositories -> Domain/Algorithms -> Infrastructure` com Injeção de Dependência via interfaces (`IDatabaseClient`, `ICacheService`, `IConfigProvider`, `IHealthRepository`, `IErrorAuditor`, `ITokenVerifier`).
-2. **API REST (Pública vs Privada) & RFC 9457**:
-   - **`/v1/public/*`**: rotas públicas sem sessão (`health`, `status`, `config`, `enums`, `assets`, leitura do mapa e cheats).
-   - **`/v1/*`**: rotas privadas protegidas por `AuthGuard` (`401`/`403` em `application/problem+json` com `incidentId` rastreado em `log_errors`).
-   - Documentação OpenAPI/Swagger em `/docs`.
-3. **Separação Lógica de Negócios vs Banco & Integridade Referencial (PK/FK)**:
-   - Toda consulta Drizzle/SQL fica isolada nos `Repositories` do `backend/`.
-   - Todas as tabelas relacionais possuem PK/FK explícitas (`ON DELETE CASCADE | RESTRICT | SET NULL`).
-   - Esquema híbrido: Better Auth (`user`, `session`, `account`, `verification`) com `text` IDs; tabelas de domínio com `BIGSERIAL` numérico + `BIGINT` epoch ms (`Date.now()`).
-4. **Redis (`gta6maps:*`)**: circuit breaker não-bloqueante, TTL obrigatório, rate limit deslizante e invalidação `SCAN + PIPELINE DEL` (nunca `KEYS *`).
-5. **Algoritmos Precisos (`backend/src/domain/algorithms/CoordinateUtils.ts`)**: normalização planar `identity` `[-90, 90]`, filtragem por bounding box, otimização de rotas de colecionáveis (*Nearest-Neighbor + 2-opt*) e união idempotente de checklist (`mergeChecklists`).
-6. **Zero Hardcoding (`config/*.config.json`)**: 8 arquivos JSON validados por Zod controlam textos, SEO, assets/ícones, camadas de mapa, regiões, categorias, tema, provedores de vídeo e ENUMs.
+> **Status Atual:** Implementado localmente e pronto para deploy online na VPS (`198.89.99.42:3400` Front-End / `198.89.99.42:3401` Back-End).
 
 ---
 
-## 2. Arquitetura de Containers, Portas & Branches
+## 1. Modelagem Relacional 100% Numérica (`BIGSERIAL` + `BIGINT` Epoch ms)
 
-| Serviço / Branch | Container | Porta VPS | Porta Default | Motivo / Isolamento |
-| :--- | :--- | :---: | :---: | :--- |
-| **Front-End** (`frontend`) | `gta6maps-frontend` | `3400` | `3000` | Evita KowaMC Grafana (`3000`) e Cofrinho (`3333`). Deploy via `--no-deps frontend`. |
-| **Back-End** (`backend`) | `gta6maps-backend` | `3401` | `3000`/`3001` | Evita KowaMC (`3000`), Cofrinho (`3333`) e Front-End (`3400`). Deploy via `--no-deps backend`. |
-| **PostgreSQL 16** | `gta6maps-postgres` | `127.0.0.1:5434` | `5432` | Evita KowaMC (`5432`) e Cofrinho (`5433`), bind loopback seguro. |
-| **Redis 7** | `gta6maps-redis` | `127.0.0.1:6381` | `6379` | Evita KowaMC (`6379`) e Cofrinho (`6380`), bind loopback + `--requirepass`. |
+- **`users` (`id BIGSERIAL PK 1, 2, 3...`)**:
+  - `username` (`@` único case-insensitive via `uq_users_username_lower`), `display_name`, `email` (obrigatório, único case-insensitive via `uq_users_email_lower`, permitindo login com `@username` ou `email`), `password_hash` (`bcryptjs` salt 12).
+  - Telemetria completa: `first_login`, `last_login`, `first_ip`, `last_ip`, `registered_ip`, `ip_history` (JSONB), `first_proxy`, `last_proxy`, `first_version`, `last_version`, `first_platform`, `last_platform`, `last_session_id` (FK circular `fk_users_last_session`).
+  - Controle: `role_id` (`REFERENCES roles(id)`), `plan` (`free`, `vip`, `administration`), `status` (`active`, `pending_verification`, `suspended`, `banned`, `deleted`), `preferred_language`, `registered_at`, `created_at`, `updated_at`.
+  - Tabela 1:1 `users_preferences` (`fast_login`, `hide_found_pins`, `default_map_layer`) e `user_oauth_accounts` (`user_id BIGINT`) para futura vinculação Google/Discord.
+- **`users_sessions` (`id BIGSERIAL PK`)**:
+  - `session_uuid` (para `jti` do JWT e cache Redis `<1ms` em `gta6maps:session:<uuid>`), `user_id` (`REFERENCES users(id) ON DELETE CASCADE`), `proxy_id`, `login_time`, `logout_time`, `duration` (`logout_time - login_time`), `status` (`active`, `expired`, `revoked`), `ip`, `version`, `platform`, `user_agent`, `expires_at`, `created_at`, `updated_at`.
+- **Sistema Extensível de Cargos (`roles`, `user_roles`, `role_history`)**:
+  - Cargos iniciais definidos em `config/roles.config.json` (`member`, `vip`, `creator`, `cartographer`, `moderator`, `admin`, `owner`) e extensíveis via JSON ou `/v1/admin/roles`.
+- **Domínio do Mapa & Auditoria**: `regions`, `categories`, `pins`, `pin_videos`, `pin_submissions`, `user_checklists`, `cheat_codes` e `log_errors` — todos usando `BIGSERIAL` e FKs estritas para `users(id)`.
+- **Auto-Inicialização no Boot**: `DatabaseInitializer` aplica `schema.sql` (`pgcrypto`, `unaccent`, `pg_trgm`) e faz seed idempotente de `roles`, `regions` e `categories` a partir de `config/*.config.json`.
 
 ---
 
-## 3. Roadmap de Fases (Fases 0 a 5)
+## 2. Framework Unificado de `Errors`, `Messages` & `Translates` (100% JSON)
 
-### Fase 0 — Arquitetura Split Front/Back, Motor JSON, Skills & CI/CD (`Concluída`)
-- `config/*.config.json` (8 arquivos configuráveis sem hardcoding).
-- `backend/` Fastify 5 POO/SOLID + Swagger `/docs` + Drizzle schema PK/FK + Redis v6 circuit breaker + `CoordinateUtils` + Vitest.
-- `frontend/` Next.js 16 Standalone cliente REST puro (`HttpClient` + `LocalConfigLoader`) sem acesso a banco/Redis.
-- `docker-compose.yml` (4 containers) e workflows isolados (`backend-ci.yml`, `backend-deploy.yml`, `frontend-ci.yml`, `frontend-deploy.yml`).
-- Branches `main`, `backend` e `frontend` alinhadas.
+- **Translates sem Banco de Dados (`config/locales/*.json`)**:
+  - `TranslationService` (`backend/src/shared/translations/TranslationService.ts`) carrega todos os `.json` de `config/locales/` em memória (`O(1)` lookup, interpolação `{campo}` e `%s`) e expõe `GET /v1/public/translations` e `GET /v1/public/translations/:lang`.
+  - No front-end, `TranslationProvider` + `useTranslation()` (`frontend/src/context/TranslationContext.tsx`) hidratam do servidor sem flash e alternam idiomas sem query SQL.
+- **Messages (`MessageResponseBuilder`)**: envelope padrão `{ ok: true, code, messageKey, message, data, timestamp }`.
+- **Errors (`AppError` RFC 9457 + `ErrorAuditor` + `ErrorMapper`)**: respostas `application/problem+json` traduzidas automaticamente por `X-Language`/`Accept-Language`, com `incidentId` UUID persistido em `log_errors` (trava anti-recursão + fallback `23503`).
 
-### Fase 1 — Migrações SQL, Busca PT-BR, Better Auth & Seed Config-Driven
-- Gerar migração Drizzle em `backend/drizzle/` + extensões `unaccent` e `pg_trgm` + índices GIN PT-BR.
-- Runner `backend/src/infrastructure/database/migrate.ts` + seed lendo diretamente `config/regions.config.json` e `config/categories.config.json`.
-- Configurar Better Auth no `backend/` (`/v1/auth/*`, Google + Discord OAuth, plugin `admin`) integrado ao `AuthGuard`.
+---
 
-### Fase 2 — Motor MapLibre GL JS v6 + Endpoints Públicos de Mapa + UI Desktop/Mobile
-- Endpoints `GET /v1/public/pins` (GeoJSON cacheado em `gta6maps:pins:published:v1`) e `GET /v1/public/pins/:slug`.
-- Pipeline de tiles WebP `{z}/{x}/{y}.webp` e Sprite Atlas 2x lendo `config/assets.config.json` e `config/map.config.json`.
-- Componente `LeonidaMap` (`setWorkerUrl`, `projection: 'identity'`, `symbol` layer GPU, `setFeatureState`), sidebar desktop e **Bottom Sheet** mobile.
+## 3. Assets Físicos & Validador Automatizado
 
-### Fase 3 — Vídeos Curtos (Lazy Facade) & Checklist Híbrido (Local + Nuvem)
-- Parser determinístico de vídeo no `backend` e `frontend` dirigido por `config/video-providers.config.json`.
-- Componente `VideoFacadeCard` com thumbnail leve e crédito visível ao criador BR.
-- Store `Zustand` (`localStorage`) + `POST /v1/checklist/sync` (usando `CoordinateUtils.mergeChecklists`) e `PATCH /v1/checklist/:pinId`.
+- Todos os **25 assets** referenciados em `config/assets.config.json` existem fisicamente em `frontend/public/` (logos `logo-dark.svg`/`logo-light.svg`/`og-default.svg`, placeholders, spritesheet e **17 ícones SVG** por categoria) e são validados no CI pelo comando `npm run validate:assets`.
 
-### Fase 4 — Crowdsourcing BR, Moderação Atômica & Rate Limit Redis
-- `POST /v1/public/submissions` (ou autenticado `/v1/submissions`) protegido por `RedisCacheService.checkRateLimit()`.
-- Painel `/admin/moderacao` no `frontend/` consumindo `/v1/admin/submissions` com transação SQL + invalidação Redis (`SCAN + PIPELINE DEL`).
+---
 
-### Fase 5 — SEO Programático PT-BR, Códigos de Trapaça, Rotas de Coleta & Lançamento
-- Endpoints `GET /v1/public/cheats` e `POST /v1/public/routes/optimize` (`CoordinateUtils.optimizeCollectibleRoute`).
-- Páginas SSR/ISR `/locais/[slug]`, `/categorias/[slug]`, `/regioes/[slug]` e `/codigos-de-trapaca/[plataforma]` com JSON-LD (`VideoObject`, `BreadcrumbList`) e Core Web Vitals.
+## 4. Próximos Passos para Construção do Site (Pós-Deploy Online)
+
+1. **Sprint 2 — Motor de Mapa Interativo (`/mapa`)**:
+   - Endpoints `GET /v1/public/pins` (GeoJSON cacheado em `gta6maps:pins:published:v1`) e `GET /v1/public/pins/:slug`.
+   - Componente client-only `LeonidaMap` (`MapLibre GL JS v6`, `setWorkerUrl`, projeção planar `identity`, GPU Sprite Atlas, `setFeatureState`) + Sidebar Vice City (Desktop) e Bottom Sheet (Mobile).
+2. **Sprint 3 — Guias Curtos em Vídeo (Lazy Facade) + Checklist Híbrido**:
+   - `VideoFacadeCard` para YouTube/Shorts (`?start=`), TikTok e Reels com **crédito visível aos criadores brasileiros**.
+   - Checklist instantâneo em `localStorage` (`Zustand`) sincronizado na nuvem ao fazer login (`POST /v1/checklist/sync` com `CoordinateUtils.mergeChecklists`).
+3. **Sprint 4 — Comunidade BR, Moderação & SEO Programático PT-BR**:
+   - Fluxo *"Sugerir Ponto / Enviar Vídeo"* clicando no mapa + rate limit Redis + fila `/admin/moderacao` protegida por cargo.
+   - Rotas indexáveis `/locais/[slug]`, `/categorias/[slug]`, `/regioes/[slug]` e `/codigos-de-trapaca/[plataforma]` com `VideoObject` JSON-LD e Core Web Vitals.

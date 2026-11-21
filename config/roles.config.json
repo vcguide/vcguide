@@ -1,0 +1,108 @@
+{
+  "version": "1.0.0",
+  "roles": [
+    {
+      "code": "member",
+      "namePt": "Membro",
+      "nameEn": "Member",
+      "prefix": "",
+      "colorHex": "#94a3b8",
+      "weight": 10,
+      "permissions": ["pins:read", "checklist:own"],
+      "isSystem": true,
+      "isDefault": true
+    },
+    {
+      "code": "vip",
+      "namePt": "VIP Leonida",
+      "nameEn": "Leonida VIP",
+      "prefix": "[VIP]",
+      "colorHex": "#f59e0b",
+      "weight": 20,
+      "permissions": [
+        "pins:read",
+        "checklist:own",
+        "routes:optimize",
+        "pins:submit",
+        "videos:submit"
+      ],
+      "isSystem": true,
+      "isDefault": false
+    },
+    {
+      "code": "creator",
+      "namePt": "Criador Parceiro",
+      "nameEn": "Partner Creator",
+      "prefix": "[CRIADOR]",
+      "colorHex": "#ec4899",
+      "weight": 30,
+      "permissions": [
+        "pins:read",
+        "checklist:own",
+        "pins:submit",
+        "videos:submit",
+        "videos:featured"
+      ],
+      "isSystem": true,
+      "isDefault": false
+    },
+    {
+      "code": "cartographer",
+      "namePt": "Cartógrafo",
+      "nameEn": "Cartographer",
+      "prefix": "[CARTÓGRAFO]",
+      "colorHex": "#06b6d4",
+      "weight": 40,
+      "permissions": [
+        "pins:read",
+        "checklist:own",
+        "pins:submit",
+        "videos:submit",
+        "pins:verify"
+      ],
+      "isSystem": true,
+      "isDefault": false
+    },
+    {
+      "code": "moderator",
+      "namePt": "Moderador",
+      "nameEn": "Moderator",
+      "prefix": "[MOD]",
+      "colorHex": "#10b981",
+      "weight": 80,
+      "permissions": [
+        "pins:read",
+        "checklist:own",
+        "pins:submit",
+        "videos:submit",
+        "moderation:review",
+        "pins:manage",
+        "videos:manage"
+      ],
+      "isSystem": true,
+      "isDefault": false
+    },
+    {
+      "code": "admin",
+      "namePt": "Administrador",
+      "nameEn": "Administrator",
+      "prefix": "[ADMIN]",
+      "colorHex": "#ef4444",
+      "weight": 90,
+      "permissions": ["*"],
+      "isSystem": true,
+      "isDefault": false
+    },
+    {
+      "code": "owner",
+      "namePt": "Fundador",
+      "nameEn": "Owner",
+      "prefix": "[FUNDADOR]",
+      "colorHex": "#c026d3",
+      "weight": 100,
+      "permissions": ["*"],
+      "isSystem": true,
+      "isDefault": false
+    }
+  ]
+}

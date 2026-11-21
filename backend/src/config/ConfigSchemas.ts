@@ -200,6 +200,23 @@ export const VideoProvidersConfigSchema = z.object({
   }),
 });
 
+export const RolesConfigSchema = z.object({
+  version: z.string(),
+  roles: z.array(
+    z.object({
+      code: z.string(),
+      namePt: z.string(),
+      nameEn: z.string(),
+      prefix: z.string(),
+      colorHex: z.string(),
+      weight: z.number().int(),
+      permissions: z.array(z.string()),
+      isSystem: z.boolean(),
+      isDefault: z.boolean(),
+    })
+  ),
+});
+
 export const EnumsConfigSchema = z.object({
   version: z.string(),
   enums: z.record(
@@ -220,6 +237,7 @@ export type ThemeConfig = z.infer<typeof ThemeConfigSchema>;
 export type RegionsConfig = z.infer<typeof RegionsConfigSchema>;
 export type CategoriesConfig = z.infer<typeof CategoriesConfigSchema>;
 export type VideoProvidersConfig = z.infer<typeof VideoProvidersConfigSchema>;
+export type RolesConfig = z.infer<typeof RolesConfigSchema>;
 export type EnumsConfig = z.infer<typeof EnumsConfigSchema>;
 
 export interface PublicConfigSnapshot {

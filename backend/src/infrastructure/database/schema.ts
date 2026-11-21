@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   bigint,
   bigserial,
@@ -8,85 +9,188 @@ import {
   jsonb,
   pgTable,
   text,
-  timestamp,
   uniqueIndex,
   varchar,
 } from "drizzle-orm/pg-core";
+import type { IpHistoryEntry } from "../../domain/interfaces/index.js";
 
 /**
- * Better Auth native tables (`text` IDs + `timestamp`).
+ * Extensible RBAC roles table (`BIGSERIAL` numeric PK + `BIGINT` epoch ms).
  */
-export const user = pgTable("user", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: boolean("email_verified").notNull().default(false),
-  image: text("image"),
-  role: text("role").notNull().default("user"),
-  banned: boolean("banned").default(false),
-  banReason: text("ban_reason"),
-  banExpires: timestamp("ban_expires"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+export const roles = pgTable(
+  "roles",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    code: varchar("code", { length: 50 }).notNull().unique(),
+    namePt: varchar("name_pt", { length: 100 }).notNull(),
+    nameEn: varchar("name_en", { length: 100 }),
+    prefix: varchar("prefix", { length: 40 }).notNull().default(""),
+    colorHex: varchar("color_hex", { length: 16 }).notNull().default("#94a3b8"),
+    weight: integer("weight").notNull().default(10),
+    permissions: jsonb("permissions").$type<string[]>().notNull().default([]),
+    isSystem: boolean("is_system").notNull().default(false),
+    isDefault: boolean("is_default").notNull().default(false),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  },
+  (table) => [index("idx_roles_weight").on(table.weight)]
+);
+
+/**
+ * Core user accounts (`id BIGSERIAL` 1, 2, 3...; case-insensitive unique `@username` & `email`).
+ */
+export const users = pgTable(
+  "users",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    username: varchar("username", { length: 30 }).notNull(),
+    displayName: varchar("display_name", { length: 100 }),
+    email: varchar("email", { length: 255 }).notNull(),
+    passwordHash: varchar("password_hash", { length: 255 }).notNull(),
+    roleId: bigint("role_id", { mode: "number" })
+      .notNull()
+      .references(() => roles.id, { onDelete: "restrict" }),
+    plan: varchar("plan", { length: 32 }).notNull().default("free"),
+    status: varchar("status", { length: 24 }).notNull().default("active"),
+    firstLogin: bigint("first_login", { mode: "number" }),
+    lastLogin: bigint("last_login", { mode: "number" }),
+    firstIp: varchar("first_ip", { length: 45 }).notNull(),
+    lastIp: varchar("last_ip", { length: 45 }).notNull(),
+    registeredIp: varchar("registered_ip", { length: 45 }).notNull(),
+    ipHistory: jsonb("ip_history").$type<IpHistoryEntry[]>().notNull().default([]),
+    firstProxy: varchar("first_proxy", { length: 120 }),
+    lastProxy: varchar("last_proxy", { length: 120 }),
+    firstVersion: varchar("first_version", { length: 32 }).notNull(),
+    lastVersion: varchar("last_version", { length: 32 }).notNull(),
+    firstPlatform: varchar("first_platform", { length: 32 }).notNull(),
+    lastPlatform: varchar("last_platform", { length: 32 }).notNull(),
+    /* Circular FK `fk_users_last_session` is applied in schema.sql after `users_sessions`. */
+    lastSessionId: bigint("last_session_id", { mode: "number" }),
+    preferredLanguage: varchar("preferred_language", { length: 10 })
+      .notNull()
+      .default("pt-BR"),
+    avatarUrl: text("avatar_url"),
+    registeredAt: bigint("registered_at", { mode: "number" }).notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("uq_users_username_lower").on(sql`LOWER(${table.username})`),
+    uniqueIndex("uq_users_email_lower").on(sql`LOWER(${table.email})`),
+    index("idx_users_role_id").on(table.roleId),
+    index("idx_users_status_plan").on(table.status, table.plan),
+  ]
+);
+
+/**
+ * User login sessions (`BIGSERIAL` PK + opaque `session_uuid` for JWT `jti` & Redis key).
+ */
+export const usersSessions = pgTable(
+  "users_sessions",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    sessionUuid: varchar("session_uuid", { length: 36 }).notNull().unique(),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    proxyId: varchar("proxy_id", { length: 120 }),
+    loginTime: bigint("login_time", { mode: "number" }).notNull(),
+    logoutTime: bigint("logout_time", { mode: "number" }),
+    duration: bigint("duration", { mode: "number" }),
+    status: varchar("status", { length: 20 }).notNull().default("active"),
+    ip: varchar("ip", { length: 45 }).notNull(),
+    version: varchar("version", { length: 32 }).notNull(),
+    platform: varchar("platform", { length: 32 }).notNull(),
+    userAgent: varchar("user_agent", { length: 255 }),
+    expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    index("idx_users_sessions_user_status").on(table.userId, table.status),
+    index("idx_users_sessions_expires_at").on(table.expiresAt),
+  ]
+);
+
+export const usersPreferences = pgTable("users_preferences", {
+  userId: bigint("user_id", { mode: "number" })
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  fastLogin: boolean("fast_login").notNull().default(true),
+  hideFoundPins: boolean("hide_found_pins").notNull().default(false),
+  defaultMapLayer: varchar("default_map_layer", { length: 40 })
+    .notNull()
+    .default("satellite"),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
 });
 
-export const session = pgTable(
-  "session",
+export const userOauthAccounts = pgTable(
+  "user_oauth_accounts",
   {
-    id: text("id").primaryKey(),
-    expiresAt: timestamp("expires_at").notNull(),
-    token: text("token").notNull().unique(),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-    updatedAt: timestamp("updated_at").notNull().defaultNow(),
-    ipAddress: text("ip_address"),
-    userAgent: text("user_agent"),
-    userId: text("user_id")
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: bigint("user_id", { mode: "number" })
       .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    impersonatedBy: text("impersonated_by"),
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: varchar("provider", { length: 32 }).notNull(),
+    providerAccountId: varchar("provider_account_id", { length: 191 }).notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
   },
-  (table) => [index("idx_session_user_id").on(table.userId)]
+  (table) => [
+    uniqueIndex("uq_oauth_provider_account").on(
+      table.provider,
+      table.providerAccountId
+    ),
+    index("idx_oauth_user_id").on(table.userId),
+  ]
 );
 
-export const account = pgTable(
-  "account",
+export const userRoles = pgTable(
+  "user_roles",
   {
-    id: text("id").primaryKey(),
-    accountId: text("account_id").notNull(),
-    providerId: text("provider_id").notNull(),
-    userId: text("user_id")
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: bigint("user_id", { mode: "number" })
       .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    accessToken: text("access_token"),
-    refreshToken: text("refresh_token"),
-    idToken: text("id_token"),
-    accessTokenExpiresAt: timestamp("access_token_expires_at"),
-    refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
-    scope: text("scope"),
-    password: text("password"),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+      .references(() => users.id, { onDelete: "cascade" }),
+    roleId: bigint("role_id", { mode: "number" })
+      .notNull()
+      .references(() => roles.id, { onDelete: "restrict" }),
+    status: varchar("status", { length: 20 }).notNull().default("active"),
+    grantedByUserId: bigint("granted_by_user_id", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
+    expiresAt: bigint("expires_at", { mode: "number" }),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
   },
-  (table) => [index("idx_account_user_id").on(table.userId)]
+  (table) => [
+    uniqueIndex("uq_user_roles_user_role").on(table.userId, table.roleId),
+    index("idx_user_roles_user_status").on(table.userId, table.status),
+  ]
 );
 
-export const verification = pgTable(
-  "verification",
+export const roleHistory = pgTable(
+  "role_history",
   {
-    id: text("id").primaryKey(),
-    identifier: text("identifier").notNull(),
-    value: text("value").notNull(),
-    expiresAt: timestamp("expires_at").notNull(),
-    createdAt: timestamp("created_at").defaultNow(),
-    updatedAt: timestamp("updated_at").defaultNow(),
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    roleId: bigint("role_id", { mode: "number" })
+      .notNull()
+      .references(() => roles.id, { onDelete: "restrict" }),
+    action: varchar("action", { length: 20 }).notNull(),
+    actorUserId: bigint("actor_user_id", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
+    reason: text("reason"),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
   },
-  (table) => [index("idx_verification_identifier").on(table.identifier)]
+  (table) => [index("idx_role_history_user_created").on(table.userId, table.createdAt)]
 );
 
-/**
- * GTA6Maps domain tables (`BIGSERIAL` numeric IDs + `BIGINT` epoch ms timestamps)
- * with explicit PK/FK constraints across all entity boundaries.
- */
 export const regions = pgTable(
   "regions",
   {
@@ -146,12 +250,14 @@ export const pins = pgTable(
     status: varchar("status", { length: 24 }).notNull().default("published"),
     verified: boolean("verified").notNull().default(false),
     screenshotUrl: text("screenshot_url"),
-    createdByUserId: text("created_by_user_id").references(() => user.id, {
-      onDelete: "set null",
-    }),
-    updatedByUserId: text("updated_by_user_id").references(() => user.id, {
-      onDelete: "set null",
-    }),
+    createdByUserId: bigint("created_by_user_id", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
+    updatedByUserId: bigint("updated_by_user_id", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
     createdAt: bigint("created_at", { mode: "number" }).notNull(),
     updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
   },
@@ -182,9 +288,10 @@ export const pinVideos = pgTable(
     thumbnailUrl: text("thumbnail_url"),
     status: varchar("status", { length: 24 }).notNull().default("approved"),
     votesCount: integer("votes_count").notNull().default(0),
-    submittedByUserId: text("submitted_by_user_id").references(() => user.id, {
-      onDelete: "set null",
-    }),
+    submittedByUserId: bigint("submitted_by_user_id", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
     createdAt: bigint("created_at", { mode: "number" }).notNull(),
     updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
   },
@@ -202,12 +309,14 @@ export const pinSubmissions = pgTable(
     payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
     status: varchar("status", { length: 24 }).notNull().default("pending"),
     moderatorNotes: text("moderator_notes"),
-    submittedByUserId: text("submitted_by_user_id").references(() => user.id, {
-      onDelete: "set null",
-    }),
-    reviewedByUserId: text("reviewed_by_user_id").references(() => user.id, {
-      onDelete: "set null",
-    }),
+    submittedByUserId: bigint("submitted_by_user_id", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
+    reviewedByUserId: bigint("reviewed_by_user_id", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
     submitterIpHash: varchar("submitter_ip_hash", { length: 64 }),
     createdAt: bigint("created_at", { mode: "number" }).notNull(),
     reviewedAt: bigint("reviewed_at", { mode: "number" }),
@@ -221,9 +330,9 @@ export const userChecklists = pgTable(
   "user_checklists",
   {
     id: bigserial("id", { mode: "number" }).primaryKey(),
-    userId: text("user_id")
+    userId: bigint("user_id", { mode: "number" })
       .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+      .references(() => users.id, { onDelete: "cascade" }),
     pinId: bigint("pin_id", { mode: "number" })
       .notNull()
       .references(() => pins.id, { onDelete: "cascade" }),
@@ -259,7 +368,7 @@ export const logErrors = pgTable(
   {
     id: bigserial("id", { mode: "number" }).primaryKey(),
     incidentId: varchar("incident_id", { length: 36 }).notNull().unique(),
-    userId: text("user_id").references(() => user.id, {
+    userId: bigint("user_id", { mode: "number" }).references(() => users.id, {
       onDelete: "set null",
     }),
     message: text("message").notNull(),

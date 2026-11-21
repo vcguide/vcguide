@@ -1,6 +1,6 @@
 ---
 name: gta6maps-postgres
-description: Guia canônico de modelagem relacional com PK/FK estritos, Repository pattern, IDs BIGSERIAL, timestamps BIGINT epoch ms, busca PT-BR (unaccent + pg_trgm + tsvector) e auditoria de erros no PostgreSQL 16+ para o GTA6Maps Brasil.
+description: Guia canônico de modelagem relacional 100% numérica (BIGSERIAL 1, 2, 3..., timestamps BIGINT epoch ms, PK/FK estritos, Repository pattern, users/sessions/roles, busca PT-BR e ErrorAuditor) no PostgreSQL 16+ para o GTA6Maps Brasil.
 ---
 
 # PostgreSQL — Guia Canônico do GTA6Maps Brasil
@@ -13,32 +13,26 @@ Este guia define as regras de modelagem relacional, integridade referencial (PK/
 
 - **Host VPS / Ryzen**: compartilha containers do **KowaMC/panel** (`5432`) e do **Cofrinho** (`5433`).
 - **Mapeamento Docker do GTA6Maps**: **`"127.0.0.1:5434:5432"`** (Porta padrão: `5432:5432`).
-  - Evita conflito com KowaMC (`5432`) e Cofrinho (`5433`).
-  - Bind estrito em `127.0.0.1` impede exposição pública contornando firewall UFW.
-- **Rede interna Docker (`gta6maps_network`)**: apenas o container `gta6maps-backend` conecta em `postgres:5432`. O `frontend/` **nunca** acessa o banco diretamente.
+- **Acesso exclusivo pelo Back-End**: apenas `gta6maps-backend` acessa `postgres:5432` na rede `gta6maps_network`.
 
 ---
 
-## 2. Separação Lógica de Negócios vs Banco & Integridade Referencial (PK/FK)
+## 2. Convenção 100% Numérica (`BIGSERIAL` + `BIGINT` Epoch ms) & PK/FK
 
-1. **Isolamento em Repositories**:
-   - SQL e Drizzle ORM vivem **exclusivamente** em `backend/src/infrastructure/database/` e `backend/src/repositories/`.
-   - Services (`backend/src/services/`) executam lógica de negócios consumindo interfaces `*Repository`.
-2. **Chaves Primárias & Estrangeiras Obrigatórias**:
-   - Toda relação entre tabelas declara explicitamente `REFERENCES ... ON DELETE CASCADE | RESTRICT | SET NULL`:
-     - `pins.category_id -> categories(id) ON DELETE RESTRICT`
-     - `pins.region_id -> regions(id) ON DELETE SET NULL`
-     - `pin_videos.pin_id -> pins(id) ON DELETE CASCADE`
-     - `user_checklists.user_id -> "user"(id) ON DELETE CASCADE` e `pin_id -> pins(id) ON DELETE CASCADE`
-     - `pin_submissions.target_pin_id -> pins(id) ON DELETE SET NULL`
-3. **Esquema Híbrido (Better Auth + Domínio)**:
-   - Better Auth (`user`, `session`, `account`, `verification`) usa `text` IDs + `timestamp` nativos.
-   - Tabelas de domínio usam `bigserial('id', { mode: 'number' }).primaryKey()` e timestamps numéricos `bigint(..., { mode: 'number' })` em Unix epoch ms (`Date.now()`).
+1. **IDs Numéricos Crescentes (`1, 2, 3...`) em TODAS as Tabelas**:
+   - `roles`, `users`, `users_sessions`, `user_oauth_accounts`, `user_roles`, `role_history`, `regions`, `categories`, `pins`, `pin_videos`, `pin_submissions`, `user_checklists`, `cheat_codes`, `log_errors` usam `bigserial('id', { mode: 'number' }).primaryKey()`.
+   - `users.username` (`@`) e `users.email` (obrigatório) possuem índices únicos case-insensitive (`LOWER(username)` e `LOWER(email)`).
+2. **Telemetria de Contas, Sessões & Cargos**:
+   - `users` registra `first_login`, `last_login`, `first_ip`, `last_ip`, `registered_ip`, `ip_history` (JSONB), `first_proxy`, `last_proxy`, `first_version`, `last_version`, `first_platform`, `last_platform`, `plan` (`free`, `vip`, `administration`), `status`, `last_session_id` (FK circular `fk_users_last_session`).
+   - `users_sessions` registra `session_uuid` (para `jti` do JWT e chave Redis), `user_id`, `proxy_id`, `login_time`, `logout_time`, `duration` (`logout_time - login_time`), `status` (`active`, `expired`, `revoked`), `ip`, `version`, `platform`, `expires_at`.
+   - `roles`, `user_roles` e `role_history` implementam RBAC extensível com pesos, prefixos e auditoria.
+3. **Sem Tabela de Traduções no Banco**:
+   - Traduções residem exclusivamente em `config/locales/*.json` (carregadas em memória pelo `TranslationService`), nunca em queries SQL.
 
 ---
 
-## 3. Coordenadas 2D, Busca PT-BR (`unaccent` + `pg_trgm`) & Transações
+## 3. Inicialização Automática, Busca PT-BR & `ErrorAuditor`
 
-- Armazene coordenadas planas `x DOUBLE PRECISION NOT NULL, y DOUBLE PRECISION NOT NULL` com índice composto `(status, category_id, region_id)` e `(x, y)`.
-- Habilite `unaccent` e `pg_trgm` com índices GIN para buscas sem acento e tolerantes a erro de digitação em português.
-- Toda escrita multi-tabela roda dentro de `db.transaction(...)` (`BEGIN`/`COMMIT`/`ROLLBACK`), e falhas 500 gravam incidente em `log_errors` via `ErrorAuditor`.
+- `DatabaseInitializer` executa `schema.sql` idempotente (com `pgcrypto`, `unaccent`, `pg_trgm`) e faz seed de `roles`, `regions` e `categories` a partir de `config/*.config.json`.
+- Mutações multi-tabela rodam dentro de `database.withTransaction(...)`.
+- `ErrorAuditor` grava em `log_errors` com trava anti-recursão e fallback `user_id = null` em violação de FK (`23503`).

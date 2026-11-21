@@ -12,7 +12,8 @@ declare module "fastify" {
 }
 
 /**
- * Guards private `/v1/*` routes by verifying authentication credentials via `ITokenVerifier`.
+ * Guards private `/v1/*` routes by verifying JWT + Redis/Postgres session
+ * and enforcing role/permission RBAC.
  */
 export class AuthGuard {
   private readonly tokenVerifier: ITokenVerifier;
@@ -24,7 +25,7 @@ export class AuthGuard {
   public requireAuth = async (request: FastifyRequest): Promise<void> => {
     const user = await this.tokenVerifier.verifyRequest(request.headers.authorization);
     if (!user) {
-      throw new UnauthorizedError();
+      throw new UnauthorizedError("auth.error.unauthorized");
     }
     request.authUser = user;
   };
@@ -32,8 +33,18 @@ export class AuthGuard {
   public requireRoles = (allowedRoles: readonly string[]) => {
     return async (request: FastifyRequest): Promise<void> => {
       await this.requireAuth(request);
-      if (!request.authUser || !allowedRoles.includes(request.authUser.role)) {
-        throw new ForbiddenError();
+      if (!request.authUser || !allowedRoles.includes(request.authUser.roleCode)) {
+        throw new ForbiddenError("auth.error.forbidden");
+      }
+    };
+  };
+
+  public requirePermission = (permission: string) => {
+    return async (request: FastifyRequest): Promise<void> => {
+      await this.requireAuth(request);
+      const perms = request.authUser?.permissions ?? [];
+      if (!perms.includes("*") && !perms.includes(permission)) {
+        throw new ForbiddenError("auth.error.forbidden");
       }
     };
   };

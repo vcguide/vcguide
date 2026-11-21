@@ -8,6 +8,7 @@ import {
   EnumsConfigSchema,
   MapConfigSchema,
   RegionsConfigSchema,
+  RolesConfigSchema,
   ThemeConfigSchema,
   VideoProvidersConfigSchema,
   type AppConfig,
@@ -17,6 +18,7 @@ import {
   type MapConfig,
   type PublicConfigSnapshot,
   type RegionsConfig,
+  type RolesConfig,
   type ThemeConfig,
   type VideoProvidersConfig,
 } from "./ConfigSchemas.js";
@@ -24,7 +26,7 @@ import type { IConfigProvider } from "../domain/interfaces/index.js";
 
 /**
  * Reads and Zod-validates external JSON configuration files so no domain
- * metadata, assets, regions, categories, or theme tokens are hardcoded.
+ * metadata, assets, regions, categories, roles, or theme tokens are hardcoded.
  */
 export class ConfigRegistry implements IConfigProvider {
   private readonly configDir: string;
@@ -35,11 +37,16 @@ export class ConfigRegistry implements IConfigProvider {
   private regionsConfig!: RegionsConfig;
   private categoriesConfig!: CategoriesConfig;
   private videoProvidersConfig!: VideoProvidersConfig;
+  private rolesConfig!: RolesConfig;
   private enumsConfig!: EnumsConfig;
 
   constructor(configDir: string) {
     this.configDir = path.resolve(configDir);
     this.reload();
+  }
+
+  public getConfigDir(): string {
+    return this.configDir;
   }
 
   public reload(): void {
@@ -56,6 +63,7 @@ export class ConfigRegistry implements IConfigProvider {
       "video-providers.config.json",
       VideoProvidersConfigSchema
     );
+    this.rolesConfig = this.loadJson("roles.config.json", RolesConfigSchema);
     this.enumsConfig = this.loadJson("enums.config.json", EnumsConfigSchema);
   }
 
@@ -96,6 +104,10 @@ export class ConfigRegistry implements IConfigProvider {
 
   public getVideoProvidersConfig(): VideoProvidersConfig {
     return this.videoProvidersConfig;
+  }
+
+  public getRolesConfig(): RolesConfig {
+    return this.rolesConfig;
   }
 
   public getEnumsConfig(): EnumsConfig {

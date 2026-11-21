@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <defs>
+    <linearGradient id="ogBg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#09090b"/>
+      <stop offset="55%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#4c0519"/>
+    </linearGradient>
+    <linearGradient id="ogAccent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#c026d3"/>
+      <stop offset="50%" stop-color="#f43f5e"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#ogBg)"/>
+  <circle cx="960" cy="180" r="220" fill="#ec4899" fill-opacity="0.16"/>
+  <circle cx="220" cy="520" r="240" fill="#f97316" fill-opacity="0.14"/>
+  <rect x="88" y="150" width="96" height="96" rx="24" fill="url(#ogAccent)"/>
+  <path d="M136 172c-13.255 0-24 10.745-24 24 0 15.6 24 34 24 34s24-18.4 24-34c0-13.255-10.745-24-24-24zm0 32.5a8.5 8.5 0 1 1 0-17 8.5 8.5 0 0 1 0 17z" fill="#ffffff"/>
+  <text x="88" y="320" font-family="system-ui, -apple-system, sans-serif" font-size="68" font-weight="800" fill="#ffffff">GTA6Maps Brasil</text>
+  <text x="88" y="385" font-family="system-ui, -apple-system, sans-serif" font-size="32" font-weight="500" fill="#e4e4e7">Mapa Interativo de Leonida e Vice City com Guias em Vídeo</text>
+  <rect x="88" y="445" width="380" height="10" rx="5" fill="url(#ogAccent)"/>
+</svg>
