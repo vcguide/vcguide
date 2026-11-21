@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { EnvConfig } from "./config/EnvConfig.js";
 import { FastifyAppBuilder } from "./app.js";
 import { createInMemoryAuthDeps } from "./services/AuthService.test.js";
+import { createInMemoryMapDeps } from "./services/ChecklistService.test.js";
 import type { IDatabaseClient } from "./domain/interfaces/index.js";
 
 describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 9457)", () => {
@@ -26,6 +27,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
 
   it("serves public config, enums, assets and JSON-only translations", async () => {
     const deps = createInMemoryAuthDeps();
+    const mapDeps = createInMemoryMapDeps(env.values.CONFIG_DIR);
     const { app } = await new FastifyAppBuilder({
       env,
       database: createFakeDb(true),
@@ -33,6 +35,8 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       userRepo: deps.userRepo,
       sessionRepo: deps.sessionRepo,
       roleRepo: deps.roleRepo,
+      pinRepo: mapDeps.pinRepo,
+      checklistRepo: mapDeps.checklistRepo,
     }).build();
 
     const healthRes = await app.inject({ method: "GET", url: "/v1/public/health" });
@@ -69,6 +73,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
 
   it("supports register -> login -> /v1/me -> RBAC 403 -> logout & localized RFC 9457", async () => {
     const deps = createInMemoryAuthDeps();
+    const mapDeps = createInMemoryMapDeps(env.values.CONFIG_DIR);
     const { app } = await new FastifyAppBuilder({
       env,
       database: createFakeDb(true),
@@ -76,6 +81,8 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       userRepo: deps.userRepo,
       sessionRepo: deps.sessionRepo,
       roleRepo: deps.roleRepo,
+      pinRepo: mapDeps.pinRepo,
+      checklistRepo: mapDeps.checklistRepo,
     }).build();
 
     /* 1. Unauthenticated /v1/me returns localized RFC 9457 401 */
@@ -156,6 +163,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
 
   it("returns 503 on /v1/public/health?strict=1 when DB is degraded", async () => {
     const deps = createInMemoryAuthDeps();
+    const mapDeps = createInMemoryMapDeps(env.values.CONFIG_DIR);
     const { app } = await new FastifyAppBuilder({
       env,
       database: createFakeDb(false),
@@ -163,6 +171,8 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       userRepo: deps.userRepo,
       sessionRepo: deps.sessionRepo,
       roleRepo: deps.roleRepo,
+      pinRepo: mapDeps.pinRepo,
+      checklistRepo: mapDeps.checklistRepo,
     }).build();
 
     const res = await app.inject({
@@ -171,6 +181,92 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     });
     expect(res.statusCode).toBe(503);
     expect(res.json().status).toBe("degraded");
+
+    await app.close();
+  });
+
+  it("serves public Leonida pins catalog and authenticated checklist cloud sync", async () => {
+    const deps = createInMemoryAuthDeps();
+    const mapDeps = createInMemoryMapDeps(env.values.CONFIG_DIR);
+    const { app } = await new FastifyAppBuilder({
+      env,
+      database: createFakeDb(true),
+      cache: deps.cache,
+      userRepo: deps.userRepo,
+      sessionRepo: deps.sessionRepo,
+      roleRepo: deps.roleRepo,
+      pinRepo: mapDeps.pinRepo,
+      checklistRepo: mapDeps.checklistRepo,
+    }).build();
+
+    const pinsRes = await app.inject({ method: "GET", url: "/v1/public/pins" });
+    expect(pinsRes.statusCode).toBe(200);
+    expect(pinsRes.json().data.totalCount).toBeGreaterThanOrEqual(80);
+
+    const detailRes = await app.inject({
+      method: "GET",
+      url: "/v1/public/pins/vice-city-ocean-view-hotel",
+    });
+    expect(detailRes.statusCode).toBe(200);
+    expect(detailRes.json().data.pin.videos.length).toBeGreaterThanOrEqual(1);
+
+    const missingPinRes = await app.inject({
+      method: "GET",
+      url: "/v1/public/pins/non-existent-pin-slug",
+    });
+    expect(missingPinRes.statusCode).toBe(404);
+    expect(missingPinRes.json().code).toBe("NOT_FOUND");
+
+    /* Checklist requires auth */
+    const unauthChecklist = await app.inject({
+      method: "GET",
+      url: "/v1/checklist",
+    });
+    expect(unauthChecklist.statusCode).toBe(401);
+
+    await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/register",
+      payload: {
+        username: "MapperBR",
+        email: "mapper@gta6maps.com.br",
+        password: "StrongPassword123!",
+      },
+    });
+    const loginRes = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/login",
+      payload: {
+        login: "mapper@gta6maps.com.br",
+        password: "StrongPassword123!",
+      },
+    });
+    const token = loginRes.json().data.token as string;
+
+    const syncRes = await app.inject({
+      method: "POST",
+      url: "/v1/checklist/sync",
+      headers: { authorization: `Bearer ${token}` },
+      payload: { localPinIds: [1, 2, 3], mode: "merge" },
+    });
+    expect(syncRes.statusCode).toBe(200);
+    expect(syncRes.json().data.pinIds).toEqual([1, 2, 3]);
+
+    const toggleOnRes = await app.inject({
+      method: "PUT",
+      url: "/v1/checklist/4",
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(toggleOnRes.statusCode).toBe(200);
+    expect(toggleOnRes.json().data.pinIds).toEqual([1, 2, 3, 4]);
+
+    const toggleOffRes = await app.inject({
+      method: "DELETE",
+      url: "/v1/checklist/2",
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(toggleOffRes.statusCode).toBe(200);
+    expect(toggleOffRes.json().data.pinIds).toEqual([1, 3, 4]);
 
     await app.close();
   });

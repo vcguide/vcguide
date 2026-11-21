@@ -1,15 +1,23 @@
 import fs from "node:fs";
 import path from "node:path";
+import { projectPointToPlanarIdentity } from "@/data/planarProjection";
 import type {
   AppConfigDto,
   AssetsConfigDto,
+  CategoriesConfigDto,
+  MapConfigDto,
+  PinFeatureCollectionDto,
+  PinFeatureDto,
+  PinsSeedConfigDto,
+  RegionsConfigDto,
   ThemeConfigDto,
+  VideoProvidersConfigDto,
 } from "@/types/config";
 
 /**
  * Reads external JSON configs and JSON-only locale dictionaries from `CONFIG_DIR`
- * (or `../config`) on the server so SSR metadata, assets, and translations
- * stay 100% config-driven without hardcoding or database lookups.
+ * (or `../config`) on the server so SSR metadata, assets, map config, fallback pins,
+ * and translations stay 100% config-driven without hardcoding or database lookups.
  */
 export class LocalConfigLoader {
   private static resolveConfigDir(): string {
@@ -32,6 +40,87 @@ export class LocalConfigLoader {
 
   public static getAssetsConfig(): AssetsConfigDto {
     return LocalConfigLoader.readJson<AssetsConfigDto>("assets.config.json");
+  }
+
+  public static getMapConfig(): MapConfigDto {
+    return LocalConfigLoader.readJson<MapConfigDto>("map.config.json");
+  }
+
+  public static getRegionsConfig(): RegionsConfigDto {
+    return LocalConfigLoader.readJson<RegionsConfigDto>("regions.config.json");
+  }
+
+  public static getCategoriesConfig(): CategoriesConfigDto {
+    return LocalConfigLoader.readJson<CategoriesConfigDto>(
+      "categories.config.json"
+    );
+  }
+
+  public static getVideoProvidersConfig(): VideoProvidersConfigDto {
+    return LocalConfigLoader.readJson<VideoProvidersConfigDto>(
+      "video-providers.config.json"
+    );
+  }
+
+  public static getPinsSeedConfig(): PinsSeedConfigDto {
+    return LocalConfigLoader.readJson<PinsSeedConfigDto>("pins.seed.json");
+  }
+
+  public static buildFallbackPinCollection(): PinFeatureCollectionDto {
+    const mapConfig = LocalConfigLoader.getMapConfig();
+    const categories = LocalConfigLoader.getCategoriesConfig().categories;
+    const regions = LocalConfigLoader.getRegionsConfig().regions;
+    const seed = LocalConfigLoader.getPinsSeedConfig();
+
+    const categoryMap = new Map(categories.map((c) => [c.slug, c]));
+    const regionMap = new Map(regions.map((r) => [r.slug, r]));
+
+    const features: PinFeatureDto[] = seed.pins.map((item, idx) => {
+      const cat = categoryMap.get(item.categorySlug);
+      const reg = regionMap.get(item.regionSlug);
+      const coordinates = projectPointToPlanarIdentity(
+        item.x,
+        item.y,
+        mapConfig.bounds,
+        mapConfig.planarExtent
+      );
+      const id = idx + 1;
+      const videoCount = item.videos?.length ?? 0;
+
+      return {
+        type: "Feature",
+        id,
+        geometry: {
+          type: "Point",
+          coordinates,
+        },
+        properties: {
+          id,
+          slug: item.slug,
+          titlePt: item.titlePt,
+          titleEn: item.titleEn ?? null,
+          descriptionPt: item.descriptionPt,
+          categorySlug: item.categorySlug,
+          categoryNamePt: cat?.namePt ?? item.categorySlug,
+          iconKey: cat?.iconKey ?? "landmark",
+          colorHex: cat?.colorHex ?? "#ec4899",
+          regionSlug: item.regionSlug,
+          regionNamePt: reg?.namePt ?? item.regionSlug,
+          x: item.x,
+          y: item.y,
+          elevationHint: item.elevationHint ?? "ground",
+          verified: item.verified,
+          hasVideo: videoCount > 0,
+          videoCount,
+        },
+      };
+    });
+
+    return {
+      type: "FeatureCollection",
+      totalCount: features.length,
+      features,
+    };
   }
 
   public static getAvailableLocales(): string[] {

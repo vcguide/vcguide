@@ -7,6 +7,7 @@ import {
   CategoriesConfigSchema,
   EnumsConfigSchema,
   MapConfigSchema,
+  PinsSeedConfigSchema,
   RegionsConfigSchema,
   RolesConfigSchema,
   ThemeConfigSchema,
@@ -16,6 +17,7 @@ import {
   type CategoriesConfig,
   type EnumsConfig,
   type MapConfig,
+  type PinsSeedConfig,
   type PublicConfigSnapshot,
   type RegionsConfig,
   type RolesConfig,
@@ -39,6 +41,7 @@ export class ConfigRegistry implements IConfigProvider {
   private videoProvidersConfig!: VideoProvidersConfig;
   private rolesConfig!: RolesConfig;
   private enumsConfig!: EnumsConfig;
+  private pinsSeedConfig!: PinsSeedConfig;
 
   constructor(configDir: string) {
     this.configDir = path.resolve(configDir);
@@ -65,6 +68,7 @@ export class ConfigRegistry implements IConfigProvider {
     );
     this.rolesConfig = this.loadJson("roles.config.json", RolesConfigSchema);
     this.enumsConfig = this.loadJson("enums.config.json", EnumsConfigSchema);
+    this.pinsSeedConfig = this.loadJson("pins.seed.json", PinsSeedConfigSchema);
   }
 
   public getSnapshot(): PublicConfigSnapshot {
@@ -112,6 +116,10 @@ export class ConfigRegistry implements IConfigProvider {
 
   public getEnumsConfig(): EnumsConfig {
     return this.enumsConfig;
+  }
+
+  public getPinsSeedConfig(): PinsSeedConfig {
+    return this.pinsSeedConfig;
   }
 
   private loadJson<T extends z.ZodTypeAny>(filename: string, schema: T): z.infer<T> {

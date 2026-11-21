@@ -230,6 +230,37 @@ export const EnumsConfigSchema = z.object({
   ),
 });
 
+export const PinSeedVideoSchema = z.object({
+  provider: z.string(),
+  videoId: z.string(),
+  originalUrl: z.string(),
+  startSeconds: z.number().int().min(0).default(0),
+  titlePt: z.string(),
+  creatorName: z.string(),
+  creatorChannelUrl: z.string().optional(),
+});
+
+export const PinSeedItemSchema = z.object({
+  slug: z.string(),
+  titlePt: z.string(),
+  titleEn: z.string().optional(),
+  descriptionPt: z.string(),
+  howToReachPt: z.string().optional(),
+  floridaRefPt: z.string().optional(),
+  categorySlug: z.string(),
+  regionSlug: z.string(),
+  x: z.number(),
+  y: z.number(),
+  elevationHint: z.string().default("ground"),
+  verified: z.boolean().default(false),
+  videos: z.array(PinSeedVideoSchema).optional(),
+});
+
+export const PinsSeedConfigSchema = z.object({
+  version: z.string(),
+  pins: z.array(PinSeedItemSchema),
+});
+
 export type AppConfig = z.infer<typeof AppConfigSchema>;
 export type MapConfig = z.infer<typeof MapConfigSchema>;
 export type AssetsConfig = z.infer<typeof AssetsConfigSchema>;
@@ -239,6 +270,8 @@ export type CategoriesConfig = z.infer<typeof CategoriesConfigSchema>;
 export type VideoProvidersConfig = z.infer<typeof VideoProvidersConfigSchema>;
 export type RolesConfig = z.infer<typeof RolesConfigSchema>;
 export type EnumsConfig = z.infer<typeof EnumsConfigSchema>;
+export type PinSeedItem = z.infer<typeof PinSeedItemSchema>;
+export type PinsSeedConfig = z.infer<typeof PinsSeedConfigSchema>;
 
 export interface PublicConfigSnapshot {
   app: AppConfig;

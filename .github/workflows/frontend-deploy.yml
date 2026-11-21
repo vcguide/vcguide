@@ -60,7 +60,7 @@ jobs:
     needs: build-and-package
     runs-on: ubuntu-latest
     concurrency:
-      group: vps-deploy-gta6maps
+      group: vps-deploy-gta6maps-frontend
       cancel-in-progress: false
 
     steps:
@@ -106,6 +106,8 @@ jobs:
         run: |
           ssh vps << ENDSSH
             set -e
+            exec 9>/tmp/gta6maps-vps-deploy.lock
+            flock -w 300 9
             mkdir -p /opt/gta6maps
             tar -xzf /tmp/gta6maps-frontend.tar.gz -C /opt/gta6maps
             rm -f /tmp/gta6maps-frontend.tar.gz

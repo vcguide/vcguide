@@ -1,11 +1,13 @@
 import type { FastifyInstance } from "fastify";
 import type { AuthController } from "../controllers/AuthController.js";
+import type { PublicMapController } from "../controllers/PublicMapController.js";
 import type { PublicSystemController } from "../controllers/PublicSystemController.js";
 
 export function registerPublicRoutes(
   app: FastifyInstance,
   systemController: PublicSystemController,
-  authController: AuthController
+  authController: AuthController,
+  mapController: PublicMapController
 ): void {
   app.get<{ Querystring: { strict?: string } }>(
     "/v1/public/health",
@@ -110,5 +112,47 @@ export function registerPublicRoutes(
       },
     },
     authController.login
+  );
+
+  app.get(
+    "/v1/public/pins",
+    {
+      schema: {
+        tags: ["Mapa Público"],
+        summary: "Lista todos os pinos publicados de Leonida em GeoJSON (cache Redis)",
+        querystring: {
+          type: "object",
+          properties: {
+            category: { type: "string" },
+            region: { type: "string" },
+            q: { type: "string" },
+            bbox: { type: "string" },
+          },
+        },
+      },
+    },
+    mapController.listPins
+  );
+
+  app.get<{ Params: { slug: string } }>(
+    "/v1/public/pins/:slug",
+    {
+      schema: {
+        tags: ["Mapa Público"],
+        summary: "Retorna detalhes completos de um pino + vídeos guias aprovados",
+      },
+    },
+    mapController.getPinBySlug
+  );
+
+  app.get(
+    "/v1/public/catalog/summary",
+    {
+      schema: {
+        tags: ["Mapa Público"],
+        summary: "Contagem ao vivo de pinos publicados por categoria e região",
+      },
+    },
+    mapController.getCatalogSummary
   );
 }

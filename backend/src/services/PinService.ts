@@ -1,0 +1,227 @@
+import { CoordinateUtils, type MapBounds } from "../domain/algorithms/CoordinateUtils.js";
+import { NotFoundError } from "../domain/errors/AppError.js";
+import type {
+  CategoryCountRecord,
+  ICacheService,
+  IConfigProvider,
+  IPinRepository,
+  PinDetailRecord,
+  RegionCountRecord,
+} from "../domain/interfaces/index.js";
+
+const PINS_CACHE_TTL_SECONDS = 300;
+
+export interface GeoJsonPinProperties {
+  id: number;
+  slug: string;
+  titlePt: string;
+  titleEn: string | null;
+  descriptionPt: string | null;
+  categorySlug: string;
+  categoryNamePt: string;
+  iconKey: string;
+  colorHex: string;
+  regionSlug: string | null;
+  regionNamePt: string | null;
+  x: number;
+  y: number;
+  elevationHint: string;
+  verified: boolean;
+  hasVideo: boolean;
+  videoCount: number;
+}
+
+export interface GeoJsonPinFeature {
+  type: "Feature";
+  id: number;
+  geometry: {
+    type: "Point";
+    coordinates: [number, number];
+  };
+  properties: GeoJsonPinProperties;
+}
+
+export interface GeoJsonPinCollection {
+  type: "FeatureCollection";
+  totalCount: number;
+  features: GeoJsonPinFeature[];
+}
+
+export interface PinQueryFilter {
+  category?: string;
+  region?: string;
+  q?: string;
+  bbox?: MapBounds;
+}
+
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+/**
+ * POO service orchestrating map pins, planar coordinate conversion,
+ * GeoJSON output with numeric top-level IDs, and Redis cache.
+ */
+export class PinService {
+  private readonly pinRepo: IPinRepository;
+  private readonly configProvider: IConfigProvider;
+  private readonly cache: ICacheService;
+
+  constructor(
+    pinRepo: IPinRepository,
+    configProvider: IConfigProvider,
+    cache: ICacheService
+  ) {
+    this.pinRepo = pinRepo;
+    this.configProvider = configProvider;
+    this.cache = cache;
+  }
+
+  public async getPublishedPinsGeoJson(
+    filters?: PinQueryFilter
+  ): Promise<GeoJsonPinCollection> {
+    const baseCollection = await this.getCachedPublishedGeoJson();
+
+    const hasFilters = Boolean(
+      filters?.category || filters?.region || filters?.q || filters?.bbox
+    );
+    if (!hasFilters) {
+      return baseCollection;
+    }
+
+    const qNorm = filters?.q ? normalizeSearchText(filters.q) : "";
+    const filtered = baseCollection.features.filter((feature) => {
+      const p = feature.properties;
+      if (filters?.category && p.categorySlug !== filters.category) {
+        return false;
+      }
+      if (filters?.region && p.regionSlug !== filters.region) {
+        return false;
+      }
+      if (filters?.bbox && !CoordinateUtils.isWithinBounds({ x: p.x, y: p.y }, filters.bbox)) {
+        return false;
+      }
+      if (qNorm) {
+        const haystack = normalizeSearchText(
+          `${p.titlePt} ${p.titleEn ?? ""} ${p.descriptionPt ?? ""} ${p.categoryNamePt} ${p.regionNamePt ?? ""}`
+        );
+        if (!haystack.includes(qNorm)) return false;
+      }
+      return true;
+    });
+
+    return {
+      type: "FeatureCollection",
+      totalCount: filtered.length,
+      features: filtered,
+    };
+  }
+
+  public async getPinBySlug(
+    slug: string
+  ): Promise<PinDetailRecord & { coordinates: [number, number] }> {
+    const cacheKey = this.cache.key("pin", slug);
+    const cached = await this.cache.getJson<
+      PinDetailRecord & { coordinates: [number, number] }
+    >(cacheKey);
+    if (cached) return cached;
+
+    const pin = await this.pinRepo.findPublishedBySlug(slug);
+    if (!pin) {
+      throw new NotFoundError("map.pin.not_found");
+    }
+
+    const mapCfg = this.configProvider.getMapConfig();
+    const planar = CoordinateUtils.toPlanarIdentity(
+      { x: pin.x, y: pin.y },
+      mapCfg.bounds,
+      mapCfg.planarExtent
+    );
+
+    const payload = {
+      ...pin,
+      coordinates: [planar.lon, planar.lat] as [number, number],
+    };
+
+    await this.cache.setJson(cacheKey, payload, PINS_CACHE_TTL_SECONDS);
+    return payload;
+  }
+
+  public async getCatalogSummary(): Promise<{
+    categories: CategoryCountRecord[];
+    regions: RegionCountRecord[];
+  }> {
+    const cacheKey = this.cache.key("catalog", "summary", "v1");
+    const cached = await this.cache.getJson<{
+      categories: CategoryCountRecord[];
+      regions: RegionCountRecord[];
+    }>(cacheKey);
+    if (cached) return cached;
+
+    const [categories, regions] = await Promise.all([
+      this.pinRepo.listCategoryCounts(),
+      this.pinRepo.listRegionCounts(),
+    ]);
+
+    const result = { categories, regions };
+    await this.cache.setJson(cacheKey, result, PINS_CACHE_TTL_SECONDS);
+    return result;
+  }
+
+  private async getCachedPublishedGeoJson(): Promise<GeoJsonPinCollection> {
+    const cacheKey = this.cache.key("pins", "published", "v1");
+    const cached = await this.cache.getJson<GeoJsonPinCollection>(cacheKey);
+    if (cached) return cached;
+
+    const rows = await this.pinRepo.listPublishedPins();
+    const mapCfg = this.configProvider.getMapConfig();
+
+    const features: GeoJsonPinFeature[] = rows.map((row) => {
+      const planar = CoordinateUtils.toPlanarIdentity(
+        { x: row.x, y: row.y },
+        mapCfg.bounds,
+        mapCfg.planarExtent
+      );
+      return {
+        type: "Feature",
+        id: row.id,
+        geometry: {
+          type: "Point",
+          coordinates: [planar.lon, planar.lat],
+        },
+        properties: {
+          id: row.id,
+          slug: row.slug,
+          titlePt: row.titlePt,
+          titleEn: row.titleEn,
+          descriptionPt: row.descriptionPt,
+          categorySlug: row.categorySlug,
+          categoryNamePt: row.categoryNamePt,
+          iconKey: row.iconKey,
+          colorHex: row.colorHex,
+          regionSlug: row.regionSlug,
+          regionNamePt: row.regionNamePt,
+          x: row.x,
+          y: row.y,
+          elevationHint: row.elevationHint,
+          verified: row.verified,
+          hasVideo: row.hasVideo,
+          videoCount: row.videoCount,
+        },
+      };
+    });
+
+    const collection: GeoJsonPinCollection = {
+      type: "FeatureCollection",
+      totalCount: features.length,
+      features,
+    };
+
+    await this.cache.setJson(cacheKey, collection, PINS_CACHE_TTL_SECONDS);
+    return collection;
+  }
+}

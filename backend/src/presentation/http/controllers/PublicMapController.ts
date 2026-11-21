@@ -1,0 +1,120 @@
+import type { FastifyReply, FastifyRequest } from "fastify";
+import { z } from "zod";
+import { ValidationError } from "../../../domain/errors/AppError.js";
+import type { ITranslationService } from "../../../domain/interfaces/index.js";
+import type { PinService } from "../../../services/PinService.js";
+import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
+
+const PinsQuerySchema = z.object({
+  category: z.string().trim().max(120).optional(),
+  region: z.string().trim().max(120).optional(),
+  q: z.string().trim().max(160).optional(),
+  bbox: z
+    .string()
+    .trim()
+    .regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?$/)
+    .optional(),
+});
+
+const PinSlugParamSchema = z.object({
+  slug: z.string().trim().min(1).max(180),
+});
+
+export class PublicMapController {
+  private readonly pinService: PinService;
+  private readonly messages: MessageResponseBuilder;
+  private readonly translator: ITranslationService;
+
+  constructor(pinService: PinService, translator: ITranslationService) {
+    this.pinService = pinService;
+    this.translator = translator;
+    this.messages = new MessageResponseBuilder(translator);
+  }
+
+  public listPins = async (request: FastifyRequest, reply: FastifyReply) => {
+    const parsed = PinsQuerySchema.safeParse(request.query ?? {});
+    if (!parsed.success) {
+      throw new ValidationError(
+        undefined,
+        parsed.error.issues.map((issue) => ({
+          name: issue.path.join(".") || "query",
+          reason: issue.message,
+        }))
+      );
+    }
+
+    let bboxParsed:
+      | { minX: number; minY: number; maxX: number; maxY: number }
+      | undefined;
+
+    if (parsed.data.bbox) {
+      const [minX, minY, maxX, maxY] = parsed.data.bbox.split(",").map(Number);
+      if (
+        minX !== undefined &&
+        minY !== undefined &&
+        maxX !== undefined &&
+        maxY !== undefined
+      ) {
+        bboxParsed = { minX, minY, maxX, maxY };
+      }
+    }
+
+    const collection = await this.pinService.getPublishedPinsGeoJson({
+      category: parsed.data.category,
+      region: parsed.data.region,
+      q: parsed.data.q,
+      bbox: bboxParsed,
+    });
+
+    return reply.code(200).send(
+      this.messages.build({
+        code: "MAP_PINS_LIST",
+        messageKey: "map.pins.loaded",
+        lang: this.resolveLang(request),
+        data: collection,
+      })
+    );
+  };
+
+  public getPinBySlug = async (
+    request: FastifyRequest<{ Params: { slug: string } }>,
+    reply: FastifyReply
+  ) => {
+    const parsed = PinSlugParamSchema.safeParse(request.params);
+    if (!parsed.success) {
+      throw new ValidationError();
+    }
+
+    const pin = await this.pinService.getPinBySlug(parsed.data.slug);
+    return reply.code(200).send(
+      this.messages.build({
+        code: "MAP_PIN_DETAIL",
+        messageKey: "map.pin.loaded",
+        lang: this.resolveLang(request),
+        data: { pin },
+      })
+    );
+  };
+
+  public getCatalogSummary = async (
+    request: FastifyRequest,
+    reply: FastifyReply
+  ) => {
+    const summary = await this.pinService.getCatalogSummary();
+    return reply.code(200).send(
+      this.messages.build({
+        code: "MAP_CATALOG_SUMMARY",
+        messageKey: "map.catalog.loaded",
+        lang: this.resolveLang(request),
+        data: summary,
+      })
+    );
+  };
+
+  private resolveLang(request: FastifyRequest): string {
+    const header =
+      (request.headers["x-language"] as string | undefined) ??
+      request.headers["accept-language"];
+    return this.translator.resolveLanguage(header);
+  }
+}

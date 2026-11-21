@@ -36,6 +36,12 @@ export interface AppConfigDto {
   };
 }
 
+export interface AssetIconEntryDto {
+  path: string;
+  colorHex: string;
+  labelPt: string;
+}
+
 export interface AssetsConfigDto {
   version: string;
   sprites: {
@@ -54,14 +60,7 @@ export interface AssetsConfigDto {
     videoThumbnail: string;
     pinScreenshot: string;
   };
-  icons: Record<
-    string,
-    {
-      path: string;
-      colorHex: string;
-      labelPt: string;
-    }
-  >;
+  icons: Record<string, AssetIconEntryDto>;
 }
 
 export interface ThemeConfigDto {
@@ -89,13 +88,244 @@ export interface ThemeConfigDto {
   };
 }
 
+export interface MapTileLayerDto {
+  id: string;
+  labelPt: string;
+  tileUrlTemplate: string;
+  tileSize: number;
+  minZoom: number;
+  maxZoom: number;
+  attribution: string;
+  default: boolean;
+  enabled: boolean;
+}
+
+export interface MapConfigDto {
+  version: string;
+  projection: "planar";
+  bounds: {
+    minX: number;
+    maxX: number;
+    minY: number;
+    maxY: number;
+  };
+  planarExtent: {
+    minLon: number;
+    maxLon: number;
+    minLat: number;
+    maxLat: number;
+  };
+  initialView: {
+    centerX: number;
+    centerY: number;
+    zoom: number;
+    minZoom: number;
+    maxZoom: number;
+  };
+  clustering: {
+    enabled: boolean;
+    maxClusterZoom: number;
+    radiusPx: number;
+  };
+  tileLayers: MapTileLayerDto[];
+}
+
+export interface RegionConfigItemDto {
+  slug: string;
+  namePt: string;
+  nameEn: string;
+  descriptionPt: string;
+  centerX: number;
+  centerY: number;
+  defaultZoom: number;
+  sortOrder: number;
+}
+
+export interface RegionsConfigDto {
+  version: string;
+  regions: RegionConfigItemDto[];
+}
+
+export interface CategoryConfigItemDto {
+  slug: string;
+  groupKey: string;
+  groupLabelPt: string;
+  namePt: string;
+  nameEn: string;
+  iconKey: string;
+  colorHex: string;
+  defaultVisible: boolean;
+  sortOrder: number;
+}
+
+export interface CategoriesConfigDto {
+  version: string;
+  categories: CategoryConfigItemDto[];
+}
+
+export interface VideoProviderItemDto {
+  id: string;
+  labelPt: string;
+  allowedHosts: string[];
+  aspectRatio: string;
+  embedUrlTemplate: string;
+  thumbnailUrlTemplate: string | null;
+  supportsTimestamp: boolean;
+}
+
+export interface VideoProvidersConfigDto {
+  version: string;
+  providers: VideoProviderItemDto[];
+  creatorAttribution: {
+    required: boolean;
+    minVotesToFeature: number;
+  };
+}
+
+export interface PinSeedVideoDto {
+  provider: string;
+  videoId: string;
+  originalUrl: string;
+  startSeconds: number;
+  titlePt: string;
+  creatorName: string;
+  creatorChannelUrl?: string;
+}
+
+export interface PinSeedItemDto {
+  slug: string;
+  titlePt: string;
+  titleEn?: string;
+  descriptionPt: string;
+  howToReachPt?: string;
+  floridaRefPt?: string;
+  categorySlug: string;
+  regionSlug: string;
+  x: number;
+  y: number;
+  elevationHint: string;
+  verified: boolean;
+  videos?: PinSeedVideoDto[];
+}
+
+export interface PinsSeedConfigDto {
+  version: string;
+  pins: PinSeedItemDto[];
+}
+
+export interface PinFeaturePropertiesDto {
+  id: number;
+  slug: string;
+  titlePt: string;
+  titleEn: string | null;
+  descriptionPt: string | null;
+  categorySlug: string;
+  categoryNamePt: string;
+  iconKey: string;
+  colorHex: string;
+  regionSlug: string | null;
+  regionNamePt: string | null;
+  x: number;
+  y: number;
+  elevationHint: string;
+  verified: boolean;
+  hasVideo: boolean;
+  videoCount: number;
+}
+
+export interface PinFeatureDto {
+  type: "Feature";
+  id: number;
+  geometry: {
+    type: "Point";
+    coordinates: [number, number];
+  };
+  properties: PinFeaturePropertiesDto;
+}
+
+export interface PinFeatureCollectionDto {
+  type: "FeatureCollection";
+  totalCount: number;
+  features: PinFeatureDto[];
+}
+
+export interface PinVideoDto {
+  id: number;
+  provider: string;
+  videoId: string;
+  originalUrl: string;
+  startSeconds: number;
+  titlePt: string;
+  creatorName: string;
+  creatorChannelUrl: string | null;
+  thumbnailUrl: string | null;
+  votesCount: number;
+}
+
+export interface PinDetailDto extends PinFeaturePropertiesDto {
+  howToReachPt: string | null;
+  floridaRefPt: string | null;
+  screenshotUrl: string | null;
+  coordinates: [number, number];
+  createdAt: number;
+  updatedAt: number;
+  videos: PinVideoDto[];
+}
+
+export interface AuthUserDto {
+  id: number;
+  username: string;
+  displayName: string | null;
+  email: string;
+  plan: string;
+  status: string;
+  roleId: number;
+  preferredLanguage: string;
+  lastLogin: number | null;
+}
+
+export interface LoginResponseDto {
+  token: string;
+  expiresAt: number;
+  user: AuthUserDto;
+  role: {
+    code: string;
+    namePt: string;
+    prefix: string;
+    colorHex: string;
+    permissions: string[];
+  } | null;
+}
+
+export interface ChecklistPayloadDto {
+  pinIds: number[];
+  updatedAt: number;
+}
+
+export interface ChecklistSyncResponseDto {
+  pinIds: number[];
+  mode: "merge" | "replace_cloud" | "cloud_only";
+  addedCount: number;
+  totalCount: number;
+  syncedAt: number;
+}
+
+export interface ApiEnvelopeDto<T> {
+  ok: true;
+  code: string;
+  messageKey: string;
+  message: string;
+  data: T;
+  timestamp: number;
+}
+
 export interface PublicConfigSnapshotDto {
   app: AppConfigDto;
   theme: ThemeConfigDto;
-  map: Record<string, unknown>;
-  regions: Record<string, unknown>;
-  categories: Record<string, unknown>;
-  videoProviders: Record<string, unknown>;
+  map: MapConfigDto;
+  regions: RegionsConfigDto;
+  categories: CategoriesConfigDto;
+  videoProviders: VideoProvidersConfigDto;
 }
 
 export interface InvalidParamDto {

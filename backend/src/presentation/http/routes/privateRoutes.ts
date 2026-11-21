@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { AuthController } from "../controllers/AuthController.js";
+import type { ChecklistController } from "../controllers/ChecklistController.js";
 import type { PrivateSystemController } from "../controllers/PrivateSystemController.js";
 import type { RoleController } from "../controllers/RoleController.js";
 import type { AuthGuard } from "../middlewares/AuthGuard.js";
@@ -9,7 +10,8 @@ export function registerPrivateRoutes(
   authGuard: AuthGuard,
   privateController: PrivateSystemController,
   authController: AuthController,
-  roleController: RoleController
+  roleController: RoleController,
+  checklistController: ChecklistController
 ): void {
   app.get(
     "/v1/me",
@@ -113,5 +115,57 @@ export function registerPrivateRoutes(
       },
     },
     roleController.assignToUser
+  );
+
+  app.get(
+    "/v1/checklist",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Checklist"],
+        summary: "Retorna IDs dos pinos marcados como encontrados pelo usuário (Redis + PostgreSQL)",
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    checklistController.getChecklist
+  );
+
+  app.post(
+    "/v1/checklist/sync",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Checklist"],
+        summary: "Sincroniza progresso local do navegador com a nuvem (merge, replace_cloud ou cloud_only)",
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    checklistController.syncChecklist
+  );
+
+  app.put<{ Params: { pinId: string } }>(
+    "/v1/checklist/:pinId",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Checklist"],
+        summary: "Marca um pino como encontrado na conta autenticada (PostgreSQL + Redis)",
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    checklistController.markPin
+  );
+
+  app.delete<{ Params: { pinId: string } }>(
+    "/v1/checklist/:pinId",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Checklist"],
+        summary: "Desmarca um pino como encontrado na conta autenticada (PostgreSQL + Redis)",
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    checklistController.unmarkPin
   );
 }

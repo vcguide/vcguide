@@ -2,11 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import type { IConfigProvider } from "../../domain/interfaces/index.js";
 import type { PostgresDatabase } from "./PostgresDatabase.js";
-import { categories, regions, roles } from "./schema.js";
+import { categories, pins, pinVideos, regions, roles } from "./schema.js";
 
 /**
  * Applies idempotent DDL (`schema.sql`) and seeds initial catalog data
- * (`roles`, `regions`, `categories`) directly from `config/*.config.json`.
+ * (`roles`, `regions`, `categories`, `pins`, `pin_videos`) directly from `config/*.config.json` and `config/pins.seed.json`.
  */
 export class DatabaseInitializer {
   private readonly database: PostgresDatabase;
@@ -100,6 +100,86 @@ export class DatabaseInitializer {
             updatedAt: now,
           })
           .onConflictDoNothing({ target: categories.slug });
+      }
+
+      const categoryRows = await tx
+        .select({ id: categories.id, slug: categories.slug })
+        .from(categories);
+      const regionRows = await tx
+        .select({ id: regions.id, slug: regions.slug })
+        .from(regions);
+
+      const categoryIdBySlug = new Map(categoryRows.map((c) => [c.slug, c.id]));
+      const regionIdBySlug = new Map(regionRows.map((r) => [r.slug, r.id]));
+
+      const pinsSeed = this.configProvider.getPinsSeedConfig().pins;
+      for (const item of pinsSeed) {
+        const categoryId = categoryIdBySlug.get(item.categorySlug);
+        if (!categoryId) continue;
+
+        await tx
+          .insert(pins)
+          .values({
+            slug: item.slug,
+            titlePt: item.titlePt,
+            titleEn: item.titleEn ?? null,
+            descriptionPt: item.descriptionPt,
+            howToReachPt: item.howToReachPt ?? null,
+            floridaRefPt: item.floridaRefPt ?? null,
+            categoryId,
+            regionId: regionIdBySlug.get(item.regionSlug) ?? null,
+            x: item.x,
+            y: item.y,
+            elevationHint: item.elevationHint ?? "ground",
+            status: "published",
+            verified: item.verified ?? false,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .onConflictDoNothing({ target: pins.slug });
+      }
+
+      const pinRows = await tx
+        .select({ id: pins.id, slug: pins.slug })
+        .from(pins);
+      const pinIdBySlug = new Map(pinRows.map((p) => [p.slug, p.id]));
+
+      const existingVideos = await tx
+        .select({
+          pinId: pinVideos.pinId,
+          provider: pinVideos.provider,
+          videoId: pinVideos.videoId,
+        })
+        .from(pinVideos);
+      const existingVideoKeys = new Set(
+        existingVideos.map((v) => `${v.pinId}:${v.provider}:${v.videoId}`)
+      );
+
+      for (const item of pinsSeed) {
+        if (!item.videos || item.videos.length === 0) continue;
+        const pinId = pinIdBySlug.get(item.slug);
+        if (!pinId) continue;
+
+        for (const vid of item.videos) {
+          const compositeKey = `${pinId}:${vid.provider}:${vid.videoId}`;
+          if (existingVideoKeys.has(compositeKey)) continue;
+
+          await tx.insert(pinVideos).values({
+            pinId,
+            provider: vid.provider,
+            videoId: vid.videoId,
+            originalUrl: vid.originalUrl,
+            startSeconds: vid.startSeconds,
+            titlePt: vid.titlePt,
+            creatorName: vid.creatorName,
+            creatorChannelUrl: vid.creatorChannelUrl ?? null,
+            status: "approved",
+            votesCount: 1,
+            createdAt: now,
+            updatedAt: now,
+          });
+          existingVideoKeys.add(compositeKey);
+        }
       }
     });
   }

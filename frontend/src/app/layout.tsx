@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { AssetProvider } from "@/context/AssetContext";
+import { QueryProvider } from "@/context/QueryProvider";
 import { TranslationProvider } from "@/context/TranslationContext";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
 import "./globals.css";
@@ -34,7 +36,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: themeConfig.tokens.backgroundDark,
+  viewportFit: "cover",
+  themeColor: themeConfig.gradients.oceanWater,
 };
 
 export default function RootLayout({
@@ -43,15 +46,26 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang={appConfig.locale} className="dark h-full antialiased">
-      <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
-        <TranslationProvider
-          initialLanguage={appConfig.locale}
-          availableLanguages={availableLanguages}
-          initialDictionaries={initialDictionaries}
-        >
-          {children}
-        </TranslationProvider>
+    <html
+      lang={appConfig.locale}
+      className="dark h-full w-full overflow-hidden overscroll-none antialiased"
+      style={{ backgroundColor: themeConfig.gradients.oceanWater }}
+    >
+      <body
+        className="h-full w-full overflow-hidden overscroll-none font-sans text-foreground"
+        style={{ backgroundColor: themeConfig.gradients.oceanWater }}
+      >
+        <QueryProvider>
+          <AssetProvider assetsConfig={assetsConfig}>
+            <TranslationProvider
+              initialLanguage={appConfig.locale}
+              availableLanguages={availableLanguages}
+              initialDictionaries={initialDictionaries}
+            >
+              {children}
+            </TranslationProvider>
+          </AssetProvider>
+        </QueryProvider>
       </body>
     </html>
   );

@@ -4,6 +4,7 @@ import type {
   CategoriesConfig,
   EnumsConfig,
   MapConfig,
+  PinsSeedConfig,
   PublicConfigSnapshot,
   RegionsConfig,
   RolesConfig,
@@ -35,6 +36,7 @@ export interface IConfigProvider {
   getVideoProvidersConfig(): VideoProvidersConfig;
   getRolesConfig(): RolesConfig;
   getEnumsConfig(): EnumsConfig;
+  getPinsSeedConfig(): PinsSeedConfig;
   reload(): void;
 }
 
@@ -268,4 +270,80 @@ export interface ISessionRepository {
     newExpiresAt: number,
     now: number
   ): Promise<boolean>;
+}
+
+export interface PinSummaryRecord {
+  id: number;
+  slug: string;
+  titlePt: string;
+  titleEn: string | null;
+  descriptionPt: string | null;
+  categorySlug: string;
+  categoryNamePt: string;
+  iconKey: string;
+  colorHex: string;
+  regionSlug: string | null;
+  regionNamePt: string | null;
+  x: number;
+  y: number;
+  elevationHint: string;
+  verified: boolean;
+  hasVideo: boolean;
+  videoCount: number;
+}
+
+export interface PinVideoRecord {
+  id: number;
+  provider: string;
+  videoId: string;
+  originalUrl: string;
+  startSeconds: number;
+  titlePt: string;
+  creatorName: string;
+  creatorChannelUrl: string | null;
+  thumbnailUrl: string | null;
+  votesCount: number;
+}
+
+export interface PinDetailRecord extends PinSummaryRecord {
+  howToReachPt: string | null;
+  floridaRefPt: string | null;
+  screenshotUrl: string | null;
+  createdAt: number;
+  updatedAt: number;
+  videos: PinVideoRecord[];
+}
+
+export interface CategoryCountRecord {
+  slug: string;
+  count: number;
+}
+
+export interface RegionCountRecord {
+  slug: string;
+  count: number;
+}
+
+export interface IPinRepository {
+  listPublishedPins(): Promise<PinSummaryRecord[]>;
+  findPublishedBySlug(slug: string): Promise<PinDetailRecord | null>;
+  findExistingPinIds(pinIds: number[]): Promise<number[]>;
+  listCategoryCounts(): Promise<CategoryCountRecord[]>;
+  listRegionCounts(): Promise<RegionCountRecord[]>;
+}
+
+export interface IChecklistRepository {
+  getFoundPinIds(userId: number): Promise<number[]>;
+  addFoundPin(userId: number, pinId: number, foundAt: number): Promise<void>;
+  removeFoundPin(userId: number, pinId: number): Promise<boolean>;
+  mergeFoundPins(
+    userId: number,
+    pinIds: number[],
+    foundAt: number
+  ): Promise<number[]>;
+  replaceFoundPins(
+    userId: number,
+    pinIds: number[],
+    foundAt: number
+  ): Promise<number[]>;
 }

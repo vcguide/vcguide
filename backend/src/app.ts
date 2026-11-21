@@ -11,9 +11,11 @@ import { AppError, InternalServerError } from "./domain/errors/AppError.js";
 import { ErrorAuditor } from "./domain/errors/ErrorAuditor.js";
 import type {
   ICacheService,
+  IChecklistRepository,
   IConfigProvider,
   IDatabaseClient,
   IErrorAuditor,
+  IPinRepository,
   IRoleRepository,
   ISessionRepository,
   ITokenVerifier,
@@ -23,18 +25,24 @@ import type {
 import { PostgresDatabase } from "./infrastructure/database/PostgresDatabase.js";
 import { DatabaseInitializer } from "./infrastructure/database/DatabaseInitializer.js";
 import { RedisCacheService } from "./infrastructure/cache/RedisCacheService.js";
+import { ChecklistRepository } from "./repositories/ChecklistRepository.js";
 import { HealthRepository } from "./repositories/HealthRepository.js";
+import { PinRepository } from "./repositories/PinRepository.js";
 import { RoleRepository } from "./repositories/RoleRepository.js";
 import { SessionRepository } from "./repositories/SessionRepository.js";
 import { UserRepository } from "./repositories/UserRepository.js";
 import { AuthService } from "./services/AuthService.js";
+import { ChecklistService } from "./services/ChecklistService.js";
 import { HealthService } from "./services/HealthService.js";
+import { PinService } from "./services/PinService.js";
 import { PublicCatalogService } from "./services/PublicCatalogService.js";
 import { RoleService } from "./services/RoleService.js";
 import { TranslationService } from "./shared/translations/TranslationService.js";
 import { AuthGuard } from "./presentation/http/middlewares/AuthGuard.js";
 import { AuthController } from "./presentation/http/controllers/AuthController.js";
+import { ChecklistController } from "./presentation/http/controllers/ChecklistController.js";
 import { PrivateSystemController } from "./presentation/http/controllers/PrivateSystemController.js";
+import { PublicMapController } from "./presentation/http/controllers/PublicMapController.js";
 import { PublicSystemController } from "./presentation/http/controllers/PublicSystemController.js";
 import { RoleController } from "./presentation/http/controllers/RoleController.js";
 import { registerPublicRoutes } from "./presentation/http/routes/publicRoutes.js";
@@ -50,6 +58,8 @@ export interface AppBuilderDependencies {
   userRepo?: IUserRepository;
   sessionRepo?: ISessionRepository;
   roleRepo?: IRoleRepository;
+  pinRepo?: IPinRepository;
+  checklistRepo?: IChecklistRepository;
   tokenVerifier?: ITokenVerifier;
 }
 
@@ -158,15 +168,25 @@ export class FastifyAppBuilder {
         .send(internal.toProblemDetails(request.url, translator, lang, incidentId));
     });
 
-    if (!pgDb && (!this.deps.userRepo || !this.deps.sessionRepo || !this.deps.roleRepo)) {
+    if (
+      !pgDb &&
+      (!this.deps.userRepo ||
+        !this.deps.sessionRepo ||
+        !this.deps.roleRepo ||
+        !this.deps.pinRepo ||
+        !this.deps.checklistRepo)
+    ) {
       throw new Error(
-        "Custom database implementations require userRepo, sessionRepo, and roleRepo dependencies."
+        "Custom database implementations require userRepo, sessionRepo, roleRepo, pinRepo, and checklistRepo dependencies."
       );
     }
 
     const userRepo = this.deps.userRepo ?? new UserRepository(pgDb!);
     const sessionRepo = this.deps.sessionRepo ?? new SessionRepository(pgDb!);
     const roleRepo = this.deps.roleRepo ?? new RoleRepository(pgDb!);
+    const pinRepo = this.deps.pinRepo ?? new PinRepository(pgDb!);
+    const checklistRepo =
+      this.deps.checklistRepo ?? new ChecklistRepository(pgDb!);
 
     const authService = new AuthService({
       userRepo,
@@ -204,6 +224,8 @@ export class FastifyAppBuilder {
     const healthService = new HealthService(healthRepo);
     const publicCatalogService = new PublicCatalogService(configProvider, cache);
     const roleService = new RoleService(roleRepo, userRepo);
+    const pinService = new PinService(pinRepo, configProvider, cache);
+    const checklistService = new ChecklistService(checklistRepo, pinRepo, cache);
     const authGuard = new AuthGuard(tokenVerifier);
 
     const publicController = new PublicSystemController(
@@ -211,6 +233,7 @@ export class FastifyAppBuilder {
       publicCatalogService,
       translator
     );
+    const publicMapController = new PublicMapController(pinService, translator);
     const privateController = new PrivateSystemController(authService, translator);
     const authController = new AuthController(
       authService,
@@ -218,14 +241,24 @@ export class FastifyAppBuilder {
       env.values.APP_VERSION
     );
     const roleController = new RoleController(roleService, translator);
+    const checklistController = new ChecklistController(
+      checklistService,
+      translator
+    );
 
-    registerPublicRoutes(app, publicController, authController);
+    registerPublicRoutes(
+      app,
+      publicController,
+      authController,
+      publicMapController
+    );
     registerPrivateRoutes(
       app,
       authGuard,
       privateController,
       authController,
-      roleController
+      roleController,
+      checklistController
     );
 
     const initializeDatabase = async () => {
