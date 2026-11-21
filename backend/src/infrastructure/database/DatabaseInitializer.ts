@@ -1,12 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
+import { sql } from "drizzle-orm";
 import type { IConfigProvider } from "../../domain/interfaces/index.js";
 import type { PostgresDatabase } from "./PostgresDatabase.js";
 import { categories, pins, pinVideos, regions, roles } from "./schema.js";
 
 /**
  * Applies idempotent DDL (`schema.sql`) and seeds initial catalog data
- * (`roles`, `regions`, `categories`, `pins`, `pin_videos`) directly from `config/*.config.json` and `config/pins.seed.json`.
+ * (`roles`, `regions`, `categories`, `pins`, `pin_videos`) directly from
+ * `config/*.config.json` and `config/pins.seed.json` (3,754 GTADB landmarks).
  */
 export class DatabaseInitializer {
   private readonly database: PostgresDatabase;
@@ -138,30 +140,62 @@ export class DatabaseInitializer {
       const regionIdBySlug = new Map(regionRows.map((r) => [r.slug, r.id]));
 
       const pinsSeed = this.configProvider.getPinsSeedConfig().pins;
+      if (
+        pinsSeed.length > 0 &&
+        pinsSeed[0]?.slug.startsWith("gtadb-")
+      ) {
+        await tx.execute(sql`DELETE FROM pins WHERE slug NOT LIKE 'gtadb-%'`);
+      }
+
+      const valuesToInsert = [];
       for (const item of pinsSeed) {
         const categoryId = categoryIdBySlug.get(item.categorySlug);
         if (!categoryId) continue;
 
+        valuesToInsert.push({
+          slug: item.slug,
+          titlePt: item.titlePt,
+          titleEn: item.titleEn ?? null,
+          descriptionPt: item.descriptionPt,
+          howToReachPt: item.howToReachPt ?? null,
+          floridaRefPt: item.floridaRefPt ?? null,
+          categoryId,
+          regionId: regionIdBySlug.get(item.regionSlug) ?? null,
+          x: item.x,
+          y: item.y,
+          elevationHint: item.elevationHint ?? "ground",
+          status: "published",
+          verified: item.verified ?? false,
+          screenshotUrl: item.screenshotUrl ?? null,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+
+      const BATCH_SIZE = 300;
+      for (let i = 0; i < valuesToInsert.length; i += BATCH_SIZE) {
+        const batch = valuesToInsert.slice(i, i + BATCH_SIZE);
         await tx
           .insert(pins)
-          .values({
-            slug: item.slug,
-            titlePt: item.titlePt,
-            titleEn: item.titleEn ?? null,
-            descriptionPt: item.descriptionPt,
-            howToReachPt: item.howToReachPt ?? null,
-            floridaRefPt: item.floridaRefPt ?? null,
-            categoryId,
-            regionId: regionIdBySlug.get(item.regionSlug) ?? null,
-            x: item.x,
-            y: item.y,
-            elevationHint: item.elevationHint ?? "ground",
-            status: "published",
-            verified: item.verified ?? false,
-            createdAt: now,
-            updatedAt: now,
-          })
-          .onConflictDoNothing({ target: pins.slug });
+          .values(batch)
+          .onConflictDoUpdate({
+            target: pins.slug,
+            set: {
+              titlePt: sql`EXCLUDED.title_pt`,
+              titleEn: sql`EXCLUDED.title_en`,
+              descriptionPt: sql`EXCLUDED.description_pt`,
+              howToReachPt: sql`EXCLUDED.how_to_reach_pt`,
+              floridaRefPt: sql`EXCLUDED.florida_ref_pt`,
+              categoryId: sql`EXCLUDED.category_id`,
+              regionId: sql`EXCLUDED.region_id`,
+              x: sql`EXCLUDED.x`,
+              y: sql`EXCLUDED.y`,
+              elevationHint: sql`EXCLUDED.elevation_hint`,
+              verified: sql`EXCLUDED.verified`,
+              screenshotUrl: sql`EXCLUDED.screenshot_url`,
+              updatedAt: now,
+            },
+          });
       }
 
       const pinRows = await tx

@@ -205,7 +205,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
 
     const detailRes = await app.inject({
       method: "GET",
-      url: "/v1/public/pins/vice-city-ocean-view-hotel",
+      url: "/v1/public/pins/gtadb-l1",
     });
     expect(detailRes.statusCode).toBe(200);
     expect(detailRes.json().data.pin.videos.length).toBeGreaterThanOrEqual(1);

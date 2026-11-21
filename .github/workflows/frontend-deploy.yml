@@ -117,6 +117,15 @@ jobs:
               cp .env.example .env
             fi
 
+            mkdir -p /opt/gta6maps/gtadb-assets
+            if [ ! -d /opt/gta6maps/gtadb-assets/.git ]; then
+              rm -rf /opt/gta6maps/gtadb-assets
+              git clone --depth 1 --filter=blob:none --sparse https://github.com/rolux/gtadb.org.git /opt/gta6maps/gtadb-assets
+              cd /opt/gta6maps/gtadb-assets
+              git sparse-checkout set map/data/6 map/photos/6 "maps/tiles/6/day" "maps/tiles/6/dupzor,51" "maps/tiles/6/yanis,18"
+              cd /opt/gta6maps
+            fi
+
             export NEXT_PUBLIC_APP_URL="${NEXT_PUBLIC_APP_URL}"
             export NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL}"
             docker compose up -d --build --no-deps frontend

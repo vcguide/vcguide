@@ -71,7 +71,11 @@ export class CoordinateUtils {
     const ratioY = (clampedY - bounds.minY) / spanY;
 
     const lon = extent.minLon + ratioX * (extent.maxLon - extent.minLon);
-    const lat = extent.maxLat - ratioY * (extent.maxLat - extent.minLat);
+    /* Cartesian center-origin grids (minY < 0, e.g. GTADB [-16384..16384]) have +Y = North */
+    const lat =
+      bounds.minY < 0
+        ? extent.minLat + ratioY * (extent.maxLat - extent.minLat)
+        : extent.maxLat - ratioY * (extent.maxLat - extent.minLat);
 
     return {
       lon: Number(lon.toFixed(6)),
@@ -91,7 +95,10 @@ export class CoordinateUtils {
     }
 
     const ratioX = (coord.lon - extent.minLon) / spanLon;
-    const ratioY = (extent.maxLat - coord.lat) / spanLat;
+    const ratioY =
+      bounds.minY < 0
+        ? (coord.lat - extent.minLat) / spanLat
+        : (extent.maxLat - coord.lat) / spanLat;
 
     return {
       x: Number((bounds.minX + ratioX * (bounds.maxX - bounds.minX)).toFixed(2)),

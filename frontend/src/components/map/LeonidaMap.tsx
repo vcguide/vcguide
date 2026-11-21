@@ -10,10 +10,7 @@ import {
 import { useEffect, useMemo, useRef } from "react";
 import { useAssets } from "@/context/AssetContext";
 import { useTranslation } from "@/context/TranslationContext";
-import {
-  buildLeonidaBasemap,
-  buildRegionLabelsGeoJson,
-} from "@/data/leonidaBasemap";
+import { buildRegionLabelsGeoJson } from "@/data/leonidaBasemap";
 import {
   BASEMAP_PALETTES,
   buildLeonidaMapStyle,
@@ -61,12 +58,12 @@ function rasterizeRegionLabelBadge(text: string): ImageData {
   ctx.font = font;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "rgba(9, 9, 11, 0.56)";
+  ctx.fillStyle = "rgba(9, 9, 11, 0.65)";
   ctx.beginPath();
   ctx.roundRect(1, 1, width - 2, height - 2, 12);
   ctx.fill();
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
   ctx.stroke();
 
   ctx.fillStyle = "#fafafa";
@@ -99,11 +96,6 @@ export default function LeonidaMap({
 
   const assets = useAssets();
   const { t } = useTranslation();
-
-  const basemapCollections = useMemo(
-    () => buildLeonidaBasemap(mapConfig.bounds, mapConfig.planarExtent),
-    [mapConfig]
-  );
 
   const regionLabelsCollection = useMemo(
     () =>
@@ -151,7 +143,6 @@ export default function LeonidaMap({
     const styleSpec = buildLeonidaMapStyle({
       mode: activeBasemap,
       mapConfig,
-      basemap: basemapCollections,
       regionLabels: regionLabelsCollection,
       pins: pinsFeatureCollection,
     });
@@ -194,7 +185,6 @@ export default function LeonidaMap({
 
       mapReadyRef.current = true;
 
-      /* Sync any pin updates that arrived while style was still booting */
       const source = map.getSource("pins") as GeoJSONSource | undefined;
       if (source) {
         source.setData(latestPinsRef.current);
@@ -228,7 +218,7 @@ export default function LeonidaMap({
       if (feature?.geometry.type === "Point") {
         map.easeTo({
           center: feature.geometry.coordinates as [number, number],
-          zoom: Math.max(map.getZoom(), 3.2),
+          zoom: Math.max(map.getZoom(), 4.6),
           duration: 380,
         });
       }
@@ -257,7 +247,7 @@ export default function LeonidaMap({
         : "";
 
       const html = `
-        <div style="font-family:ui-sans-serif,system-ui,sans-serif;padding:2px 4px;max-width:220px;">
+        <div style="font-family:ui-sans-serif,system-ui,sans-serif;padding:2px 4px;max-width:230px;">
           <div style="font-size:13px;font-weight:700;color:#fafafa;line-height:1.25;">${String(
             props.titlePt ?? ""
           )}</div>
@@ -365,30 +355,23 @@ export default function LeonidaMap({
     }
   }, [selectedPinSlug, filteredPins]);
 
-  /* 5. Zero-reload basemap theme swap via paint properties */
+  /* 5. Zero-reload raster tile layer switch (Satélite Day / Atlas Dupzor v51 / Yanis v18) */
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReadyRef.current) return;
     const p = BASEMAP_PALETTES[activeBasemap];
 
     map.setPaintProperty("bg-ocean", "background-color", p.ocean);
-    map.setPaintProperty("bathymetry-fill", "fill-color", p.bathymetry);
-    map.setPaintProperty("coastal-shelf-fill", "fill-color", p.shelf);
-    map.setPaintProperty("landmass-fill", "fill-color", p.land);
-    map.setPaintProperty("landmass-outline", "line-color", p.coastOutline);
-    map.setPaintProperty("biome-farmland", "fill-color", p.farmland);
-    map.setPaintProperty("biome-forest", "fill-color", p.forest);
-    map.setPaintProperty("biome-mountain", "fill-color", p.mountain);
-    map.setPaintProperty("biome-wetlands", "fill-color", p.wetlands);
-    map.setPaintProperty("biome-urban", "fill-color", p.urban);
-    map.setPaintProperty("biome-beach", "fill-color", p.beach);
-    map.setPaintProperty("biome-airport", "fill-color", p.airport);
-    map.setPaintProperty("water-lakes", "fill-color", p.water);
-    map.setPaintProperty("water-rivers", "line-color", p.water);
-    map.setPaintProperty("roads-street", "line-color", p.street);
-    map.setPaintProperty("roads-arterial", "line-color", p.road);
-    map.setPaintProperty("roads-highway", "line-color", p.road);
-    map.setPaintProperty("roads-bridge", "line-color", p.bridge);
+    for (const mode of ["satellite", "atlas", "roads"] as const) {
+      const layerId = `raster-${mode}`;
+      if (map.getLayer(layerId)) {
+        map.setLayoutProperty(
+          layerId,
+          "visibility",
+          mode === activeBasemap ? "visible" : "none"
+        );
+      }
+    }
   }, [activeBasemap]);
 
   /* 6. Imperative Region Jump / Reset camera */

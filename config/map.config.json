@@ -1,11 +1,11 @@
 {
-  "version": "1.1.0",
+  "version": "2.0.0",
   "projection": "planar",
   "bounds": {
-    "minX": 0,
-    "maxX": 8192,
-    "minY": 0,
-    "maxY": 8192
+    "minX": -16384,
+    "maxX": 16384,
+    "minY": -16384,
+    "maxY": 16384
   },
   "planarExtent": {
     "minLon": -90,
@@ -14,50 +14,50 @@
     "maxLat": 90
   },
   "initialView": {
-    "centerX": 3550,
-    "centerY": 4300,
-    "zoom": 1.15,
-    "minZoom": 0.4,
-    "maxZoom": 7.5
+    "centerX": -2200,
+    "centerY": 800,
+    "zoom": 3.15,
+    "minZoom": 2,
+    "maxZoom": 8
   },
   "clustering": {
     "enabled": false,
     "maxClusterZoom": 0,
-    "radiusPx": 42
+    "radiusPx": 36
   },
   "tileLayers": [
     {
       "id": "satellite",
-      "labelPt": "Satélite",
-      "tileUrlTemplate": "/tiles/satellite/{z}/{x}/{y}.webp",
+      "labelPt": "Satélite (Day)",
+      "tileUrlTemplate": "/api/tiles/satellite/{z}/{x}/{y}",
       "tileSize": 256,
-      "minZoom": 0,
-      "maxZoom": 7,
-      "attribution": "GTA6Maps Brasil",
+      "minZoom": 2,
+      "maxZoom": 8,
+      "attribution": "GTADB.org & Contributors (CC BY 4.0)",
       "default": true,
       "enabled": true
     },
     {
       "id": "atlas",
-      "labelPt": "Atlas / Vetor",
-      "tileUrlTemplate": "/tiles/atlas/{z}/{x}/{y}.webp",
+      "labelPt": "Atlas (Dupzor v51)",
+      "tileUrlTemplate": "/api/tiles/atlas/{z}/{x}/{y}",
       "tileSize": 256,
-      "minZoom": 0,
+      "minZoom": 2,
       "maxZoom": 7,
-      "attribution": "GTA6Maps Brasil",
+      "attribution": "GTADB.org & Dupzor Mapping Project (CC BY 4.0)",
       "default": false,
       "enabled": true
     },
     {
       "id": "roads",
-      "labelPt": "Vias & Ruas",
-      "tileUrlTemplate": "/tiles/roads/{z}/{x}/{y}.webp",
+      "labelPt": "Híbrido (Yanis v18)",
+      "tileUrlTemplate": "/api/tiles/roads/{z}/{x}/{y}",
       "tileSize": 256,
-      "minZoom": 0,
+      "minZoom": 2,
       "maxZoom": 7,
-      "attribution": "GTA6Maps Brasil",
+      "attribution": "GTADB.org & Yanis Mapping Project (CC BY 4.0)",
       "default": false,
-      "enabled": false
+      "enabled": true
     }
   ]
 }

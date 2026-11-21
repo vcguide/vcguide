@@ -155,7 +155,7 @@ export class PinService {
     categories: CategoryCountRecord[];
     regions: RegionCountRecord[];
   }> {
-    const cacheKey = this.cache.key("catalog", "summary", "v2");
+    const cacheKey = this.cache.key("catalog", "summary", "v3");
     const cached = await this.cache.getJson<{
       categories: CategoryCountRecord[];
       regions: RegionCountRecord[];
@@ -173,7 +173,7 @@ export class PinService {
   }
 
   private async getCachedPublishedGeoJson(): Promise<GeoJsonPinCollection> {
-    const cacheKey = this.cache.key("pins", "published", "v2");
+    const cacheKey = this.cache.key("pins", "published", "v3");
     const cached = await this.cache.getJson<GeoJsonPinCollection>(cacheKey);
     if (cached) return cached;
 

@@ -4,7 +4,7 @@ import { CategoryListSkeleton } from "./CategoryListSkeleton";
 export function MapShellSkeleton() {
   return (
     <div
-      className="relative h-[100dvh] w-screen overflow-hidden overscroll-none bg-[#1e81b0]"
+      className="relative h-[100dvh] w-screen overflow-hidden overscroll-none bg-[#2f90b0]"
       aria-busy="true"
       aria-label="Carregando mapa interativo de Leonida"
     >

@@ -23,8 +23,8 @@ interface MapControlsProps {
 
 const LAYER_OPTIONS: Array<{ id: BasemapMode; label: string }> = [
   { id: "satellite", label: "Satélite" },
-  { id: "atlas", label: "Atlas" },
-  { id: "roads", label: "Neon" },
+  { id: "atlas", label: "Dupzor v51" },
+  { id: "roads", label: "Yanis v18" },
 ];
 
 export function MapControls({
@@ -113,7 +113,7 @@ export function MapControls({
       </div>
 
       {/* Bottom-Right Zoom & Reset Compass Controls */}
-      <div className="fixed right-3 bottom-4 z-20 flex flex-col gap-1.5 rounded-2xl border border-white/15 bg-zinc-950/85 p-1.5 shadow-xl backdrop-blur-xl">
+      <div className="fixed right-3 bottom-11 z-20 flex flex-col gap-1.5 rounded-2xl border border-white/15 bg-zinc-950/85 p-1.5 shadow-xl backdrop-blur-xl">
         <button
           type="button"
           onClick={onZoomIn}
@@ -140,6 +140,28 @@ export function MapControls({
         >
           <Compass className="size-4" />
         </button>
+      </div>
+
+      {/* CC BY 4.0 Attribution Pill for GTADB.org */}
+      <div className="fixed right-3 bottom-2.5 z-20 rounded-full border border-white/10 bg-zinc-950/80 px-3 py-1 text-[10px] text-zinc-400 shadow backdrop-blur-md">
+        Mapa & Dados:{" "}
+        <a
+          href="https://map.gtadb.org"
+          target="_blank"
+          rel="noreferrer"
+          className="font-semibold text-zinc-200 underline-offset-2 hover:text-pink-300 hover:underline"
+        >
+          GTADB.org
+        </a>{" "}
+        •{" "}
+        <a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          target="_blank"
+          rel="noreferrer"
+          className="hover:text-zinc-200 hover:underline"
+        >
+          CC BY 4.0
+        </a>
       </div>
     </>
   );

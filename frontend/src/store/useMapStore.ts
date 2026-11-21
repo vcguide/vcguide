@@ -100,13 +100,12 @@ export const useMapStore = create<MapStoreState>()(
       setSidebarOpen: (open) => set({ sidebarOpen: open }),
     }),
     {
-      name: "gta6maps-map-progress-v1",
+      name: "gta6maps-map-progress-v2",
       storage: getSafeJsonStorage(),
       partialize: (state) => ({
         foundPinIds: state.foundPinIds,
         visibleCategories: state.visibleCategories,
         hideFound: state.hideFound,
-        onlyVideos: state.onlyVideos,
         activeBasemap: state.activeBasemap,
       }),
       onRehydrateStorage: () => (state) => {

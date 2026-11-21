@@ -19,7 +19,10 @@ export function projectPointToPlanarIdentity(
   const ratioY = (clampedY - bounds.minY) / spanY;
 
   const lon = extent.minLon + ratioX * (extent.maxLon - extent.minLon);
-  const lat = extent.maxLat - ratioY * (extent.maxLat - extent.minLat);
+  const lat =
+    bounds.minY < 0
+      ? extent.minLat + ratioY * (extent.maxLat - extent.minLat)
+      : extent.maxLat - ratioY * (extent.maxLat - extent.minLat);
 
   return [Number(lon.toFixed(6)), Number(lat.toFixed(6))];
 }

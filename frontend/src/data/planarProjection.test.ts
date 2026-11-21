@@ -22,5 +22,9 @@ describe("planarProjection", () => {
     expect(projectPointToPlanarIdentity(4096, 4096, bounds, extent)).toEqual([
       0, 0,
     ]);
+    const gtadbBounds = { minX: -16384, maxX: 16384, minY: -16384, maxY: 16384 };
+    expect(
+      projectPointToPlanarIdentity(16384, 16384, gtadbBounds, extent)
+    ).toEqual([90, 90]);
   });
 });

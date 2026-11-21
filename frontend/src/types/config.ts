@@ -205,6 +205,7 @@ export interface PinSeedItemDto {
   y: number;
   elevationHint: string;
   verified: boolean;
+  screenshotUrl?: string | null;
   videos?: PinSeedVideoDto[];
 }
 

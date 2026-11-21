@@ -183,16 +183,16 @@ describe("PinService & ChecklistService", () => {
     expect(collection.totalCount).toBeGreaterThanOrEqual(80);
     expect(collection.features[0]?.id).toBe(1);
     expect(collection.features[0]?.geometry.type).toBe("Point");
-    expect(deps.redisMap.has("gta6maps:pins:published:v2")).toBe(true);
+    expect(deps.redisMap.has("gta6maps:pins:published:v3")).toBe(true);
 
     const filtered = await pinService.getPublishedPinsGeoJson({
-      q: "Ocean View Hotel",
+      q: "Vice Regal",
     });
-    expect(filtered.features.some((f) => f.properties.slug === "vice-city-ocean-view-hotel")).toBe(true);
+    expect(filtered.features.some((f) => f.properties.slug === "gtadb-l1")).toBe(true);
 
-    const detail = await pinService.getPinBySlug("vice-city-ocean-view-hotel");
+    const detail = await pinService.getPinBySlug("gtadb-l1");
     expect(detail.videos.length).toBeGreaterThanOrEqual(1);
-    expect(deps.redisMap.has("gta6maps:pin:vice-city-ocean-view-hotel")).toBe(true);
+    expect(deps.redisMap.has("gta6maps:pin:gtadb-l1")).toBe(true);
   });
 
   it("merges localStorage progress into cloud Postgres+Redis and reads through Redis", async () => {

@@ -10,7 +10,7 @@ export default function GlobalSegmentError({
   reset: () => void;
 }) {
   return (
-    <main className="flex h-[100dvh] w-screen items-center justify-center overflow-hidden overscroll-none bg-[#1e81b0] p-4 text-zinc-100">
+    <main className="flex h-[100dvh] w-screen items-center justify-center overflow-hidden overscroll-none bg-[#2f90b0] p-4 text-zinc-100">
       <div className="w-full max-w-md rounded-2xl border border-white/15 bg-zinc-950/90 p-6 text-center shadow-2xl backdrop-blur-xl">
         <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-rose-500/20 text-rose-300">
           <AlertTriangle className="size-6" />

@@ -25,6 +25,22 @@ describe("CoordinateUtils", () => {
     );
     expect(roundTrip.x).toBeCloseTo(5400, 1);
     expect(roundTrip.y).toBeCloseTo(5200, 1);
+
+    /* GTADB Cartesian center-origin grid [-16384..16384] where +Y is North */
+    const gtadbBounds = { minX: -16384, maxX: 16384, minY: -16384, maxY: 16384 };
+    const northEast = CoordinateUtils.toPlanarIdentity(
+      { x: 16384, y: 16384 },
+      gtadbBounds,
+      extent
+    );
+    expect(northEast).toEqual({ lon: 90, lat: 90 });
+    const roundTripGtadb = CoordinateUtils.fromPlanarIdentity(
+      CoordinateUtils.toPlanarIdentity({ x: 1409.4, y: 2803.2 }, gtadbBounds, extent),
+      gtadbBounds,
+      extent
+    );
+    expect(roundTripGtadb.x).toBeCloseTo(1409.4, 1);
+    expect(roundTripGtadb.y).toBeCloseTo(2803.2, 1);
   });
 
   it("filters items strictly within bounding box", () => {

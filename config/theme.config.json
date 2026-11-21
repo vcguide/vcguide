@@ -4,7 +4,7 @@
   "gradients": {
     "sidebarHeader": "linear-gradient(135deg, #c026d3 0%, #f43f5e 52%, #f97316 100%)",
     "primaryCta": "linear-gradient(90deg, #c026d3 0%, #f97316 100%)",
-    "oceanWater": "#1e81b0"
+    "oceanWater": "#2f90b0"
   },
   "tokens": {
     "backgroundDark": "#09090b",

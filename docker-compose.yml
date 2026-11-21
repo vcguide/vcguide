@@ -27,11 +27,13 @@ services:
       PORT: 3000
       HOSTNAME: "0.0.0.0"
       CONFIG_DIR: /app/config
+      GTADB_ASSETS_DIR: /app/gtadb-assets
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://198.89.99.42:3400}
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://198.89.99.42:3401}
       INTERNAL_API_URL: ${INTERNAL_API_URL:-http://backend:3001}
     volumes:
       - ./config:/app/config:ro
+      - ./gtadb-assets:/app/gtadb-assets:ro
     networks:
       - gta6maps_network
 
