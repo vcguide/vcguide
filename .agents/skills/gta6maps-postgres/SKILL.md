@@ -1,49 +1,44 @@
 ---
 name: gta6maps-postgres
-description: Guia canônico de modelagem relacional, IDs, timestamps, busca PT-BR (unaccent + pg_trgm + tsvector) e resiliência no PostgreSQL 16+ para o projeto GTA6Maps Brasil.
+description: Guia canônico de modelagem relacional com PK/FK estritos, Repository pattern, IDs BIGSERIAL, timestamps BIGINT epoch ms, busca PT-BR (unaccent + pg_trgm + tsvector) e auditoria de erros no PostgreSQL 16+ para o GTA6Maps Brasil.
 ---
 
 # PostgreSQL — Guia Canônico do GTA6Maps Brasil
 
-Este guia define as regras de modelagem, indexação, transações e auditoria de erros no **PostgreSQL 16+** (`postgres:16-alpine`) para o ecossistema **GTA6Maps Brasil** (Next.js 16 Standalone + Drizzle ORM + `pg`).
+Este guia define as regras de modelagem relacional, integridade referencial (PK/FK), isolamento em `Repositories` e auditoria no **PostgreSQL 16+** (`postgres:16-alpine`) dentro de **`backend/`** (Fastify 5 + Drizzle ORM + `pg`).
 
 ---
 
 ## 1. Infraestrutura & Topologia de Portas (VPS Compartilhada)
 
-- **Host VPS / Ryzen**: o servidor compartilha containers do **KowaMC/panel** (`5432`) e do **Cofrinho** (`5433`).
+- **Host VPS / Ryzen**: compartilha containers do **KowaMC/panel** (`5432`) e do **Cofrinho** (`5433`).
 - **Mapeamento Docker do GTA6Maps**: **`"127.0.0.1:5434:5432"`** (Porta padrão: `5432:5432`).
-  - Motivo 1: evita colisão de portas com KowaMC (`5432`) e Cofrinho (`5433`).
-  - Motivo 2: bind estrito em `127.0.0.1` impede exposição pública do banco na internet contornando regras UFW.
-- **Rede interna Docker (`gta6maps_network`)**: o container `gta6maps-web` conecta-se diretamente em `postgres:5432`.
+  - Evita conflito com KowaMC (`5432`) e Cofrinho (`5433`).
+  - Bind estrito em `127.0.0.1` impede exposição pública contornando firewall UFW.
+- **Rede interna Docker (`gta6maps_network`)**: apenas o container `gta6maps-backend` conecta em `postgres:5432`. O `frontend/` **nunca** acessa o banco diretamente.
 
 ---
 
-## 2. Esquema Híbrido (Better Auth + Convenções de Domínio)
+## 2. Separação Lógica de Negócios vs Banco & Integridade Referencial (PK/FK)
 
-1. **Tabelas de Autenticação (Better Auth Nativo)**:
-   - As 4 tabelas gerenciadas pelo Better Auth (`user`, `session`, `account`, `verification`) mantêm seus tipos padrão (`text` IDs + `timestamp`), garantindo 100% de compatibilidade com `@better-auth/drizzle-adapter`, CLI e plugin `admin`.
-2. **Tabelas de Domínio (Padrão Cofrinho)**:
-   - Todas as tabelas de negócio (`regions`, `categories`, `pins`, `pin_videos`, `pin_submissions`, `user_checklists`, `cheat_codes`, `log_errors`) DEVEM usar:
-     - **Chave Primária Incremental**: `bigserial('id', { mode: 'number' }).primaryKey()` (`1, 2, 3...`), garantindo IDs compactos compatíveis com `setFeatureState()` do MapLibre GL JS e JSON sem erro de serialização de `BigInt`.
-     - **Timestamps Numéricos (Epoch ms)**: `bigint('created_at', { mode: 'number' }).notNull()` com valores de `Date.now()` no TypeScript e `(extract(epoch from now()) * 1000)::bigint` no SQL.
-     - **Referência ao Usuário**: `user_id TEXT REFERENCES "user"(id) ON DELETE CASCADE` (ou `SET NULL` quando preservar autoria/auditoria).
-
----
-
-## 3. Coordenadas 2D do Mapa & Busca em Português (PT-BR)
-
-1. **Sem PostGIS desnecessário**:
-   - O mapa de Leonida opera em plano 2D customizado (CRS planar). Armazene `x DOUBLE PRECISION NOT NULL` e `y DOUBLE PRECISION NOT NULL` com índice B-Tree composto `(status, category_id, region_id)` e `(x, y)`.
-2. **Busca Full-Text e Tolerante a Acentos/Erros (`unaccent` + `pg_trgm`)**:
-   - Habilite `CREATE EXTENSION IF NOT EXISTS unaccent;` e `CREATE EXTENSION IF NOT EXISTS pg_trgm;` na migração inicial.
-   - Indexe títulos, descrições e aliases em PT-BR com `GIN` (`gin_trgm_ops` e `tsvector` com dicionário `'portuguese'` + `unaccent`), garantindo que buscas como `"pulo unico"` ou `"codigo arma"` encontrem `"Pulo Único"` e `"Código de Arma"`.
+1. **Isolamento em Repositories**:
+   - SQL e Drizzle ORM vivem **exclusivamente** em `backend/src/infrastructure/database/` e `backend/src/repositories/`.
+   - Services (`backend/src/services/`) executam lógica de negócios consumindo interfaces `*Repository`.
+2. **Chaves Primárias & Estrangeiras Obrigatórias**:
+   - Toda relação entre tabelas declara explicitamente `REFERENCES ... ON DELETE CASCADE | RESTRICT | SET NULL`:
+     - `pins.category_id -> categories(id) ON DELETE RESTRICT`
+     - `pins.region_id -> regions(id) ON DELETE SET NULL`
+     - `pin_videos.pin_id -> pins(id) ON DELETE CASCADE`
+     - `user_checklists.user_id -> "user"(id) ON DELETE CASCADE` e `pin_id -> pins(id) ON DELETE CASCADE`
+     - `pin_submissions.target_pin_id -> pins(id) ON DELETE SET NULL`
+3. **Esquema Híbrido (Better Auth + Domínio)**:
+   - Better Auth (`user`, `session`, `account`, `verification`) usa `text` IDs + `timestamp` nativos.
+   - Tabelas de domínio usam `bigserial('id', { mode: 'number' }).primaryKey()` e timestamps numéricos `bigint(..., { mode: 'number' })` em Unix epoch ms (`Date.now()`).
 
 ---
 
-## 4. Segurança, Pooling e Auditoria de Erros (`log_errors`)
+## 3. Coordenadas 2D, Busca PT-BR (`unaccent` + `pg_trgm`) & Transações
 
-- **Parametrização Obrigatória**: use sempre queries tipadas do Drizzle ORM (`eq`, `and`, `sql` parametrizado). Nunca interpole strings do usuário em SQL bruto.
-- **Singleton de Pool**: em `src/server/db/index.ts`, mantenha o `pg.Pool` em `globalThis` durante desenvolvimento (evitando esgotamento de conexões por HMR do Next.js) e configure `max: 15`, `idleTimeoutMillis: 30000`, `connectionTimeoutMillis: 3000`.
-- **Auditoria de Incidentes (`log_errors`)**: falhas inesperadas 500 devem gravar `incident_id` UUID, `code`, `message`, `error_trace` e `context_data` JSONB na tabela `log_errors` antes de responder ao cliente com Payload de Erro estruturado.
-- **Transações Atômicas**: aprovações de submissões da comunidade (criar pin + vídeo + marcar submissão como aprovada + pontuar contribuidor) e merge de checklist anônimo para nuvem devem rodar dentro de `db.transaction(async (tx) => { ... })`.
+- Armazene coordenadas planas `x DOUBLE PRECISION NOT NULL, y DOUBLE PRECISION NOT NULL` com índice composto `(status, category_id, region_id)` e `(x, y)`.
+- Habilite `unaccent` e `pg_trgm` com índices GIN para buscas sem acento e tolerantes a erro de digitação em português.
+- Toda escrita multi-tabela roda dentro de `db.transaction(...)` (`BEGIN`/`COMMIT`/`ROLLBACK`), e falhas 500 gravam incidente em `log_errors` via `ErrorAuditor`.

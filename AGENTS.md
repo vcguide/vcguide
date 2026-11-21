@@ -1,59 +1,47 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# GTA6Maps Brasil — Diretrizes Mestras de Engenharia & Arquitetura
 
-## This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->
-
-# GTA6Maps Brasil — Diretrizes de Engenharia & Contexto
-
-Projeto brasileiro de mapa interativo para **GTA 6 (Leonida & Vice City)** focado em performance WebGL2 (60fps em mobile e desktop), checklist sem login com sincronização opcional na nuvem, **guias curtos em vídeo dentro dos pinos com crédito a criadores BR** e SEO programático em Português do Brasil.
+Projeto brasileiro de mapa interativo para **GTA 6 (Leonida & Vice City)** construído com arquitetura **desacoplada Front-End + Back-End + Configuração JSON**, focado em escalabilidade multi-cliente (Web hoje, iOS/Android no futuro), performance WebGL2 (60fps), guias curtos em vídeo com crédito a criadores BR e SEO programático PT-BR.
 
 ---
 
-## Stack Principal
+## Requisitos Arquiteturais Inegociáveis
 
-- **Web Full-Stack**: Next.js 16 (`App Router`, `output: "standalone"`, `cacheComponents: true`), React 19, TypeScript 5, Tailwind CSS v4, shadcn/ui (`base-nova` / `@base-ui/react`), Lucide Icons.
-- **Motor de Mapa**: MapLibre GL JS v6 (`maplibre-gl`, ESM-only, WebGL2 GPU Sprite Atlas + `symbol` layer, `setWorkerUrl`, CRS planar, `setFeatureState`).
-- **Estado & Fetching**: Zustand v5 (`localStorage` checklist + filtros) + TanStack Query v5.
-- **Banco, Cache & Auth**: PostgreSQL 16 + Drizzle ORM (`drizzle-orm`, `pg`) + Redis 7 (`ioredis` v6 com circuit breaker não-bloqueante) + Better Auth (`better-auth`, `@better-auth/drizzle-adapter`) + Zod.
+1. **POO & SOLID**: Programação Orientada a Objetos estrita com separação em camadas (`Controller -> Service -> Repository -> Infrastructure/Domain`) e Injeção de Dependência via interfaces.
+2. **API REST (Pública vs Privada) & RFC 9457**:
+   - **API Pública (`/v1/public/*`)**: sem autenticação (`health`, `status`, `config`, `enums`, `assets`, catálogo público).
+   - **API Privada (`/v1/*`)**: protegida por `AuthGuard` (`userId` / RBAC `admin`/`moderator`).
+   - Todos os erros HTTP seguem **RFC 9457 Problem Details** com `incidentId` auditado em `log_errors`.
+3. **Separação Lógica de Negócios vs Banco & PK/FK Estritos**:
+   - Queries SQL/Drizzle ficam exclusivamente nos `Repositories` do `backend/`. O `frontend/` é cliente REST puro e **nunca** acessa Postgres ou Redis diretamente.
+   - Toda relação no PostgreSQL possui `PRIMARY KEY` e `FOREIGN KEY` explícitas (`ON DELETE CASCADE | RESTRICT | SET NULL`).
+   - Esquema híbrido: Better Auth (`user`, `session`, `account`, `verification`) com `text` IDs + `timestamp`; tabelas de domínio com `BIGSERIAL` numérico + `BIGINT` epoch ms (`Date.now()`).
+4. **Redis (`gta6maps:*`)**: circuit breaker não-bloqueante, TTL obrigatório, rate limit deslizante e invalidação via `SCAN + PIPELINE DEL` (proibido `KEYS *`).
+5. **Algoritmos Precisos**: matemática espacial 2D, normalização planar, bounding box, otimização de rota de colecionáveis e parsing determinístico residem em `backend/src/domain/algorithms/` com testes unitários.
+6. **Zero Hardcoding (`config/*.config.json`)**: textos, tema, assets/ícones, regiões, categorias, camadas do mapa, provedores de vídeo e ENUMs vivem em JSONs validados por Zod e servidos via API.
+7. **Branches & Deploys Independentes**:
+   - `main`: linha base integrada.
+   - `backend`: deploy isolado do container `gta6maps-backend` (`3401:3001`) sem reiniciar o frontend.
+   - `frontend`: deploy isolado do container `gta6maps-frontend` (`3400:3000`) sem reiniciar backend/bancos.
 
 ---
 
 ## Topologia de Portas na VPS Compartilhada (Ryzen)
 
-Este projeto roda na mesma máquina que **KowaMC/panel** e **Cofrinho**. Nunca altere as portas sem verificar conflitos:
+Convivendo na mesma máquina que **KowaMC/panel** e **Cofrinho**:
 
 | Serviço | Container | Host (VPS) | Container | Porta Padrão | Motivo |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| **Web App** | `gta6maps-web` | `3400` | `3000` | `3000` | Evita conflito com Grafana (`3000`) e Cofrinho API (`3333`) |
-| **PostgreSQL** | `gta6maps-postgres` | `127.0.0.1:5434` | `5432` | `5432` | Evita conflito com KowaMC (`5432`) e Cofrinho (`5433`); bind loopback |
-| **Redis** | `gta6maps-redis` | `127.0.0.1:6381` | `6379` | `6379` | Evita conflito com KowaMC (`6379`) e Cofrinho (`6380`); bind loopback + senha |
+| **Front-End Web** | `gta6maps-frontend` | `3400` | `3000` | `3000` | Evita Grafana (`3000`) e Cofrinho API (`3333`) |
+| **Back-End REST** | `gta6maps-backend` | `3401` | `3001` | `3000` | Evita Grafana (`3000`), Cofrinho (`3333`) e Frontend (`3400`) |
+| **PostgreSQL 16** | `gta6maps-postgres` | `127.0.0.1:5434` | `5432` | `5432` | Evita KowaMC (`5432`) e Cofrinho (`5433`); bind loopback |
+| **Redis 7** | `gta6maps-redis` | `127.0.0.1:6381` | `6379` | `6379` | Evita KowaMC (`6379`) e Cofrinho (`6380`); bind loopback + senha |
 
 ---
 
-## Convenções Arquiteturais Obrigatórias
+## Regras & Catálogo de Agent Skills (`.agents/`)
 
-1. **Esquema Híbrido no Postgres**:
-   - Better Auth gerencia `user`, `session`, `account`, `verification` com `text` IDs e `timestamp` nativos.
-   - Todas as tabelas de domínio (`regions`, `categories`, `pins`, `pin_videos`, `pin_submissions`, `user_checklists`, `cheat_codes`, `log_errors`) usam `BIGSERIAL` numérico (`mode: 'number'`) e timestamps numéricos `BIGINT` Unix epoch ms (`Date.now()`).
-2. **Next.js 16 Regras Críticas**:
-   - Use `proxy.ts` (nunca `middleware.ts`).
-   - Com `cacheComponents: true`, endpoints dinâmicos (`GET /api/*`) devem ler `request.url` ou usar `connection()`, e leituras de cookies/sessão em páginas devem ficar isoladas em `<Suspense>`.
-3. **MapLibre v6 & Vídeos**:
-   - Nunca renderize milhares de pinos com `new Marker()` (DOM). Use GeoJSON + camada `symbol` + IDs numéricos para `setFeatureState()`.
-   - Carregue vídeos (YouTube/Shorts/TikTok/Reels) exclusivamente sob demanda via padrão **Lazy Facade** ao clicar para reproduzir.
-4. **Redis (`gta6maps:*`)**:
-   - Toda chave usa prefixo `gta6maps:`. Nunca use `KEYS *`; invalide com `SCAN + PIPELINE DEL` dentro do circuit breaker.
-
----
-
-## Catálogo de Agent Skills Instaladas (`.agents/skills/`)
-
-- **Customizadas do Projeto**: `gta6maps-postgres`, `gta6maps-redis`, `gta6maps-maplibre`
+- **Regra Global Sempre Ativa**: `.agents/rules/engineering-standards.md`
+- **Customizadas do Projeto (5)**: `gta6maps-architecture`, `gta6maps-config`, `gta6maps-postgres`, `gta6maps-redis`, `gta6maps-maplibre`
 - **Frontend, React, Next.js & UI**: `vercel-react-best-practices`, `vercel-composition-patterns`, `web-design-guidelines`, `next-bundle-optimizer`, `next-cache-components-optimizer`, `frontend-design`, `shadcn`, `open-map-stack`
 - **Backend, TypeScript, Auth & Segurança**: `api-and-interface-design`, `code-review-and-quality`, `domain-modeling`, `better-auth-best-practices`, `differential-review`
 - **Banco de Dados & Cache**: `postgres-best-practices`, `drizzle-best-practices`, `redis-core`

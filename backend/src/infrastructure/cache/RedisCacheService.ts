@@ -1,0 +1,217 @@
+import { Redis } from "ioredis";
+import type {
+  HealthProbeResult,
+  ICacheService,
+  RateLimitResult,
+} from "../../domain/interfaces/index.js";
+
+const REDIS_PREFIX = "gta6maps:";
+const CIRCUIT_BREAKER_THRESHOLD = 3;
+const CIRCUIT_BREAKER_COOLDOWN_MS = 15_000;
+
+/**
+ * POO Redis cache & rate-limit adapter implementing non-blocking circuit breaker,
+ * strict `gta6maps:*` namespacing, and `SCAN + PIPELINE DEL` prefix invalidation.
+ */
+export class RedisCacheService implements ICacheService {
+  private readonly client: Redis;
+  private failures = 0;
+  private openUntil = 0;
+
+  constructor(redisUrl: string) {
+    this.client = new Redis(redisUrl, {
+      lazyConnect: true,
+      maxRetriesPerRequest: 1,
+      enableOfflineQueue: false,
+      connectTimeout: 2_000,
+      retryStrategy(times) {
+        if (times > 3) {
+          return null;
+        }
+        return Math.min(times * 150, 1_000);
+      },
+    });
+
+    this.client.on("error", () => {
+      this.recordFailure();
+    });
+
+    this.client.on("ready", () => {
+      this.resetBreaker();
+    });
+  }
+
+  public key(...parts: Array<string | number>): string {
+    return `${REDIS_PREFIX}${parts.join(":")}`;
+  }
+
+  public isCircuitOpen(): boolean {
+    if (this.openUntil === 0) return false;
+    if (Date.now() >= this.openUntil) {
+      this.resetBreaker();
+      return false;
+    }
+    return true;
+  }
+
+  public async getJson<T>(key: string): Promise<T | null> {
+    if (this.isCircuitOpen()) return null;
+
+    try {
+      await this.ensureConnected();
+      const raw = await this.client.get(key);
+      this.resetBreaker();
+      if (!raw) return null;
+      return JSON.parse(raw) as T;
+    } catch {
+      this.recordFailure();
+      return null;
+    }
+  }
+
+  public async setJson(key: string, value: unknown, ttlSeconds: number): Promise<void> {
+    if (this.isCircuitOpen()) return;
+
+    try {
+      await this.ensureConnected();
+      await this.client.set(key, JSON.stringify(value), "EX", ttlSeconds);
+      this.resetBreaker();
+    } catch {
+      this.recordFailure();
+    }
+  }
+
+  public async del(key: string): Promise<void> {
+    if (this.isCircuitOpen()) return;
+
+    try {
+      await this.ensureConnected();
+      await this.client.del(key);
+      this.resetBreaker();
+    } catch {
+      this.recordFailure();
+    }
+  }
+
+  public async deleteByPrefix(prefix: string): Promise<number> {
+    if (this.isCircuitOpen()) return 0;
+
+    let deleted = 0;
+    let cursor = "0";
+    try {
+      await this.ensureConnected();
+      do {
+        const [nextCursor, keys] = await this.client.scan(
+          cursor,
+          "MATCH",
+          `${prefix}*`,
+          "COUNT",
+          100
+        );
+        cursor = nextCursor;
+        if (keys.length > 0) {
+          const pipeline = this.client.pipeline();
+          for (const k of keys) {
+            pipeline.del(k);
+          }
+          await pipeline.exec();
+          deleted += keys.length;
+        }
+      } while (cursor !== "0");
+      this.resetBreaker();
+    } catch {
+      this.recordFailure();
+    }
+    return deleted;
+  }
+
+  public async checkRateLimit(
+    scope: string,
+    identifier: string,
+    limit: number,
+    windowSeconds: number
+  ): Promise<RateLimitResult> {
+    const fallbackReset = Date.now() + windowSeconds * 1000;
+    if (this.isCircuitOpen()) {
+      return { allowed: true, remaining: limit, resetAtEpochMs: fallbackReset };
+    }
+
+    const fullKey = this.key("ratelimit", identifier, scope);
+    try {
+      await this.ensureConnected();
+      const multi = this.client.multi();
+      multi.incr(fullKey);
+      multi.ttl(fullKey);
+      const results = await multi.exec();
+      const countRaw = results?.[0]?.[1];
+      const ttlRaw = results?.[1]?.[1];
+      const count = typeof countRaw === "number" ? countRaw : Number(countRaw ?? 1);
+      const ttl = typeof ttlRaw === "number" ? ttlRaw : Number(ttlRaw ?? -1);
+
+      if (ttl < 0 || count === 1) {
+        await this.client.expire(fullKey, windowSeconds);
+      }
+
+      const effectiveTtl = ttl > 0 ? ttl : windowSeconds;
+      this.resetBreaker();
+      return {
+        allowed: count <= limit,
+        remaining: Math.max(0, limit - count),
+        resetAtEpochMs: Date.now() + effectiveTtl * 1000,
+      };
+    } catch {
+      this.recordFailure();
+      return { allowed: true, remaining: limit, resetAtEpochMs: fallbackReset };
+    }
+  }
+
+  public async ping(): Promise<HealthProbeResult> {
+    if (this.isCircuitOpen()) {
+      return { ok: false, latencyMs: 0, error: "Circuit breaker open" };
+    }
+
+    const start = Date.now();
+    try {
+      await this.ensureConnected();
+      const pong = await this.client.ping();
+      this.resetBreaker();
+      return {
+        ok: pong === "PONG",
+        latencyMs: Date.now() - start,
+      };
+    } catch (error) {
+      this.recordFailure();
+      return {
+        ok: false,
+        latencyMs: Date.now() - start,
+        error: error instanceof Error ? error.message : "Unknown Redis error",
+      };
+    }
+  }
+
+  public async close(): Promise<void> {
+    try {
+      await this.client.quit();
+    } catch {
+      this.client.disconnect();
+    }
+  }
+
+  private async ensureConnected(): Promise<void> {
+    if (this.client.status === "wait") {
+      await this.client.connect();
+    }
+  }
+
+  private recordFailure(): void {
+    this.failures += 1;
+    if (this.failures >= CIRCUIT_BREAKER_THRESHOLD) {
+      this.openUntil = Date.now() + CIRCUIT_BREAKER_COOLDOWN_MS;
+    }
+  }
+
+  private resetBreaker(): void {
+    this.failures = 0;
+    this.openUntil = 0;
+  }
+}

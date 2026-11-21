@@ -1,0 +1,50 @@
+name: CI Back-End (GTA6Maps)
+
+on:
+  push:
+    branches: ["backend"]
+  pull_request:
+    branches: ["main", "backend"]
+    paths:
+      - "backend/**"
+      - "config/**"
+      - ".github/workflows/backend-*"
+
+concurrency:
+  group: ci-backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-backend:
+    name: Lint, Typecheck, Testes & Build (Back-End)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout do Codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar Dependencias do Back-End
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: TypeScript Typecheck
+        run: npm run typecheck
+
+      - name: Testes Unitarios & Integracao Fastify (Vitest)
+        run: npm test
+
+      - name: Build de Producao (tsup)
+        run: npm run build

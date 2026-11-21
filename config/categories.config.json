@@ -1,0 +1,170 @@
+{
+  "version": "1.0.0",
+  "categories": [
+    {
+      "slug": "bares",
+      "groupKey": "food_drink",
+      "groupLabelPt": "Comida e Bebida",
+      "namePt": "Bares & Clubes",
+      "nameEn": "Bars",
+      "iconKey": "bar",
+      "colorHex": "#ec4899",
+      "defaultVisible": true,
+      "sortOrder": 10
+    },
+    {
+      "slug": "restaurantes-fast-food",
+      "groupKey": "food_drink",
+      "groupLabelPt": "Comida e Bebida",
+      "namePt": "Lanchonetes & Fast Food",
+      "nameEn": "Fast Food",
+      "iconKey": "food",
+      "colorHex": "#f97316",
+      "defaultVisible": true,
+      "sortOrder": 20
+    },
+    {
+      "slug": "cafes",
+      "groupKey": "food_drink",
+      "groupLabelPt": "Comida e Bebida",
+      "namePt": "Cafés & Conveniência",
+      "nameEn": "Cafes",
+      "iconKey": "coffee",
+      "colorHex": "#d97706",
+      "defaultVisible": true,
+      "sortOrder": 30
+    },
+    {
+      "slug": "lojas-de-armas",
+      "groupKey": "shops",
+      "groupLabelPt": "Lojas & Equipamentos",
+      "namePt": "Lojas de Armas",
+      "nameEn": "Gun Stores",
+      "iconKey": "weapon-shop",
+      "colorHex": "#ef4444",
+      "defaultVisible": true,
+      "sortOrder": 40
+    },
+    {
+      "slug": "lojas-de-roupas",
+      "groupKey": "shops",
+      "groupLabelPt": "Lojas & Equipamentos",
+      "namePt": "Lojas de Roupas",
+      "nameEn": "Clothing Stores",
+      "iconKey": "clothes",
+      "colorHex": "#a855f7",
+      "defaultVisible": true,
+      "sortOrder": 50
+    },
+    {
+      "slug": "estudios-de-tatuagem",
+      "groupKey": "shops",
+      "groupLabelPt": "Lojas & Equipamentos",
+      "namePt": "Estúdios de Tatuagem",
+      "nameEn": "Tattoo Parlors",
+      "iconKey": "tattoo",
+      "colorHex": "#8b5cf6",
+      "defaultVisible": false,
+      "sortOrder": 60
+    },
+    {
+      "slug": "oficinas-mod-shop",
+      "groupKey": "vehicles_services",
+      "groupLabelPt": "Carros & Serviços",
+      "namePt": "Oficinas & Pay 'n' Spray",
+      "nameEn": "Mod Shops",
+      "iconKey": "mod-shop",
+      "colorHex": "#06b6d4",
+      "defaultVisible": true,
+      "sortOrder": 70
+    },
+    {
+      "slug": "garagens",
+      "groupKey": "vehicles_services",
+      "groupLabelPt": "Carros & Serviços",
+      "namePt": "Garagens",
+      "nameEn": "Garages",
+      "iconKey": "garage",
+      "colorHex": "#3b82f6",
+      "defaultVisible": true,
+      "sortOrder": 80
+    },
+    {
+      "slug": "postos-de-combustivel",
+      "groupKey": "vehicles_services",
+      "groupLabelPt": "Carros & Serviços",
+      "namePt": "Postos & Carregadores EV",
+      "nameEn": "Gas & EV Stations",
+      "iconKey": "gas-station",
+      "colorHex": "#eab308",
+      "defaultVisible": false,
+      "sortOrder": 90
+    },
+    {
+      "slug": "esconderijos",
+      "groupKey": "vehicles_services",
+      "groupLabelPt": "Carros & Serviços",
+      "namePt": "Esconderijos (Safehouses)",
+      "nameEn": "Safehouses",
+      "iconKey": "safehouse",
+      "colorHex": "#10b981",
+      "defaultVisible": true,
+      "sortOrder": 100
+    },
+    {
+      "slug": "colecionaveis",
+      "groupKey": "collectibles",
+      "groupLabelPt": "Colecionáveis & 100%",
+      "namePt": "Colecionáveis & Itens Ocultos",
+      "nameEn": "Collectibles",
+      "iconKey": "collectible",
+      "colorHex": "#fbbf24",
+      "defaultVisible": true,
+      "sortOrder": 110
+    },
+    {
+      "slug": "saltos-unicos",
+      "groupKey": "collectibles",
+      "groupLabelPt": "Colecionáveis & 100%",
+      "namePt": "Saltos Únicos",
+      "nameEn": "Stunt Jumps",
+      "iconKey": "stunt-jump",
+      "colorHex": "#f43f5e",
+      "defaultVisible": true,
+      "sortOrder": 120
+    },
+    {
+      "slug": "veiculos-raros",
+      "groupKey": "collectibles",
+      "groupLabelPt": "Colecionáveis & 100%",
+      "namePt": "Veículos & Armas Secretas",
+      "nameEn": "Rare Vehicles & Weapons",
+      "iconKey": "rare-vehicle",
+      "colorHex": "#38bdf8",
+      "defaultVisible": true,
+      "sortOrder": 130
+    },
+    {
+      "slug": "missoes-eventos",
+      "groupKey": "activities",
+      "groupLabelPt": "Missões & Eventos",
+      "namePt": "Missões & Eventos Aleatórios",
+      "nameEn": "Missions & Random Events",
+      "iconKey": "mission",
+      "colorHex": "#fde047",
+      "defaultVisible": true,
+      "sortOrder": 140
+    },
+    {
+      "slug": "pontos-turisticos",
+      "groupKey": "activities",
+      "groupLabelPt": "Missões & Eventos",
+      "namePt": "Pontos Turísticos & Flórida Real",
+      "nameEn": "Landmarks",
+      "iconKey": "landmark",
+      "colorHex": "#fb7185",
+      "defaultVisible": true,
+      "sortOrder": 150
+    }
+  ]
+}

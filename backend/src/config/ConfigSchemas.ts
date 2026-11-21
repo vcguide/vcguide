@@ -1,0 +1,232 @@
+import { z } from "zod";
+
+export const AppConfigSchema = z.object({
+  version: z.string(),
+  brand: z.object({
+    name: z.string(),
+    shortName: z.string(),
+    tagline: z.string(),
+    badgeLabel: z.string(),
+    heroTitlePrefix: z.string(),
+    heroTitleHighlight: z.string(),
+    heroDescription: z.string(),
+  }),
+  locale: z.string(),
+  seo: z.object({
+    titleTemplate: z.string(),
+    defaultTitle: z.string(),
+    description: z.string(),
+    keywords: z.array(z.string()),
+  }),
+  pagination: z.object({
+    defaultPageSize: z.number().int().positive(),
+    maxPageSize: z.number().int().positive(),
+  }),
+  rateLimits: z.object({
+    publicWindowSeconds: z.number().int().positive(),
+    publicMaxRequests: z.number().int().positive(),
+    submissionWindowSeconds: z.number().int().positive(),
+    submissionMaxRequests: z.number().int().positive(),
+  }),
+  features: z.object({
+    enableCloudSync: z.boolean(),
+    enableVideoGuides: z.boolean(),
+    enableCommunitySubmissions: z.boolean(),
+    enableRoutes: z.boolean(),
+    enableCheats: z.boolean(),
+  }),
+  landing: z.object({
+    primaryCtaLabel: z.string(),
+    secondaryCtaLabel: z.string(),
+    highlights: z.array(
+      z.object({
+        iconKey: z.string(),
+        title: z.string(),
+        description: z.string(),
+      })
+    ),
+  }),
+  social: z.object({
+    discordInviteUrl: z.string(),
+    youtubeUrl: z.string(),
+    instagramUrl: z.string(),
+  }),
+});
+
+export const MapConfigSchema = z.object({
+  version: z.string(),
+  projection: z.literal("planar"),
+  bounds: z.object({
+    minX: z.number(),
+    maxX: z.number(),
+    minY: z.number(),
+    maxY: z.number(),
+  }),
+  planarExtent: z.object({
+    minLon: z.number(),
+    maxLon: z.number(),
+    minLat: z.number(),
+    maxLat: z.number(),
+  }),
+  initialView: z.object({
+    centerX: z.number(),
+    centerY: z.number(),
+    zoom: z.number(),
+    minZoom: z.number(),
+    maxZoom: z.number(),
+  }),
+  clustering: z.object({
+    enabled: z.boolean(),
+    maxClusterZoom: z.number(),
+    radiusPx: z.number(),
+  }),
+  tileLayers: z.array(
+    z.object({
+      id: z.string(),
+      labelPt: z.string(),
+      tileUrlTemplate: z.string(),
+      tileSize: z.number().int().positive(),
+      minZoom: z.number().int().min(0),
+      maxZoom: z.number().int().positive(),
+      attribution: z.string(),
+      default: z.boolean(),
+      enabled: z.boolean(),
+    })
+  ),
+});
+
+export const AssetsConfigSchema = z.object({
+  version: z.string(),
+  sprites: z.object({
+    baseUrl: z.string(),
+    pixelRatio: z.number().int().positive(),
+    atlasJson: z.string(),
+    atlasImage: z.string(),
+  }),
+  branding: z.object({
+    logoLight: z.string(),
+    logoDark: z.string(),
+    ogFallbackImage: z.string(),
+    favicon: z.string(),
+  }),
+  placeholders: z.object({
+    videoThumbnail: z.string(),
+    pinScreenshot: z.string(),
+  }),
+  icons: z.record(
+    z.string(),
+    z.object({
+      path: z.string(),
+      colorHex: z.string(),
+      labelPt: z.string(),
+    })
+  ),
+});
+
+export const ThemeConfigSchema = z.object({
+  version: z.string(),
+  name: z.string(),
+  gradients: z.object({
+    sidebarHeader: z.string(),
+    primaryCta: z.string(),
+    oceanWater: z.string(),
+  }),
+  tokens: z.object({
+    backgroundDark: z.string(),
+    surfaceDark: z.string(),
+    textPrimaryDark: z.string(),
+    textMutedDark: z.string(),
+    accentPrimary: z.string(),
+    accentSecondary: z.string(),
+  }),
+  semantics: z.object({
+    editActionColor: z.string(),
+    deleteActionColor: z.string(),
+    verifiedBadgeColor: z.string(),
+    videoBadgeColor: z.string(),
+    foundPinOpacity: z.number().min(0).max(1),
+  }),
+});
+
+export const RegionsConfigSchema = z.object({
+  version: z.string(),
+  regions: z.array(
+    z.object({
+      slug: z.string(),
+      namePt: z.string(),
+      nameEn: z.string(),
+      descriptionPt: z.string(),
+      centerX: z.number(),
+      centerY: z.number(),
+      defaultZoom: z.number(),
+      sortOrder: z.number().int(),
+    })
+  ),
+});
+
+export const CategoriesConfigSchema = z.object({
+  version: z.string(),
+  categories: z.array(
+    z.object({
+      slug: z.string(),
+      groupKey: z.string(),
+      groupLabelPt: z.string(),
+      namePt: z.string(),
+      nameEn: z.string(),
+      iconKey: z.string(),
+      colorHex: z.string(),
+      defaultVisible: z.boolean(),
+      sortOrder: z.number().int(),
+    })
+  ),
+});
+
+export const VideoProvidersConfigSchema = z.object({
+  version: z.string(),
+  providers: z.array(
+    z.object({
+      id: z.string(),
+      labelPt: z.string(),
+      allowedHosts: z.array(z.string()),
+      aspectRatio: z.string(),
+      embedUrlTemplate: z.string(),
+      thumbnailUrlTemplate: z.string().nullable(),
+      supportsTimestamp: z.boolean(),
+    })
+  ),
+  creatorAttribution: z.object({
+    required: z.boolean(),
+    minVotesToFeature: z.number().int().min(0),
+  }),
+});
+
+export const EnumsConfigSchema = z.object({
+  version: z.string(),
+  enums: z.record(
+    z.string(),
+    z.array(
+      z.object({
+        value: z.string(),
+        labelPt: z.string(),
+      })
+    )
+  ),
+});
+
+export type AppConfig = z.infer<typeof AppConfigSchema>;
+export type MapConfig = z.infer<typeof MapConfigSchema>;
+export type AssetsConfig = z.infer<typeof AssetsConfigSchema>;
+export type ThemeConfig = z.infer<typeof ThemeConfigSchema>;
+export type RegionsConfig = z.infer<typeof RegionsConfigSchema>;
+export type CategoriesConfig = z.infer<typeof CategoriesConfigSchema>;
+export type VideoProvidersConfig = z.infer<typeof VideoProvidersConfigSchema>;
+export type EnumsConfig = z.infer<typeof EnumsConfigSchema>;
+
+export interface PublicConfigSnapshot {
+  app: AppConfig;
+  map: MapConfig;
+  theme: ThemeConfig;
+  regions: RegionsConfig;
+  categories: CategoriesConfig;
+  videoProviders: VideoProvidersConfig;
+}

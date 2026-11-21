@@ -1,21 +1,22 @@
 services:
   # ===========================================================================
-  # GTA6MAPS WEB - NEXT.JS 16 STANDALONE (MAPA + API + SSR/SEO)
+  # 1. GTA6MAPS FRONT-END (NEXT.JS 16 STANDALONE — CLIENTE WEB RESPONSIVO)
   # ===========================================================================
-  web:
+  frontend:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: frontend/Dockerfile
       args:
         NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3400}
-    container_name: gta6maps-web
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3401}
+    container_name: gta6maps-frontend
     restart: unless-stopped
     # =========================================================================
-    # PORTA WEB ALTERADA: "3400:3000" (Porta default: "3000:3000")
+    # PORTA FRONT-END ALTERADA: "3400:3000" (Porta default: "3000:3000")
     # Motivo: Evitar conflito com os servicos ja hospedados na mesma VPS Ryzen:
     # - KowaMC/panel (Grafana) ja utiliza a porta 3000 no host.
     # - Cofrinho API ja utiliza a porta 3333 no host.
-    # Assim o GTA6Maps responde isoladamente em http://<IP>:3400 (ou via Nginx).
+    # Assim o Front-End responde isoladamente em http://<IP>:3400.
     # Quando configurar Nginx/Cloudflare na frente, restrinja para "127.0.0.1:3400:3000".
     # Para restaurar a porta padrao posteriormente, altere para "3000:3000".
     # =========================================================================
@@ -25,15 +26,52 @@ services:
       NODE_ENV: production
       PORT: 3000
       HOSTNAME: "0.0.0.0"
+      CONFIG_DIR: /app/config
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3400}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3401}
+      INTERNAL_API_URL: ${INTERNAL_API_URL:-http://backend:3001}
+    volumes:
+      - ./config:/app/config:ro
+    networks:
+      - gta6maps_network
+
+  # ===========================================================================
+  # 2. GTA6MAPS BACK-END (FASTIFY 5 REST API — POO, SOLID, PUBLICA & PRIVADA)
+  # ===========================================================================
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: gta6maps-backend
+    restart: unless-stopped
+    # =========================================================================
+    # PORTA BACK-END ALTERADA: "3401:3001" (Porta default: "3000:3000" / "3001:3001")
+    # Motivo: Evitar conflito com os servicos ja hospedados na mesma VPS Ryzen:
+    # - KowaMC/panel (Grafana) ja utiliza a porta 3000 no host.
+    # - Cofrinho API ja utiliza a porta 3333 no host.
+    # - GTA6Maps Front-End utiliza a porta 3400 no host.
+    # Assim a API REST responde isoladamente em http://<IP>:3401 (Swagger em /docs).
+    # Quando configurar Nginx/Cloudflare na frente, restrinja para "127.0.0.1:3401:3001".
+    # Para restaurar a porta padrao posteriormente, altere para "3000:3001".
+    # =========================================================================
+    ports:
+      - "3401:3001"
+    environment:
+      NODE_ENV: production
+      HOST: ${BACKEND_HOST:-0.0.0.0}
+      PORT: ${BACKEND_PORT:-3001}
+      CONFIG_DIR: /app/config
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3400}
       DATABASE_URL: postgresql://${POSTGRES_USER:-gta6maps}:${POSTGRES_PASSWORD:-gta6maps_dev}@postgres:5432/${POSTGRES_DB:-gta6maps_db}
       REDIS_URL: redis://:${REDIS_PASSWORD:-gta6maps_redis_dev}@redis:6379
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-gta6maps_dev_secret_change_in_production_32chars_min}
-      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3400}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3401}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+    volumes:
+      - ./config:/app/config:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -43,7 +81,7 @@ services:
       - gta6maps_network
 
   # ===========================================================================
-  # BANCO DE DADOS POSTGRESQL 16 (DEDICADO AO GTA6MAPS)
+  # 3. BANCO DE DADOS POSTGRESQL 16 (DEDICADO AO GTA6MAPS — APENAS BACKEND)
   # ===========================================================================
   postgres:
     image: postgres:16-alpine
@@ -59,7 +97,7 @@ services:
     # - KowaMC/panel (db_postgres) ja ocupa a porta 5432 no host.
     # - Cofrinho (cofrinho-postgres) ja ocupa a porta 5433 no host.
     # Bind em 127.0.0.1 garante acesso apenas local / via tunel SSH (sem expor na internet).
-    # Internamente na rede gta6maps_network o web conecta em postgres:5432.
+    # Internamente na rede gta6maps_network apenas o backend conecta em postgres:5432.
     # Para restaurar a porta padrao posteriormente, altere para "5432:5432".
     # =========================================================================
     ports:
@@ -75,7 +113,7 @@ services:
       - gta6maps_network
 
   # ===========================================================================
-  # CACHE & RATE LIMIT REDIS 7 (DEDICADO AO GTA6MAPS)
+  # 4. CACHE & RATE LIMIT REDIS 7 (DEDICADO AO GTA6MAPS — APENAS BACKEND)
   # ===========================================================================
   redis:
     image: redis:7-alpine
@@ -93,7 +131,7 @@ services:
     # - KowaMC/panel (db_redis) ja ocupa a porta 6379 no host.
     # - Cofrinho (cofrinho-redis) ja ocupa a porta 6380 no host.
     # Bind em 127.0.0.1 + --requirepass protegem contra acesso externo indevido.
-    # Internamente na rede gta6maps_network o web conecta em redis:6379.
+    # Internamente na rede gta6maps_network apenas o backend conecta em redis:6379.
     # Para restaurar a porta padrao posteriormente, altere para "6379:6379".
     # =========================================================================
     ports:

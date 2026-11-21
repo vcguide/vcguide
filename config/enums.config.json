@@ -1,0 +1,49 @@
+{
+  "version": "1.0.0",
+  "enums": {
+    "pin_status": [
+      { "value": "published", "labelPt": "Publicado" },
+      { "value": "pending", "labelPt": "Aguardando Revisão" },
+      { "value": "archived", "labelPt": "Arquivado" }
+    ],
+    "elevation_hint": [
+      { "value": "ground", "labelPt": "Térreo / Rua" },
+      { "value": "rooftop", "labelPt": "Telhado / Cobertura" },
+      { "value": "underground", "labelPt": "Subsolo / Túnel" },
+      { "value": "underwater", "labelPt": "Subaquático" },
+      { "value": "interior", "labelPt": "Interior de Edifício" }
+    ],
+    "submission_type": [
+      { "value": "new_pin", "labelPt": "Novo Ponto no Mapa" },
+      { "value": "add_video", "labelPt": "Adicionar Vídeo Tutorial" },
+      { "value": "correction", "labelPt": "Corrigir Coordenada ou Nome" },
+      { "value": "report_error", "labelPt": "Reportar Ponto Inválido" }
+    ],
+    "submission_status": [
+      { "value": "pending", "labelPt": "Pendente" },
+      { "value": "approved", "labelPt": "Aprovada" },
+      { "value": "rejected", "labelPt": "Rejeitada" }
+    ],
+    "video_status": [
+      { "value": "pending", "labelPt": "Em Revisão" },
+      { "value": "approved", "labelPt": "Aprovado" },
+      { "value": "rejected", "labelPt": "Rejeitado" }
+    ],
+    "user_role": [
+      { "value": "user", "labelPt": "Jogador" },
+      { "value": "moderator", "labelPt": "Moderador" },
+      { "value": "admin", "labelPt": "Administrador" }
+    ],
+    "cheat_platform": [
+      { "value": "ps5", "labelPt": "PlayStation 5" },
+      { "value": "xbox", "labelPt": "Xbox Series X|S" },
+      { "value": "pc", "labelPt": "PC" },
+      { "value": "phone", "labelPt": "Celular no Jogo" }
+    ],
+    "error_log_status": [
+      { "value": "OPEN", "labelPt": "Aberto" },
+      { "value": "RESOLVED", "labelPt": "Resolvido" },
+      { "value": "IGNORED", "labelPt": "Ignorado" }
+    ]
+  }
+}

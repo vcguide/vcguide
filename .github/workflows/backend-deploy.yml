@@ -1,0 +1,124 @@
+name: Deploy Back-End to VPS (Branch backend)
+
+on:
+  push:
+    branches: ["backend"]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-package:
+    name: Validar & Empacotar Back-End
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do Codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Validar & Compilar Back-End
+        working-directory: backend
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Empacotar Back-End + Configs JSON
+        run: |
+          tar --exclude='backend/node_modules' --exclude='backend/dist' \
+            -czf gta6maps-backend.tar.gz \
+            backend/ \
+            config/ \
+            docker-compose.yml \
+            .env.example
+
+      - name: Publicar Artefato Back-End
+        uses: actions/upload-artifact@v4
+        with:
+          name: gta6maps-backend-artifacts
+          path: gta6maps-backend.tar.gz
+          retention-days: 1
+
+  deploy-backend-vps:
+    name: Deploy Isolado Back-End (VPS Ryzen)
+    needs: build-and-package
+    runs-on: ubuntu-latest
+    if: ${{ (github.event_name == 'workflow_dispatch' || vars.DEPLOY_ENABLED == 'true') && needs.build-and-package.result == 'success' }}
+
+    steps:
+      - name: Baixar Artefato Back-End
+        uses: actions/download-artifact@v4
+        with:
+          name: gta6maps-backend-artifacts
+
+      - name: Configurar SSH da VPS
+        env:
+          SSH_KEY: ${{ secrets.DEV_RYZEN_SSH_KEY || secrets.DEV_VPS_SSH_KEY || secrets.RYZEN_SSH_KEY || secrets.VPS_SSH_KEY }}
+          HOST_IP: ${{ secrets.DEV_RYZEN_IP || secrets.DEV_VPS_IP || secrets.RYZEN_IP || secrets.VPS_IP }}
+        run: |
+          if [ -z "$SSH_KEY" ]; then
+            echo "Erro: Chave SSH da VPS nao configurada nos Secrets."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/vps_key
+          chmod 600 ~/.ssh/vps_key
+
+          TARGET_IP="${HOST_IP:-198.89.99.42}"
+          cat <<EOF > ~/.ssh/config
+          Host vps
+              HostName $TARGET_IP
+              User root
+              IdentityFile ~/.ssh/vps_key
+              StrictHostKeyChecking no
+              UserKnownHostsFile /dev/null
+              ConnectTimeout 20
+              ServerAliveInterval 15
+              ServerAliveCountMax 3
+          EOF
+          chmod 600 ~/.ssh/config
+
+      - name: Enviar Pacote Back-End
+        run: scp gta6maps-backend.tar.gz vps:/tmp/
+
+      - name: Atualizar Apenas Containers do Back-End (Sem Reiniciar Front-End)
+        run: |
+          ssh vps << 'ENDSSH'
+            set -e
+            mkdir -p /opt/gta6maps
+            tar -xzf /tmp/gta6maps-backend.tar.gz -C /opt/gta6maps
+            rm -f /tmp/gta6maps-backend.tar.gz
+            cd /opt/gta6maps
+
+            if [ ! -f .env ]; then
+              cp .env.example .env
+            fi
+
+            docker compose up -d postgres redis
+            docker compose up -d --build --no-deps backend
+
+            echo "Aguardando healthcheck em http://127.0.0.1:3401/v1/public/health..."
+            for i in $(seq 1 15); do
+              if curl -fsS http://127.0.0.1:3401/v1/public/health >/dev/null 2>&1; then
+                echo "GTA6Maps Back-End online!"
+                break
+              fi
+              sleep 2
+            done
+
+            curl -fsS http://127.0.0.1:3401/v1/public/health
+            echo ""
+            docker image prune -f
+            docker ps --filter "name=gta6maps"
+          ENDSSH

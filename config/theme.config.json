@@ -1,0 +1,24 @@
+{
+  "version": "1.0.0",
+  "name": "Vice City Neon Sunset",
+  "gradients": {
+    "sidebarHeader": "linear-gradient(135deg, #c026d3 0%, #f43f5e 52%, #f97316 100%)",
+    "primaryCta": "linear-gradient(90deg, #c026d3 0%, #f97316 100%)",
+    "oceanWater": "#1e81b0"
+  },
+  "tokens": {
+    "backgroundDark": "#09090b",
+    "surfaceDark": "#18181b",
+    "textPrimaryDark": "#fafafa",
+    "textMutedDark": "#a1a1aa",
+    "accentPrimary": "#ec4899",
+    "accentSecondary": "#f97316"
+  },
+  "semantics": {
+    "editActionColor": "#f97316",
+    "deleteActionColor": "#ef4444",
+    "verifiedBadgeColor": "#10b981",
+    "videoBadgeColor": "#ec4899",
+    "foundPinOpacity": 0.32
+  }
+}

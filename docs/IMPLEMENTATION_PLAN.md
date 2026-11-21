@@ -1,82 +1,67 @@
-# Plano de Implementação — GTA6Maps Brasil
+# Plano de Implementação — GTA6Maps Brasil (Arquitetura Desacoplada)
 
-> **Status Atual:** Fase 0 concluída (Next.js 16.4.6 + 31 Agent Skills em `.agents/skills/` + Docker/Compose com portas isoladas da VPS compartilhada + GitHub Actions `ci.yml` e `deploy.yml`).
-
----
-
-## 1. Visão do Produto & Diferenciais Competitivos (Brasil)
-
-Com base na análise do **`gta6gps.com`** e do **`gamersky.com/tools/map/gta6/`**, o **GTA6Maps Brasil** combina velocidade, clareza de interface e recursos ausentes nos concorrentes:
-
-1. **Guias Curtos em Vídeo dentro de cada Pino (Diferencial Principal):**
-   - Suporte a vídeos curtos (**YouTube / Shorts** com timestamp `?start=`, **TikTok**, **Instagram Reels**) carregados sob demanda via padrão **Lazy Facade**.
-   - **Crédito visível ao criador BR** (nome do canal + link), viabilizando parcerias orgânicas com criadores de GTA 6.
-2. **Mobile-First ("Segunda Tela" para Console/PC):**
-   - No celular, busca superior compacta + chips rápidos + **Bottom Sheet** deslizável ao tocar em um pino.
-3. **Checklist Sem Fricção + Sincronização Opcional na Nuvem:**
-   - Marcação instantânea em `localStorage` (`Zustand`), com união idempotente para nuvem ao entrar via **Google ou Discord** (`Better Auth`).
-4. **Crowdsourcing Gamificado + Moderação:**
-   - Envio de novos pontos/vídeos clicando no mapa para capturar `(x, y)` exatos, fila de moderação atômica e ranking de contribuidores.
-5. **SEO Programático em PT-BR:**
-   - Rotas SSR/ISR (`/locais/[slug]`, `/categorias/[slug]`, `/regioes/[slug]`, `/codigos-de-trapaca`) com JSON-LD (`VideoObject`, `BreadcrumbList`, `FAQPage`) e OpenGraph dinâmico.
+> **Status Atual:** Fase 0 refatorada e concluída — Front-End (`frontend/`) e Back-End (`backend/`) separados em containers e branches independentes (`main`, `backend`, `frontend`), motor configurável via `config/*.config.json`, 33 Agent Skills + regra global `always_on` em `.agents/`, Docker Compose sem colisão com KowaMC/Cofrinho e 4 pipelines GitHub Actions isolados.
 
 ---
 
-## 2. Stack Tecnológica
+## 1. Requisitos Arquiteturais & Padrões Obrigatórios
 
-- **Framework Web:** Next.js `16.4.6` (`App Router`, `output: "standalone"`, `cacheComponents: true`), React `19.3`, TypeScript `5`
-- **Motor de Mapa:** MapLibre GL JS `6.19.0` (WebGL2, Sprite Atlas GPU, CRS planar `identity`/`addProjection`, `setFeatureState`)
-- **UI & Estilo:** Tailwind CSS `4.3.3`, shadcn/ui `4.23.0` (`base-nova` / `@base-ui/react`), Lucide Icons
-- **Estado & Dados:** Zustand `5.1.0`, TanStack Query `5.108.2`, Zod `4.6.7`
-- **Banco & Cache:** PostgreSQL `16` (`unaccent`, `pg_trgm`, `tsvector`, Drizzle ORM `0.45.4`) + Redis `7` (`ioredis` `6.0.0` com circuit breaker)
-- **Autenticação:** Better Auth `1.7.27` (Google + Discord OAuth + plugin `admin`)
-- **Infraestrutura:** Docker (`node:24-slim`), Docker Compose, GitHub Actions
+Todos os padrões abaixo estão codificados em `.agents/rules/engineering-standards.md` e nas skills em `.agents/skills/`:
 
----
-
-## 3. Auditoria de Portas na VPS Compartilhada (Ryzen)
-
-| Projeto | Serviço / Container | Porta no Host (VPS) | Porta Default |
-| :--- | :--- | :---: | :---: |
-| **KowaMC/panel** | `panel_grafana` / `panel_nginx` | `3000` / `8800` | `3000` / `80` |
-| **KowaMC/panel** | `db_postgres` / `db_redis` | `5432` / `6379` | `5432` / `6379` |
-| **KowaMC/panel** | `sys_loki` / `prometheus` / `alertmanager` | `3100` / `9090` / `9093` | padrão |
-| **Cofrinho** | `cofrinho-api` / `postgres` / `redis` | `3333` / `5433` / `6380` | `3000` / `5432` / `6379` |
-| **GTA6Maps** | `gta6maps-web` | **`3400`** | `3000` |
-| **GTA6Maps** | `gta6maps-postgres` | **`127.0.0.1:5434`** | `5432` |
-| **GTA6Maps** | `gta6maps-redis` | **`127.0.0.1:6381`** | `6379` |
+1. **POO & SOLID Estritos**: camadas `Controllers -> Services -> Repositories -> Domain/Algorithms -> Infrastructure` com Injeção de Dependência via interfaces (`IDatabaseClient`, `ICacheService`, `IConfigProvider`, `IHealthRepository`, `IErrorAuditor`, `ITokenVerifier`).
+2. **API REST (Pública vs Privada) & RFC 9457**:
+   - **`/v1/public/*`**: rotas públicas sem sessão (`health`, `status`, `config`, `enums`, `assets`, leitura do mapa e cheats).
+   - **`/v1/*`**: rotas privadas protegidas por `AuthGuard` (`401`/`403` em `application/problem+json` com `incidentId` rastreado em `log_errors`).
+   - Documentação OpenAPI/Swagger em `/docs`.
+3. **Separação Lógica de Negócios vs Banco & Integridade Referencial (PK/FK)**:
+   - Toda consulta Drizzle/SQL fica isolada nos `Repositories` do `backend/`.
+   - Todas as tabelas relacionais possuem PK/FK explícitas (`ON DELETE CASCADE | RESTRICT | SET NULL`).
+   - Esquema híbrido: Better Auth (`user`, `session`, `account`, `verification`) com `text` IDs; tabelas de domínio com `BIGSERIAL` numérico + `BIGINT` epoch ms (`Date.now()`).
+4. **Redis (`gta6maps:*`)**: circuit breaker não-bloqueante, TTL obrigatório, rate limit deslizante e invalidação `SCAN + PIPELINE DEL` (nunca `KEYS *`).
+5. **Algoritmos Precisos (`backend/src/domain/algorithms/CoordinateUtils.ts`)**: normalização planar `identity` `[-90, 90]`, filtragem por bounding box, otimização de rotas de colecionáveis (*Nearest-Neighbor + 2-opt*) e união idempotente de checklist (`mergeChecklists`).
+6. **Zero Hardcoding (`config/*.config.json`)**: 8 arquivos JSON validados por Zod controlam textos, SEO, assets/ícones, camadas de mapa, regiões, categorias, tema, provedores de vídeo e ENUMs.
 
 ---
 
-## 4. Roadmap de Fases (Fases 0 a 5)
+## 2. Arquitetura de Containers, Portas & Branches
 
-### Fase 0 — Fundação, Skills, Docker & CI/CD (`Concluída`)
-- Scaffold Next.js 16 + Tailwind v4 + shadcn/ui + dependências.
-- Schema Drizzle híbrido + pool Postgres + Redis v6 circuit breaker + `/api/health` + Vitest.
-- 31 Agent Skills em `.agents/skills/` + `AGENTS.md`.
-- `Dockerfile`, `docker-compose.yml` (portas `3400`, `5434`, `6381`) e `.github/workflows/{ci,deploy}.yml`.
+| Serviço / Branch | Container | Porta VPS | Porta Default | Motivo / Isolamento |
+| :--- | :--- | :---: | :---: | :--- |
+| **Front-End** (`frontend`) | `gta6maps-frontend` | `3400` | `3000` | Evita KowaMC Grafana (`3000`) e Cofrinho (`3333`). Deploy via `--no-deps frontend`. |
+| **Back-End** (`backend`) | `gta6maps-backend` | `3401` | `3000`/`3001` | Evita KowaMC (`3000`), Cofrinho (`3333`) e Front-End (`3400`). Deploy via `--no-deps backend`. |
+| **PostgreSQL 16** | `gta6maps-postgres` | `127.0.0.1:5434` | `5432` | Evita KowaMC (`5432`) e Cofrinho (`5433`), bind loopback seguro. |
+| **Redis 7** | `gta6maps-redis` | `127.0.0.1:6381` | `6379` | Evita KowaMC (`6379`) e Cofrinho (`6380`), bind loopback + `--requirepass`. |
 
-### Fase 1 — Persistência Real, Busca PT-BR, Better Auth & Seed Inicial
-- Migração Drizzle inicial + extensões `unaccent` e `pg_trgm` + índices GIN para busca em português.
-- Runner de migração automática (`src/server/db/migrate.ts`).
-- Better Auth (`src/lib/auth.ts`, `/api/auth/[...all]`) com Google + Discord OAuth e role `admin`.
-- Seed inicial (`src/server/db/seed.ts`) com regiões de Leonida, taxonomia PT-BR e códigos iniciais.
+---
 
-### Fase 2 — Motor do Mapa MapLibre v6 + Pipeline de Tiles + UI Desktop & Mobile
-- Scripts de geração de pirâmide de tiles `{z}/{x}/{y}.webp` e Sprite Atlas 2x (`sharp`).
-- Componente client-only `LeonidaMap` (`setWorkerUrl`, CRS planar, `symbol` layer GPU, `setFeatureState`).
-- Sidebar retrátil no desktop + busca + contadores + Mobile Bottom Sheet + deep-link (`/mapa?pin=...`).
+## 3. Roadmap de Fases (Fases 0 a 5)
 
-### Fase 3 — Guias em Vídeo (Lazy Facade) & Checklist Híbrido
-- Parser/validador Zod de URLs YouTube/Shorts/TikTok/Reels + componente `VideoFacadeCard` com créditos ao criador.
-- Store `Zustand` (`localStorage`) + `POST /api/checklist/sync` (união idempotente ao logar) + `PATCH /api/checklist`.
+### Fase 0 — Arquitetura Split Front/Back, Motor JSON, Skills & CI/CD (`Concluída`)
+- `config/*.config.json` (8 arquivos configuráveis sem hardcoding).
+- `backend/` Fastify 5 POO/SOLID + Swagger `/docs` + Drizzle schema PK/FK + Redis v6 circuit breaker + `CoordinateUtils` + Vitest.
+- `frontend/` Next.js 16 Standalone cliente REST puro (`HttpClient` + `LocalConfigLoader`) sem acesso a banco/Redis.
+- `docker-compose.yml` (4 containers) e workflows isolados (`backend-ci.yml`, `backend-deploy.yml`, `frontend-ci.yml`, `frontend-deploy.yml`).
+- Branches `main`, `backend` e `frontend` alinhadas.
 
-### Fase 4 — Crowdsourcing Brasileiro, Painel de Moderação & Anti-Spam
-- Modo *"Sugerir Ponto"* clicando no mapa + envio de vídeo com crédito.
-- Rate limiter no Redis (`gta6maps:ratelimit:*`).
-- Painel `/admin/moderacao` protegido por role + transação atômica + invalidação síncrona de cache Redis e `revalidateTag`.
+### Fase 1 — Migrações SQL, Busca PT-BR, Better Auth & Seed Config-Driven
+- Gerar migração Drizzle em `backend/drizzle/` + extensões `unaccent` e `pg_trgm` + índices GIN PT-BR.
+- Runner `backend/src/infrastructure/database/migrate.ts` + seed lendo diretamente `config/regions.config.json` e `config/categories.config.json`.
+- Configurar Better Auth no `backend/` (`/v1/auth/*`, Google + Discord OAuth, plugin `admin`) integrado ao `AuthGuard`.
 
-### Fase 5 — SEO Programático PT-BR, Códigos de Trapaça & Lançamento
-- Páginas SSR/ISR `/locais/[slug]`, `/categorias/[slug]`, `/regioes/[slug]`, `/codigos-de-trapaca/[plataforma]`.
-- `sitemap.ts`, `robots.ts`, `opengraph-image.tsx` dinâmico e JSON-LD (`VideoObject`, `BreadcrumbList`, `FAQPage`).
-- Auditoria Playwright + Core Web Vitals e subida final atrás de Nginx/Cloudflare na VPS.
+### Fase 2 — Motor MapLibre GL JS v6 + Endpoints Públicos de Mapa + UI Desktop/Mobile
+- Endpoints `GET /v1/public/pins` (GeoJSON cacheado em `gta6maps:pins:published:v1`) e `GET /v1/public/pins/:slug`.
+- Pipeline de tiles WebP `{z}/{x}/{y}.webp` e Sprite Atlas 2x lendo `config/assets.config.json` e `config/map.config.json`.
+- Componente `LeonidaMap` (`setWorkerUrl`, `projection: 'identity'`, `symbol` layer GPU, `setFeatureState`), sidebar desktop e **Bottom Sheet** mobile.
+
+### Fase 3 — Vídeos Curtos (Lazy Facade) & Checklist Híbrido (Local + Nuvem)
+- Parser determinístico de vídeo no `backend` e `frontend` dirigido por `config/video-providers.config.json`.
+- Componente `VideoFacadeCard` com thumbnail leve e crédito visível ao criador BR.
+- Store `Zustand` (`localStorage`) + `POST /v1/checklist/sync` (usando `CoordinateUtils.mergeChecklists`) e `PATCH /v1/checklist/:pinId`.
+
+### Fase 4 — Crowdsourcing BR, Moderação Atômica & Rate Limit Redis
+- `POST /v1/public/submissions` (ou autenticado `/v1/submissions`) protegido por `RedisCacheService.checkRateLimit()`.
+- Painel `/admin/moderacao` no `frontend/` consumindo `/v1/admin/submissions` com transação SQL + invalidação Redis (`SCAN + PIPELINE DEL`).
+
+### Fase 5 — SEO Programático PT-BR, Códigos de Trapaça, Rotas de Coleta & Lançamento
+- Endpoints `GET /v1/public/cheats` e `POST /v1/public/routes/optimize` (`CoordinateUtils.optimizeCollectibleRoute`).
+- Páginas SSR/ISR `/locais/[slug]`, `/categorias/[slug]`, `/regioes/[slug]` e `/codigos-de-trapaca/[plataforma]` com JSON-LD (`VideoObject`, `BreadcrumbList`) e Core Web Vitals.

@@ -1,0 +1,75 @@
+{
+  "version": "1.0.0",
+  "regions": [
+    {
+      "slug": "vice-city",
+      "namePt": "Vice City",
+      "nameEn": "Vice City",
+      "descriptionPt": "Metrópole costeira inspirada em Miami, centro financeiro, vida noturna e rodovias elevadas de Leonida.",
+      "centerX": 5400,
+      "centerY": 5200,
+      "defaultZoom": 4,
+      "sortOrder": 1
+    },
+    {
+      "slug": "vice-beach",
+      "namePt": "Vice Beach",
+      "nameEn": "Vice Beach",
+      "descriptionPt": "Orla art déco, calçadões, hotéis neon, clubes de praia e pontos turísticos à beira-mar.",
+      "centerX": 6200,
+      "centerY": 5500,
+      "defaultZoom": 4.5,
+      "sortOrder": 2
+    },
+    {
+      "slug": "leonida-keys",
+      "namePt": "Ilhas de Leonida (Keys)",
+      "nameEn": "Leonida Keys",
+      "descriptionPt": "Arquipélago ao sul conectado por longas pontes sobre o mar turquesa, ideal para barcos e segredos subaquáticos.",
+      "centerX": 3900,
+      "centerY": 7250,
+      "defaultZoom": 3.8,
+      "sortOrder": 3
+    },
+    {
+      "slug": "grassrivers",
+      "namePt": "Grassrivers (Pântanos)",
+      "nameEn": "Grassrivers",
+      "descriptionPt": "Extensos pântanos e manguezais inspirados nos Everglades, com aerobarcos, fauna selvagem e esconderijos.",
+      "centerX": 3500,
+      "centerY": 5400,
+      "defaultZoom": 3.5,
+      "sortOrder": 4
+    },
+    {
+      "slug": "port-gellhorn",
+      "namePt": "Port Gellhorn",
+      "nameEn": "Port Gellhorn",
+      "descriptionPt": "Cidade portuária e industrial na costa oeste de Leonida, com motéis, penhores e rotas de contrabando.",
+      "centerX": 2200,
+      "centerY": 4400,
+      "defaultZoom": 4,
+      "sortOrder": 5
+    },
+    {
+      "slug": "ambrosia",
+      "namePt": "Ambrosia",
+      "nameEn": "Ambrosia",
+      "descriptionPt": "Região industrial no entorno do Lago Leonida, marcada por usinas, rodovias e gangues rodoviárias.",
+      "centerX": 4300,
+      "centerY": 3600,
+      "defaultZoom": 3.8,
+      "sortOrder": 6
+    },
+    {
+      "slug": "mount-kalaga",
+      "namePt": "Monte Kalaga",
+      "nameEn": "Mount Kalaga",
+      "descriptionPt": "Parque nacional ao norte de Leonida com trilhas, caça, cabanas isoladas e mirantes elevados.",
+      "centerX": 4100,
+      "centerY": 1600,
+      "defaultZoom": 3.5,
+      "sortOrder": 7
+    }
+  ]
+}

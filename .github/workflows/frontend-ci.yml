@@ -1,0 +1,54 @@
+name: CI Front-End (GTA6Maps)
+
+on:
+  push:
+    branches: ["frontend"]
+  pull_request:
+    branches: ["main", "frontend"]
+    paths:
+      - "frontend/**"
+      - "config/**"
+      - ".github/workflows/frontend-*"
+
+concurrency:
+  group: ci-frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-frontend:
+    name: Lint, Typecheck, Testes & Build (Front-End)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout do Codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar Dependencias do Front-End
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: TypeScript Typecheck
+        run: npm run typecheck
+
+      - name: Testes Unitarios (Vitest)
+        run: npm test
+
+      - name: Build Next.js Standalone
+        env:
+          NEXT_PUBLIC_APP_URL: http://localhost:3400
+          NEXT_PUBLIC_API_URL: http://localhost:3401
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: npm run build

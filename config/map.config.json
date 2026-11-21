@@ -1,0 +1,63 @@
+{
+  "version": "1.0.0",
+  "projection": "planar",
+  "bounds": {
+    "minX": 0,
+    "maxX": 8192,
+    "minY": 0,
+    "maxY": 8192
+  },
+  "planarExtent": {
+    "minLon": -90,
+    "maxLon": 90,
+    "minLat": -90,
+    "maxLat": 90
+  },
+  "initialView": {
+    "centerX": 4096,
+    "centerY": 4096,
+    "zoom": 2.5,
+    "minZoom": 1,
+    "maxZoom": 8
+  },
+  "clustering": {
+    "enabled": true,
+    "maxClusterZoom": 2,
+    "radiusPx": 42
+  },
+  "tileLayers": [
+    {
+      "id": "satellite",
+      "labelPt": "Satélite",
+      "tileUrlTemplate": "/tiles/satellite/{z}/{x}/{y}.webp",
+      "tileSize": 256,
+      "minZoom": 0,
+      "maxZoom": 7,
+      "attribution": "GTA6Maps Brasil",
+      "default": true,
+      "enabled": true
+    },
+    {
+      "id": "atlas",
+      "labelPt": "Atlas / Vetor",
+      "tileUrlTemplate": "/tiles/atlas/{z}/{x}/{y}.webp",
+      "tileSize": 256,
+      "minZoom": 0,
+      "maxZoom": 7,
+      "attribution": "GTA6Maps Brasil",
+      "default": false,
+      "enabled": true
+    },
+    {
+      "id": "roads",
+      "labelPt": "Vias & Ruas",
+      "tileUrlTemplate": "/tiles/roads/{z}/{x}/{y}.webp",
+      "tileSize": 256,
+      "minZoom": 0,
+      "maxZoom": 7,
+      "attribution": "GTA6Maps Brasil",
+      "default": false,
+      "enabled": false
+    }
+  ]
+}

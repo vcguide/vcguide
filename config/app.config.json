@@ -1,0 +1,74 @@
+{
+  "version": "1.0.0",
+  "brand": {
+    "name": "GTA6Maps Brasil",
+    "shortName": "GTA6Maps",
+    "tagline": "Mapa Interativo de Leonida e Vice City com Guias em Vídeo",
+    "badgeLabel": "GTA6Maps Brasil • Arquitetura Front/Back + Config JSON",
+    "heroTitlePrefix": "Mapa Interativo Brasileiro do",
+    "heroTitleHighlight": "GTA 6 em Leonida",
+    "heroDescription": "Explore Vice City e toda Leonida com filtros rápidos em português, checklist sincronizável na nuvem e vídeos curtos ensinando exatamente como chegar a cada ponto, com crédito aos criadores brasileiros."
+  },
+  "locale": "pt-BR",
+  "seo": {
+    "titleTemplate": "%s | GTA6Maps Brasil",
+    "defaultTitle": "GTA6Maps Brasil — Mapa Interativo de Leonida e Vice City com Guias em Vídeo",
+    "description": "Mapa interativo brasileiro do GTA 6 em Leonida e Vice City. Encontre colecionáveis, lojas, veículos, códigos de trapaça e assista a guias curtos em vídeo mostrando como chegar.",
+    "keywords": [
+      "GTA 6 mapa interativo",
+      "GTA VI mapa Brasil",
+      "Leonida mapa",
+      "Vice City GTA 6",
+      "colecionáveis GTA 6",
+      "códigos GTA 6"
+    ]
+  },
+  "pagination": {
+    "defaultPageSize": 50,
+    "maxPageSize": 250
+  },
+  "rateLimits": {
+    "publicWindowSeconds": 60,
+    "publicMaxRequests": 120,
+    "submissionWindowSeconds": 60,
+    "submissionMaxRequests": 5
+  },
+  "features": {
+    "enableCloudSync": true,
+    "enableVideoGuides": true,
+    "enableCommunitySubmissions": true,
+    "enableRoutes": true,
+    "enableCheats": true
+  },
+  "landing": {
+    "primaryCtaLabel": "Arquitetura Desacoplada Ativa",
+    "secondaryCtaLabel": "Status da API REST Pública",
+    "highlights": [
+      {
+        "iconKey": "map-pin",
+        "title": "Mapa WebGL a 60fps",
+        "description": "Renderização fluida para milhares de pontos em Leonida e Vice City no celular e no desktop."
+      },
+      {
+        "iconKey": "play-circle",
+        "title": "Guias em Vídeo no Pino",
+        "description": "Vídeos curtos com timestamp exato ensinando a chegar no local, com crédito aos criadores brasileiros."
+      },
+      {
+        "iconKey": "check-circle",
+        "title": "Checklist Sem Cadastro",
+        "description": "Marque itens encontrados direto no navegador e sincronize com Google ou Discord quando quiser."
+      },
+      {
+        "iconKey": "smartphone",
+        "title": "Feito para Segunda Tela",
+        "description": "Interface mobile-first pensada para quem joga no PS5/Xbox com o celular ao lado."
+      }
+    ]
+  },
+  "social": {
+    "discordInviteUrl": "",
+    "youtubeUrl": "",
+    "instagramUrl": ""
+  }
+}

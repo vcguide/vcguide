@@ -1,0 +1,38 @@
+{
+  "version": "1.0.0",
+  "sprites": {
+    "baseUrl": "/sprites/leonida-v1",
+    "pixelRatio": 2,
+    "atlasJson": "/sprites/leonida-v1@2x.json",
+    "atlasImage": "/sprites/leonida-v1@2x.png"
+  },
+  "branding": {
+    "logoLight": "/assets/brand/logo-light.svg",
+    "logoDark": "/assets/brand/logo-dark.svg",
+    "ogFallbackImage": "/assets/brand/og-default.png",
+    "favicon": "/favicon.ico"
+  },
+  "placeholders": {
+    "videoThumbnail": "/assets/placeholders/video-thumb.webp",
+    "pinScreenshot": "/assets/placeholders/pin-preview.webp"
+  },
+  "icons": {
+    "bar": { "path": "/assets/icons/bar.svg", "colorHex": "#ec4899", "labelPt": "Bar" },
+    "food": { "path": "/assets/icons/food.svg", "colorHex": "#f97316", "labelPt": "Comida" },
+    "coffee": { "path": "/assets/icons/coffee.svg", "colorHex": "#d97706", "labelPt": "Café" },
+    "clothes": { "path": "/assets/icons/clothes.svg", "colorHex": "#a855f7", "labelPt": "Roupas" },
+    "weapon-shop": { "path": "/assets/icons/weapon-shop.svg", "colorHex": "#ef4444", "labelPt": "Loja de Armas" },
+    "tattoo": { "path": "/assets/icons/tattoo.svg", "colorHex": "#8b5cf6", "labelPt": "Tatuagem" },
+    "garage": { "path": "/assets/icons/garage.svg", "colorHex": "#3b82f6", "labelPt": "Garagem" },
+    "mod-shop": { "path": "/assets/icons/mod-shop.svg", "colorHex": "#06b6d4", "labelPt": "Oficina" },
+    "gas-station": { "path": "/assets/icons/gas-station.svg", "colorHex": "#eab308", "labelPt": "Posto" },
+    "ev-charger": { "path": "/assets/icons/ev-charger.svg", "colorHex": "#22c55e", "labelPt": "Carregador EV" },
+    "safehouse": { "path": "/assets/icons/safehouse.svg", "colorHex": "#10b981", "labelPt": "Esconderijo" },
+    "stunt-jump": { "path": "/assets/icons/stunt-jump.svg", "colorHex": "#f43f5e", "labelPt": "Salto Único" },
+    "collectible": { "path": "/assets/icons/collectible.svg", "colorHex": "#fbbf24", "labelPt": "Colecionável" },
+    "rare-vehicle": { "path": "/assets/icons/rare-vehicle.svg", "colorHex": "#38bdf8", "labelPt": "Veículo Raro" },
+    "mission": { "path": "/assets/icons/mission.svg", "colorHex": "#fde047", "labelPt": "Missão" },
+    "random-event": { "path": "/assets/icons/random-event.svg", "colorHex": "#c084fc", "labelPt": "Evento Aleatório" },
+    "landmark": { "path": "/assets/icons/landmark.svg", "colorHex": "#fb7185", "labelPt": "Ponto Turístico" }
+  }
+}

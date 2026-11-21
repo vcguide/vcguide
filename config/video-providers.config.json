@@ -1,0 +1,45 @@
+{
+  "version": "1.0.0",
+  "providers": [
+    {
+      "id": "youtube",
+      "labelPt": "YouTube",
+      "allowedHosts": ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"],
+      "aspectRatio": "16:9",
+      "embedUrlTemplate": "https://www.youtube-nocookie.com/embed/{videoId}?autoplay=1&rel=0&start={startSeconds}",
+      "thumbnailUrlTemplate": "https://i.ytimg.com/vi/{videoId}/hqdefault.jpg",
+      "supportsTimestamp": true
+    },
+    {
+      "id": "youtube_shorts",
+      "labelPt": "YouTube Shorts",
+      "allowedHosts": ["youtube.com", "www.youtube.com", "m.youtube.com"],
+      "aspectRatio": "9:16",
+      "embedUrlTemplate": "https://www.youtube-nocookie.com/embed/{videoId}?autoplay=1&rel=0&start={startSeconds}",
+      "thumbnailUrlTemplate": "https://i.ytimg.com/vi/{videoId}/hqdefault.jpg",
+      "supportsTimestamp": true
+    },
+    {
+      "id": "tiktok",
+      "labelPt": "TikTok",
+      "allowedHosts": ["tiktok.com", "www.tiktok.com", "vm.tiktok.com"],
+      "aspectRatio": "9:16",
+      "embedUrlTemplate": "https://www.tiktok.com/player/v1/{videoId}?autoplay=1",
+      "thumbnailUrlTemplate": null,
+      "supportsTimestamp": false
+    },
+    {
+      "id": "instagram_reels",
+      "labelPt": "Instagram Reels",
+      "allowedHosts": ["instagram.com", "www.instagram.com"],
+      "aspectRatio": "9:16",
+      "embedUrlTemplate": "https://www.instagram.com/reel/{videoId}/embed",
+      "thumbnailUrlTemplate": null,
+      "supportsTimestamp": false
+    }
+  ],
+  "creatorAttribution": {
+    "required": true,
+    "minVotesToFeature": 0
+  }
+}
