@@ -5,6 +5,7 @@ import type {
   AppConfigDto,
   AssetsConfigDto,
   CategoriesConfigDto,
+  CheatsSeedConfigDto,
   MapConfigDto,
   PinFeatureCollectionDto,
   PinFeatureDto,
@@ -64,6 +65,10 @@ export class LocalConfigLoader {
 
   public static getPinsSeedConfig(): PinsSeedConfigDto {
     return LocalConfigLoader.readJson<PinsSeedConfigDto>("pins.seed.json");
+  }
+
+  public static getCheatsSeedConfig(): CheatsSeedConfigDto {
+    return LocalConfigLoader.readJson<CheatsSeedConfigDto>("cheats.seed.json");
   }
 
   public static buildFallbackPinCollection(): PinFeatureCollectionDto {

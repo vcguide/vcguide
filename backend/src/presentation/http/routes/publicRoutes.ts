@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { AuthController } from "../controllers/AuthController.js";
+import type { CheatController } from "../controllers/CheatController.js";
 import type { PublicMapController } from "../controllers/PublicMapController.js";
 import type { PublicSystemController } from "../controllers/PublicSystemController.js";
 
@@ -7,7 +8,8 @@ export function registerPublicRoutes(
   app: FastifyInstance,
   systemController: PublicSystemController,
   authController: AuthController,
-  mapController: PublicMapController
+  mapController: PublicMapController,
+  cheatController?: CheatController
 ): void {
   app.get<{ Querystring: { strict?: string } }>(
     "/v1/public/health",
@@ -155,4 +157,37 @@ export function registerPublicRoutes(
     },
     mapController.getCatalogSummary
   );
+
+  app.post(
+    "/v1/public/routes/optimize",
+    {
+      schema: {
+        tags: ["Mapa Público"],
+        summary:
+          "Calcula a menor rota 2-opt (Nearest-Neighbor + 2-opt) para coletar itens pendentes no mapa",
+      },
+    },
+    mapController.optimizeRoute
+  );
+
+  if (cheatController) {
+    app.get(
+      "/v1/public/cheats",
+      {
+        schema: {
+          tags: ["Códigos de Trapaça"],
+          summary:
+            "Lista códigos de trapaça de GTA 6 (PS5, Xbox, PC e Celular) com filtro por categoria e busca",
+          querystring: {
+            type: "object",
+            properties: {
+              category: { type: "string" },
+              q: { type: "string" },
+            },
+          },
+        },
+      },
+      cheatController.listCheats
+    );
+  }
 }

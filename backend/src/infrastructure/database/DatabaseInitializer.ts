@@ -3,7 +3,14 @@ import path from "node:path";
 import { sql } from "drizzle-orm";
 import type { IConfigProvider } from "../../domain/interfaces/index.js";
 import type { PostgresDatabase } from "./PostgresDatabase.js";
-import { categories, pins, pinVideos, regions, roles } from "./schema.js";
+import {
+  categories,
+  cheatCodes,
+  pins,
+  pinVideos,
+  regions,
+  roles,
+} from "./schema.js";
 
 /**
  * Applies idempotent DDL (`schema.sql`) and seeds initial catalog data
@@ -249,6 +256,39 @@ export class DatabaseInitializer {
           });
           existingVideoKeys.add(compositeKey);
         }
+      }
+
+      const cheatsSeed = this.configProvider.getCheatsSeedConfig().cheats;
+      for (const cheat of cheatsSeed) {
+        await tx
+          .insert(cheatCodes)
+          .values({
+            slug: cheat.slug,
+            titlePt: cheat.titlePt,
+            effectPt: cheat.effectPt,
+            category: cheat.category,
+            codePs5: cheat.codePs5 ?? null,
+            codeXbox: cheat.codeXbox ?? null,
+            codePc: cheat.codePc ?? null,
+            phoneNumber: cheat.phoneNumber ?? null,
+            verified: cheat.verified ?? false,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .onConflictDoUpdate({
+            target: cheatCodes.slug,
+            set: {
+              titlePt: cheat.titlePt,
+              effectPt: cheat.effectPt,
+              category: cheat.category,
+              codePs5: cheat.codePs5 ?? null,
+              codeXbox: cheat.codeXbox ?? null,
+              codePc: cheat.codePc ?? null,
+              phoneNumber: cheat.phoneNumber ?? null,
+              verified: cheat.verified ?? false,
+              updatedAt: now,
+            },
+          });
       }
     });
   }

@@ -16,6 +16,7 @@ import {
   Share2,
   Sparkles,
   Upload,
+  Video,
   X,
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
@@ -40,6 +41,8 @@ interface PinDetailDrawerProps {
   providersConfig: VideoProvidersConfigDto;
   onClose: () => void;
   onToggleFound: (pinId: number) => void;
+  onOpenAuthModal?: () => void;
+  onNotify?: (kind: "success" | "info" | "error", text: string) => void;
 }
 
 export function PinDetailDrawer({
@@ -48,6 +51,8 @@ export function PinDetailDrawer({
   providersConfig,
   onClose,
   onToggleFound,
+  onOpenAuthModal,
+  onNotify,
 }: PinDetailDrawerProps) {
   const { language, t } = useTranslation();
   const queryClient = useQueryClient();
@@ -64,6 +69,13 @@ export function PinDetailDrawer({
   const [isEditingPhoto, setIsEditingPhoto] = useState(false);
   const [photoUrlInput, setPhotoUrlInput] = useState("");
   const [isSavingPhoto, setIsSavingPhoto] = useState(false);
+
+  const [showVideoForm, setShowVideoForm] = useState(false);
+  const [videoUrlInput, setVideoUrlInput] = useState("");
+  const [videoTitleInput, setVideoTitleInput] = useState("");
+  const [videoCreatorInput, setVideoCreatorInput] = useState("");
+  const [videoStartSecInput, setVideoStartSecInput] = useState("0");
+  const [isSubmittingVideo, setIsSubmittingVideo] = useState(false);
 
   const slug = selectedFeature?.properties.slug ?? null;
 
@@ -160,6 +172,59 @@ export function PinDetailDrawer({
     setCustomPinPhoto(props.slug, targetKind, null);
     setPhotoUrlInput("");
     setIsEditingPhoto(false);
+  };
+
+  const handleSubmitVideoGuide = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) {
+      onOpenAuthModal?.();
+      return;
+    }
+    setIsSubmittingVideo(true);
+    try {
+      const res = await mapApi.submitVideoGuide(
+        props.slug,
+        {
+          url: videoUrlInput.trim(),
+          titlePt: videoTitleInput.trim(),
+          creatorName: videoCreatorInput.trim(),
+          startSeconds: Math.max(0, Number(videoStartSecInput) || 0),
+        },
+        token
+      );
+      setVideoUrlInput("");
+      setVideoTitleInput("");
+      setVideoCreatorInput("");
+      setVideoStartSecInput("0");
+      setShowVideoForm(false);
+      await queryClient.invalidateQueries({
+        queryKey: ["pin-detail", props.slug],
+      });
+      onNotify?.("success", res.message);
+    } catch (err) {
+      onNotify?.(
+        "error",
+        err instanceof Error ? err.message : "Erro ao enviar guia em vídeo."
+      );
+    } finally {
+      setIsSubmittingVideo(false);
+    }
+  };
+
+  const handleVoteVideo = async (videoId: number) => {
+    if (!token) {
+      onOpenAuthModal?.();
+      return;
+    }
+    try {
+      await mapApi.voteVideo(videoId, token);
+      onNotify?.("success", "Voto útil registrado no guia!");
+    } catch (err) {
+      onNotify?.(
+        "error",
+        err instanceof Error ? err.message : "Não foi possível votar agora."
+      );
+    }
   };
 
   const handleCopyShare = async () => {
@@ -454,17 +519,87 @@ export function PinDetailDrawer({
               </div>
             )}
 
-            {/* Lazy-Facade Video Guides */}
+            {/* Lazy-Facade Video Guides + Community Submission */}
             <div className="flex flex-col gap-2.5 pt-1">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <h3 className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-zinc-200 uppercase">
                   <Sparkles className="size-3.5 text-pink-400" />
                   {t("ui.map.video_guides", "Guias em Vídeo — Como Chegar")}
+                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-zinc-300">
+                    {resolved?.videos?.length ?? props.videoCount}
+                  </span>
                 </h3>
-                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-zinc-300">
-                  {resolved?.videos?.length ?? props.videoCount}
-                </span>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!token) {
+                      onOpenAuthModal?.();
+                      return;
+                    }
+                    setShowVideoForm((prev) => !prev);
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-pink-500/35 bg-pink-500/15 px-2.5 py-1 text-[10px] font-bold text-pink-200 transition hover:bg-pink-500/25"
+                >
+                  <Video className="size-3" />
+                  {showVideoForm ? "Fechar" : "Enviar Vídeo"}
+                </button>
               </div>
+
+              {showVideoForm && (
+                <form
+                  onSubmit={(e) => void handleSubmitVideoGuide(e)}
+                  className="flex flex-col gap-2 rounded-xl border border-pink-500/30 bg-zinc-900/95 p-3"
+                >
+                  <div className="text-[11px] font-bold text-pink-300">
+                    Enviar Guia Curto (YouTube, Shorts, TikTok ou Reels)
+                  </div>
+                  <input
+                    type="url"
+                    required
+                    value={videoUrlInput}
+                    onChange={(e) => setVideoUrlInput(e.target.value)}
+                    placeholder="https://www.youtube.com/watch?v=... ou /shorts/..."
+                    className="h-8 w-full rounded-lg border border-white/15 bg-zinc-950 px-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    required
+                    minLength={4}
+                    value={videoTitleInput}
+                    onChange={(e) => setVideoTitleInput(e.target.value)}
+                    placeholder="Título curto (ex.: Como entrar pela garagem lateral)"
+                    className="h-8 w-full rounded-lg border border-white/15 bg-zinc-950 px-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
+                  />
+                  <div className="grid grid-cols-3 gap-2">
+                    <input
+                      type="text"
+                      required
+                      minLength={2}
+                      value={videoCreatorInput}
+                      onChange={(e) => setVideoCreatorInput(e.target.value)}
+                      placeholder="Criador BR"
+                      className="col-span-2 h-8 rounded-lg border border-white/15 bg-zinc-950 px-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      value={videoStartSecInput}
+                      onChange={(e) => setVideoStartSecInput(e.target.value)}
+                      placeholder="Seg. (0)"
+                      title="Tempo inicial em segundos"
+                      className="h-8 rounded-lg border border-white/15 bg-zinc-950 px-2 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={isSubmittingVideo}
+                    className="h-8 cursor-pointer rounded-lg bg-gradient-to-r from-fuchsia-600 to-orange-500 text-xs font-bold text-white shadow hover:opacity-95 disabled:opacity-50"
+                  >
+                    {isSubmittingVideo ? "Enviando..." : "Publicar / Enviar para Moderação"}
+                  </button>
+                </form>
+              )}
 
               {resolved?.videos && resolved.videos.length > 0 ? (
                 <div className="flex flex-col gap-3">
@@ -473,6 +608,7 @@ export function PinDetailDrawer({
                       key={video.id}
                       video={video}
                       providersConfig={providersConfig}
+                      onVoteVideo={handleVoteVideo}
                     />
                   ))}
                 </div>

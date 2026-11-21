@@ -1,0 +1,76 @@
+import { ArrowLeft, MapPin } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
+
+interface CategoryPageProps {
+  params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({
+  params,
+}: CategoryPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const categories = LocalConfigLoader.getCategoriesConfig().categories;
+  const cat = categories.find((c) => c.slug === slug);
+  if (!cat) return { title: "Categoria não encontrada" };
+  return {
+    title: `${cat.namePt} no GTA 6 — Todas as Localizações em Leonida`,
+    description: `Encontre todos os pontos de ${cat.namePt} no mapa interativo brasileiro do GTA 6 em Leonida e Vice City.`,
+  };
+}
+
+export default async function CategoryDetailPage({
+  params,
+}: CategoryPageProps) {
+  const { slug } = await params;
+  const categories = LocalConfigLoader.getCategoriesConfig().categories;
+  const cat = categories.find((c) => c.slug === slug);
+  if (!cat) notFound();
+
+  const pins = LocalConfigLoader.getPinsSeedConfig().pins.filter(
+    (p) => p.categorySlug === slug
+  );
+
+  return (
+    <div className="h-[100dvh] overflow-y-auto bg-zinc-950 text-zinc-100">
+      <div className="mx-auto max-w-5xl px-4 py-10">
+        <Link
+          href="/"
+          className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-pink-400 hover:text-pink-300"
+        >
+          <ArrowLeft className="size-3.5" />
+          Voltar para o Mapa Interativo
+        </Link>
+
+        <h1 className="text-2xl font-extrabold text-white md:text-3xl">
+          {cat.namePt} ({pins.length} locais)
+        </h1>
+        <p className="mt-1 text-sm text-zinc-400">
+          Grupo: {cat.groupLabelPt} • Clique em qualquer local para abrir direto
+          no mapa interativo.
+        </p>
+
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {pins.map((pin) => (
+            <Link
+              key={pin.slug}
+              href={`/locais/${encodeURIComponent(pin.slug)}`}
+              className="flex flex-col justify-between gap-2 rounded-xl border border-white/10 bg-zinc-900/80 p-3.5 transition hover:border-pink-500/45 hover:bg-zinc-900"
+            >
+              <div className="text-sm font-bold text-white">{pin.titlePt}</div>
+              <div className="line-clamp-2 text-xs text-zinc-400">
+                {pin.descriptionPt}
+              </div>
+              <div className="flex items-center gap-1 font-mono text-[11px] text-pink-400">
+                <MapPin className="size-3" />
+                X:{pin.x} Y:{pin.y}
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

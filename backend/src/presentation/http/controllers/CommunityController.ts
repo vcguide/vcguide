@@ -1,0 +1,153 @@
+import type { FastifyReply, FastifyRequest } from "fastify";
+import { z } from "zod";
+import { ValidationError } from "../../../domain/errors/AppError.js";
+import type { ITranslationService } from "../../../domain/interfaces/index.js";
+import type { CommunityService } from "../../../services/CommunityService.js";
+import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
+
+const SubmitVideoBodySchema = z.object({
+  url: z.string().trim().url().max(500),
+  titlePt: z.string().trim().min(4).max(200),
+  creatorName: z.string().trim().min(2).max(120),
+  creatorChannelUrl: z.string().trim().url().max(500).nullable().optional(),
+  startSeconds: z.number().int().min(0).max(86400).optional(),
+});
+
+const ReviewSubmissionBodySchema = z.object({
+  decision: z.enum(["approved", "rejected"]),
+  moderatorNotes: z.string().trim().max(500).nullable().optional(),
+});
+
+export class CommunityController {
+  private readonly communityService: CommunityService;
+  private readonly translator: ITranslationService;
+  private readonly messages: MessageResponseBuilder;
+
+  constructor(
+    communityService: CommunityService,
+    translator: ITranslationService
+  ) {
+    this.communityService = communityService;
+    this.translator = translator;
+    this.messages = new MessageResponseBuilder(translator);
+  }
+
+  public submitVideo = async (
+    request: FastifyRequest<{ Params: { slug: string } }>,
+    reply: FastifyReply
+  ) => {
+    const parsed = SubmitVideoBodySchema.safeParse(request.body ?? {});
+    if (!parsed.success) {
+      throw new ValidationError(
+        undefined,
+        parsed.error.issues.map((issue) => ({
+          name: issue.path.join(".") || "body",
+          reason: issue.message,
+        }))
+      );
+    }
+
+    const result = await this.communityService.submitVideoGuide({
+      pinSlug: request.params.slug,
+      url: parsed.data.url,
+      titlePt: parsed.data.titlePt,
+      creatorName: parsed.data.creatorName,
+      creatorChannelUrl: parsed.data.creatorChannelUrl ?? null,
+      startSeconds: parsed.data.startSeconds,
+      actor: request.authUser!,
+    });
+
+    const messageKey =
+      result.status === "approved"
+        ? "video.submitted.approved"
+        : "video.submitted.pending";
+
+    return reply.code(201).send(
+      this.messages.build({
+        code: "VIDEO_SUBMITTED",
+        messageKey,
+        lang: this.resolveLang(request),
+        data: result,
+      })
+    );
+  };
+
+  public voteVideo = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply
+  ) => {
+    const videoId = Number(request.params.id);
+    if (!Number.isInteger(videoId) || videoId <= 0) {
+      throw new ValidationError();
+    }
+
+    const result = await this.communityService.voteVideo(
+      videoId,
+      request.authUser!.id
+    );
+
+    return reply.code(200).send(
+      this.messages.build({
+        code: "VIDEO_VOTED",
+        messageKey: "video.voted.success",
+        lang: this.resolveLang(request),
+        data: result,
+      })
+    );
+  };
+
+  public listSubmissions = async (
+    request: FastifyRequest<{ Querystring: { status?: string } }>,
+    reply: FastifyReply
+  ) => {
+    const status = request.query?.status;
+    const submissions = await this.communityService.listSubmissions(status);
+    return reply.code(200).send(
+      this.messages.build({
+        code: "SUBMISSIONS_LIST",
+        messageKey: "submission.list.success",
+        lang: this.resolveLang(request),
+        data: { submissions, totalCount: submissions.length },
+      })
+    );
+  };
+
+  public reviewSubmission = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply
+  ) => {
+    const submissionId = Number(request.params.id);
+    if (!Number.isInteger(submissionId) || submissionId <= 0) {
+      throw new ValidationError();
+    }
+
+    const parsed = ReviewSubmissionBodySchema.safeParse(request.body ?? {});
+    if (!parsed.success) {
+      throw new ValidationError();
+    }
+
+    const submission = await this.communityService.reviewSubmission({
+      submissionId,
+      decision: parsed.data.decision,
+      reviewerUserId: request.authUser!.id,
+      moderatorNotes: parsed.data.moderatorNotes ?? null,
+    });
+
+    return reply.code(200).send(
+      this.messages.build({
+        code: "SUBMISSION_REVIEWED",
+        messageKey: "submission.reviewed.success",
+        lang: this.resolveLang(request),
+        messageParams: { status: submission.status },
+        data: { submission },
+      })
+    );
+  };
+
+  private resolveLang(request: FastifyRequest): string {
+    const header =
+      (request.headers["x-language"] as string | undefined) ??
+      request.headers["accept-language"];
+    return this.translator.resolveLanguage(header);
+  }
+}

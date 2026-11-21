@@ -26,6 +26,15 @@ const UpdatePinMediaBodySchema = z.object({
   screenshotUrl: z.string().trim().max(4000000).nullable().optional(),
 });
 
+const OptimizeRouteBodySchema = z.object({
+  startX: z.number().finite().optional(),
+  startY: z.number().finite().optional(),
+  categorySlug: z.string().trim().max(120).optional(),
+  regionSlug: z.string().trim().max(120).optional(),
+  excludePinIds: z.array(z.number().int().positive()).max(5000).optional(),
+  maxStops: z.number().int().min(2).max(60).optional(),
+});
+
 export class PublicMapController {
   private readonly pinService: PinService;
   private readonly messages: MessageResponseBuilder;
@@ -141,6 +150,33 @@ export class PublicMapController {
         messageKey: "map.pin.loaded",
         lang: this.resolveLang(request),
         data: { pin },
+      })
+    );
+  };
+
+  public optimizeRoute = async (
+    request: FastifyRequest,
+    reply: FastifyReply
+  ) => {
+    const parsed = OptimizeRouteBodySchema.safeParse(request.body ?? {});
+    if (!parsed.success) {
+      throw new ValidationError(
+        undefined,
+        parsed.error.issues.map((issue) => ({
+          name: issue.path.join(".") || "body",
+          reason: issue.message,
+        }))
+      );
+    }
+
+    const result = await this.pinService.optimizeRoute(parsed.data);
+    return reply.code(200).send(
+      this.messages.build({
+        code: "MAP_ROUTE_OPTIMIZED",
+        messageKey: "map.route.optimized",
+        lang: this.resolveLang(request),
+        messageParams: { stopsCount: result.stopsCount },
+        data: result,
       })
     );
   };

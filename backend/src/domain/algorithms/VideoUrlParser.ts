@@ -1,0 +1,128 @@
+import type { VideoProvidersConfig } from "../../config/ConfigSchemas.js";
+
+export interface ParsedVideoGuide {
+  provider: string;
+  videoId: string;
+  originalUrl: string;
+  startSeconds: number;
+}
+
+/**
+ * Pure deterministic parser for community video guide URLs validated strictly
+ * against `config/video-providers.config.json` host whitelists.
+ */
+export class VideoUrlParser {
+  public static parse(
+    rawUrl: string,
+    providersConfig: VideoProvidersConfig,
+    explicitStartSeconds?: number
+  ): ParsedVideoGuide | null {
+    let parsed: URL;
+    try {
+      parsed = new URL(rawUrl.trim());
+    } catch {
+      return null;
+    }
+
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return null;
+    }
+
+    const host = parsed.hostname.toLowerCase();
+    const startSeconds =
+      explicitStartSeconds !== undefined && explicitStartSeconds >= 0
+        ? Math.floor(explicitStartSeconds)
+        : VideoUrlParser.extractStartSeconds(parsed);
+
+    for (const provider of providersConfig.providers) {
+      if (!provider.allowedHosts.some((h) => h.toLowerCase() === host)) {
+        continue;
+      }
+
+      if (provider.id === "youtube_shorts") {
+        const shortsMatch = parsed.pathname.match(/^\/shorts\/([a-zA-Z0-9_-]{6,20})/);
+        if (shortsMatch?.[1]) {
+          return {
+            provider: "youtube_shorts",
+            videoId: shortsMatch[1],
+            originalUrl: parsed.toString(),
+            startSeconds,
+          };
+        }
+        continue;
+      }
+
+      if (provider.id === "youtube") {
+        if (parsed.pathname.startsWith("/shorts/")) continue;
+        if (host === "youtu.be") {
+          const id = parsed.pathname.replace(/^\/+/, "").split("/")[0];
+          if (id && /^[a-zA-Z0-9_-]{6,20}$/.test(id)) {
+            return {
+              provider: "youtube",
+              videoId: id,
+              originalUrl: parsed.toString(),
+              startSeconds,
+            };
+          }
+        }
+        const vParam = parsed.searchParams.get("v");
+        if (vParam && /^[a-zA-Z0-9_-]{6,20}$/.test(vParam)) {
+          return {
+            provider: "youtube",
+            videoId: vParam,
+            originalUrl: parsed.toString(),
+            startSeconds,
+          };
+        }
+        const embedMatch = parsed.pathname.match(/^\/embed\/([a-zA-Z0-9_-]{6,20})/);
+        if (embedMatch?.[1]) {
+          return {
+            provider: "youtube",
+            videoId: embedMatch[1],
+            originalUrl: parsed.toString(),
+            startSeconds,
+          };
+        }
+      }
+
+      if (provider.id === "tiktok") {
+        const tiktokMatch = parsed.pathname.match(/\/video\/(\d{6,25})/);
+        if (tiktokMatch?.[1]) {
+          return {
+            provider: "tiktok",
+            videoId: tiktokMatch[1],
+            originalUrl: parsed.toString(),
+            startSeconds: 0,
+          };
+        }
+      }
+
+      if (provider.id === "instagram_reels") {
+        const reelMatch = parsed.pathname.match(/^\/(?:reel|reels)\/([a-zA-Z0-9_-]{5,30})/);
+        if (reelMatch?.[1]) {
+          return {
+            provider: "instagram_reels",
+            videoId: reelMatch[1],
+            originalUrl: parsed.toString(),
+            startSeconds: 0,
+          };
+        }
+      }
+    }
+
+    return null;
+  }
+
+  private static extractStartSeconds(url: URL): number {
+    const raw = url.searchParams.get("t") ?? url.searchParams.get("start");
+    if (!raw) return 0;
+    if (/^\d+$/.test(raw)) return Math.max(0, Number(raw));
+
+    const match = raw.match(/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?/i);
+    if (!match) return 0;
+    const h = Number(match[1] ?? 0);
+    const m = Number(match[2] ?? 0);
+    const s = Number(match[3] ?? 0);
+    return Math.max(0, h * 3600 + m * 60 + s);
+  }
+}

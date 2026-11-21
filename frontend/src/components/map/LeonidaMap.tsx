@@ -18,8 +18,9 @@ import {
 import {
   buildSafeMaxBounds,
   projectPointToPlanarIdentity,
+  unprojectPlanarIdentityToPoint,
 } from "@/data/planarProjection";
-import type { BasemapMode } from "@/store/useMapStore";
+import type { BasemapMode, CustomMapNote } from "@/store/useMapStore";
 import type {
   MapConfigDto,
   PinFeatureDto,
@@ -33,9 +34,13 @@ interface LeonidaMapProps {
   foundPinIds: number[];
   selectedPinSlug: string | null;
   activeBasemap: BasemapMode;
+  routeLineCoordinates?: Array<[number, number]>;
+  customNotes?: CustomMapNote[];
   flyTarget: { x: number; y: number; zoom: number; nonce: number } | null;
   zoomCommand: { delta: number; nonce: number } | null;
   onSelectPin: (slug: string) => void;
+  onAddPersonalNoteAt?: (coords: { x: number; y: number }) => void;
+  onRemovePersonalNote?: (id: string) => void;
 }
 
 function rasterizeRegionLabelBadge(text: string): ImageData {
@@ -79,9 +84,13 @@ export default function LeonidaMap({
   foundPinIds,
   selectedPinSlug,
   activeBasemap,
+  routeLineCoordinates = [],
+  customNotes = [],
   flyTarget,
   zoomCommand,
   onSelectPin,
+  onAddPersonalNoteAt,
+  onRemovePersonalNote,
 }: LeonidaMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -89,10 +98,14 @@ export default function LeonidaMap({
   const prevFoundRef = useRef<Set<number>>(new Set());
   const prevSelectedIdRef = useRef<number | null>(null);
   const onSelectPinRef = useRef(onSelectPin);
+  const onAddNoteRef = useRef(onAddPersonalNoteAt);
+  const onRemoveNoteRef = useRef(onRemovePersonalNote);
 
   useEffect(() => {
     onSelectPinRef.current = onSelectPin;
-  }, [onSelectPin]);
+    onAddNoteRef.current = onAddPersonalNoteAt;
+    onRemoveNoteRef.current = onRemovePersonalNote;
+  }, [onSelectPin, onAddPersonalNoteAt, onRemovePersonalNote]);
 
   const assets = useAssets();
   const { t } = useTranslation();
@@ -397,6 +410,66 @@ export default function LeonidaMap({
       hoverPopup.remove();
     });
 
+    /* Right-click anywhere on map to drop a personal note pin */
+    map.on("contextmenu", (e) => {
+      e.preventDefault();
+      const worldPt = unprojectPlanarIdentityToPoint(
+        e.lngLat.lng,
+        e.lngLat.lat,
+        mapConfig.bounds,
+        mapConfig.planarExtent
+      );
+      onAddNoteRef.current?.(worldPt);
+    });
+
+    /* Click personal note pin to inspect or delete */
+    map.on("click", "custom-notes-circle", (e) => {
+      const feature = e.features?.[0];
+      if (!feature || feature.geometry.type !== "Point") return;
+      const props = feature.properties ?? {};
+      const noteId = String(props.id ?? "");
+      const container = document.createElement("div");
+      container.style.cssText =
+        "font-family:ui-sans-serif,system-ui,sans-serif;padding:4px;min-width:190px;";
+
+      const titleEl = document.createElement("div");
+      titleEl.style.cssText =
+        "font-size:13px;font-weight:700;color:#fbbf24;margin-bottom:4px;";
+      titleEl.textContent = String(props.title ?? "Nota Pessoal");
+      container.appendChild(titleEl);
+
+      if (props.note) {
+        const bodyEl = document.createElement("div");
+        bodyEl.style.cssText =
+          "font-size:11px;color:#e4e4e7;margin-bottom:8px;line-height:1.35;";
+        bodyEl.textContent = String(props.note);
+        container.appendChild(bodyEl);
+      }
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.style.cssText =
+        "width:100%;padding:5px 8px;border-radius:7px;background:rgba(239,68,68,0.2);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;font-size:11px;font-weight:700;cursor:pointer;";
+      delBtn.textContent = "Remover Nota";
+      delBtn.addEventListener("click", () => {
+        pickPopup.remove();
+        onRemoveNoteRef.current?.(noteId);
+      });
+      container.appendChild(delBtn);
+
+      pickPopup
+        .setLngLat(feature.geometry.coordinates as [number, number])
+        .setDOMContent(container)
+        .addTo(map);
+    });
+
+    map.on("mouseenter", "custom-notes-circle", () => {
+      map.getCanvas().style.cursor = "pointer";
+    });
+    map.on("mouseleave", "custom-notes-circle", () => {
+      map.getCanvas().style.cursor = "";
+    });
+
     mapRef.current = map;
 
     return () => {
@@ -504,6 +577,54 @@ export default function LeonidaMap({
       map.zoomOut({ duration: 240 });
     }
   }, [zoomCommand]);
+
+  /* 8. Sync 2-opt optimized collectible route polyline */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReadyRef.current) return;
+    const src = map.getSource("route-line") as GeoJSONSource | undefined;
+    if (!src) return;
+    const features: GeoJSON.Feature[] =
+      routeLineCoordinates.length >= 2
+        ? [
+            {
+              type: "Feature",
+              properties: {},
+              geometry: {
+                type: "LineString",
+                coordinates: routeLineCoordinates,
+              },
+            },
+          ]
+        : [];
+    src.setData({ type: "FeatureCollection", features });
+  }, [routeLineCoordinates]);
+
+  /* 9. Sync personal custom note pins */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReadyRef.current) return;
+    const src = map.getSource("custom-notes") as GeoJSONSource | undefined;
+    if (!src) return;
+    const features: GeoJSON.Feature[] = customNotes.map((note) => ({
+      type: "Feature",
+      properties: {
+        id: note.id,
+        title: note.title,
+        note: note.note,
+      },
+      geometry: {
+        type: "Point",
+        coordinates: projectPointToPlanarIdentity(
+          note.x,
+          note.y,
+          mapConfig.bounds,
+          mapConfig.planarExtent
+        ),
+      },
+    }));
+    src.setData({ type: "FeatureCollection", features });
+  }, [customNotes, mapConfig]);
 
   return (
     <div

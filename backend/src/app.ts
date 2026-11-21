@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance } from "fastify";
+import compress from "@fastify/compress";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import fastifyJwt from "@fastify/jwt";
@@ -11,7 +12,9 @@ import { AppError, InternalServerError } from "./domain/errors/AppError.js";
 import { ErrorAuditor } from "./domain/errors/ErrorAuditor.js";
 import type {
   ICacheService,
+  ICheatRepository,
   IChecklistRepository,
+  ICommunityRepository,
   IConfigProvider,
   IDatabaseClient,
   IErrorAuditor,
@@ -25,14 +28,18 @@ import type {
 import { PostgresDatabase } from "./infrastructure/database/PostgresDatabase.js";
 import { DatabaseInitializer } from "./infrastructure/database/DatabaseInitializer.js";
 import { RedisCacheService } from "./infrastructure/cache/RedisCacheService.js";
+import { CheatRepository } from "./repositories/CheatRepository.js";
 import { ChecklistRepository } from "./repositories/ChecklistRepository.js";
+import { CommunityRepository } from "./repositories/CommunityRepository.js";
 import { HealthRepository } from "./repositories/HealthRepository.js";
 import { PinRepository } from "./repositories/PinRepository.js";
 import { RoleRepository } from "./repositories/RoleRepository.js";
 import { SessionRepository } from "./repositories/SessionRepository.js";
 import { UserRepository } from "./repositories/UserRepository.js";
 import { AuthService } from "./services/AuthService.js";
+import { CheatService } from "./services/CheatService.js";
 import { ChecklistService } from "./services/ChecklistService.js";
+import { CommunityService } from "./services/CommunityService.js";
 import { HealthService } from "./services/HealthService.js";
 import { PinService } from "./services/PinService.js";
 import { PublicCatalogService } from "./services/PublicCatalogService.js";
@@ -40,7 +47,9 @@ import { RoleService } from "./services/RoleService.js";
 import { TranslationService } from "./shared/translations/TranslationService.js";
 import { AuthGuard } from "./presentation/http/middlewares/AuthGuard.js";
 import { AuthController } from "./presentation/http/controllers/AuthController.js";
+import { CheatController } from "./presentation/http/controllers/CheatController.js";
 import { ChecklistController } from "./presentation/http/controllers/ChecklistController.js";
+import { CommunityController } from "./presentation/http/controllers/CommunityController.js";
 import { PrivateSystemController } from "./presentation/http/controllers/PrivateSystemController.js";
 import { PublicMapController } from "./presentation/http/controllers/PublicMapController.js";
 import { PublicSystemController } from "./presentation/http/controllers/PublicSystemController.js";
@@ -60,6 +69,8 @@ export interface AppBuilderDependencies {
   roleRepo?: IRoleRepository;
   pinRepo?: IPinRepository;
   checklistRepo?: IChecklistRepository;
+  cheatRepo?: ICheatRepository;
+  communityRepo?: ICommunityRepository;
   tokenVerifier?: ITokenVerifier;
 }
 
@@ -104,6 +115,7 @@ export class FastifyAppBuilder {
       trustProxy: true,
     });
 
+    await app.register(compress, { global: true });
     await app.register(helmet, { contentSecurityPolicy: false });
     await app.register(cors, {
       origin: env.corsOrigins,
@@ -187,6 +199,56 @@ export class FastifyAppBuilder {
     const pinRepo = this.deps.pinRepo ?? new PinRepository(pgDb!);
     const checklistRepo =
       this.deps.checklistRepo ?? new ChecklistRepository(pgDb!);
+    const cheatRepo =
+      this.deps.cheatRepo ??
+      (pgDb
+        ? new CheatRepository(pgDb)
+        : {
+            listAll: async () =>
+              configProvider.getCheatsSeedConfig().cheats.map((c, idx) => ({
+                id: idx + 1,
+                slug: c.slug,
+                titlePt: c.titlePt,
+                effectPt: c.effectPt,
+                category: c.category,
+                codePs5: c.codePs5 ?? null,
+                codeXbox: c.codeXbox ?? null,
+                codePc: c.codePc ?? null,
+                phoneNumber: c.phoneNumber ?? null,
+                verified: c.verified ?? false,
+                createdAt: Date.now(),
+                updatedAt: Date.now(),
+              })),
+          });
+    const communityRepo =
+      this.deps.communityRepo ??
+      (pgDb
+        ? new CommunityRepository(pgDb)
+        : {
+            createVideoWithSubmission: async (input) => ({
+              video: {
+                id: 999,
+                provider: input.provider,
+                videoId: input.videoId,
+                originalUrl: input.originalUrl,
+                startSeconds: input.startSeconds,
+                titlePt: input.titlePt,
+                creatorName: input.creatorName,
+                creatorChannelUrl: input.creatorChannelUrl,
+                thumbnailUrl: input.thumbnailUrl,
+                votesCount: 1,
+              },
+              submissionId: 1,
+              status: input.status,
+            }),
+            incrementVideoVotes: async (videoId) => ({
+              videoId,
+              pinSlug: "gps-ammu-nation-1",
+              votesCount: 2,
+            }),
+            listSubmissions: async () => [],
+            reviewSubmission: async () => null,
+          });
 
     const authService = new AuthService({
       userRepo,
@@ -226,6 +288,13 @@ export class FastifyAppBuilder {
     const roleService = new RoleService(roleRepo, userRepo);
     const pinService = new PinService(pinRepo, configProvider, cache);
     const checklistService = new ChecklistService(checklistRepo, pinRepo, cache);
+    const cheatService = new CheatService(cheatRepo, cache);
+    const communityService = new CommunityService(
+      communityRepo,
+      pinRepo,
+      configProvider,
+      cache
+    );
     const authGuard = new AuthGuard(tokenVerifier);
 
     const publicController = new PublicSystemController(
@@ -234,6 +303,11 @@ export class FastifyAppBuilder {
       translator
     );
     const publicMapController = new PublicMapController(pinService, translator);
+    const cheatController = new CheatController(cheatService, translator);
+    const communityController = new CommunityController(
+      communityService,
+      translator
+    );
     const privateController = new PrivateSystemController(authService, translator);
     const authController = new AuthController(
       authService,
@@ -250,7 +324,8 @@ export class FastifyAppBuilder {
       app,
       publicController,
       authController,
-      publicMapController
+      publicMapController,
+      cheatController
     );
     registerPrivateRoutes(
       app,
@@ -259,7 +334,8 @@ export class FastifyAppBuilder {
       authController,
       roleController,
       checklistController,
-      publicMapController
+      publicMapController,
+      communityController
     );
 
     const initializeDatabase = async () => {

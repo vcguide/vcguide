@@ -12,10 +12,28 @@ export interface CustomPinPhotoOverride {
   updatedAt: number;
 }
 
+export interface CustomMapNote {
+  id: string;
+  title: string;
+  note: string;
+  x: number;
+  y: number;
+  createdAt: number;
+}
+
+export interface MapBackupPayload {
+  version: number;
+  exportedAt: number;
+  foundPinIds: number[];
+  customPinPhotos: Record<string, CustomPinPhotoOverride>;
+  customNotes: CustomMapNote[];
+}
+
 interface MapStoreState {
   foundPinIds: number[];
   visibleCategories: Record<string, boolean>;
   customPinPhotos: Record<string, CustomPinPhotoOverride>;
+  customNotes: CustomMapNote[];
   hideFound: boolean;
   onlyVideos: boolean;
   searchQuery: string;
@@ -35,6 +53,15 @@ interface MapStoreState {
     kind: "game" | "real",
     url: string | null
   ) => void;
+  addCustomNote: (input: {
+    title: string;
+    note: string;
+    x: number;
+    y: number;
+  }) => CustomMapNote;
+  removeCustomNote: (id: string) => void;
+  exportBackup: () => MapBackupPayload;
+  importBackup: (payload: Partial<MapBackupPayload>) => number;
   setCategoryVisible: (slug: string, visible: boolean) => void;
   setAllCategoriesVisible: (slugs: string[], visible: boolean) => void;
   setHideFound: (value: boolean) => void;
@@ -51,6 +78,7 @@ export const useMapStore = create<MapStoreState>()(
       foundPinIds: [],
       visibleCategories: {},
       customPinPhotos: {},
+      customNotes: [],
       hideFound: false,
       onlyVideos: false,
       searchQuery: "",
@@ -108,6 +136,67 @@ export const useMapStore = create<MapStoreState>()(
           };
         }),
 
+      addCustomNote: (input) => {
+        const entry: CustomMapNote = {
+          id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          title: input.title.trim() || "Marcador Pessoal",
+          note: input.note.trim(),
+          x: Math.round(input.x),
+          y: Math.round(input.y),
+          createdAt: Date.now(),
+        };
+        set((state) => ({
+          customNotes: [...state.customNotes, entry],
+        }));
+        return entry;
+      },
+
+      removeCustomNote: (id) =>
+        set((state) => ({
+          customNotes: state.customNotes.filter((n) => n.id !== id),
+        })),
+
+      exportBackup: () => {
+        const state = get();
+        return {
+          version: 1,
+          exportedAt: Date.now(),
+          foundPinIds: state.foundPinIds,
+          customPinPhotos: state.customPinPhotos,
+          customNotes: state.customNotes,
+        };
+      },
+
+      importBackup: (payload) => {
+        const current = get();
+        const incomingIds = Array.isArray(payload.foundPinIds)
+          ? payload.foundPinIds.filter(
+              (n): n is number => Number.isInteger(n) && n > 0
+            )
+          : [];
+        const mergedIds = [
+          ...new Set([...current.foundPinIds, ...incomingIds]),
+        ].sort((a, b) => a - b);
+
+        const mergedPhotos = {
+          ...current.customPinPhotos,
+          ...(payload.customPinPhotos ?? {}),
+        };
+
+        const existingNoteIds = new Set(current.customNotes.map((n) => n.id));
+        const incomingNotes = Array.isArray(payload.customNotes)
+          ? payload.customNotes.filter((n) => !existingNoteIds.has(n.id))
+          : [];
+
+        set({
+          foundPinIds: mergedIds,
+          customPinPhotos: mergedPhotos,
+          customNotes: [...current.customNotes, ...incomingNotes],
+        });
+
+        return mergedIds.length;
+      },
+
       setCategoryVisible: (slug, visible) =>
         set((state) => ({
           visibleCategories: { ...state.visibleCategories, [slug]: visible },
@@ -136,6 +225,7 @@ export const useMapStore = create<MapStoreState>()(
         foundPinIds: state.foundPinIds,
         visibleCategories: state.visibleCategories,
         customPinPhotos: state.customPinPhotos,
+        customNotes: state.customNotes,
         hideFound: state.hideFound,
       }),
       onRehydrateStorage: () => (state) => {

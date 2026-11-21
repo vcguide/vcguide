@@ -40,6 +40,20 @@ export function buildLeonidaMapStyle(options: {
         type: "geojson",
         data: options.regionLabels,
       },
+      "route-line": {
+        type: "geojson",
+        data: {
+          type: "FeatureCollection",
+          features: [],
+        },
+      },
+      "custom-notes": {
+        type: "geojson",
+        data: {
+          type: "FeatureCollection",
+          features: [],
+        },
+      },
       pins: {
         type: "geojson",
         data: options.pins,
@@ -81,6 +95,46 @@ export function buildLeonidaMapStyle(options: {
         },
         paint: {
           "icon-opacity": 0.88,
+        },
+      },
+      {
+        id: "route-line-glow",
+        type: "line",
+        source: "route-line",
+        layout: {
+          "line-join": "round",
+          "line-cap": "round",
+        },
+        paint: {
+          "line-color": "#ec4899",
+          "line-width": 8,
+          "line-opacity": 0.35,
+        },
+      },
+      {
+        id: "route-line-core",
+        type: "line",
+        source: "route-line",
+        layout: {
+          "line-join": "round",
+          "line-cap": "round",
+        },
+        paint: {
+          "line-color": "#fbbf24",
+          "line-width": 3,
+          "line-dasharray": [2, 1.5],
+          "line-opacity": 0.95,
+        },
+      },
+      {
+        id: "custom-notes-circle",
+        type: "circle",
+        source: "custom-notes",
+        paint: {
+          "circle-radius": 9,
+          "circle-color": "#f59e0b",
+          "circle-stroke-width": 2.5,
+          "circle-stroke-color": "#ffffff",
         },
       },
       {

@@ -28,6 +28,30 @@ export function projectPointToPlanarIdentity(
 }
 
 /**
+ * Inverse planar identity projection converting MapLibre `[lon, lat]` back to
+ * Leonida world coordinates `{ x, y }` (used for personal map notes).
+ */
+export function unprojectPlanarIdentityToPoint(
+  lon: number,
+  lat: number,
+  bounds: MapConfigDto["bounds"],
+  extent: MapConfigDto["planarExtent"]
+): { x: number; y: number } {
+  const spanLon = extent.maxLon - extent.minLon;
+  const spanLat = extent.maxLat - extent.minLat;
+  const ratioX = (lon - extent.minLon) / spanLon;
+  const ratioY =
+    bounds.minY < 0
+      ? (lat - extent.minLat) / spanLat
+      : (extent.maxLat - lat) / spanLat;
+
+  return {
+    x: Number((bounds.minX + ratioX * (bounds.maxX - bounds.minX)).toFixed(1)),
+    y: Number((bounds.minY + ratioY * (bounds.maxY - bounds.minY)).toFixed(1)),
+  };
+}
+
+/**
  * Computes valid MapLibre `LngLatBoundsLike` strictly within WebGL/LngLat range
  * (`lat` in `[-89.9, 89.9]`, `lon` in `[-180, 180]`) so `setMaxBounds` never throws.
  */

@@ -1,0 +1,182 @@
+import { VideoUrlParser } from "../domain/algorithms/VideoUrlParser.js";
+import {
+  NotFoundError,
+  RateLimitError,
+  ValidationError,
+} from "../domain/errors/AppError.js";
+import type {
+  AuthenticatedUser,
+  ICacheService,
+  ICommunityRepository,
+  IConfigProvider,
+  IPinRepository,
+  PinSubmissionRecord,
+  PinVideoRecord,
+} from "../domain/interfaces/index.js";
+
+const AUTO_APPROVE_ROLES = new Set([
+  "creator",
+  "cartographer",
+  "moderator",
+  "admin",
+  "owner",
+]);
+
+/**
+ * POO service orchestrating community video guide submissions, voting,
+ * rate limiting via Redis, and moderator approval workflows.
+ */
+export class CommunityService {
+  private readonly communityRepo: ICommunityRepository;
+  private readonly pinRepo: IPinRepository;
+  private readonly configProvider: IConfigProvider;
+  private readonly cache: ICacheService;
+
+  constructor(
+    communityRepo: ICommunityRepository,
+    pinRepo: IPinRepository,
+    configProvider: IConfigProvider,
+    cache: ICacheService
+  ) {
+    this.communityRepo = communityRepo;
+    this.pinRepo = pinRepo;
+    this.configProvider = configProvider;
+    this.cache = cache;
+  }
+
+  public async submitVideoGuide(input: {
+    pinSlug: string;
+    url: string;
+    titlePt: string;
+    creatorName: string;
+    creatorChannelUrl?: string | null;
+    startSeconds?: number;
+    actor: AuthenticatedUser;
+  }): Promise<{
+    video: PinVideoRecord;
+    submissionId: number;
+    status: "approved" | "pending";
+  }> {
+    const limits = this.configProvider.getAppConfig().rateLimits;
+    const rate = await this.cache.checkRateLimit(
+      "video_submit",
+      String(input.actor.id),
+      limits.submissionMaxRequests,
+      limits.submissionWindowSeconds
+    );
+    if (!rate.allowed) {
+      throw new RateLimitError();
+    }
+
+    const pin = await this.pinRepo.findPublishedBySlug(input.pinSlug);
+    if (!pin) {
+      throw new NotFoundError("map.pin.not_found");
+    }
+
+    const providersConfig = this.configProvider.getVideoProvidersConfig();
+    const parsed = VideoUrlParser.parse(
+      input.url,
+      providersConfig,
+      input.startSeconds
+    );
+    if (!parsed) {
+      throw new ValidationError("video.provider.unsupported", [
+        {
+          name: "url",
+          reason:
+            "Use um link válido do YouTube, YouTube Shorts, TikTok ou Instagram Reels.",
+        },
+      ]);
+    }
+
+    const providerMeta = providersConfig.providers.find(
+      (p) => p.id === parsed.provider
+    );
+    const thumbnailUrl = providerMeta?.thumbnailUrlTemplate
+      ? providerMeta.thumbnailUrlTemplate.replace("{videoId}", parsed.videoId)
+      : null;
+
+    const status: "approved" | "pending" = AUTO_APPROVE_ROLES.has(
+      input.actor.roleCode
+    )
+      ? "approved"
+      : "pending";
+
+    const result = await this.communityRepo.createVideoWithSubmission({
+      pinId: pin.id,
+      provider: parsed.provider,
+      videoId: parsed.videoId,
+      originalUrl: parsed.originalUrl,
+      startSeconds: parsed.startSeconds,
+      titlePt: input.titlePt.trim(),
+      creatorName: input.creatorName.trim(),
+      creatorChannelUrl: input.creatorChannelUrl?.trim() || null,
+      thumbnailUrl,
+      status,
+      submittedByUserId: input.actor.id,
+    });
+
+    if (status === "approved") {
+      await Promise.all([
+        this.cache.del(this.cache.key("pin", input.pinSlug)),
+        this.cache.del(this.cache.key("pins", "published", "v4")),
+      ]);
+    }
+
+    return result;
+  }
+
+  public async voteVideo(
+    videoId: number,
+    actorId: number
+  ): Promise<{ videoId: number; votesCount: number }> {
+    const rate = await this.cache.checkRateLimit(
+      "video_vote",
+      `${actorId}:${videoId}`,
+      3,
+      60
+    );
+    if (!rate.allowed) {
+      throw new RateLimitError();
+    }
+
+    const updated = await this.communityRepo.incrementVideoVotes(videoId);
+    if (!updated) {
+      throw new NotFoundError("video.error.not_found");
+    }
+
+    if (updated.pinSlug) {
+      await this.cache.del(this.cache.key("pin", updated.pinSlug));
+    }
+
+    return {
+      videoId: updated.videoId,
+      votesCount: updated.votesCount,
+    };
+  }
+
+  public async listSubmissions(status?: string): Promise<PinSubmissionRecord[]> {
+    return this.communityRepo.listSubmissions(status);
+  }
+
+  public async reviewSubmission(input: {
+    submissionId: number;
+    decision: "approved" | "rejected";
+    reviewerUserId: number;
+    moderatorNotes?: string | null;
+  }): Promise<PinSubmissionRecord> {
+    const reviewed = await this.communityRepo.reviewSubmission(input);
+    if (!reviewed) {
+      throw new NotFoundError("submission.error.not_found");
+    }
+
+    if (reviewed.affectedPinSlug) {
+      await Promise.all([
+        this.cache.del(this.cache.key("pin", reviewed.affectedPinSlug)),
+        this.cache.del(this.cache.key("pins", "published", "v4")),
+      ]);
+    }
+
+    return reviewed.submission;
+  }
+}

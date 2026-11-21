@@ -351,3 +351,56 @@ export interface ProblemDetailsDto {
   invalidParams?: InvalidParamDto[];
   errors?: unknown;
 }
+
+export interface OptimizedRouteStopDto {
+  order: number;
+  id: number;
+  slug: string;
+  titlePt: string;
+  categorySlug: string;
+  categoryNamePt: string;
+  x: number;
+  y: number;
+  coordinates: [number, number];
+}
+
+export interface OptimizedRouteResponseDto {
+  totalDistance: number;
+  stopsCount: number;
+  stops: OptimizedRouteStopDto[];
+  lineCoordinates: Array<[number, number]>;
+}
+
+export interface CheatCodeDto {
+  id: number;
+  slug: string;
+  titlePt: string;
+  effectPt: string;
+  category: string;
+  codePs5: string | null;
+  codeXbox: string | null;
+  codePc: string | null;
+  phoneNumber: string | null;
+  verified: boolean;
+}
+
+export interface CheatsSeedConfigDto {
+  version: string;
+  cheats: Array<Omit<CheatCodeDto, "id">>;
+}
+
+export interface PinSubmissionDto {
+  id: number;
+  targetPinId: number | null;
+  targetPinSlug: string | null;
+  targetPinTitlePt: string | null;
+  submissionType: string;
+  payload: Record<string, unknown>;
+  status: string;
+  moderatorNotes: string | null;
+  submittedByUserId: number | null;
+  submittedByUsername: string | null;
+  reviewedByUserId: number | null;
+  createdAt: number;
+  reviewedAt: number | null;
+}

@@ -55,6 +55,21 @@ export default function RootLayout({
         className="h-full w-full overflow-hidden overscroll-none font-sans text-foreground"
         style={{ backgroundColor: themeConfig.gradients.oceanWater }}
       >
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebApplication",
+              name: appConfig.brand.name,
+              url: appUrl,
+              inLanguage: "pt-BR",
+              applicationCategory: "GameApplication",
+              isAccessibleForFree: true,
+              description: appConfig.seo.description,
+            }),
+          }}
+        />
         <QueryProvider>
           <AssetProvider assetsConfig={assetsConfig}>
             <TranslationProvider

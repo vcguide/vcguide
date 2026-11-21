@@ -20,8 +20,8 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
         ok
           ? { ok: true, latencyMs: 1 }
           : { ok: false, latencyMs: 2, error: "DB offline" },
-      queryRaw: async () => {},
-      close: async () => {},
+      queryRaw: async () => { },
+      close: async () => { },
     };
   }
 
@@ -267,6 +267,59 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     });
     expect(toggleOffRes.statusCode).toBe(200);
     expect(toggleOffRes.json().data.pinIds).toEqual([1, 3, 4]);
+
+    /* Route Optimization (2-opt) */
+    const routeRes = await app.inject({
+      method: "POST",
+      url: "/v1/public/routes/optimize",
+      payload: {
+        categorySlug: "ammu-nation",
+        excludePinIds: [1],
+        maxStops: 10,
+      },
+    });
+    expect(routeRes.statusCode).toBe(200);
+    expect(routeRes.json().data.stopsCount).toBe(10);
+    expect(routeRes.json().data.lineCoordinates.length).toBe(10);
+
+    /* Public Cheat Codes */
+    const cheatsRes = await app.inject({
+      method: "GET",
+      url: "/v1/public/cheats?category=player",
+    });
+    expect(cheatsRes.statusCode).toBe(200);
+    expect(cheatsRes.json().data.totalCount).toBeGreaterThanOrEqual(3);
+
+    /* Community Video Guide Submission & Vote */
+    const submitVideoRes = await app.inject({
+      method: "POST",
+      url: "/v1/pins/gps-ammu-nation-1/videos",
+      headers: { authorization: `Bearer ${token}` },
+      payload: {
+        url: "https://www.youtube.com/watch?v=QdBZY2fkU-0&t=30",
+        titlePt: "Como chegar na loja Woodhatch",
+        creatorName: "Canal GTA Brasil",
+      },
+    });
+    expect(submitVideoRes.statusCode).toBe(201);
+    expect(submitVideoRes.json().data.status).toBe("pending");
+
+    const voteRes = await app.inject({
+      method: "POST",
+      url: "/v1/videos/999/vote",
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(voteRes.statusCode).toBe(200);
+    expect(voteRes.json().data.votesCount).toBe(2);
+
+    /* RBAC: normal member cannot globally overwrite pin media */
+    const mediaForbiddenRes = await app.inject({
+      method: "PATCH",
+      url: "/v1/pins/gps-ammu-nation-1/media",
+      headers: { authorization: `Bearer ${token}` },
+      payload: { gamePhotoUrl: "https://example.com/hd.jpg" },
+    });
+    expect(mediaForbiddenRes.statusCode).toBe(403);
 
     await app.close();
   });

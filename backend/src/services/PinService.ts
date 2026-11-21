@@ -186,6 +186,98 @@ export class PinService {
     return this.getPinBySlug(input.slug);
   }
 
+  public async optimizeRoute(input: {
+    startX?: number;
+    startY?: number;
+    categorySlug?: string;
+    regionSlug?: string;
+    excludePinIds?: number[];
+    maxStops?: number;
+  }): Promise<{
+    totalDistance: number;
+    stopsCount: number;
+    stops: Array<{
+      order: number;
+      id: number;
+      slug: string;
+      titlePt: string;
+      categorySlug: string;
+      categoryNamePt: string;
+      x: number;
+      y: number;
+      coordinates: [number, number];
+    }>;
+    lineCoordinates: Array<[number, number]>;
+  }> {
+    const base = await this.getCachedPublishedGeoJson();
+    const excludeSet = new Set(input.excludePinIds ?? []);
+    const mapCfg = this.configProvider.getMapConfig();
+    const startX = input.startX ?? mapCfg.initialView.centerX;
+    const startY = input.startY ?? mapCfg.initialView.centerY;
+    const maxStops = Math.min(Math.max(input.maxStops ?? 25, 2), 60);
+
+    const eligible = base.features.filter((f) => {
+      if (excludeSet.has(f.id)) return false;
+      if (input.categorySlug && f.properties.categorySlug !== input.categorySlug) {
+        return false;
+      }
+      if (input.regionSlug && f.properties.regionSlug !== input.regionSlug) {
+        return false;
+      }
+      return true;
+    });
+
+    /* Pre-select nearest candidates to start so 2-opt stays ultra-fast (<5ms) */
+    const sortedByProximity = [...eligible]
+      .sort(
+        (a, b) =>
+          CoordinateUtils.euclideanDistance(
+            { x: startX, y: startY },
+            { x: a.properties.x, y: a.properties.y }
+          ) -
+          CoordinateUtils.euclideanDistance(
+            { x: startX, y: startY },
+            { x: b.properties.x, y: b.properties.y }
+          )
+      )
+      .slice(0, maxStops);
+
+    const byId = new Map(sortedByProximity.map((f) => [f.id, f]));
+    const optimized = CoordinateUtils.optimizeCollectibleRoute(
+      { x: startX, y: startY },
+      sortedByProximity.map((f) => ({
+        id: f.id,
+        x: f.properties.x,
+        y: f.properties.y,
+      }))
+    );
+
+    const stops = optimized.orderedIds
+      .map((id, idx) => {
+        const feat = byId.get(id);
+        if (!feat) return null;
+        return {
+          order: idx + 1,
+          id: feat.id,
+          slug: feat.properties.slug,
+          titlePt: feat.properties.titlePt,
+          categorySlug: feat.properties.categorySlug,
+          categoryNamePt: feat.properties.categoryNamePt,
+          x: feat.properties.x,
+          y: feat.properties.y,
+          coordinates: feat.geometry.coordinates,
+        };
+      })
+      .filter((s): s is NonNullable<typeof s> => s !== null);
+
+    return {
+      totalDistance: optimized.totalDistance,
+      stopsCount: stops.length,
+      stops,
+      lineCoordinates: stops.map((s) => s.coordinates),
+    };
+  }
+
   private async getCachedPublishedGeoJson(): Promise<GeoJsonPinCollection> {
     const cacheKey = this.cache.key("pins", "published", "v4");
     const cached = await this.cache.getJson<GeoJsonPinCollection>(cacheKey);

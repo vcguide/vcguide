@@ -8,15 +8,6 @@ const TRANSPARENT_1X1_PNG = Buffer.from(
   "base64"
 );
 
-const LAYER_MAP: Record<string, { vpsDir: string; localDir: string }> = {
-  satellite: { vpsDir: "day", localDir: "day" },
-  day: { vpsDir: "day", localDir: "day" },
-  atlas: { vpsDir: "dupzor,51", localDir: "dupzor" },
-  dupzor: { vpsDir: "dupzor,51", localDir: "dupzor" },
-  roads: { vpsDir: "yanis,18", localDir: "yanis" },
-  yanis: { vpsDir: "yanis,18", localDir: "yanis" },
-};
-
 export async function GET(
   request: NextRequest,
   context: {
@@ -24,8 +15,7 @@ export async function GET(
   }
 ) {
   void request.url;
-  const { layer, z, x, y } = await context.params;
-  const spec = LAYER_MAP[layer] ?? LAYER_MAP.satellite!;
+  const { z, x, y } = await context.params;
 
   const zMl = Number(z);
   const tx = Number(x);
@@ -52,24 +42,23 @@ export async function GET(
   }
 
   const filename = `${zGtadb},${ty},${tx}.jpg`;
-  const vpsAssetsRoot =
-    process.env.GTADB_ASSETS_DIR ?? "/app/gtadb-assets";
+  const vpsAssetsRoot = process.env.GTADB_ASSETS_DIR ?? "/app/gtadb-assets";
 
   const candidates = [
     path.join(
-      vpsAssetsRoot,
+      /*turbopackIgnore: true*/ vpsAssetsRoot,
       "maps",
       "tiles",
       "6",
-      spec.vpsDir,
+      "day",
       String(zGtadb),
       filename
     ),
     path.join(
-      process.cwd(),
+      /*turbopackIgnore: true*/ process.cwd(),
       "public",
       "tiles-gtadb",
-      spec.localDir,
+      "day",
       String(zGtadb),
       filename
     ),

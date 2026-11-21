@@ -1,12 +1,17 @@
 import type {
   ApiEnvelopeDto,
+  CheatCodeDto,
+  OptimizedRouteResponseDto,
   PinDetailDto,
   PinFeatureCollectionDto,
+  PinSubmissionDto,
+  PinVideoDto,
 } from "@/types/config";
 import { HttpClient } from "./HttpClient";
 
 /**
- * POO REST API service for public map pins and details.
+ * POO REST API service for public map pins, route optimization, cheats,
+ * community video guides, voting, and moderation.
  */
 export class MapApiService {
   private readonly httpClient: HttpClient;
@@ -54,5 +59,100 @@ export class MapApiService {
       bearerToken: token,
     });
     return response.data.pin;
+  }
+
+  public async optimizeRoute(payload: {
+    startX?: number;
+    startY?: number;
+    categorySlug?: string;
+    regionSlug?: string;
+    excludePinIds?: number[];
+    maxStops?: number;
+  }): Promise<OptimizedRouteResponseDto> {
+    const response = await this.httpClient.post<
+      ApiEnvelopeDto<OptimizedRouteResponseDto>
+    >("/v1/public/routes/optimize", payload);
+    return response.data;
+  }
+
+  public async submitVideoGuide(
+    slug: string,
+    payload: {
+      url: string;
+      titlePt: string;
+      creatorName: string;
+      creatorChannelUrl?: string | null;
+      startSeconds?: number;
+    },
+    token: string
+  ): Promise<{
+    video: PinVideoDto;
+    submissionId: number;
+    status: "approved" | "pending";
+    message: string;
+  }> {
+    const response = await this.httpClient.post<
+      ApiEnvelopeDto<{
+        video: PinVideoDto;
+        submissionId: number;
+        status: "approved" | "pending";
+      }>
+    >(`/v1/pins/${encodeURIComponent(slug)}/videos`, payload, {
+      bearerToken: token,
+    });
+    return {
+      ...response.data,
+      message: response.message,
+    };
+  }
+
+  public async voteVideo(
+    videoId: number,
+    token: string
+  ): Promise<{ videoId: number; votesCount: number }> {
+    const response = await this.httpClient.post<
+      ApiEnvelopeDto<{ videoId: number; votesCount: number }>
+    >(`/v1/videos/${videoId}/vote`, {}, { bearerToken: token });
+    return response.data;
+  }
+
+  public async listCheats(filters?: {
+    category?: string;
+    q?: string;
+  }): Promise<CheatCodeDto[]> {
+    const params = new URLSearchParams();
+    if (filters?.category) params.set("category", filters.category);
+    if (filters?.q) params.set("q", filters.q);
+    const qs = params.toString();
+    const path = qs ? `/v1/public/cheats?${qs}` : "/v1/public/cheats";
+    const response =
+      await this.httpClient.get<ApiEnvelopeDto<{ cheats: CheatCodeDto[] }>>(
+        path
+      );
+    return response.data.cheats;
+  }
+
+  public async listSubmissions(
+    token: string,
+    status?: string
+  ): Promise<PinSubmissionDto[]> {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : "";
+    const response = await this.httpClient.get<
+      ApiEnvelopeDto<{ submissions: PinSubmissionDto[] }>
+    >(`/v1/admin/submissions${qs}`, { bearerToken: token });
+    return response.data.submissions;
+  }
+
+  public async reviewSubmission(
+    submissionId: number,
+    payload: { decision: "approved" | "rejected"; moderatorNotes?: string },
+    token: string
+  ): Promise<PinSubmissionDto> {
+    const response = await this.httpClient.post<
+      ApiEnvelopeDto<{ submission: PinSubmissionDto }>
+    >(`/v1/admin/submissions/${submissionId}/review`, payload, {
+      bearerToken: token,
+    });
+    return response.data.submission;
   }
 }

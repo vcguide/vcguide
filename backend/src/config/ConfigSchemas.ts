@@ -264,6 +264,23 @@ export const PinsSeedConfigSchema = z.object({
   pins: z.array(PinSeedItemSchema),
 });
 
+export const CheatSeedItemSchema = z.object({
+  slug: z.string(),
+  titlePt: z.string(),
+  effectPt: z.string(),
+  category: z.string(),
+  codePs5: z.string().nullable().optional(),
+  codeXbox: z.string().nullable().optional(),
+  codePc: z.string().nullable().optional(),
+  phoneNumber: z.string().nullable().optional(),
+  verified: z.boolean().default(false),
+});
+
+export const CheatsSeedConfigSchema = z.object({
+  version: z.string(),
+  cheats: z.array(CheatSeedItemSchema),
+});
+
 export type AppConfig = z.infer<typeof AppConfigSchema>;
 export type MapConfig = z.infer<typeof MapConfigSchema>;
 export type AssetsConfig = z.infer<typeof AssetsConfigSchema>;
@@ -275,6 +292,8 @@ export type RolesConfig = z.infer<typeof RolesConfigSchema>;
 export type EnumsConfig = z.infer<typeof EnumsConfigSchema>;
 export type PinSeedItem = z.infer<typeof PinSeedItemSchema>;
 export type PinsSeedConfig = z.infer<typeof PinsSeedConfigSchema>;
+export type CheatSeedItem = z.infer<typeof CheatSeedItemSchema>;
+export type CheatsSeedConfig = z.infer<typeof CheatsSeedConfigSchema>;
 
 export interface PublicConfigSnapshot {
   app: AppConfig;

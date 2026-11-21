@@ -2,6 +2,7 @@ import type {
   AppConfig,
   AssetsConfig,
   CategoriesConfig,
+  CheatsSeedConfig,
   EnumsConfig,
   MapConfig,
   PinsSeedConfig,
@@ -37,6 +38,7 @@ export interface IConfigProvider {
   getRolesConfig(): RolesConfig;
   getEnumsConfig(): EnumsConfig;
   getPinsSeedConfig(): PinsSeedConfig;
+  getCheatsSeedConfig(): CheatsSeedConfig;
   reload(): void;
 }
 
@@ -357,4 +359,76 @@ export interface IChecklistRepository {
     pinIds: number[],
     foundAt: number
   ): Promise<number[]>;
+}
+
+export interface CheatCodeRecord {
+  id: number;
+  slug: string;
+  titlePt: string;
+  effectPt: string;
+  category: string;
+  codePs5: string | null;
+  codeXbox: string | null;
+  codePc: string | null;
+  phoneNumber: string | null;
+  verified: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ICheatRepository {
+  listAll(): Promise<CheatCodeRecord[]>;
+}
+
+export interface PinSubmissionRecord {
+  id: number;
+  targetPinId: number | null;
+  targetPinSlug: string | null;
+  targetPinTitlePt: string | null;
+  submissionType: string;
+  payload: Record<string, unknown>;
+  status: string;
+  moderatorNotes: string | null;
+  submittedByUserId: number | null;
+  submittedByUsername: string | null;
+  reviewedByUserId: number | null;
+  createdAt: number;
+  reviewedAt: number | null;
+}
+
+export interface CreatePinVideoInput {
+  pinId: number;
+  provider: string;
+  videoId: string;
+  originalUrl: string;
+  startSeconds: number;
+  titlePt: string;
+  creatorName: string;
+  creatorChannelUrl: string | null;
+  thumbnailUrl: string | null;
+  status: "approved" | "pending";
+  submittedByUserId: number;
+}
+
+export interface ICommunityRepository {
+  createVideoWithSubmission(input: CreatePinVideoInput): Promise<{
+    video: PinVideoRecord;
+    submissionId: number;
+    status: "approved" | "pending";
+  }>;
+  incrementVideoVotes(videoId: number): Promise<{
+    videoId: number;
+    pinSlug: string;
+    votesCount: number;
+  } | null>;
+  listSubmissions(status?: string): Promise<PinSubmissionRecord[]>;
+  reviewSubmission(input: {
+    submissionId: number;
+    decision: "approved" | "rejected";
+    reviewerUserId: number;
+    moderatorNotes?: string | null;
+  }): Promise<{
+    submission: PinSubmissionRecord;
+    affectedPinSlug: string | null;
+  } | null>;
 }

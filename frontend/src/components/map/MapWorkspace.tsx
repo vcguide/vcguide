@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { Check, ChevronRight, Route, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { AuthModal } from "@/components/auth/AuthModal";
@@ -23,6 +24,7 @@ import type {
   CategoryConfigItemDto,
   LoginResponseDto,
   MapConfigDto,
+  OptimizedRouteResponseDto,
   PinFeatureCollectionDto,
   RegionConfigItemDto,
   ThemeConfigDto,
@@ -66,17 +68,15 @@ export function MapWorkspace({
   const checklistApi = useMemo(() => new ChecklistApiService(), []);
   const authApi = useMemo(() => new AuthApiService(), []);
 
-  const {
-    togglePin,
-    toast,
-    showToast,
-    clearToast,
-  } = useChecklistController();
+  const { togglePin, toast, showToast, clearToast } = useChecklistController();
 
   const foundPinIds = useMapStore((s) => s.foundPinIds);
   const setFoundPinIds = useMapStore((s) => s.setFoundPinIds);
   const visibleCategories = useMapStore((s) => s.visibleCategories);
   const ensureCategoryDefaults = useMapStore((s) => s.ensureCategoryDefaults);
+  const customNotes = useMapStore((s) => s.customNotes);
+  const addCustomNote = useMapStore((s) => s.addCustomNote);
+  const removeCustomNote = useMapStore((s) => s.removeCustomNote);
   const hideFound = useMapStore((s) => s.hideFound);
   const onlyVideos = useMapStore((s) => s.onlyVideos);
   const searchQuery = useMapStore((s) => s.searchQuery);
@@ -94,6 +94,18 @@ export function MapWorkspace({
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [syncDialogOpen, setSyncDialogOpen] = useState(false);
   const [cloudCountSnapshot, setCloudCountSnapshot] = useState(0);
+  const [activeRoute, setActiveRoute] = useState<{
+    label: string;
+    data: OptimizedRouteResponseDto;
+    stepIndex: number;
+  } | null>(null);
+  const [pendingNoteCoords, setPendingNoteCoords] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
+  const [noteTitleInput, setNoteTitleInput] = useState("");
+  const [noteBodyInput, setNoteBodyInput] = useState("");
+
   const [flyTarget, setFlyTarget] = useState<{
     x: number;
     y: number;
@@ -129,10 +141,14 @@ export function MapWorkspace({
     return () => window.clearTimeout(timer);
   }, [toast, clearToast]);
 
-  /* Global ESC key handler to close open modals, pin drawer, or minimize sidebar */
+  /* Global ESC key handler to close modals, pin drawer, active route, or minimize sidebar */
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      if (pendingNoteCoords) {
+        setPendingNoteCoords(null);
+        return;
+      }
       if (syncDialogOpen) {
         setSyncDialogOpen(false);
         return;
@@ -145,6 +161,10 @@ export function MapWorkspace({
         setSelectedPinSlug(null);
         return;
       }
+      if (activeRoute) {
+        setActiveRoute(null);
+        return;
+      }
       if (sidebarOpen) {
         setSidebarOpen(false);
       }
@@ -152,22 +172,23 @@ export function MapWorkspace({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
+    pendingNoteCoords,
     syncDialogOpen,
     authModalOpen,
     selectedPinSlug,
+    activeRoute,
     sidebarOpen,
     setSelectedPinSlug,
     setSidebarOpen,
   ]);
 
-  const { data: liveCollection, isFetching } = useQuery<PinFeatureCollectionDto>(
-    {
+  const { data: liveCollection, isFetching } =
+    useQuery<PinFeatureCollectionDto>({
       queryKey: ["public-pins"],
       queryFn: () => mapApi.getPins(),
       initialData: initialPins,
       retry: 1,
-    }
-  );
+    });
 
   const allPins = liveCollection.features;
 
@@ -214,6 +235,57 @@ export function MapWorkspace({
       allPins.find((item) => item.properties.slug === selectedPinSlug) ?? null
     );
   }, [allPins, selectedPinSlug]);
+
+  const handleTraceRouteForCategory = async (
+    categorySlug: string,
+    categoryNamePt: string
+  ) => {
+    try {
+      const result = await mapApi.optimizeRoute({
+        categorySlug,
+        excludePinIds: foundPinIds,
+        maxStops: 30,
+      });
+      if (result.stopsCount === 0) {
+        showToast(
+          "info",
+          `Todos os pontos de ${categoryNamePt} já foram encontrados!`
+        );
+        return;
+      }
+      setActiveRoute({ label: categoryNamePt, data: result, stepIndex: 0 });
+      const firstStop = result.stops[0];
+      if (firstStop) {
+        setFlyTarget({
+          x: firstStop.x,
+          y: firstStop.y,
+          zoom: 4.5,
+          nonce: Date.now(),
+        });
+      }
+      showToast(
+        "success",
+        `Rota 2-opt traçada: ${result.stopsCount} paradas em ${categoryNamePt}!`
+      );
+    } catch {
+      showToast("error", "Não foi possível calcular a rota otimizada agora.");
+    }
+  };
+
+  const handleSavePersonalNote = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingNoteCoords) return;
+    addCustomNote({
+      title: noteTitleInput || "Marcador Pessoal",
+      note: noteBodyInput,
+      x: pendingNoteCoords.x,
+      y: pendingNoteCoords.y,
+    });
+    setPendingNoteCoords(null);
+    setNoteTitleInput("");
+    setNoteBodyInput("");
+    showToast("success", "Marcador pessoal salvo no mapa!");
+  };
 
   const handleAuthenticated = (
     loginData: LoginResponseDto,
@@ -285,6 +357,8 @@ export function MapWorkspace({
     showToast("info", "Sessão encerrada. Progresso continua salvo localmente.");
   };
 
+  const currentRouteStop = activeRoute?.data.stops[activeRoute.stepIndex];
+
   return (
     <main
       className="relative h-[100dvh] w-screen overflow-hidden overscroll-none select-none transition-colors duration-300"
@@ -298,9 +372,20 @@ export function MapWorkspace({
         foundPinIds={foundPinIds}
         selectedPinSlug={selectedPinSlug}
         activeBasemap={activeBasemap}
+        routeLineCoordinates={activeRoute?.data.lineCoordinates ?? []}
+        customNotes={customNotes}
         flyTarget={flyTarget}
         zoomCommand={zoomCommand}
         onSelectPin={(slug) => setSelectedPinSlug(slug)}
+        onAddPersonalNoteAt={(coords) => {
+          setPendingNoteCoords(coords);
+          setNoteTitleInput("");
+          setNoteBodyInput("");
+        }}
+        onRemovePersonalNote={(id) => {
+          removeCustomNote(id);
+          showToast("info", "Marcador pessoal removido.");
+        }}
       />
 
       {/* Vice City Left Floating Sidebar */}
@@ -320,19 +405,29 @@ export function MapWorkspace({
             nonce: Date.now(),
           });
         }}
+        onTraceRouteForCategory={(slug, label) =>
+          void handleTraceRouteForCategory(slug, label)
+        }
         onOpenAuthModal={() => setAuthModalOpen(true)}
         onOpenSyncDialog={() => void handleOpenSyncManual()}
         onLogout={() => void handleLogout()}
+        onNotify={showToast}
       />
 
       {/* Map Toolbar & Camera Controls */}
       <MapControls
         visiblePinsCount={filteredPins.length}
         onZoomIn={() =>
-          setZoomCommand((prev) => ({ delta: 1, nonce: (prev?.nonce ?? 0) + 1 }))
+          setZoomCommand((prev) => ({
+            delta: 1,
+            nonce: (prev?.nonce ?? 0) + 1,
+          }))
         }
         onZoomOut={() =>
-          setZoomCommand((prev) => ({ delta: -1, nonce: (prev?.nonce ?? 0) + 1 }))
+          setZoomCommand((prev) => ({
+            delta: -1,
+            nonce: (prev?.nonce ?? 0) + 1,
+          }))
         }
         onResetView={() =>
           setFlyTarget({
@@ -345,6 +440,130 @@ export function MapWorkspace({
         onOpenAuthModal={() => setAuthModalOpen(true)}
       />
 
+      {/* Active 2-opt Route HUD */}
+      {activeRoute && currentRouteStop && (
+        <div className="fixed right-16 bottom-3 left-3 z-20 mx-auto flex max-w-lg items-center justify-between gap-3 rounded-2xl border border-amber-400/40 bg-zinc-950/95 px-4 py-2.5 text-xs text-zinc-100 shadow-2xl backdrop-blur-xl md:left-[380px]">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-amber-400 uppercase">
+              <Route className="size-3.5" />
+              Rota 100% • {activeRoute.label} ({activeRoute.stepIndex + 1}/
+              {activeRoute.data.stopsCount})
+            </div>
+            <div className="truncate text-sm font-bold text-white">
+              {currentRouteStop.titlePt}
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                void togglePin(currentRouteStop.id);
+                const nextIdx = activeRoute.stepIndex + 1;
+                if (nextIdx < activeRoute.data.stops.length) {
+                  const nextStop = activeRoute.data.stops[nextIdx]!;
+                  setActiveRoute({ ...activeRoute, stepIndex: nextIdx });
+                  setFlyTarget({
+                    x: nextStop.x,
+                    y: nextStop.y,
+                    zoom: 5.0,
+                    nonce: Date.now(),
+                  });
+                } else {
+                  setActiveRoute(null);
+                  showToast("success", "Rota concluída!");
+                }
+              }}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-gradient-to-r from-fuchsia-600 to-orange-500 px-3 py-1.5 font-bold text-white shadow hover:opacity-95"
+            >
+              <Check className="size-3.5" />
+              Marcar & Próximo
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                const nextIdx =
+                  (activeRoute.stepIndex + 1) % activeRoute.data.stops.length;
+                const nextStop = activeRoute.data.stops[nextIdx]!;
+                setActiveRoute({ ...activeRoute, stepIndex: nextIdx });
+                setFlyTarget({
+                  x: nextStop.x,
+                  y: nextStop.y,
+                  zoom: 5.0,
+                  nonce: Date.now(),
+                });
+              }}
+              title="Pular para próxima parada"
+              className="cursor-pointer rounded-xl border border-white/15 bg-white/5 p-1.5 text-zinc-200 hover:bg-white/15"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveRoute(null)}
+              title="Limpar rota (ESC)"
+              className="cursor-pointer rounded-xl border border-white/15 bg-white/5 p-1.5 text-zinc-400 hover:bg-white/15 hover:text-white"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Right-Click Personal Note Modal */}
+      {pendingNoteCoords && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+        >
+          <form
+            onSubmit={handleSavePersonalNote}
+            className="w-full max-w-sm rounded-2xl border border-amber-400/35 bg-zinc-950 p-4 text-zinc-100 shadow-2xl"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-amber-300">
+                Novo Marcador Pessoal (X:{Math.round(pendingNoteCoords.x)}, Y:
+                {Math.round(pendingNoteCoords.y)})
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPendingNoteCoords(null)}
+                className="cursor-pointer text-zinc-400 hover:text-white"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <div className="flex flex-col gap-2.5">
+              <input
+                type="text"
+                required
+                autoFocus
+                value={noteTitleInput}
+                onChange={(e) => setNoteTitleInput(e.target.value)}
+                placeholder="Ex.: Spawn de carro raro / Voltar depois"
+                className="h-9 rounded-lg border border-white/15 bg-zinc-900 px-3 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
+              />
+              <textarea
+                rows={3}
+                value={noteBodyInput}
+                onChange={(e) => setNoteBodyInput(e.target.value)}
+                placeholder="Observação opcional..."
+                className="rounded-lg border border-white/15 bg-zinc-900 p-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="h-9 cursor-pointer rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-xs font-bold text-zinc-950 shadow hover:opacity-95"
+              >
+                Salvar Marcador no Mapa
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {/* Pin Detail & Lazy Video Drawer / Mobile Bottom Sheet */}
       <PinDetailDrawer
         selectedFeature={selectedFeature}
@@ -352,6 +571,8 @@ export function MapWorkspace({
         providersConfig={videoProviders}
         onClose={() => setSelectedPinSlug(null)}
         onToggleFound={(pinId) => void togglePin(pinId)}
+        onOpenAuthModal={() => setAuthModalOpen(true)}
+        onNotify={showToast}
       />
 
       {/* Optional Login / Register Modal */}

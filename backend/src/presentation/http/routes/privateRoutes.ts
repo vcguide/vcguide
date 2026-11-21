@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { AuthController } from "../controllers/AuthController.js";
 import type { ChecklistController } from "../controllers/ChecklistController.js";
+import type { CommunityController } from "../controllers/CommunityController.js";
 import type { PrivateSystemController } from "../controllers/PrivateSystemController.js";
 import type { PublicMapController } from "../controllers/PublicMapController.js";
 import type { RoleController } from "../controllers/RoleController.js";
@@ -13,7 +14,8 @@ export function registerPrivateRoutes(
   authController: AuthController,
   roleController: RoleController,
   checklistController: ChecklistController,
-  mapController?: PublicMapController
+  mapController?: PublicMapController,
+  communityController?: CommunityController
 ): void {
   app.get(
     "/v1/me",
@@ -175,14 +177,77 @@ export function registerPrivateRoutes(
     app.patch<{ Params: { slug: string } }>(
       "/v1/pins/:slug/media",
       {
-        preHandler: [authGuard.requireAuth],
+        preHandler: [
+          authGuard.requireRoles([
+            "cartographer",
+            "moderator",
+            "admin",
+            "owner",
+          ]),
+        ],
         schema: {
           tags: ["Mapa Privado"],
-          summary: "Atualiza as imagens de alta resolução (GTA VI e Flórida Real) de um pino no PostgreSQL e invalida o cache Redis",
+          summary:
+            "Atualiza as imagens de alta resolução (GTA VI e Flórida Real) de um pino no PostgreSQL (RBAC: cartographer+)",
           security: [{ bearerAuth: [] }],
         },
       },
       mapController.updatePinMedia
+    );
+  }
+
+  if (communityController) {
+    app.post<{ Params: { slug: string } }>(
+      "/v1/pins/:slug/videos",
+      {
+        preHandler: [authGuard.requireAuth],
+        schema: {
+          tags: ["Comunidade & Vídeos"],
+          summary:
+            "Envia guia curto em vídeo (YouTube, Shorts, TikTok ou Reels) com crédito ao criador BR",
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      communityController.submitVideo
+    );
+
+    app.post<{ Params: { id: string } }>(
+      "/v1/videos/:id/vote",
+      {
+        preHandler: [authGuard.requireAuth],
+        schema: {
+          tags: ["Comunidade & Vídeos"],
+          summary: "Registra voto útil em um guia em vídeo",
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      communityController.voteVideo
+    );
+
+    app.get<{ Querystring: { status?: string } }>(
+      "/v1/admin/submissions",
+      {
+        preHandler: [authGuard.requireRoles(["moderator", "admin", "owner"])],
+        schema: {
+          tags: ["Moderação"],
+          summary: "Lista submissões da comunidade na fila de moderação",
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      communityController.listSubmissions
+    );
+
+    app.post<{ Params: { id: string } }>(
+      "/v1/admin/submissions/:id/review",
+      {
+        preHandler: [authGuard.requireRoles(["moderator", "admin", "owner"])],
+        schema: {
+          tags: ["Moderação"],
+          summary: "Aprova ou rejeita uma submissão pendente (atualiza pin_videos e limpa cache Redis)",
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      communityController.reviewSubmission
     );
   }
 }
