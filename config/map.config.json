@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "projection": "planar",
   "bounds": {
     "minX": 0,
@@ -14,15 +14,15 @@
     "maxLat": 90
   },
   "initialView": {
-    "centerX": 4096,
-    "centerY": 4096,
-    "zoom": 2.5,
-    "minZoom": 1,
-    "maxZoom": 8
+    "centerX": 3550,
+    "centerY": 4300,
+    "zoom": 1.15,
+    "minZoom": 0.4,
+    "maxZoom": 7.5
   },
   "clustering": {
-    "enabled": true,
-    "maxClusterZoom": 2,
+    "enabled": false,
+    "maxClusterZoom": 0,
     "radiusPx": 42
   },
   "tileLayers": [

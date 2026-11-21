@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "sprites": {
     "baseUrl": "/assets/sprites/leonida-v1",
     "pixelRatio": 2,
@@ -19,8 +19,14 @@
   "icons": {
     "bar": { "path": "/assets/icons/bar.svg", "colorHex": "#ec4899", "labelPt": "Bar" },
     "food": { "path": "/assets/icons/food.svg", "colorHex": "#f97316", "labelPt": "Comida" },
+    "food-vendor": { "path": "/assets/icons/food-vendor.svg", "colorHex": "#fb923c", "labelPt": "Vendedor de Comida" },
     "coffee": { "path": "/assets/icons/coffee.svg", "colorHex": "#d97706", "labelPt": "Café" },
+    "liquor-store": { "path": "/assets/icons/liquor-store.svg", "colorHex": "#db2777", "labelPt": "Loja de Bebidas" },
+    "convenience": { "path": "/assets/icons/convenience.svg", "colorHex": "#f59e0b", "labelPt": "Conveniência" },
     "clothes": { "path": "/assets/icons/clothes.svg", "colorHex": "#a855f7", "labelPt": "Roupas" },
+    "shoe-store": { "path": "/assets/icons/shoe-store.svg", "colorHex": "#9333ea", "labelPt": "Calçados" },
+    "electronics": { "path": "/assets/icons/electronics.svg", "colorHex": "#6366f1", "labelPt": "Eletrônicos" },
+    "barber": { "path": "/assets/icons/barber.svg", "colorHex": "#c026d3", "labelPt": "Barbearia & Salão" },
     "weapon-shop": { "path": "/assets/icons/weapon-shop.svg", "colorHex": "#ef4444", "labelPt": "Loja de Armas" },
     "tattoo": { "path": "/assets/icons/tattoo.svg", "colorHex": "#8b5cf6", "labelPt": "Tatuagem" },
     "garage": { "path": "/assets/icons/garage.svg", "colorHex": "#3b82f6", "labelPt": "Garagem" },
@@ -28,11 +34,14 @@
     "gas-station": { "path": "/assets/icons/gas-station.svg", "colorHex": "#eab308", "labelPt": "Posto" },
     "ev-charger": { "path": "/assets/icons/ev-charger.svg", "colorHex": "#22c55e", "labelPt": "Carregador EV" },
     "safehouse": { "path": "/assets/icons/safehouse.svg", "colorHex": "#10b981", "labelPt": "Esconderijo" },
+    "marina-airport": { "path": "/assets/icons/marina-airport.svg", "colorHex": "#0ea5e9", "labelPt": "Marina / Aeroporto" },
+    "police-hospital": { "path": "/assets/icons/police-hospital.svg", "colorHex": "#dc2626", "labelPt": "Delegacia / Hospital" },
     "stunt-jump": { "path": "/assets/icons/stunt-jump.svg", "colorHex": "#f43f5e", "labelPt": "Salto Único" },
     "collectible": { "path": "/assets/icons/collectible.svg", "colorHex": "#fbbf24", "labelPt": "Colecionável" },
     "rare-vehicle": { "path": "/assets/icons/rare-vehicle.svg", "colorHex": "#38bdf8", "labelPt": "Veículo Raro" },
     "mission": { "path": "/assets/icons/mission.svg", "colorHex": "#fde047", "labelPt": "Missão" },
     "random-event": { "path": "/assets/icons/random-event.svg", "colorHex": "#c084fc", "labelPt": "Evento Aleatório" },
-    "landmark": { "path": "/assets/icons/landmark.svg", "colorHex": "#fb7185", "labelPt": "Ponto Turístico" }
+    "landmark": { "path": "/assets/icons/landmark.svg", "colorHex": "#fb7185", "labelPt": "Ponto Turístico" },
+    "beach-park": { "path": "/assets/icons/beach-park.svg", "colorHex": "#14b8a6", "labelPt": "Praia / Parque" }
   }
 }

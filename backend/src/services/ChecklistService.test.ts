@@ -183,7 +183,7 @@ describe("PinService & ChecklistService", () => {
     expect(collection.totalCount).toBeGreaterThanOrEqual(80);
     expect(collection.features[0]?.id).toBe(1);
     expect(collection.features[0]?.geometry.type).toBe("Point");
-    expect(deps.redisMap.has("gta6maps:pins:published:v1")).toBe(true);
+    expect(deps.redisMap.has("gta6maps:pins:published:v2")).toBe(true);
 
     const filtered = await pinService.getPublishedPinsGeoJson({
       q: "Ocean View Hotel",

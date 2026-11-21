@@ -10,6 +10,7 @@ import { MapSidebar } from "@/components/map/MapSidebar";
 import { PinDetailDrawer } from "@/components/map/PinDetailDrawer";
 import { MapShellSkeleton } from "@/components/skeletons/MapShellSkeleton";
 import { useTranslation } from "@/context/TranslationContext";
+import { BASEMAP_PALETTES } from "@/data/leonidaStyle";
 import { useChecklistController } from "@/hooks/useChecklistController";
 import { AuthApiService } from "@/services/api/AuthApiService";
 import { ChecklistApiService } from "@/services/api/ChecklistApiService";
@@ -253,7 +254,10 @@ export function MapWorkspace({
   };
 
   return (
-    <main className="relative h-[100dvh] w-screen overflow-hidden overscroll-none bg-[#1e81b0] select-none">
+    <main
+      className="relative h-[100dvh] w-screen overflow-hidden overscroll-none select-none transition-colors duration-300"
+      style={{ backgroundColor: BASEMAP_PALETTES[activeBasemap].ocean }}
+    >
       {/* Full-viewport Interactive MapLibre Leonida Engine */}
       <LeonidaMap
         mapConfig={mapConfig}

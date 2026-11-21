@@ -80,7 +80,19 @@ export class DatabaseInitializer {
             createdAt: now,
             updatedAt: now,
           })
-          .onConflictDoNothing({ target: regions.slug });
+          .onConflictDoUpdate({
+            target: regions.slug,
+            set: {
+              namePt: region.namePt,
+              nameEn: region.nameEn,
+              descriptionPt: region.descriptionPt,
+              centerX: region.centerX,
+              centerY: region.centerY,
+              defaultZoom: region.defaultZoom,
+              sortOrder: region.sortOrder,
+              updatedAt: now,
+            },
+          });
       }
 
       for (const cat of categoriesCfg) {
@@ -99,7 +111,20 @@ export class DatabaseInitializer {
             createdAt: now,
             updatedAt: now,
           })
-          .onConflictDoNothing({ target: categories.slug });
+          .onConflictDoUpdate({
+            target: categories.slug,
+            set: {
+              groupKey: cat.groupKey,
+              groupLabelPt: cat.groupLabelPt,
+              namePt: cat.namePt,
+              nameEn: cat.nameEn,
+              iconKey: cat.iconKey,
+              colorHex: cat.colorHex,
+              defaultVisible: cat.defaultVisible,
+              sortOrder: cat.sortOrder,
+              updatedAt: now,
+            },
+          });
       }
 
       const categoryRows = await tx
