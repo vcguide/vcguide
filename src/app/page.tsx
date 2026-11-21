@@ -1,69 +1,98 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Compass, MapPin, PlayCircle, CheckCircle2, Smartphone } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
-export default function Home() {
+const highlights = [
+  {
+    icon: MapPin,
+    title: "Mapa WebGL a 60fps",
+    description:
+      "Renderização fluida para milhares de pontos em Leonida e Vice City no celular e no desktop.",
+  },
+  {
+    icon: PlayCircle,
+    title: "Guias em Vídeo no Pino",
+    description:
+      "Vídeos curtos com timestamp exato ensinando a chegar no local, com crédito aos criadores brasileiros.",
+  },
+  {
+    icon: CheckCircle2,
+    title: "Checklist Sem Cadastro",
+    description:
+      "Marque itens encontrados direto no navegador e sincronize com Google ou Discord quando quiser.",
+  },
+  {
+    icon: Smartphone,
+    title: "Feito para Segunda Tela",
+    description:
+      "Interface mobile-first pensada para quem joga no PS5/Xbox com o celular ao lado.",
+  },
+];
+
+export default function HomePage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <main className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4 py-12 sm:px-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(168,85,247,0.22),transparent_42%),radial-gradient(circle_at_bottom_right,rgba(249,115,22,0.18),transparent_42%)]"
+      />
+
+      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col gap-10">
+        <header className="flex flex-col gap-5">
+          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-amber-200 backdrop-blur">
+            <Compass className="size-3.5 text-pink-400" />
+            GTA6Maps Brasil • Base de Infraestrutura Ativa
+          </div>
+
+          <h1 className="max-w-3xl text-3xl font-bold tracking-tight text-white sm:text-5xl">
+            Mapa Interativo Brasileiro do{" "}
+            <span className="bg-gradient-to-r from-fuchsia-400 via-pink-400 to-amber-300 bg-clip-text text-transparent">
+              GTA 6 em Leonida
+            </span>
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+
+          <p className="max-w-2xl text-base leading-relaxed text-zinc-300 sm:text-lg">
+            Projeto estruturado com Next.js 16, MapLibre GL JS WebGL2, PostgreSQL 16
+            e Redis 7 para entregar busca rápida em português, checklist local/nuvem
+            e tutoriais em vídeo diretamente em cada marcador.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Button size="lg" className="bg-gradient-to-r from-fuchsia-600 to-orange-500 text-white hover:opacity-95">
+              Em Construção — Fase 0 Concluída
+            </Button>
+            <Link
+              href="/api/health"
+              className="inline-flex h-10 items-center justify-center rounded-md border border-white/15 bg-white/5 px-4 text-sm font-medium text-zinc-200 transition-colors hover:bg-white/10"
+            >
+              Verificar Status da API
+            </Link>
+          </div>
+        </header>
+
+        <section
+          aria-label="Diferenciais planejados"
+          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          {highlights.map((item) => {
+            const Icon = item.icon;
+            return (
+              <article
+                key={item.title}
+                className="rounded-xl border border-white/10 bg-zinc-900/75 p-5 backdrop-blur-sm"
+              >
+                <Icon className="mb-3 size-5 text-pink-400" />
+                <h2 className="mb-1.5 text-sm font-semibold text-white">
+                  {item.title}
+                </h2>
+                <p className="text-xs leading-relaxed text-zinc-400">
+                  {item.description}
+                </p>
+              </article>
+            );
+          })}
+        </section>
+      </div>
+    </main>
   );
 }
