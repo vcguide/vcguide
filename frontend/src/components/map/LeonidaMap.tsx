@@ -15,7 +15,10 @@ import {
   buildLeonidaBasemap,
   buildRegionLabelsGeoJson,
 } from "@/data/leonidaBasemap";
-import { projectPointToPlanarIdentity } from "@/data/planarProjection";
+import {
+  buildSafeMaxBounds,
+  projectPointToPlanarIdentity,
+} from "@/data/planarProjection";
 import type { BasemapMode } from "@/store/useMapStore";
 import type {
   MapConfigDto,
@@ -449,10 +452,7 @@ export default function LeonidaMap({
       zoom: mapConfig.initialView.zoom,
       minZoom: mapConfig.initialView.minZoom,
       maxZoom: mapConfig.initialView.maxZoom,
-      maxBounds: [
-        [mapConfig.planarExtent.minLon - 8, mapConfig.planarExtent.minLat - 8],
-        [mapConfig.planarExtent.maxLon + 8, mapConfig.planarExtent.maxLat + 8],
-      ],
+      maxBounds: buildSafeMaxBounds(mapConfig.planarExtent),
       renderWorldCopies: false,
       attributionControl: false,
       dragRotate: false,

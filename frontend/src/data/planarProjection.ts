@@ -23,3 +23,21 @@ export function projectPointToPlanarIdentity(
 
   return [Number(lon.toFixed(6)), Number(lat.toFixed(6))];
 }
+
+/**
+ * Computes valid MapLibre `LngLatBoundsLike` strictly within WebGL/LngLat range
+ * (`lat` in `[-89.9, 89.9]`, `lon` in `[-180, 180]`) so `setMaxBounds` never throws.
+ */
+export function buildSafeMaxBounds(
+  extent: MapConfigDto["planarExtent"]
+): [[number, number], [number, number]] {
+  const minLon = Math.max(-180, extent.minLon);
+  const maxLon = Math.min(180, extent.maxLon);
+  const minLat = Math.max(-89.9, extent.minLat);
+  const maxLat = Math.min(89.9, extent.maxLat);
+
+  return [
+    [minLon, minLat],
+    [maxLon, maxLat],
+  ];
+}
