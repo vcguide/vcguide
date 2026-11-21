@@ -83,6 +83,7 @@ export function MapWorkspace({
   const selectedPinSlug = useMapStore((s) => s.selectedPinSlug);
   const setSelectedPinSlug = useMapStore((s) => s.setSelectedPinSlug);
   const activeBasemap = useMapStore((s) => s.activeBasemap);
+  const sidebarOpen = useMapStore((s) => s.sidebarOpen);
   const setSidebarOpen = useMapStore((s) => s.setSidebarOpen);
 
   const token = useAuthStore((s) => s.token);
@@ -127,6 +128,37 @@ export function MapWorkspace({
     const timer = window.setTimeout(() => clearToast(), 4200);
     return () => window.clearTimeout(timer);
   }, [toast, clearToast]);
+
+  /* Global ESC key handler to close open modals, pin drawer, or minimize sidebar */
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (syncDialogOpen) {
+        setSyncDialogOpen(false);
+        return;
+      }
+      if (authModalOpen) {
+        setAuthModalOpen(false);
+        return;
+      }
+      if (selectedPinSlug) {
+        setSelectedPinSlug(null);
+        return;
+      }
+      if (sidebarOpen) {
+        setSidebarOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    syncDialogOpen,
+    authModalOpen,
+    selectedPinSlug,
+    sidebarOpen,
+    setSelectedPinSlug,
+    setSidebarOpen,
+  ]);
 
   const { data: liveCollection, isFetching } = useQuery<PinFeatureCollectionDto>(
     {

@@ -10,18 +10,12 @@ export const BASEMAP_PALETTES: Record<BasemapMode, BasemapPalette> = {
   satellite: {
     ocean: "#2f90b0",
   },
-  atlas: {
-    ocean: "#4d6182",
-  },
-  roads: {
-    ocean: "#2c66a5",
-  },
 };
 
 /**
- * Builds a MapLibre StyleSpecification rendering real self-hosted GTADB.org
- * GTA VI raster tile sets (`day`, `dupzor,51`, `yanis,18` under CC BY 4.0)
- * in `identity` projection (`z_maplibre = z_gtadb + 2`), plus GPU symbol pins.
+ * Builds a MapLibre StyleSpecification rendering the default GTA VI Leonida
+ * raster tile layer (`satellite`) in `identity` projection (`z_maplibre = z_gtadb + 2`),
+ * plus GPU symbol pins with smart low-zoom separation and click responsiveness.
  */
 export function buildLeonidaMapStyle(options: {
   mode: BasemapMode;
@@ -29,7 +23,7 @@ export function buildLeonidaMapStyle(options: {
   regionLabels: GeoJSON.FeatureCollection;
   pins: GeoJSON.FeatureCollection;
 }): StyleSpecification {
-  const palette = BASEMAP_PALETTES[options.mode];
+  const palette = BASEMAP_PALETTES[options.mode] ?? BASEMAP_PALETTES.satellite;
 
   return {
     version: 8,
@@ -41,20 +35,6 @@ export function buildLeonidaMapStyle(options: {
         tileSize: 256,
         minzoom: 2,
         maxzoom: 8,
-      },
-      "tiles-atlas": {
-        type: "raster",
-        tiles: ["/api/tiles/atlas/{z}/{x}/{y}"],
-        tileSize: 256,
-        minzoom: 2,
-        maxzoom: 7,
-      },
-      "tiles-roads": {
-        type: "raster",
-        tiles: ["/api/tiles/roads/{z}/{x}/{y}"],
-        tileSize: 256,
-        minzoom: 2,
-        maxzoom: 7,
       },
       regionLabels: {
         type: "geojson",
@@ -83,29 +63,7 @@ export function buildLeonidaMapStyle(options: {
         type: "raster",
         source: "tiles-satellite",
         layout: {
-          visibility: options.mode === "satellite" ? "visible" : "none",
-        },
-        paint: {
-          "raster-fade-duration": 150,
-        },
-      },
-      {
-        id: "raster-atlas",
-        type: "raster",
-        source: "tiles-atlas",
-        layout: {
-          visibility: options.mode === "atlas" ? "visible" : "none",
-        },
-        paint: {
-          "raster-fade-duration": 150,
-        },
-      },
-      {
-        id: "raster-roads",
-        type: "raster",
-        source: "tiles-roads",
-        layout: {
-          visibility: options.mode === "roads" ? "visible" : "none",
+          visibility: "visible",
         },
         paint: {
           "raster-fade-duration": 150,
@@ -207,13 +165,15 @@ export function buildLeonidaMapStyle(options: {
             ["linear"],
             ["zoom"],
             2.0,
-            0.38,
-            3.2,
-            0.54,
-            4.5,
-            0.76,
-            6.0,
-            0.98,
+            0.34,
+            3.0,
+            0.46,
+            4.2,
+            0.66,
+            5.5,
+            0.86,
+            7.0,
+            1.0,
           ],
           "icon-allow-overlap": true,
           "icon-ignore-placement": true,

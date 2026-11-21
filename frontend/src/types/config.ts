@@ -206,6 +206,8 @@ export interface PinSeedItemDto {
   elevationHint: string;
   verified: boolean;
   screenshotUrl?: string | null;
+  gamePhotoUrl?: string | null;
+  realPhotoUrl?: string | null;
   videos?: PinSeedVideoDto[];
 }
 
@@ -267,6 +269,8 @@ export interface PinDetailDto extends PinFeaturePropertiesDto {
   howToReachPt: string | null;
   floridaRefPt: string | null;
   screenshotUrl: string | null;
+  gamePhotoUrl?: string | null;
+  realPhotoUrl?: string | null;
   coordinates: [number, number];
   createdAt: number;
   updatedAt: number;

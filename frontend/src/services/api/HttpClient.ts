@@ -57,6 +57,14 @@ export class HttpClient {
     return this.request<T>(path, { ...options, method: "PUT", body });
   }
 
+  public async patch<T>(
+    path: string,
+    body?: unknown,
+    options: HttpRequestOptions = {}
+  ): Promise<T> {
+    return this.request<T>(path, { ...options, method: "PATCH", body });
+  }
+
   public async delete<T>(
     path: string,
     options: HttpRequestOptions = {}

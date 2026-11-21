@@ -140,11 +140,17 @@ export class DatabaseInitializer {
       const regionIdBySlug = new Map(regionRows.map((r) => [r.slug, r.id]));
 
       const pinsSeed = this.configProvider.getPinsSeedConfig().pins;
-      if (
-        pinsSeed.length > 0 &&
-        pinsSeed[0]?.slug.startsWith("gtadb-")
-      ) {
-        await tx.execute(sql`DELETE FROM pins WHERE slug NOT LIKE 'gtadb-%'`);
+      if (pinsSeed.length > 0 && pinsSeed[0]?.slug.startsWith("gps-")) {
+        await tx.execute(sql`DELETE FROM pins WHERE slug NOT LIKE 'gps-%'`);
+        const activeCategorySlugs = categoriesCfg.map((c) => c.slug);
+        if (activeCategorySlugs.length > 0) {
+          await tx.execute(
+            sql`DELETE FROM categories WHERE slug NOT IN (${sql.join(
+              activeCategorySlugs.map((s) => sql`${s}`),
+              sql`, `
+            )}) AND id NOT IN (SELECT DISTINCT category_id FROM pins)`
+          );
+        }
       }
 
       const valuesToInsert = [];
@@ -167,6 +173,8 @@ export class DatabaseInitializer {
           status: "published",
           verified: item.verified ?? false,
           screenshotUrl: item.screenshotUrl ?? null,
+          gamePhotoUrl: item.gamePhotoUrl ?? null,
+          realPhotoUrl: item.realPhotoUrl ?? null,
           createdAt: now,
           updatedAt: now,
         });
@@ -193,6 +201,8 @@ export class DatabaseInitializer {
               elevationHint: sql`EXCLUDED.elevation_hint`,
               verified: sql`EXCLUDED.verified`,
               screenshotUrl: sql`EXCLUDED.screenshot_url`,
+              gamePhotoUrl: sql`COALESCE(pins.game_photo_url, EXCLUDED.game_photo_url)`,
+              realPhotoUrl: sql`COALESCE(pins.real_photo_url, EXCLUDED.real_photo_url)`,
               updatedAt: now,
             },
           });

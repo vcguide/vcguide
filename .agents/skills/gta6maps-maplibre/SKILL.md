@@ -28,5 +28,6 @@ Este guia define as regras de renderização WebGL2 para **2.500 a 10.000+ pinos
 
 - **Nunca use `new Marker()` (DOM)** para a camada principal de pinos. Use 1 fonte **GeoJSON** + camada **`symbol`** + **Sprite Atlas 2x** gerado a partir de `assets.config.json`.
 - Todo pino no GeoJSON possui **`id` numérico (`BIGSERIAL`)** no nível raiz para `map.setFeatureState({ source: 'pins', id }, { found: true })` (<1ms ao marcar encontrado sem recriar o GeoJSON).
-- **UX Responsiva**: Desktop com sidebar retrátil esquerda + drawer direito de detalhes/vídeo; Mobile segunda tela com barra superior compacta + **Bottom Sheet** deslizável.
-- **Vídeos Lazy Facade**: nunca monte `<iframe>` de YouTube/TikTok/Reels antes do clique no player.
+- **Desambiguação em Zoom-Out**: em zoom afastado (`zoom < 4.4`), cliques em áreas densas usam `map.queryRenderedFeatures` em raio de `14px`, aproximam suavemente a câmera e abrem popup de escolha rápida quando há múltiplos ícones próximos.
+- **UX Responsiva & Tecla `ESC`**: Barra superior esquerda fixa com botão de seta (`Minimizar` / `Filtros`) mantendo a busca sempre visível; tecla `ESC` fecha modais, fecha o `PinDetailDrawer` ou minimiza a sidebar.
+- **Vídeos Lazy Facade & Fotos HD Editáveis**: nunca monte `<iframe>` antes do clique; fotos `GTA VI` (`gamePhotoUrl`) e `Flórida Real` (`realPhotoUrl`) são editáveis na UI (`Editar Foto HD`) e via JSON/REST.

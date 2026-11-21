@@ -258,7 +258,8 @@ export class FastifyAppBuilder {
       privateController,
       authController,
       roleController,
-      checklistController
+      checklistController,
+      publicMapController
     );
 
     const initializeDatabase = async () => {

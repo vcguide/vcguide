@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BadgeCheck,
   Camera,
@@ -8,14 +8,17 @@ import {
   Compass,
   Copy,
   ExternalLink,
-  Globe,
+  ImagePlus,
   MapPin,
   Navigation,
+  RotateCcw,
+  Save,
   Share2,
   Sparkles,
+  Upload,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { AssetIcon } from "@/components/assets/AssetIcon";
 import { PlaceholderMedia } from "@/components/assets/PlaceholderMedia";
 import { PinDetailSkeleton } from "@/components/skeletons/PinDetailSkeleton";
@@ -24,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/context/TranslationContext";
 import { MapApiService } from "@/services/api/MapApiService";
 import { useAuthStore } from "@/store/useAuthStore";
+import { useMapStore } from "@/store/useMapStore";
 import type {
   PinDetailDto,
   PinFeatureDto,
@@ -46,11 +50,20 @@ export function PinDetailDrawer({
   onToggleFound,
 }: PinDetailDrawerProps) {
   const { language, t } = useTranslation();
+  const queryClient = useQueryClient();
   const mapApi = useMemo(() => new MapApiService(), []);
   const syncMode = useAuthStore((s) => s.syncMode);
   const user = useAuthStore((s) => s.user);
+  const token = useAuthStore((s) => s.token);
+
+  const customPinPhotos = useMapStore((s) => s.customPinPhotos);
+  const setCustomPinPhoto = useMapStore((s) => s.setCustomPinPhoto);
+
   const [copied, setCopied] = useState(false);
-  const [photoKind, setPhotoKind] = useState<"rl" | "ig">("rl");
+  const [photoKind, setPhotoKind] = useState<"ig" | "rl">("ig");
+  const [isEditingPhoto, setIsEditingPhoto] = useState(false);
+  const [photoUrlInput, setPhotoUrlInput] = useState("");
+  const [isSavingPhoto, setIsSavingPhoto] = useState(false);
 
   const slug = selectedFeature?.properties.slug ?? null;
 
@@ -69,19 +82,85 @@ export function PinDetailDrawer({
   const title =
     language === "en-US" && props.titleEn ? props.titleEn : props.titlePt;
 
-  const gtadbId = props.slug.startsWith("gtadb-l")
-    ? props.slug.replace(/^gtadb-/i, "").toUpperCase()
-    : null;
+  const localOverride = customPinPhotos[props.slug];
 
-  const activePhotoUrl = gtadbId
-    ? `/api/photos/${gtadbId},${photoKind}.jpg`
-    : (resolved?.screenshotUrl ?? null);
+  const resolvedGamePhoto =
+    localOverride?.gamePhotoUrl !== undefined
+      ? localOverride.gamePhotoUrl
+      : (resolved?.gamePhotoUrl ?? resolved?.screenshotUrl ?? null);
+
+  const resolvedRealPhoto =
+    localOverride?.realPhotoUrl !== undefined
+      ? localOverride.realPhotoUrl
+      : (resolved?.realPhotoUrl ?? resolved?.screenshotUrl ?? null);
+
+  const activePhotoUrl =
+    photoKind === "ig"
+      ? (resolvedGamePhoto ?? resolvedRealPhoto)
+      : (resolvedRealPhoto ?? resolvedGamePhoto);
 
   /* Extract Google Maps URL if embedded in floridaRefPt */
   const googleMapsMatch = resolved?.floridaRefPt?.match(
     /https:\/\/www\.google\.com\/maps\?q=[^\s•]+/
   );
   const googleMapsUrl = googleMapsMatch ? googleMapsMatch[0] : null;
+
+  const handleOpenPhotoEditor = () => {
+    const currentVal =
+      photoKind === "ig" ? (resolvedGamePhoto ?? "") : (resolvedRealPhoto ?? "");
+    setPhotoUrlInput(currentVal);
+    setIsEditingPhoto(true);
+  };
+
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setPhotoUrlInput(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveCustomPhoto = async () => {
+    const trimmed = photoUrlInput.trim() || null;
+    const targetKind = photoKind === "ig" ? "game" : "real";
+
+    /* Always save immediately in localStorage so it works without login */
+    setCustomPinPhoto(props.slug, targetKind, trimmed);
+
+    /* If logged in, also persist to PostgreSQL + Redis */
+    if (token) {
+      setIsSavingPhoto(true);
+      try {
+        await mapApi.updatePinMedia(
+          props.slug,
+          targetKind === "game"
+            ? { gamePhotoUrl: trimmed }
+            : { realPhotoUrl: trimmed },
+          token
+        );
+        await queryClient.invalidateQueries({
+          queryKey: ["pin-detail", props.slug],
+        });
+      } catch {
+        /* Local override remains active even if network fails */
+      } finally {
+        setIsSavingPhoto(false);
+      }
+    }
+
+    setIsEditingPhoto(false);
+  };
+
+  const handleResetCustomPhoto = async () => {
+    const targetKind = photoKind === "ig" ? "game" : "real";
+    setCustomPinPhoto(props.slug, targetKind, null);
+    setPhotoUrlInput("");
+    setIsEditingPhoto(false);
+  };
 
   const handleCopyShare = async () => {
     if (typeof window === "undefined") return;
@@ -115,7 +194,6 @@ export function PinDetailDrawer({
               <span className="flex items-center gap-1 text-[11px] text-zinc-400">
                 <MapPin className="size-3 text-pink-400" />
                 {props.regionNamePt}
-                {gtadbId ? ` • #${gtadbId}` : ""}
               </span>
             )}
           </div>
@@ -124,6 +202,7 @@ export function PinDetailDrawer({
         <button
           type="button"
           onClick={onClose}
+          title="Fechar detalhes (ESC)"
           aria-label="Fechar detalhes"
           className="cursor-pointer rounded-full border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:bg-white/15 hover:text-white"
         >
@@ -136,7 +215,7 @@ export function PinDetailDrawer({
           <PinDetailSkeleton />
         ) : (
           <div className="flex flex-col gap-4">
-            {/* Preview / Screenshot Header with IG vs RL photo toggle */}
+            {/* Preview / Screenshot Header with GTA VI vs Flórida Real toggle + High-Res Editor */}
             <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-white/10 bg-zinc-900">
               {activePhotoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -155,33 +234,49 @@ export function PinDetailDrawer({
               )}
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-transparent to-transparent" />
 
-              {gtadbId && (
-                <div className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full bg-black/75 p-0.5 backdrop-blur-md">
-                  <button
-                    type="button"
-                    onClick={() => setPhotoKind("rl")}
-                    className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold transition ${
-                      photoKind === "rl"
-                        ? "bg-pink-500 text-white"
-                        : "text-zinc-300 hover:text-white"
-                    }`}
-                  >
-                    <Camera className="size-3" />
-                    Flórida Real
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPhotoKind("ig")}
-                    className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold transition ${
-                      photoKind === "ig"
-                        ? "bg-orange-500 text-white"
-                        : "text-zinc-300 hover:text-white"
-                    }`}
-                  >
-                    GTA VI
-                  </button>
-                </div>
-              )}
+              {/* Top-Left Edit High-Res Photo Trigger */}
+              <button
+                type="button"
+                onClick={handleOpenPhotoEditor}
+                title="Editar ou enviar imagem em alta resolução"
+                className="absolute top-2.5 left-2.5 inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/20 bg-black/75 px-2.5 py-1 text-[10px] font-bold text-zinc-100 shadow backdrop-blur-md transition hover:border-pink-400 hover:bg-pink-500/30 hover:text-white"
+              >
+                <ImagePlus className="size-3 text-pink-400" />
+                <span>Editar Foto HD</span>
+              </button>
+
+              {/* Top-Right Photo Kind Toggle (GTA VI vs Flórida Real) */}
+              <div className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full bg-black/75 p-0.5 backdrop-blur-md">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPhotoKind("ig");
+                    setIsEditingPhoto(false);
+                  }}
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold transition ${
+                    photoKind === "ig"
+                      ? "bg-orange-500 text-white"
+                      : "text-zinc-300 hover:text-white"
+                  }`}
+                >
+                  GTA VI
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPhotoKind("rl");
+                    setIsEditingPhoto(false);
+                  }}
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold transition ${
+                    photoKind === "rl"
+                      ? "bg-pink-500 text-white"
+                      : "text-zinc-300 hover:text-white"
+                  }`}
+                >
+                  <Camera className="size-3" />
+                  Flórida Real
+                </button>
+              </div>
 
               <div className="absolute right-2.5 bottom-2.5 left-2.5 flex flex-wrap items-center justify-between gap-2">
                 {props.verified && (
@@ -191,10 +286,77 @@ export function PinDetailDrawer({
                   </span>
                 )}
                 <span className="rounded-full bg-black/70 px-2 py-0.5 font-mono text-[10px] text-zinc-200 backdrop-blur">
-                  X:{props.x.toFixed(1)} Y:{props.y.toFixed(1)}
+                  X:{props.x.toFixed(0)} Y:{props.y.toFixed(0)}
                 </span>
               </div>
             </div>
+
+            {/* Editable High-Resolution Image Panel (GTA VI / Flórida Real) */}
+            {isEditingPhoto && (
+              <div className="flex flex-col gap-2.5 rounded-xl border border-pink-500/35 bg-zinc-900/95 p-3.5 shadow-lg">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-pink-300">
+                    Imagem HD —{" "}
+                    {photoKind === "ig" ? "GTA VI (In-Game)" : "Flórida Real"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingPhoto(false)}
+                    className="cursor-pointer text-xs text-zinc-400 hover:text-white"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+
+                <input
+                  type="url"
+                  value={photoUrlInput}
+                  onChange={(e) => setPhotoUrlInput(e.target.value)}
+                  placeholder="Cole a URL da imagem (https://...) ou envie arquivo abaixo"
+                  className="h-9 w-full rounded-lg border border-white/15 bg-zinc-950 px-3 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
+                />
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 transition hover:bg-white/10">
+                    <Upload className="size-3.5 text-pink-400" />
+                    <span>Enviar do Computador</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileUpload}
+                      className="hidden"
+                    />
+                  </label>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void handleResetCustomPhoto()}
+                      title="Restaurar imagem padrão"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 hover:bg-white/10"
+                    >
+                      <RotateCcw className="size-3" />
+                      Padrão
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isSavingPhoto}
+                      onClick={() => void handleSaveCustomPhoto()}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-gradient-to-r from-fuchsia-600 to-orange-500 px-3 py-1.5 text-[11px] font-bold text-white shadow hover:opacity-95 disabled:opacity-50"
+                    >
+                      <Save className="size-3" />
+                      {isSavingPhoto ? "Salvando..." : "Salvar Foto HD"}
+                    </button>
+                  </div>
+                </div>
+
+                <p className="text-[10px] leading-snug text-zinc-400">
+                  Você também pode definir `gamePhotoUrl` e `realPhotoUrl`
+                  diretamente em `config/pins.seed.json`.
+                </p>
+              </div>
+            )}
 
             {/* Title & Description */}
             <div>
@@ -250,43 +412,19 @@ export function PinDetailDrawer({
                 : "Progresso salvo automaticamente neste navegador"}
             </div>
 
-            {/* External GTADB & Google Maps Quick Links */}
-            {gtadbId && (
-              <div className="grid grid-cols-2 gap-2">
+            {/* External Google Maps Quick Link when available */}
+            {googleMapsUrl && (
+              <div>
                 <a
-                  href={`https://map.gtadb.org/#${gtadbId}`}
+                  href={googleMapsUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-pink-400/50 hover:bg-pink-500/15 hover:text-white"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-amber-400/50 hover:bg-amber-500/15 hover:text-white"
                 >
-                  <Globe className="size-3.5 text-pink-400" />
-                  GTADB #{gtadbId}
+                  <Compass className="size-3.5 text-amber-400" />
+                  Abrir Localização Real no Google Maps (Flórida)
                   <ExternalLink className="size-3 opacity-70" />
                 </a>
-
-                {googleMapsUrl ? (
-                  <a
-                    href={googleMapsUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-amber-400/50 hover:bg-amber-500/15 hover:text-white"
-                  >
-                    <Compass className="size-3.5 text-amber-400" />
-                    Google Maps (FL)
-                    <ExternalLink className="size-3 opacity-70" />
-                  </a>
-                ) : (
-                  <a
-                    href={`https://markers.gtadb.org/#C1,VI,${props.x.toFixed(3)},${props.y.toFixed(3)},4.000`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-sky-400/50 hover:bg-sky-500/15 hover:text-white"
-                  >
-                    <MapPin className="size-3.5 text-sky-400" />
-                    Markers GTADB
-                    <ExternalLink className="size-3 opacity-70" />
-                  </a>
-                )}
               </div>
             )}
 

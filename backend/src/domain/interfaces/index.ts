@@ -309,9 +309,19 @@ export interface PinDetailRecord extends PinSummaryRecord {
   howToReachPt: string | null;
   floridaRefPt: string | null;
   screenshotUrl: string | null;
+  gamePhotoUrl: string | null;
+  realPhotoUrl: string | null;
   createdAt: number;
   updatedAt: number;
   videos: PinVideoRecord[];
+}
+
+export interface UpdatePinMediaInput {
+  slug: string;
+  gamePhotoUrl?: string | null;
+  realPhotoUrl?: string | null;
+  screenshotUrl?: string | null;
+  updatedByUserId?: number | null;
 }
 
 export interface CategoryCountRecord {
@@ -330,6 +340,7 @@ export interface IPinRepository {
   findExistingPinIds(pinIds: number[]): Promise<number[]>;
   listCategoryCounts(): Promise<CategoryCountRecord[]>;
   listRegionCounts(): Promise<RegionCountRecord[]>;
+  updatePinMedia?(input: UpdatePinMediaInput): Promise<PinDetailRecord | null>;
 }
 
 export interface IChecklistRepository {

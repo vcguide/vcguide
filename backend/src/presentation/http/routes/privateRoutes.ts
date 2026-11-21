@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { AuthController } from "../controllers/AuthController.js";
 import type { ChecklistController } from "../controllers/ChecklistController.js";
 import type { PrivateSystemController } from "../controllers/PrivateSystemController.js";
+import type { PublicMapController } from "../controllers/PublicMapController.js";
 import type { RoleController } from "../controllers/RoleController.js";
 import type { AuthGuard } from "../middlewares/AuthGuard.js";
 
@@ -11,7 +12,8 @@ export function registerPrivateRoutes(
   privateController: PrivateSystemController,
   authController: AuthController,
   roleController: RoleController,
-  checklistController: ChecklistController
+  checklistController: ChecklistController,
+  mapController?: PublicMapController
 ): void {
   app.get(
     "/v1/me",
@@ -168,4 +170,19 @@ export function registerPrivateRoutes(
     },
     checklistController.unmarkPin
   );
+
+  if (mapController) {
+    app.patch<{ Params: { slug: string } }>(
+      "/v1/pins/:slug/media",
+      {
+        preHandler: [authGuard.requireAuth],
+        schema: {
+          tags: ["Mapa Privado"],
+          summary: "Atualiza as imagens de alta resolução (GTA VI e Flórida Real) de um pino no PostgreSQL e invalida o cache Redis",
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      mapController.updatePinMedia
+    );
+  }
 }

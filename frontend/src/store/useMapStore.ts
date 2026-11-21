@@ -4,11 +4,18 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { getSafeJsonStorage } from "./safeStorage";
 
-export type BasemapMode = "satellite" | "atlas" | "roads";
+export type BasemapMode = "satellite";
+
+export interface CustomPinPhotoOverride {
+  gamePhotoUrl?: string | null;
+  realPhotoUrl?: string | null;
+  updatedAt: number;
+}
 
 interface MapStoreState {
   foundPinIds: number[];
   visibleCategories: Record<string, boolean>;
+  customPinPhotos: Record<string, CustomPinPhotoOverride>;
   hideFound: boolean;
   onlyVideos: boolean;
   searchQuery: string;
@@ -23,6 +30,11 @@ interface MapStoreState {
   ) => void;
   toggleFoundPinLocal: (pinId: number) => boolean;
   setFoundPinIds: (pinIds: number[]) => void;
+  setCustomPinPhoto: (
+    slug: string,
+    kind: "game" | "real",
+    url: string | null
+  ) => void;
   setCategoryVisible: (slug: string, visible: boolean) => void;
   setAllCategoriesVisible: (slugs: string[], visible: boolean) => void;
   setHideFound: (value: boolean) => void;
@@ -38,6 +50,7 @@ export const useMapStore = create<MapStoreState>()(
     (set, get) => ({
       foundPinIds: [],
       visibleCategories: {},
+      customPinPhotos: {},
       hideFound: false,
       onlyVideos: false,
       searchQuery: "",
@@ -78,6 +91,23 @@ export const useMapStore = create<MapStoreState>()(
           foundPinIds: [...new Set(pinIds)].sort((a, b) => a - b),
         }),
 
+      setCustomPinPhoto: (slug, kind, url) =>
+        set((state) => {
+          const prev = state.customPinPhotos[slug] ?? { updatedAt: Date.now() };
+          return {
+            customPinPhotos: {
+              ...state.customPinPhotos,
+              [slug]: {
+                ...prev,
+                ...(kind === "game"
+                  ? { gamePhotoUrl: url }
+                  : { realPhotoUrl: url }),
+                updatedAt: Date.now(),
+              },
+            },
+          };
+        }),
+
       setCategoryVisible: (slug, visible) =>
         set((state) => ({
           visibleCategories: { ...state.visibleCategories, [slug]: visible },
@@ -100,13 +130,13 @@ export const useMapStore = create<MapStoreState>()(
       setSidebarOpen: (open) => set({ sidebarOpen: open }),
     }),
     {
-      name: "gta6maps-map-progress-v2",
+      name: "gta6maps-map-progress-v3",
       storage: getSafeJsonStorage(),
       partialize: (state) => ({
         foundPinIds: state.foundPinIds,
         visibleCategories: state.visibleCategories,
+        customPinPhotos: state.customPinPhotos,
         hideFound: state.hideFound,
-        activeBasemap: state.activeBasemap,
       }),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);

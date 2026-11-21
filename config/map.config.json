@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "projection": "planar",
   "bounds": {
     "minX": -16384,
@@ -28,35 +28,13 @@
   "tileLayers": [
     {
       "id": "satellite",
-      "labelPt": "Satélite (Day)",
+      "labelPt": "Padrão (Leonida)",
       "tileUrlTemplate": "/api/tiles/satellite/{z}/{x}/{y}",
       "tileSize": 256,
       "minZoom": 2,
       "maxZoom": 8,
-      "attribution": "GTADB.org & Contributors (CC BY 4.0)",
+      "attribution": "GTA6Maps Brasil",
       "default": true,
-      "enabled": true
-    },
-    {
-      "id": "atlas",
-      "labelPt": "Atlas (Dupzor v51)",
-      "tileUrlTemplate": "/api/tiles/atlas/{z}/{x}/{y}",
-      "tileSize": 256,
-      "minZoom": 2,
-      "maxZoom": 7,
-      "attribution": "GTADB.org & Dupzor Mapping Project (CC BY 4.0)",
-      "default": false,
-      "enabled": true
-    },
-    {
-      "id": "roads",
-      "labelPt": "Híbrido (Yanis v18)",
-      "tileUrlTemplate": "/api/tiles/roads/{z}/{x}/{y}",
-      "tileSize": 256,
-      "minZoom": 2,
-      "maxZoom": 7,
-      "attribution": "GTADB.org & Yanis Mapping Project (CC BY 4.0)",
-      "default": false,
       "enabled": true
     }
   ]

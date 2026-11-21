@@ -38,4 +38,21 @@ export class MapApiService {
     >(`/v1/public/pins/${encodeURIComponent(slug)}`);
     return response.data.pin;
   }
+
+  public async updatePinMedia(
+    slug: string,
+    payload: {
+      gamePhotoUrl?: string | null;
+      realPhotoUrl?: string | null;
+      screenshotUrl?: string | null;
+    },
+    token: string
+  ): Promise<PinDetailDto> {
+    const response = await this.httpClient.patch<
+      ApiEnvelopeDto<{ pin: PinDetailDto }>
+    >(`/v1/pins/${encodeURIComponent(slug)}/media`, payload, {
+      bearerToken: token,
+    });
+    return response.data.pin;
+  }
 }

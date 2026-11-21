@@ -254,6 +254,8 @@ export const PinSeedItemSchema = z.object({
   elevationHint: z.string().default("ground"),
   verified: z.boolean().default(false),
   screenshotUrl: z.string().nullable().optional(),
+  gamePhotoUrl: z.string().nullable().optional(),
+  realPhotoUrl: z.string().nullable().optional(),
   videos: z.array(PinSeedVideoSchema).optional(),
 });
 

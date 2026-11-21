@@ -1,5 +1,5 @@
 {
-  "version": "1.2.0",
+  "version": "2.0.0",
   "sprites": {
     "baseUrl": "/assets/sprites/leonida-v1",
     "pixelRatio": 2,
@@ -17,31 +17,485 @@
     "pinScreenshot": "/assets/placeholders/pin-preview.svg"
   },
   "icons": {
-    "bar": { "path": "/assets/icons/bar.svg", "colorHex": "#ec4899", "labelPt": "Bar" },
-    "food": { "path": "/assets/icons/food.svg", "colorHex": "#f97316", "labelPt": "Comida" },
-    "food-vendor": { "path": "/assets/icons/food-vendor.svg", "colorHex": "#fb923c", "labelPt": "Vendedor de Comida" },
-    "coffee": { "path": "/assets/icons/coffee.svg", "colorHex": "#d97706", "labelPt": "Café" },
-    "liquor-store": { "path": "/assets/icons/liquor-store.svg", "colorHex": "#db2777", "labelPt": "Loja de Bebidas" },
-    "convenience": { "path": "/assets/icons/convenience.svg", "colorHex": "#f59e0b", "labelPt": "Conveniência" },
-    "clothes": { "path": "/assets/icons/clothes.svg", "colorHex": "#a855f7", "labelPt": "Roupas" },
-    "shoe-store": { "path": "/assets/icons/shoe-store.svg", "colorHex": "#9333ea", "labelPt": "Calçados" },
-    "electronics": { "path": "/assets/icons/electronics.svg", "colorHex": "#6366f1", "labelPt": "Eletrônicos" },
-    "barber": { "path": "/assets/icons/barber.svg", "colorHex": "#c026d3", "labelPt": "Barbearia & Salão" },
-    "weapon-shop": { "path": "/assets/icons/weapon-shop.svg", "colorHex": "#ef4444", "labelPt": "Loja de Armas" },
-    "tattoo": { "path": "/assets/icons/tattoo.svg", "colorHex": "#8b5cf6", "labelPt": "Tatuagem" },
-    "garage": { "path": "/assets/icons/garage.svg", "colorHex": "#3b82f6", "labelPt": "Garagem" },
-    "mod-shop": { "path": "/assets/icons/mod-shop.svg", "colorHex": "#06b6d4", "labelPt": "Oficina" },
-    "gas-station": { "path": "/assets/icons/gas-station.svg", "colorHex": "#eab308", "labelPt": "Posto" },
-    "ev-charger": { "path": "/assets/icons/ev-charger.svg", "colorHex": "#22c55e", "labelPt": "Carregador EV" },
-    "safehouse": { "path": "/assets/icons/safehouse.svg", "colorHex": "#10b981", "labelPt": "Esconderijo" },
-    "marina-airport": { "path": "/assets/icons/marina-airport.svg", "colorHex": "#0ea5e9", "labelPt": "Marina / Aeroporto" },
-    "police-hospital": { "path": "/assets/icons/police-hospital.svg", "colorHex": "#dc2626", "labelPt": "Delegacia / Hospital" },
-    "stunt-jump": { "path": "/assets/icons/stunt-jump.svg", "colorHex": "#f43f5e", "labelPt": "Salto Único" },
-    "collectible": { "path": "/assets/icons/collectible.svg", "colorHex": "#fbbf24", "labelPt": "Colecionável" },
-    "rare-vehicle": { "path": "/assets/icons/rare-vehicle.svg", "colorHex": "#38bdf8", "labelPt": "Veículo Raro" },
-    "mission": { "path": "/assets/icons/mission.svg", "colorHex": "#fde047", "labelPt": "Missão" },
-    "random-event": { "path": "/assets/icons/random-event.svg", "colorHex": "#c084fc", "labelPt": "Evento Aleatório" },
-    "landmark": { "path": "/assets/icons/landmark.svg", "colorHex": "#fb7185", "labelPt": "Ponto Turístico" },
-    "beach-park": { "path": "/assets/icons/beach-park.svg", "colorHex": "#14b8a6", "labelPt": "Praia / Parque" }
+    "bar": {
+      "path": "/assets/icons/bar.svg",
+      "colorHex": "#ec4899",
+      "labelPt": "Bar"
+    },
+    "food": {
+      "path": "/assets/icons/food.svg",
+      "colorHex": "#f97316",
+      "labelPt": "Comida"
+    },
+    "food-vendor": {
+      "path": "/assets/icons/food-vendor.svg",
+      "colorHex": "#fb923c",
+      "labelPt": "Vendedor de Comida"
+    },
+    "coffee": {
+      "path": "/assets/icons/coffee.svg",
+      "colorHex": "#d97706",
+      "labelPt": "Café"
+    },
+    "liquor-store": {
+      "path": "/assets/icons/liquor-store.svg",
+      "colorHex": "#db2777",
+      "labelPt": "Loja de Bebidas"
+    },
+    "convenience": {
+      "path": "/assets/icons/convenience.svg",
+      "colorHex": "#f59e0b",
+      "labelPt": "Conveniência"
+    },
+    "clothes": {
+      "path": "/assets/icons/clothes.svg",
+      "colorHex": "#a855f7",
+      "labelPt": "Roupas"
+    },
+    "shoe-store": {
+      "path": "/assets/icons/shoe-store.svg",
+      "colorHex": "#9333ea",
+      "labelPt": "Calçados"
+    },
+    "electronics": {
+      "path": "/assets/icons/electronics.svg",
+      "colorHex": "#6366f1",
+      "labelPt": "Lojas de Eletrônicos"
+    },
+    "barber": {
+      "path": "/assets/icons/barber.svg",
+      "colorHex": "#c026d3",
+      "labelPt": "Barbearia & Salão"
+    },
+    "weapon-shop": {
+      "path": "/assets/icons/weapon-shop.svg",
+      "colorHex": "#ef4444",
+      "labelPt": "Loja de Armas"
+    },
+    "tattoo": {
+      "path": "/assets/icons/tattoo.svg",
+      "colorHex": "#8b5cf6",
+      "labelPt": "Tatuagem"
+    },
+    "garage": {
+      "path": "/assets/icons/garage.svg",
+      "colorHex": "#3b82f6",
+      "labelPt": "Garagem"
+    },
+    "mod-shop": {
+      "path": "/assets/icons/mod-shop.svg",
+      "colorHex": "#06b6d4",
+      "labelPt": "Oficina"
+    },
+    "gas-station": {
+      "path": "/assets/icons/gas-station.svg",
+      "colorHex": "#eab308",
+      "labelPt": "Posto"
+    },
+    "ev-charger": {
+      "path": "/assets/icons/ev-charger.svg",
+      "colorHex": "#22c55e",
+      "labelPt": "Carregador EV"
+    },
+    "safehouse": {
+      "path": "/assets/icons/safehouse.svg",
+      "colorHex": "#10b981",
+      "labelPt": "Esconderijo"
+    },
+    "marina-airport": {
+      "path": "/assets/icons/marina-airport.svg",
+      "colorHex": "#0ea5e9",
+      "labelPt": "Marina / Aeroporto"
+    },
+    "police-hospital": {
+      "path": "/assets/icons/police-hospital.svg",
+      "colorHex": "#dc2626",
+      "labelPt": "Delegacia / Hospital"
+    },
+    "stunt-jump": {
+      "path": "/assets/icons/stunt-jump.svg",
+      "colorHex": "#f43f5e",
+      "labelPt": "Salto Único"
+    },
+    "collectible": {
+      "path": "/assets/icons/collectible.svg",
+      "colorHex": "#fbbf24",
+      "labelPt": "Colecionável"
+    },
+    "rare-vehicle": {
+      "path": "/assets/icons/rare-vehicle.svg",
+      "colorHex": "#38bdf8",
+      "labelPt": "Veículo Raro"
+    },
+    "mission": {
+      "path": "/assets/icons/mission.svg",
+      "colorHex": "#fde047",
+      "labelPt": "Missão"
+    },
+    "random-event": {
+      "path": "/assets/icons/random-event.svg",
+      "colorHex": "#c084fc",
+      "labelPt": "Evento Aleatório"
+    },
+    "landmark": {
+      "path": "/assets/icons/landmark.svg",
+      "colorHex": "#fb7185",
+      "labelPt": "Ponto Turístico"
+    },
+    "beach-park": {
+      "path": "/assets/icons/beach-park.svg",
+      "colorHex": "#14b8a6",
+      "labelPt": "Praia / Parque"
+    },
+    "bars": {
+      "path": "/assets/icons/bars.svg",
+      "colorHex": "#ec4899",
+      "labelPt": "Bares"
+    },
+    "street-food": {
+      "path": "/assets/icons/street-food.svg",
+      "colorHex": "#fb923c",
+      "labelPt": "Vendedores de Comida de Rua"
+    },
+    "cafes": {
+      "path": "/assets/icons/cafes.svg",
+      "colorHex": "#d97706",
+      "labelPt": "Cafés & Para Viagem"
+    },
+    "fast-food": {
+      "path": "/assets/icons/fast-food.svg",
+      "colorHex": "#f97316",
+      "labelPt": "Fast Food"
+    },
+    "liquor-stores": {
+      "path": "/assets/icons/liquor-stores.svg",
+      "colorHex": "#db2777",
+      "labelPt": "Lojas de Bebidas"
+    },
+    "convenience-stores": {
+      "path": "/assets/icons/convenience-stores.svg",
+      "colorHex": "#f59e0b",
+      "labelPt": "Lojas de Conveniência"
+    },
+    "clothing": {
+      "path": "/assets/icons/clothing.svg",
+      "colorHex": "#a855f7",
+      "labelPt": "Lojas de Roupas"
+    },
+    "footwear": {
+      "path": "/assets/icons/footwear.svg",
+      "colorHex": "#9333ea",
+      "labelPt": "Lojas de Calçados"
+    },
+    "salons": {
+      "path": "/assets/icons/salons.svg",
+      "colorHex": "#c026d3",
+      "labelPt": "Salões de Beleza & Barbearias"
+    },
+    "tattoos": {
+      "path": "/assets/icons/tattoos.svg",
+      "colorHex": "#8b5cf6",
+      "labelPt": "Estúdios de Tatuagem"
+    },
+    "ammu-nation": {
+      "path": "/assets/icons/ammu-nation.svg",
+      "colorHex": "#ef4444",
+      "labelPt": "Lojas de Armas"
+    },
+    "gas-stations": {
+      "path": "/assets/icons/gas-stations.svg",
+      "colorHex": "#eab308",
+      "labelPt": "Postos de Combustível"
+    },
+    "pay-n-spray": {
+      "path": "/assets/icons/pay-n-spray.svg",
+      "colorHex": "#06b6d4",
+      "labelPt": "Pay 'n' Spray"
+    },
+    "mod-shops": {
+      "path": "/assets/icons/mod-shops.svg",
+      "colorHex": "#0891b2",
+      "labelPt": "Oficinas de Tuning (Mod Shops)"
+    },
+    "car-washes": {
+      "path": "/assets/icons/car-washes.svg",
+      "colorHex": "#38bdf8",
+      "labelPt": "Lava-Rápidos"
+    },
+    "ev-chargers": {
+      "path": "/assets/icons/ev-chargers.svg",
+      "colorHex": "#22c55e",
+      "labelPt": "Carregadores Elétricos (EV)"
+    },
+    "garages": {
+      "path": "/assets/icons/garages.svg",
+      "colorHex": "#3b82f6",
+      "labelPt": "Garagens"
+    },
+    "vehicle-rentals": {
+      "path": "/assets/icons/vehicle-rentals.svg",
+      "colorHex": "#f59e0b",
+      "labelPt": "Aluguel de Veículos"
+    },
+    "atms": {
+      "path": "/assets/icons/atms.svg",
+      "colorHex": "#10b981",
+      "labelPt": "Caixas Eletrônicos (ATMs)"
+    },
+    "train-stations": {
+      "path": "/assets/icons/train-stations.svg",
+      "colorHex": "#0284c7",
+      "labelPt": "Estações de Trem & Metrô"
+    },
+    "bus-stops": {
+      "path": "/assets/icons/bus-stops.svg",
+      "colorHex": "#0ea5e9",
+      "labelPt": "Pontos de Ônibus"
+    },
+    "ferry-terminals": {
+      "path": "/assets/icons/ferry-terminals.svg",
+      "colorHex": "#0369a1",
+      "labelPt": "Terminais de Balsa (Ferry)"
+    },
+    "smash-n-grabs": {
+      "path": "/assets/icons/smash-n-grabs.svg",
+      "colorHex": "#16a34a",
+      "labelPt": "Assaltos Rápidos (Smash 'n' Grabs)"
+    },
+    "gang-operations": {
+      "path": "/assets/icons/gang-operations.svg",
+      "colorHex": "#dc2626",
+      "labelPt": "Operações de Gangues"
+    },
+    "bank-jobs": {
+      "path": "/assets/icons/bank-jobs.svg",
+      "colorHex": "#15803d",
+      "labelPt": "Assaltos a Banco & Cofres"
+    },
+    "payday-loans": {
+      "path": "/assets/icons/payday-loans.svg",
+      "colorHex": "#22c55e",
+      "labelPt": "Agências de Empréstimo (Payday Loans)"
+    },
+    "kitty-litter-labs": {
+      "path": "/assets/icons/kitty-litter-labs.svg",
+      "colorHex": "#84cc16",
+      "labelPt": "Laboratórios Clandestinos"
+    },
+    "vehicle-thefts": {
+      "path": "/assets/icons/vehicle-thefts.svg",
+      "colorHex": "#65a30d",
+      "labelPt": "Roubos de Veículos (Moses)"
+    },
+    "safes": {
+      "path": "/assets/icons/safes.svg",
+      "colorHex": "#059669",
+      "labelPt": "Cofres (Safes)"
+    },
+    "delivery-points": {
+      "path": "/assets/icons/delivery-points.svg",
+      "colorHex": "#10b981",
+      "labelPt": "Pontos de Entrega"
+    },
+    "randys-wish-list": {
+      "path": "/assets/icons/randys-wish-list.svg",
+      "colorHex": "#34d399",
+      "labelPt": "Lista de Desejos do Randy"
+    },
+    "robbery-tips": {
+      "path": "/assets/icons/robbery-tips.svg",
+      "colorHex": "#4ade80",
+      "labelPt": "Dicas de Assalto"
+    },
+    "main-missions": {
+      "path": "/assets/icons/main-missions.svg",
+      "colorHex": "#eab308",
+      "labelPt": "Missões Principais"
+    },
+    "optional-missions": {
+      "path": "/assets/icons/optional-missions.svg",
+      "colorHex": "#f59e0b",
+      "labelPt": "Missões Opcionais"
+    },
+    "side-missions": {
+      "path": "/assets/icons/side-missions.svg",
+      "colorHex": "#fbbf24",
+      "labelPt": "Missões Secundárias"
+    },
+    "random-events": {
+      "path": "/assets/icons/random-events.svg",
+      "colorHex": "#c084fc",
+      "labelPt": "Eventos Aleatórios"
+    },
+    "safehouses": {
+      "path": "/assets/icons/safehouses.svg",
+      "colorHex": "#10b981",
+      "labelPt": "Esconderijos (Safehouses)"
+    },
+    "races": {
+      "path": "/assets/icons/races.svg",
+      "colorHex": "#f43f5e",
+      "labelPt": "Corridas"
+    },
+    "stunt-jumps": {
+      "path": "/assets/icons/stunt-jumps.svg",
+      "colorHex": "#e11d48",
+      "labelPt": "Saltos Únicos (Stunt Jumps)"
+    },
+    "aerial-stunts": {
+      "path": "/assets/icons/aerial-stunts.svg",
+      "colorHex": "#06b6d4",
+      "labelPt": "Acrobacias Aéreas (No Mar e Pontes)"
+    },
+    "base-jumps": {
+      "path": "/assets/icons/base-jumps.svg",
+      "colorHex": "#14b8a6",
+      "labelPt": "Saltos de Paraquedas (BASE Jumps)"
+    },
+    "shooting-ranges": {
+      "path": "/assets/icons/shooting-ranges.svg",
+      "colorHex": "#ef4444",
+      "labelPt": "Estandes de Tiro"
+    },
+    "drone-trials": {
+      "path": "/assets/icons/drone-trials.svg",
+      "colorHex": "#0ea5e9",
+      "labelPt": "Desafios de Drone"
+    },
+    "gyms": {
+      "path": "/assets/icons/gyms.svg",
+      "colorHex": "#0d9488",
+      "labelPt": "Academias"
+    },
+    "golf": {
+      "path": "/assets/icons/golf.svg",
+      "colorHex": "#10b981",
+      "labelPt": "Campos de Golfe"
+    },
+    "hunting": {
+      "path": "/assets/icons/hunting.svg",
+      "colorHex": "#65a30d",
+      "labelPt": "Áreas de Caça"
+    },
+    "fishing": {
+      "path": "/assets/icons/fishing.svg",
+      "colorHex": "#0284c7",
+      "labelPt": "Pontos de Pesca (Mar e Rios)"
+    },
+    "strip-clubs": {
+      "path": "/assets/icons/strip-clubs.svg",
+      "colorHex": "#ec4899",
+      "labelPt": "Vida Noturna & Strip Clubs"
+    },
+    "arcade-games": {
+      "path": "/assets/icons/arcade-games.svg",
+      "colorHex": "#8b5cf6",
+      "labelPt": "Fliperamas (Arcade Games)"
+    },
+    "pool-tables": {
+      "path": "/assets/icons/pool-tables.svg",
+      "colorHex": "#059669",
+      "labelPt": "Mesas de Sinuca"
+    },
+    "basketball-hoops": {
+      "path": "/assets/icons/basketball-hoops.svg",
+      "colorHex": "#f97316",
+      "labelPt": "Quadras de Basquete"
+    },
+    "collectible-cards": {
+      "path": "/assets/icons/collectible-cards.svg",
+      "colorHex": "#ec4899",
+      "labelPt": "Cartas Colecionáveis"
+    },
+    "unique-vehicles": {
+      "path": "/assets/icons/unique-vehicles.svg",
+      "colorHex": "#38bdf8",
+      "labelPt": "Veículos Únicos"
+    },
+    "weapon-variants": {
+      "path": "/assets/icons/weapon-variants.svg",
+      "colorHex": "#f43f5e",
+      "labelPt": "Variantes de Armas Únicas"
+    },
+    "kenton-sets": {
+      "path": "/assets/icons/kenton-sets.svg",
+      "colorHex": "#d946ef",
+      "labelPt": "Conjuntos Kenton"
+    },
+    "oddities": {
+      "path": "/assets/icons/oddities.svg",
+      "colorHex": "#a855f7",
+      "labelPt": "Curiosidades & Mistérios (Oddities)"
+    },
+    "landmarks": {
+      "path": "/assets/icons/landmarks.svg",
+      "colorHex": "#fb7185",
+      "labelPt": "Pontos Históricos & Marcos"
+    },
+    "magazines": {
+      "path": "/assets/icons/magazines.svg",
+      "colorHex": "#f472b6",
+      "labelPt": "Revistas"
+    },
+    "sculptures": {
+      "path": "/assets/icons/sculptures.svg",
+      "colorHex": "#e879f9",
+      "labelPt": "Esculturas"
+    },
+    "books": {
+      "path": "/assets/icons/books.svg",
+      "colorHex": "#c084fc",
+      "labelPt": "Livros"
+    },
+    "playlists": {
+      "path": "/assets/icons/playlists.svg",
+      "colorHex": "#818cf8",
+      "labelPt": "Playlists de Música"
+    },
+    "murals": {
+      "path": "/assets/icons/murals.svg",
+      "colorHex": "#fb923c",
+      "labelPt": "Murais & Grafites"
+    },
+    "missing-tourists": {
+      "path": "/assets/icons/missing-tourists.svg",
+      "colorHex": "#fbbf24",
+      "labelPt": "Turistas Desaparecidos"
+    },
+    "meteorites": {
+      "path": "/assets/icons/meteorites.svg",
+      "colorHex": "#f97316",
+      "labelPt": "Meteoritos"
+    },
+    "flamingos": {
+      "path": "/assets/icons/flamingos.svg",
+      "colorHex": "#f43f5e",
+      "labelPt": "Flamingos"
+    },
+    "underwater-discoveries": {
+      "path": "/assets/icons/underwater-discoveries.svg",
+      "colorHex": "#06b6d4",
+      "labelPt": "Descobertas Subaquáticas (No Mar)"
+    },
+    "easter-eggs": {
+      "path": "/assets/icons/easter-eggs.svg",
+      "colorHex": "#eab308",
+      "labelPt": "Easter Eggs"
+    },
+    "real-world-references": {
+      "path": "/assets/icons/real-world-references.svg",
+      "colorHex": "#64748b",
+      "labelPt": "Referências do Mundo Real"
+    },
+    "map-notes": {
+      "path": "/assets/icons/map-notes.svg",
+      "colorHex": "#475569",
+      "labelPt": "Notas do Mapa"
+    },
+    "misc-map-pins": {
+      "path": "/assets/icons/misc-map-pins.svg",
+      "colorHex": "#94a3b8",
+      "labelPt": "Outros Pinos do Mapa"
+    }
   }
 }

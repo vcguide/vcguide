@@ -5,6 +5,7 @@ import type {
   PinDetailRecord,
   PinSummaryRecord,
   RegionCountRecord,
+  UpdatePinMediaInput,
 } from "../domain/interfaces/index.js";
 import type { PostgresDatabase } from "../infrastructure/database/PostgresDatabase.js";
 import {
@@ -76,6 +77,8 @@ export class PinRepository implements IPinRepository {
         howToReachPt: pins.howToReachPt,
         floridaRefPt: pins.floridaRefPt,
         screenshotUrl: pins.screenshotUrl,
+        gamePhotoUrl: pins.gamePhotoUrl,
+        realPhotoUrl: pins.realPhotoUrl,
         categorySlug: categories.slug,
         categoryNamePt: categories.namePt,
         iconKey: categories.iconKey,
@@ -168,5 +171,29 @@ export class PinRepository implements IPinRepository {
       .orderBy(regions.sortOrder);
 
     return rows.map((r) => ({ slug: r.slug, count: Number(r.count) }));
+  }
+
+  public async updatePinMedia(
+    input: UpdatePinMediaInput
+  ): Promise<PinDetailRecord | null> {
+    const db = this.database.getDb();
+    const now = Date.now();
+
+    const updateSet: Record<string, unknown> = { updatedAt: now };
+    if (input.gamePhotoUrl !== undefined) {
+      updateSet.gamePhotoUrl = input.gamePhotoUrl;
+    }
+    if (input.realPhotoUrl !== undefined) {
+      updateSet.realPhotoUrl = input.realPhotoUrl;
+    }
+    if (input.screenshotUrl !== undefined) {
+      updateSet.screenshotUrl = input.screenshotUrl;
+    }
+    if (input.updatedByUserId !== undefined) {
+      updateSet.updatedByUserId = input.updatedByUserId;
+    }
+
+    await db.update(pins).set(updateSet).where(eq(pins.slug, input.slug));
+    return this.findPublishedBySlug(input.slug);
   }
 }

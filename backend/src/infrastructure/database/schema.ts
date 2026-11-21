@@ -250,6 +250,8 @@ export const pins = pgTable(
     status: varchar("status", { length: 24 }).notNull().default("published"),
     verified: boolean("verified").notNull().default(false),
     screenshotUrl: text("screenshot_url"),
+    gamePhotoUrl: text("game_photo_url"),
+    realPhotoUrl: text("real_photo_url"),
     createdByUserId: bigint("created_by_user_id", { mode: "number" }).references(
       () => users.id,
       { onDelete: "set null" }

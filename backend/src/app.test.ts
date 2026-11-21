@@ -201,11 +201,11 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
 
     const pinsRes = await app.inject({ method: "GET", url: "/v1/public/pins" });
     expect(pinsRes.statusCode).toBe(200);
-    expect(pinsRes.json().data.totalCount).toBeGreaterThanOrEqual(80);
+    expect(pinsRes.json().data.totalCount).toBe(2546);
 
     const detailRes = await app.inject({
       method: "GET",
-      url: "/v1/public/pins/gtadb-l1",
+      url: "/v1/public/pins/gps-ammu-nation-1",
     });
     expect(detailRes.statusCode).toBe(200);
     expect(detailRes.json().data.pin.videos.length).toBeGreaterThanOrEqual(1);

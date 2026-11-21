@@ -36,15 +36,13 @@ describe("buildLeonidaMapStyle", () => {
       features: [],
     };
 
-    for (const mode of ["satellite", "atlas", "roads"] as const) {
-      const style = buildLeonidaMapStyle({
-        mode,
-        mapConfig,
-        regionLabels,
-        pins: emptyPins,
-      });
-      const errors = validateStyleMin(style);
-      expect(errors).toEqual([]);
-    }
+    const style = buildLeonidaMapStyle({
+      mode: "satellite",
+      mapConfig,
+      regionLabels,
+      pins: emptyPins,
+    });
+    const errors = validateStyleMin(style);
+    expect(errors).toEqual([]);
   });
 });

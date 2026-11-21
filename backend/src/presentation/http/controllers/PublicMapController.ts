@@ -20,6 +20,12 @@ const PinSlugParamSchema = z.object({
   slug: z.string().trim().min(1).max(180),
 });
 
+const UpdatePinMediaBodySchema = z.object({
+  gamePhotoUrl: z.string().trim().max(4000000).nullable().optional(),
+  realPhotoUrl: z.string().trim().max(4000000).nullable().optional(),
+  screenshotUrl: z.string().trim().max(4000000).nullable().optional(),
+});
+
 export class PublicMapController {
   private readonly pinService: PinService;
   private readonly messages: MessageResponseBuilder;
@@ -107,6 +113,34 @@ export class PublicMapController {
         messageKey: "map.catalog.loaded",
         lang: this.resolveLang(request),
         data: summary,
+      })
+    );
+  };
+
+  public updatePinMedia = async (
+    request: FastifyRequest<{ Params: { slug: string } }>,
+    reply: FastifyReply
+  ) => {
+    const parsedParams = PinSlugParamSchema.safeParse(request.params);
+    const parsedBody = UpdatePinMediaBodySchema.safeParse(request.body ?? {});
+    if (!parsedParams.success || !parsedBody.success) {
+      throw new ValidationError();
+    }
+
+    const pin = await this.pinService.updatePinMedia({
+      slug: parsedParams.data.slug,
+      gamePhotoUrl: parsedBody.data.gamePhotoUrl,
+      realPhotoUrl: parsedBody.data.realPhotoUrl,
+      screenshotUrl: parsedBody.data.screenshotUrl,
+      updatedByUserId: request.authUser?.id ?? null,
+    });
+
+    return reply.code(200).send(
+      this.messages.build({
+        code: "MAP_PIN_MEDIA_UPDATED",
+        messageKey: "map.pin.loaded",
+        lang: this.resolveLang(request),
+        data: { pin },
       })
     );
   };

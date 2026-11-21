@@ -1,49 +1,36 @@
-# Plano de Implementação — Banco de Dados, Usuários/Sessões/Cargos, Framework Errors/Messages/Translates, Assets & Deploy Online
+# Plano de Implementação & Arquitetura Viva — GTA6Maps Brasil
 
-> **Status Atual:** Implementado localmente e pronto para deploy online na VPS (`198.89.99.42:3400` Front-End / `198.89.99.42:3401` Back-End).
-
----
-
-## 1. Modelagem Relacional 100% Numérica (`BIGSERIAL` + `BIGINT` Epoch ms)
-
-- **`users` (`id BIGSERIAL PK 1, 2, 3...`)**:
-  - `username` (`@` único case-insensitive via `uq_users_username_lower`), `display_name`, `email` (obrigatório, único case-insensitive via `uq_users_email_lower`, permitindo login com `@username` ou `email`), `password_hash` (`bcryptjs` salt 12).
-  - Telemetria completa: `first_login`, `last_login`, `first_ip`, `last_ip`, `registered_ip`, `ip_history` (JSONB), `first_proxy`, `last_proxy`, `first_version`, `last_version`, `first_platform`, `last_platform`, `last_session_id` (FK circular `fk_users_last_session`).
-  - Controle: `role_id` (`REFERENCES roles(id)`), `plan` (`free`, `vip`, `administration`), `status` (`active`, `pending_verification`, `suspended`, `banned`, `deleted`), `preferred_language`, `registered_at`, `created_at`, `updated_at`.
-  - Tabela 1:1 `users_preferences` (`fast_login`, `hide_found_pins`, `default_map_layer`) e `user_oauth_accounts` (`user_id BIGINT`) para futura vinculação Google/Discord.
-- **`users_sessions` (`id BIGSERIAL PK`)**:
-  - `session_uuid` (para `jti` do JWT e cache Redis `<1ms` em `gta6maps:session:<uuid>`), `user_id` (`REFERENCES users(id) ON DELETE CASCADE`), `proxy_id`, `login_time`, `logout_time`, `duration` (`logout_time - login_time`), `status` (`active`, `expired`, `revoked`), `ip`, `version`, `platform`, `user_agent`, `expires_at`, `created_at`, `updated_at`.
-- **Sistema Extensível de Cargos (`roles`, `user_roles`, `role_history`)**:
-  - Cargos iniciais definidos em `config/roles.config.json` (`member`, `vip`, `creator`, `cartographer`, `moderator`, `admin`, `owner`) e extensíveis via JSON ou `/v1/admin/roles`.
-- **Domínio do Mapa & Auditoria**: `regions`, `categories`, `pins`, `pin_videos`, `pin_submissions`, `user_checklists`, `cheat_codes` e `log_errors` — todos usando `BIGSERIAL` e FKs estritas para `users(id)`.
-- **Auto-Inicialização no Boot**: `DatabaseInitializer` aplica `schema.sql` (`pgcrypto`, `unaccent`, `pg_trgm`) e faz seed idempotente de `roles`, `regions` e `categories` a partir de `config/*.config.json`.
+> **Status Atual:** Em produção na VPS Ryzen (`http://198.89.99.42:3400` Front-End Web / `http://198.89.99.42:3401` Back-End REST & `/docs` Swagger) com os **2.546 pinos in-game oficiais em 71 categorias**, fotos HD editáveis (`GTA VI` vs `Flórida Real`), barra fixa minimizável, suporte a tecla `ESC` e desambiguação inteligente em *zoom-out*.
 
 ---
 
-## 2. Framework Unificado de `Errors`, `Messages` & `Translates` (100% JSON)
+## 1. Catálogo 100% In-Game (`2.546` Pinos & `71` Categorias em `8` Grupos)
 
-- **Translates sem Banco de Dados (`config/locales/*.json`)**:
-  - `TranslationService` (`backend/src/shared/translations/TranslationService.ts`) carrega todos os `.json` de `config/locales/` em memória (`O(1)` lookup, interpolação `{campo}` e `%s`) e expõe `GET /v1/public/translations` e `GET /v1/public/translations/:lang`.
-  - No front-end, `TranslationProvider` + `useTranslation()` (`frontend/src/context/TranslationContext.tsx`) hidratam do servidor sem flash e alternam idiomas sem query SQL.
-- **Messages (`MessageResponseBuilder`)**: envelope padrão `{ ok: true, code, messageKey, message, data, timestamp }`.
-- **Errors (`AppError` RFC 9457 + `ErrorAuditor` + `ErrorMapper`)**: respostas `application/problem+json` traduzidas automaticamente por `X-Language`/`Accept-Language`, com `incidentId` UUID persistido em `log_errors` (trava anti-recursão + fallback `23503`).
+Seguindo rigorosamente a curadoria in-game do `gta6gps.com` (sem pontos especulativos fora do jogo):
+- **8 Grupos em `config/categories.config.json`**:
+  1. `Comida e Bebida` (`bars`, `street-food`, `cafes`, `fast-food`, `liquor-stores`, `convenience-stores`)
+  2. `Lojas` (`clothing`, `footwear`, `electronics`, `salons`, `tattoos`, `ammu-nation`)
+  3. `Carros e Dinheiro` (`gas-stations`, `pay-n-spray`, `mod-shops`, `car-washes`, `ev-chargers`, `garages`, `vehicle-rentals`, `atms`)
+  4. `Transporte` (`train-stations`, `bus-stops`, `ferry-terminals`)
+  5. `Crimes e Trabalhos` (`smash-n-grabs`, `gang-operations`, `bank-jobs`, `payday-loans`, `kitty-litter-labs`, `vehicle-thefts`, `safes`, `delivery-points`, `randys-wish-list`, `robbery-tips`)
+  6. `Atividades e Missões` (`main-missions`, `optional-missions`, `side-missions`, `random-events`, `safehouses`, `races`, `stunt-jumps`, `aerial-stunts`, `base-jumps`, `shooting-ranges`, `drone-trials`, `gyms`, `golf`, `hunting`, `fishing`, `strip-clubs`, `arcade-games`, `pool-tables`, `basketball-hoops`)
+  7. `Colecionáveis` (`collectible-cards`, `unique-vehicles`, `weapon-variants`, `kenton-sets`, `oddities`, `landmarks`, `magazines`, `sculptures`, `books`, `playlists`, `murals`, `missing-tourists`, `meteorites`, `flamingos`, `underwater-discoveries`, `easter-eggs`)
+  8. `Referências do Mapa` (`real-world-references`, `map-notes`, `misc-map-pins`)
+- **Coletáveis e Atividades no Mar**: inclui todos os pontos marítimos nas Ilhas de Leonida e costa (`underwater-discoveries`, `aerial-stunts`, `fishing`, `ferry-terminals`).
 
 ---
 
-## 3. Assets Físicos & Validador Automatizado
+## 2. Fotos HD Editáveis (`gamePhotoUrl` & `realPhotoUrl`)
 
-- Todos os **25 assets** referenciados em `config/assets.config.json` existem fisicamente em `frontend/public/` (logos `logo-dark.svg`/`logo-light.svg`/`og-default.svg`, placeholders, spritesheet e **17 ícones SVG** por categoria) e são validados no CI pelo comando `npm run validate:assets`.
+Cada pino possui suporte completo a imagens em alta resolução do jogo (`GTA VI`) e da vida real (`Flórida Real`):
+1. **Edição via JSON**: `config/pins.seed.json` aceita `gamePhotoUrl`, `realPhotoUrl` e `screenshotUrl`.
+2. **Edição via Interface (`PinDetailDrawer.tsx`)**: botão **`Editar Foto HD`** permite colar qualquer URL de imagem em alta resolução ou fazer upload direto do computador (Data URL), salvando instantaneamente no navegador (`useMapStore.customPinPhotos`) e, quando autenticado, persistindo no PostgreSQL (`pins.game_photo_url`, `pins.real_photo_url`) via `PATCH /v1/pins/:slug/media` com invalidação imediata do cache Redis (`gta6maps:pin:<slug>`).
 
 ---
 
-## 4. Próximos Passos para Construção do Site (Pós-Deploy Online)
+## 3. UX do Mapa, Barra Fixa Minimizável, Atalho `ESC` & Clique em Zoom-Out
 
-1. **Sprint 2 — Motor de Mapa Interativo (`/mapa`)**:
-   - Endpoints `GET /v1/public/pins` (GeoJSON cacheado em `gta6maps:pins:published:v1`) e `GET /v1/public/pins/:slug`.
-   - Componente client-only `LeonidaMap` (`MapLibre GL JS v6`, `setWorkerUrl`, projeção planar `identity`, GPU Sprite Atlas, `setFeatureState`) + Sidebar Vice City (Desktop) e Bottom Sheet (Mobile).
-2. **Sprint 3 — Guias Curtos em Vídeo (Lazy Facade) + Checklist Híbrido**:
-   - `VideoFacadeCard` para YouTube/Shorts (`?start=`), TikTok e Reels com **crédito visível aos criadores brasileiros**.
-   - Checklist instantâneo em `localStorage` (`Zustand`) sincronizado na nuvem ao fazer login (`POST /v1/checklist/sync` com `CoordinateUtils.mergeChecklists`).
-3. **Sprint 4 — Comunidade BR, Moderação & SEO Programático PT-BR**:
-   - Fluxo *"Sugerir Ponto / Enviar Vídeo"* clicando no mapa + rate limit Redis + fila `/admin/moderacao` protegida por cargo.
-   - Rotas indexáveis `/locais/[slug]`, `/categorias/[slug]`, `/regioes/[slug]` e `/codigos-de-trapaca/[plataforma]` com `VideoObject` JSON-LD e Core Web Vitals.
+- **Barra de Navegação Fixa**: o topo do `MapSidebar.tsx` funciona como uma barra fixa com logo, seletor de idioma (`PT`/`EN`), botão de seta (`Minimizar` / `Filtros`), contador de progresso e campo de busca sempre visível mesmo quando minimizado.
+- **Mapa Padrão Único**: utiliza exclusivamente o modelo padrão de Leonida (`satellite`), sem botões de troca de modelo nem pílula de atribuição no canto inferior direito.
+- **Tecla `ESC`**: fecha modais (`SyncProgressDialog`, `AuthModal`), fecha a gaveta de detalhes do pino (`PinDetailDrawer`) ou minimiza o menu lateral.
+- **Responsividade de Clique em Zoom-Out (`LeonidaMap.tsx`)**: ao clicar em uma região densa com zoom afastado (`zoom < 4.4`) onde múltiplos ícones estão próximos (raio de `14px`), o mapa aproxima suavemente a câmera e abre um popup de escolha rápida listando os locais daquele ponto.

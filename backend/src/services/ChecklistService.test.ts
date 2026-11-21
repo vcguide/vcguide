@@ -50,7 +50,9 @@ export function createInMemoryMapDeps(configDir?: string) {
         descriptionPt: item.descriptionPt,
         howToReachPt: item.howToReachPt ?? null,
         floridaRefPt: item.floridaRefPt ?? null,
-        screenshotUrl: null,
+        screenshotUrl: item.screenshotUrl ?? null,
+        gamePhotoUrl: item.gamePhotoUrl ?? null,
+        realPhotoUrl: item.realPhotoUrl ?? null,
         categorySlug: item.categorySlug,
         categoryNamePt: cat?.namePt ?? item.categorySlug,
         iconKey: cat?.iconKey ?? "landmark",
@@ -120,6 +122,14 @@ export function createInMemoryMapDeps(configDir?: string) {
         count: counts.get(reg.slug) ?? 0,
       }));
     },
+    updatePinMedia: async (input) => {
+      const target = detailRecords.find((item) => item.slug === input.slug);
+      if (!target) return null;
+      if (input.gamePhotoUrl !== undefined) target.gamePhotoUrl = input.gamePhotoUrl;
+      if (input.realPhotoUrl !== undefined) target.realPhotoUrl = input.realPhotoUrl;
+      if (input.screenshotUrl !== undefined) target.screenshotUrl = input.screenshotUrl;
+      return target;
+    },
   };
 
   const checklistRepo: IChecklistRepository = {
@@ -180,19 +190,19 @@ describe("PinService & ChecklistService", () => {
     const pinService = new PinService(deps.pinRepo, deps.registry, deps.cache);
 
     const collection = await pinService.getPublishedPinsGeoJson();
-    expect(collection.totalCount).toBeGreaterThanOrEqual(80);
+    expect(collection.totalCount).toBe(2546);
     expect(collection.features[0]?.id).toBe(1);
     expect(collection.features[0]?.geometry.type).toBe("Point");
-    expect(deps.redisMap.has("gta6maps:pins:published:v3")).toBe(true);
+    expect(deps.redisMap.has("gta6maps:pins:published:v4")).toBe(true);
 
     const filtered = await pinService.getPublishedPinsGeoJson({
-      q: "Vice Regal",
+      q: "Woodhatch",
     });
-    expect(filtered.features.some((f) => f.properties.slug === "gtadb-l1")).toBe(true);
+    expect(filtered.features.some((f) => f.properties.slug === "gps-ammu-nation-1")).toBe(true);
 
-    const detail = await pinService.getPinBySlug("gtadb-l1");
+    const detail = await pinService.getPinBySlug("gps-ammu-nation-1");
     expect(detail.videos.length).toBeGreaterThanOrEqual(1);
-    expect(deps.redisMap.has("gta6maps:pin:gtadb-l1")).toBe(true);
+    expect(deps.redisMap.has("gta6maps:pin:gps-ammu-nation-1")).toBe(true);
   });
 
   it("merges localStorage progress into cloud Postgres+Redis and reads through Redis", async () => {

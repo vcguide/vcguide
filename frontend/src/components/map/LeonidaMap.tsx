@@ -211,18 +211,131 @@ export default function LeonidaMap({
       });
     });
 
-    map.on("click", "pins-symbol", (e) => {
-      const feature = e.features?.[0];
-      const slug = feature?.properties?.slug as string | undefined;
+    const pickPopup = new Popup({
+      closeButton: true,
+      closeOnClick: true,
+      offset: 16,
+      maxWidth: "280px",
+      className: "vice-map-popup",
+    });
+
+    const selectAndFocusFeature = (
+      feature: GeoJSON.Feature,
+      targetZoom?: number
+    ) => {
+      const slug = feature.properties?.slug as string | undefined;
       if (!slug) return;
-      if (feature?.geometry.type === "Point") {
+      if (feature.geometry.type === "Point") {
         map.easeTo({
           center: feature.geometry.coordinates as [number, number],
-          zoom: Math.max(map.getZoom(), 4.6),
-          duration: 380,
+          zoom: targetZoom ?? Math.max(map.getZoom(), 4.8),
+          duration: 360,
         });
       }
       onSelectPinRef.current(slug);
+    };
+
+    map.on("click", "pins-symbol", (e) => {
+      hoverPopup.remove();
+      pickPopup.remove();
+
+      const radius = 14;
+      const bbox: [[number, number], [number, number]] = [
+        [e.point.x - radius, e.point.y - radius],
+        [e.point.x + radius, e.point.y + radius],
+      ];
+      const nearbyRaw = map.queryRenderedFeatures(bbox, {
+        layers: ["pins-symbol"],
+      });
+
+      /* Deduplicate by slug and sort by Euclidean pixel distance to click */
+      const seen = new Set<string>();
+      const candidates: Array<{
+        feature: GeoJSON.Feature;
+        distPx: number;
+      }> = [];
+
+      for (const f of nearbyRaw) {
+        const slug = f.properties?.slug as string | undefined;
+        if (!slug || seen.has(slug) || f.geometry.type !== "Point") continue;
+        seen.add(slug);
+        const projected = map.project(
+          f.geometry.coordinates as [number, number]
+        );
+        const distPx = Math.hypot(
+          projected.x - e.point.x,
+          projected.y - e.point.y
+        );
+        candidates.push({ feature: f, distPx });
+      }
+
+      candidates.sort((a, b) => a.distPx - b.distPx);
+      const top = candidates[0];
+      if (!top) return;
+
+      const currentZoom = map.getZoom();
+
+      /* If zoomed out and multiple pins overlap within 14px, smart-zoom & show disambiguation picker */
+      if (candidates.length > 1 && currentZoom < 4.4) {
+        const nextZoom = Math.min(currentZoom + 1.45, 5.2);
+        if (top.feature.geometry.type === "Point") {
+          map.easeTo({
+            center: top.feature.geometry.coordinates as [number, number],
+            zoom: nextZoom,
+            duration: 380,
+          });
+        }
+
+        const topSlice = candidates.slice(0, 6);
+        const container = document.createElement("div");
+        container.style.cssText =
+          "font-family:ui-sans-serif,system-ui,sans-serif;padding:4px;min-width:210px;";
+
+        const header = document.createElement("div");
+        header.style.cssText =
+          "font-size:11px;font-weight:700;color:#f472b6;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;";
+        header.textContent = `${candidates.length} locais próximos — escolha:`;
+        container.appendChild(header);
+
+        const list = document.createElement("div");
+        list.style.cssText = "display:flex;flex-direction:column;gap:4px;";
+
+        for (const item of topSlice) {
+          const props = item.feature.properties ?? {};
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.style.cssText =
+            "display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#fafafa;font-size:12px;font-weight:600;cursor:pointer;";
+          const titleSpan = document.createElement("span");
+          titleSpan.style.cssText =
+            "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+          titleSpan.textContent = String(props.titlePt ?? props.slug ?? "Pino");
+
+          const catSpan = document.createElement("span");
+          catSpan.style.cssText =
+            "font-size:10px;color:#a1a1aa;flex-shrink:0;";
+          catSpan.textContent = String(props.categoryNamePt ?? "");
+
+          btn.appendChild(titleSpan);
+          btn.appendChild(catSpan);
+          btn.addEventListener("click", () => {
+            pickPopup.remove();
+            selectAndFocusFeature(item.feature, Math.max(map.getZoom(), 5.0));
+          });
+          list.appendChild(btn);
+        }
+
+        container.appendChild(list);
+        if (top.feature.geometry.type === "Point") {
+          pickPopup
+            .setLngLat(top.feature.geometry.coordinates as [number, number])
+            .setDOMContent(container)
+            .addTo(map);
+        }
+        return;
+      }
+
+      selectAndFocusFeature(top.feature);
     });
 
     map.on("mouseenter", "pins-symbol", (e) => {
@@ -288,6 +401,7 @@ export default function LeonidaMap({
 
     return () => {
       hoverPopup.remove();
+      pickPopup.remove();
       map.remove();
       mapRef.current = null;
       mapReadyRef.current = false;
@@ -355,23 +469,12 @@ export default function LeonidaMap({
     }
   }, [selectedPinSlug, filteredPins]);
 
-  /* 5. Zero-reload raster tile layer switch (Satélite Day / Atlas Dupzor v51 / Yanis v18) */
+  /* 5. Ensure ocean background color stays synced */
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReadyRef.current) return;
-    const p = BASEMAP_PALETTES[activeBasemap];
-
+    const p = BASEMAP_PALETTES[activeBasemap] ?? BASEMAP_PALETTES.satellite;
     map.setPaintProperty("bg-ocean", "background-color", p.ocean);
-    for (const mode of ["satellite", "atlas", "roads"] as const) {
-      const layerId = `raster-${mode}`;
-      if (map.getLayer(layerId)) {
-        map.setLayoutProperty(
-          layerId,
-          "visibility",
-          mode === activeBasemap ? "visible" : "none"
-        );
-      }
-    }
   }, [activeBasemap]);
 
   /* 6. Imperative Region Jump / Reset camera */

@@ -2,6 +2,8 @@
 
 import {
   CheckSquare,
+  ChevronDown,
+  ChevronUp,
   Cloud,
   CloudOff,
   Eye,
@@ -119,21 +121,21 @@ export function MapSidebar({
 
   const displayFoundCount = mapHydrated ? foundPinIds.length : 0;
 
-  if (!sidebarOpen) {
-    return null;
-  }
-
   return (
     <aside
       aria-label="Painel de filtros e progresso do mapa"
-      className="fixed inset-y-2 left-2 z-30 flex w-[calc(100vw-1rem)] max-w-[352px] flex-col overflow-hidden rounded-2xl border border-white/15 bg-zinc-950/95 text-zinc-100 shadow-2xl backdrop-blur-xl md:inset-y-3 md:left-3 md:w-[352px]"
+      className={`fixed left-2 z-30 flex w-[calc(100vw-1rem)] max-w-[356px] flex-col overflow-hidden rounded-2xl border border-white/15 bg-zinc-950/95 text-zinc-100 shadow-2xl backdrop-blur-xl transition-all duration-300 md:left-3 md:w-[356px] ${
+        sidebarOpen
+          ? "inset-y-2 md:inset-y-3"
+          : "top-2 max-h-[215px] md:top-3"
+      }`}
     >
-      {/* Vice City Sunset Gradient Header matching gta6gps aesthetic */}
+      {/* Fixed Navigation Header with Minimize / Maximize Chevron Toggle */}
       <div
         className="relative flex flex-col gap-3 p-4"
         style={{ backgroundImage: themeConfig.gradients.sidebarHeader }}
       >
-        {/* Row 1: Brand + Language + Close */}
+        {/* Row 1: Brand + Language + Minimize/Maximize Chevron */}
         <div className="flex items-center justify-between gap-2">
           <BrandLogo brandName={appConfig.brand.name} className="h-6" />
 
@@ -157,11 +159,26 @@ export function MapSidebar({
 
             <button
               type="button"
-              onClick={() => setSidebarOpen(false)}
-              aria-label="Recolher menu"
-              className="cursor-pointer rounded-full bg-black/25 p-1.5 text-white transition hover:bg-black/45"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              title={
+                sidebarOpen
+                  ? "Minimizar painel de filtros (ESC)"
+                  : "Maximizar painel de filtros"
+              }
+              aria-label={
+                sidebarOpen
+                  ? "Minimizar painel de filtros"
+                  : "Maximizar painel de filtros"
+              }
+              aria-expanded={sidebarOpen}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/25 bg-black/30 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm transition hover:bg-black/50"
             >
-              <X className="size-4" />
+              <span>{sidebarOpen ? "Minimizar" : "Filtros"}</span>
+              {sidebarOpen ? (
+                <ChevronUp className="size-3.5" />
+              ) : (
+                <ChevronDown className="size-3.5" />
+              )}
             </button>
           </div>
         </div>
@@ -186,7 +203,7 @@ export function MapSidebar({
           </p>
         </div>
 
-        {/* Row 3: Search Bar */}
+        {/* Row 3: Search Bar (Always accessible even when minimized!) */}
         <div className="relative">
           <Search className="pointer-events-none absolute top-2.5 left-3.5 size-4 text-zinc-500" />
           <input
@@ -211,67 +228,72 @@ export function MapSidebar({
           )}
         </div>
 
-        {/* Row 4: Account / Optional Sync Strip */}
-        <div className="flex items-center justify-between gap-2 rounded-xl bg-black/25 px-3 py-2 text-xs backdrop-blur-sm">
-          {authHydrated && user ? (
-            <>
-              <button
-                type="button"
-                onClick={onOpenSyncDialog}
-                className="flex min-w-0 cursor-pointer items-center gap-2 text-left"
-                title="Alterar modo de sincronização"
-              >
-                {syncMode === "synced" ? (
-                  <Cloud className="size-4 shrink-0 text-emerald-300" />
-                ) : (
-                  <CloudOff className="size-4 shrink-0 text-amber-300" />
-                )}
-                <div className="min-w-0">
-                  <div className="truncate font-bold text-white">
-                    @{user.username}
+        {/* Row 4: Account / Optional Sync Strip (Shown when maximized) */}
+        {sidebarOpen && (
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-black/25 px-3 py-2 text-xs backdrop-blur-sm">
+            {authHydrated && user ? (
+              <>
+                <button
+                  type="button"
+                  onClick={onOpenSyncDialog}
+                  className="flex min-w-0 cursor-pointer items-center gap-2 text-left"
+                  title="Alterar modo de sincronização"
+                >
+                  {syncMode === "synced" ? (
+                    <Cloud className="size-4 shrink-0 text-emerald-300" />
+                  ) : (
+                    <CloudOff className="size-4 shrink-0 text-amber-300" />
+                  )}
+                  <div className="min-w-0">
+                    <div className="truncate font-bold text-white">
+                      @{user.username}
+                    </div>
+                    <div className="truncate text-[10px] text-white/80">
+                      {syncMode === "synced"
+                        ? "Nuvem ativa (Postgres + Redis)"
+                        : "Clique para sincronizar nuvem"}
+                    </div>
                   </div>
-                  <div className="truncate text-[10px] text-white/80">
-                    {syncMode === "synced"
-                      ? "Nuvem ativa (Postgres + Redis)"
-                      : "Clique para sincronizar nuvem"}
-                  </div>
-                </div>
-              </button>
+                </button>
 
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  title="Sair da conta"
+                  className="cursor-pointer rounded-lg bg-white/15 p-1.5 text-white transition hover:bg-white/25"
+                >
+                  <LogOut className="size-3.5" />
+                </button>
+              </>
+            ) : (
               <button
                 type="button"
-                onClick={onLogout}
-                title="Sair da conta"
-                className="cursor-pointer rounded-lg bg-white/15 p-1.5 text-white transition hover:bg-white/25"
+                onClick={onOpenAuthModal}
+                className="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
               >
-                <LogOut className="size-3.5" />
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              onClick={onOpenAuthModal}
-              className="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
-            >
-              <div className="flex items-center gap-2">
-                <HardDrive className="size-4 shrink-0 text-amber-200" />
-                <div>
-                  <div className="text-[11px] font-bold text-white">
-                    Salvo no navegador (sem login)
-                  </div>
-                  <div className="text-[10px] text-white/80">
-                    Entrar se quiser salvar na nuvem
+                <div className="flex items-center gap-2">
+                  <HardDrive className="size-4 shrink-0 text-amber-200" />
+                  <div>
+                    <div className="text-[11px] font-bold text-white">
+                      Salvo no navegador (sem login)
+                    </div>
+                    <div className="text-[10px] text-white/80">
+                      Entrar se quiser salvar na nuvem
+                    </div>
                   </div>
                 </div>
-              </div>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-fuchsia-700 shadow">
-                <UserCircle2 className="size-3" />
-                {t("ui.auth.login_optional_cta", "Entrar")}
-              </span>
-            </button>
-          )}
-        </div>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-fuchsia-700 shadow">
+                  <UserCircle2 className="size-3" />
+                  {t("ui.auth.login_optional_cta", "Entrar")}
+                </span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
+
+      {sidebarOpen && (
+        <>
 
       {/* Region Quick-Jump Strip */}
       <div className="border-b border-white/10 bg-zinc-900/70 px-3 py-2">
@@ -411,6 +433,8 @@ export function MapSidebar({
           </div>
         )}
       </div>
+        </>
+      )}
     </aside>
   );
 }
