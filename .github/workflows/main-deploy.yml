@@ -109,10 +109,10 @@ jobs:
       - name: Enviar Pacote para VPS
         run: scp gta6maps-stack.tar.gz vps:/tmp/
 
-      - name: Subir 4 Containers no Docker (Frontend, Backend, Postgres, Redis)
+      - name: Subir 5 Containers no Docker (Nginx, Frontend, Backend, Postgres, Redis) e SSL HTTPS
         env:
-          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'http://198.89.99.42:3400' }}
-          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'http://198.89.99.42:3401' }}
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'https://gta6maps.198.89.99.42.sslip.io' }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://gta6maps.198.89.99.42.sslip.io' }}
         run: |
           ssh vps << ENDSSH
             set -e
@@ -170,6 +170,24 @@ jobs:
             echo ""
             curl -fsS "http://127.0.0.1:3400/api/health"
             echo ""
+
+            # Configurar Nginx do Host + SSL Let's Encrypt para https://gta6maps.198.89.99.42.sslip.io
+            if [ -d /etc/nginx/sites-available ]; then
+              if [ ! -f /etc/nginx/sites-available/gta6maps ]; then
+                cp /opt/gta6maps/infra/nginx/host-gta6maps.conf /etc/nginx/sites-available/gta6maps
+              fi
+              ln -sf /etc/nginx/sites-available/gta6maps /etc/nginx/sites-enabled/gta6maps
+              nginx -t && systemctl reload nginx
+
+              if [ ! -f /etc/letsencrypt/live/gta6maps.198.89.99.42.sslip.io/fullchain.pem ]; then
+                if ! command -v certbot >/dev/null 2>&1; then
+                  apt-get update -qq && apt-get install -y -qq certbot python3-certbot-nginx
+                fi
+                certbot --nginx -d gta6maps.198.89.99.42.sslip.io --non-interactive --agree-tos --register-unsafely-without-email --redirect || true
+                nginx -t && systemctl reload nginx
+              fi
+            fi
+
             docker image prune -f
             docker ps --filter "name=gta6maps"
           ENDSSH

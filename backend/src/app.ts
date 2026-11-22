@@ -204,79 +204,79 @@ export class FastifyAppBuilder {
       (pgDb
         ? new CheatRepository(pgDb)
         : {
-            listAll: async () =>
-              configProvider.getCheatsSeedConfig().cheats.map((c, idx) => ({
-                id: idx + 1,
-                slug: c.slug,
-                titlePt: c.titlePt,
-                effectPt: c.effectPt,
-                category: c.category,
-                codePs5: c.codePs5 ?? null,
-                codeXbox: c.codeXbox ?? null,
-                codePc: c.codePc ?? null,
-                phoneNumber: c.phoneNumber ?? null,
-                verified: c.verified ?? false,
-                createdAt: Date.now(),
-                updatedAt: Date.now(),
-              })),
-          });
+          listAll: async () =>
+            configProvider.getCheatsSeedConfig().cheats.map((c, idx) => ({
+              id: idx + 1,
+              slug: c.slug,
+              titlePt: c.titlePt,
+              effectPt: c.effectPt,
+              category: c.category,
+              codePs5: c.codePs5 ?? null,
+              codeXbox: c.codeXbox ?? null,
+              codePc: c.codePc ?? null,
+              phoneNumber: c.phoneNumber ?? null,
+              verified: c.verified ?? false,
+              createdAt: Date.now(),
+              updatedAt: Date.now(),
+            })),
+        });
     const communityRepo =
       this.deps.communityRepo ??
       (pgDb
         ? new CommunityRepository(pgDb)
         : {
-            createVideoWithSubmission: async (input) => ({
-              video: {
-                id: 999,
-                provider: input.provider,
-                videoId: input.videoId,
-                originalUrl: input.originalUrl,
-                startSeconds: input.startSeconds,
-                titlePt: input.titlePt,
-                creatorName: input.creatorName,
-                creatorChannelUrl: input.creatorChannelUrl,
-                thumbnailUrl: input.thumbnailUrl,
-                votesCount: 1,
-              },
-              submissionId: 1,
-              status: input.status,
-            }),
-            createPhotoSubmission: async (input) => ({
-              submissionId: 2,
-              status: input.status,
-              kind: input.kind,
-              photoUrl: input.photoUrl,
-            }),
-            incrementVideoVotes: async (videoId) => ({
-              videoId,
-              pinSlug: "gps-ammu-nation-1",
-              votesCount: 2,
-            }),
-            listSubmissions: async () => [],
-            reviewSubmission: async () => null,
-            getPublicUserProfile: async (username) => ({
-              id: 1,
-              username: username.replace(/^@+/, ""),
-              displayName: username,
-              avatarUrl: null,
-              plan: "free",
-              createdAt: Date.now(),
-              role: {
-                code: "member",
-                namePt: "Membro",
-                prefix: "",
-                colorHex: "#94a3b8",
-              },
-              stats: {
-                foundPinsCount: 3,
-                totalPinsCount: 2546,
-                completionPercent: 0.1,
-                approvedPhotosCount: 1,
-                approvedVideosCount: 1,
-              },
-              recentContributions: [],
-            }),
-          });
+          createVideoWithSubmission: async (input) => ({
+            video: {
+              id: 999,
+              provider: input.provider,
+              videoId: input.videoId,
+              originalUrl: input.originalUrl,
+              startSeconds: input.startSeconds,
+              titlePt: input.titlePt,
+              creatorName: input.creatorName,
+              creatorChannelUrl: input.creatorChannelUrl,
+              thumbnailUrl: input.thumbnailUrl,
+              votesCount: 1,
+            },
+            submissionId: 1,
+            status: input.status,
+          }),
+          createPhotoSubmission: async (input) => ({
+            submissionId: 2,
+            status: input.status,
+            kind: input.kind,
+            photoUrl: input.photoUrl,
+          }),
+          incrementVideoVotes: async (videoId) => ({
+            videoId,
+            pinSlug: "gps-ammu-nation-1",
+            votesCount: 2,
+          }),
+          listSubmissions: async () => [],
+          reviewSubmission: async () => null,
+          getPublicUserProfile: async (username) => ({
+            id: 1,
+            username: username.replace(/^@+/, ""),
+            displayName: username,
+            avatarUrl: null,
+            plan: "free",
+            createdAt: Date.now(),
+            role: {
+              code: "member",
+              namePt: "Membro",
+              prefix: "",
+              colorHex: "#94a3b8",
+            },
+            stats: {
+              foundPinsCount: 3,
+              totalPinsCount: 2546,
+              completionPercent: 0.1,
+              approvedPhotosCount: 1,
+              approvedVideosCount: 1,
+            },
+            recentContributions: [],
+          }),
+        });
 
     const authService = new AuthService({
       userRepo,

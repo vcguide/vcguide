@@ -32,8 +32,8 @@ services:
       context: .
       dockerfile: frontend/Dockerfile
       args:
-        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://198.89.99.42:3400}
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://198.89.99.42:3401}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://gta6maps.198.89.99.42.sslip.io}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://gta6maps.198.89.99.42.sslip.io}
     container_name: gta6maps-frontend
     restart: unless-stopped
     # =========================================================================
@@ -53,8 +53,8 @@ services:
       HOSTNAME: "0.0.0.0"
       CONFIG_DIR: /app/config
       GTADB_ASSETS_DIR: /app/gtadb-assets
-      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://198.89.99.42:3400}
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://198.89.99.42:3401}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://gta6maps.198.89.99.42.sslip.io}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://gta6maps.198.89.99.42.sslip.io}
       INTERNAL_API_URL: ${INTERNAL_API_URL:-http://backend:3001}
     volumes:
       - ./config:/app/config:ro
@@ -90,7 +90,7 @@ services:
       APP_VERSION: ${APP_VERSION:-1.0.0}
       AUTO_MIGRATE: ${AUTO_MIGRATE:-true}
       CONFIG_DIR: /app/config
-      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3400,http://198.89.99.42:3400,http://198.89.99.42:8810,http://localhost:8810}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3400,http://198.89.99.42:3400,http://198.89.99.42:8810,http://localhost:8810,https://gta6maps.198.89.99.42.sslip.io}
       DATABASE_URL: postgresql://${POSTGRES_USER:-gta6maps}:${POSTGRES_PASSWORD:-gta6maps_dev}@postgres:5432/${POSTGRES_DB:-gta6maps_db}
       REDIS_URL: redis://:${REDIS_PASSWORD:-gta6maps_redis_dev}@redis:6379
       JWT_SECRET: ${JWT_SECRET:-gta6maps_dev_secret_change_in_production_32chars_min}
