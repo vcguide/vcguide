@@ -225,10 +225,10 @@ export default function LeonidaMap({
     });
 
     const pickPopup = new Popup({
-      closeButton: true,
+      closeButton: false,
       closeOnClick: true,
       offset: 16,
-      maxWidth: "280px",
+      maxWidth: "300px",
       className: "vice-map-popup",
     });
 
@@ -302,13 +302,28 @@ export default function LeonidaMap({
         const topSlice = candidates.slice(0, 6);
         const container = document.createElement("div");
         container.style.cssText =
-          "font-family:ui-sans-serif,system-ui,sans-serif;padding:4px;min-width:210px;";
+          "font-family:ui-sans-serif,system-ui,sans-serif;padding:4px;min-width:240px;";
+
+        const headerRow = document.createElement("div");
+        headerRow.style.cssText =
+          "display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;";
 
         const header = document.createElement("div");
         header.style.cssText =
-          "font-size:11px;font-weight:700;color:#f472b6;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;";
-        header.textContent = `${candidates.length} locais próximos — escolha:`;
-        container.appendChild(header);
+          "font-size:11px;font-weight:700;color:#f472b6;text-transform:uppercase;letter-spacing:0.04em;";
+        header.textContent = `${candidates.length} locais próximos`;
+
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.setAttribute("aria-label", "Fechar lista");
+        closeBtn.style.cssText =
+          "display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:9999px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#d4d4d8;font-size:14px;line-height:1;cursor:pointer;flex-shrink:0;";
+        closeBtn.textContent = "×";
+        closeBtn.addEventListener("click", () => pickPopup.remove());
+
+        headerRow.appendChild(header);
+        headerRow.appendChild(closeBtn);
+        container.appendChild(headerRow);
 
         const list = document.createElement("div");
         list.style.cssText = "display:flex;flex-direction:column;gap:4px;";

@@ -30,7 +30,7 @@ export class CheatService {
     category?: string;
     q?: string;
   }): Promise<CheatCodeRecord[]> {
-    const cacheKey = this.cache.key("cheats", "all", "v1");
+    const cacheKey = this.cache.key("cheats", "all", "v2");
     let cheats = await this.cache.getJson<CheatCodeRecord[]>(cacheKey);
 
     if (!cheats) {

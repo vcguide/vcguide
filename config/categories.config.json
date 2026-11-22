@@ -574,6 +574,17 @@
       "sortOrder": 520
     },
     {
+      "slug": "meditation-spots",
+      "groupKey": "activities",
+      "groupLabelPt": "Atividades e Missões",
+      "namePt": "Pontos de Meditação",
+      "nameEn": "Meditation Spots",
+      "iconKey": "meditation-spots",
+      "colorHex": "#2dd4bf",
+      "defaultVisible": true,
+      "sortOrder": 530
+    },
+    {
       "slug": "collectible-cards",
       "groupKey": "collectibles",
       "groupLabelPt": "Colecionáveis",
@@ -582,7 +593,18 @@
       "iconKey": "collectible-cards",
       "colorHex": "#ec4899",
       "defaultVisible": true,
-      "sortOrder": 530
+      "sortOrder": 540
+    },
+    {
+      "slug": "style-unlocks",
+      "groupKey": "collectibles",
+      "groupLabelPt": "Colecionáveis",
+      "namePt": "Desbloqueios de Estilo",
+      "nameEn": "Style Unlocks",
+      "iconKey": "style-unlocks",
+      "colorHex": "#f472b6",
+      "defaultVisible": true,
+      "sortOrder": 550
     },
     {
       "slug": "unique-vehicles",
@@ -593,7 +615,7 @@
       "iconKey": "unique-vehicles",
       "colorHex": "#38bdf8",
       "defaultVisible": true,
-      "sortOrder": 540
+      "sortOrder": 560
     },
     {
       "slug": "weapon-variants",
@@ -604,7 +626,7 @@
       "iconKey": "weapon-variants",
       "colorHex": "#f43f5e",
       "defaultVisible": true,
-      "sortOrder": 550
+      "sortOrder": 570
     },
     {
       "slug": "kenton-sets",
@@ -615,7 +637,7 @@
       "iconKey": "kenton-sets",
       "colorHex": "#d946ef",
       "defaultVisible": true,
-      "sortOrder": 560
+      "sortOrder": 580
     },
     {
       "slug": "oddities",
@@ -626,7 +648,7 @@
       "iconKey": "oddities",
       "colorHex": "#a855f7",
       "defaultVisible": true,
-      "sortOrder": 570
+      "sortOrder": 590
     },
     {
       "slug": "landmarks",
@@ -637,7 +659,7 @@
       "iconKey": "landmarks",
       "colorHex": "#fb7185",
       "defaultVisible": true,
-      "sortOrder": 580
+      "sortOrder": 600
     },
     {
       "slug": "magazines",
@@ -648,7 +670,7 @@
       "iconKey": "magazines",
       "colorHex": "#f472b6",
       "defaultVisible": true,
-      "sortOrder": 590
+      "sortOrder": 610
     },
     {
       "slug": "sculptures",
@@ -659,7 +681,7 @@
       "iconKey": "sculptures",
       "colorHex": "#e879f9",
       "defaultVisible": true,
-      "sortOrder": 600
+      "sortOrder": 620
     },
     {
       "slug": "books",
@@ -670,7 +692,7 @@
       "iconKey": "books",
       "colorHex": "#c084fc",
       "defaultVisible": true,
-      "sortOrder": 610
+      "sortOrder": 630
     },
     {
       "slug": "playlists",
@@ -681,7 +703,7 @@
       "iconKey": "playlists",
       "colorHex": "#818cf8",
       "defaultVisible": true,
-      "sortOrder": 620
+      "sortOrder": 640
     },
     {
       "slug": "murals",
@@ -692,7 +714,7 @@
       "iconKey": "murals",
       "colorHex": "#fb923c",
       "defaultVisible": true,
-      "sortOrder": 630
+      "sortOrder": 650
     },
     {
       "slug": "missing-tourists",
@@ -703,7 +725,7 @@
       "iconKey": "missing-tourists",
       "colorHex": "#fbbf24",
       "defaultVisible": true,
-      "sortOrder": 640
+      "sortOrder": 660
     },
     {
       "slug": "meteorites",
@@ -714,7 +736,7 @@
       "iconKey": "meteorites",
       "colorHex": "#f97316",
       "defaultVisible": true,
-      "sortOrder": 650
+      "sortOrder": 670
     },
     {
       "slug": "flamingos",
@@ -725,7 +747,7 @@
       "iconKey": "flamingos",
       "colorHex": "#f43f5e",
       "defaultVisible": true,
-      "sortOrder": 660
+      "sortOrder": 680
     },
     {
       "slug": "underwater-discoveries",
@@ -736,7 +758,7 @@
       "iconKey": "underwater-discoveries",
       "colorHex": "#06b6d4",
       "defaultVisible": true,
-      "sortOrder": 670
+      "sortOrder": 690
     },
     {
       "slug": "easter-eggs",
@@ -747,7 +769,7 @@
       "iconKey": "easter-eggs",
       "colorHex": "#eab308",
       "defaultVisible": true,
-      "sortOrder": 680
+      "sortOrder": 700
     },
     {
       "slug": "real-world-references",
@@ -758,7 +780,7 @@
       "iconKey": "real-world-references",
       "colorHex": "#64748b",
       "defaultVisible": true,
-      "sortOrder": 690
+      "sortOrder": 710
     },
     {
       "slug": "map-notes",
@@ -769,7 +791,7 @@
       "iconKey": "map-notes",
       "colorHex": "#475569",
       "defaultVisible": true,
-      "sortOrder": 700
+      "sortOrder": 720
     },
     {
       "slug": "misc-map-pins",
@@ -780,7 +802,7 @@
       "iconKey": "misc-map-pins",
       "colorHex": "#94a3b8",
       "defaultVisible": true,
-      "sortOrder": 710
+      "sortOrder": 730
     }
   ]
 }

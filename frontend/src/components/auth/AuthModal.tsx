@@ -118,12 +118,12 @@ export function AuthModal({
             GTA6Maps Brasil
           </div>
           <h2 id="auth-modal-title" className="mt-1 text-lg font-bold text-white">
-            {t("ui.auth.modal_title", "Conta & Sincronização na Nuvem")}
+            {t("ui.auth.modal_title", "Sua Conta")}
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-white/90">
             {t(
               "ui.auth.modal_subtitle",
-              "O login é 100% opcional: seu progresso já fica salvo no navegador. Entre se quiser salvar no PostgreSQL/Redis e sincronizar entre celular e PC."
+              "Entre para sincronizar seu progresso entre dispositivos e receber crédito nas fotos e vídeos enviados."
             )}
           </p>
         </div>

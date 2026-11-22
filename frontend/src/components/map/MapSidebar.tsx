@@ -408,52 +408,127 @@ export function MapSidebar({
             </div>
           </div>
 
-          {/* Quick Filter Toolbar */}
-          <div className="flex flex-wrap items-center gap-1.5 border-b border-white/10 bg-zinc-950 px-3 py-2.5">
-            <button
-              type="button"
-              onClick={() => setAllCategoriesVisible(allCategorySlugs, true)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-zinc-100 transition hover:bg-white/15"
-            >
-              <Eye className="size-3 text-pink-400" />
-              {t("ui.map.show_all", "Mostrar Tudo")}
-            </button>
+          {/* Smart Filter Toolbar with Active States & Presets */}
+          {(() => {
+            const visibleCount = allCategorySlugs.filter(
+              (slug) => visibleCategories[slug] ?? true
+            ).length;
+            const allVisible = visibleCount === allCategorySlugs.length;
+            const noneVisible = visibleCount === 0;
+            const collectibleSlugs = categories
+              .filter((c) => c.groupKey === "collectibles")
+              .map((c) => c.slug);
+            const onlyCollectiblesActive =
+              collectibleSlugs.length > 0 &&
+              visibleCount === collectibleSlugs.length &&
+              collectibleSlugs.every((s) => visibleCategories[s] ?? false);
+            const hasActiveFilter =
+              !allVisible || hideFound || onlyVideos || Boolean(searchQuery);
 
-            <button
-              type="button"
-              onClick={() => setAllCategoriesVisible(allCategorySlugs, false)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-zinc-300 transition hover:bg-white/15"
-            >
-              <EyeOff className="size-3 text-zinc-400" />
-              {t("ui.map.hide_all", "Ocultar Tudo")}
-            </button>
+            return (
+              <div className="flex flex-col gap-2 border-b border-white/10 bg-zinc-950 px-3 py-2.5">
+                {/* Row 1: Segmented All / None + Collectibles Preset */}
+                <div className="flex items-center gap-1.5">
+                  <div className="grid flex-1 grid-cols-2 rounded-xl border border-white/10 bg-zinc-900 p-0.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAllCategoriesVisible(allCategorySlugs, true)
+                      }
+                      className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-bold transition ${
+                        allVisible
+                          ? "bg-gradient-to-r from-fuchsia-600 to-orange-500 text-white shadow"
+                          : "text-zinc-400 hover:text-white"
+                      }`}
+                    >
+                      <Eye className="size-3" />
+                      {t("ui.map.show_all", "Tudo")}
+                    </button>
 
-            <button
-              type="button"
-              onClick={() => setHideFound(!hideFound)}
-              className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
-                hideFound
-                  ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-200"
-                  : "border-white/10 bg-transparent text-zinc-400 hover:bg-white/5"
-              }`}
-            >
-              <CheckSquare className="size-3" />
-              {t("ui.map.hide_found", "Ocultar encontrados")}
-            </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAllCategoriesVisible(allCategorySlugs, false)
+                      }
+                      className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-bold transition ${
+                        noneVisible
+                          ? "bg-zinc-700 text-white shadow"
+                          : "text-zinc-400 hover:text-white"
+                      }`}
+                    >
+                      <EyeOff className="size-3" />
+                      {t("ui.map.hide_all", "Nenhum")}
+                    </button>
+                  </div>
 
-            <button
-              type="button"
-              onClick={() => setOnlyVideos(!onlyVideos)}
-              className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
-                onlyVideos
-                  ? "border-pink-500/50 bg-pink-500/20 text-pink-200"
-                  : "border-white/10 bg-transparent text-zinc-400 hover:bg-white/5"
-              }`}
-            >
-              <Video className="size-3" />
-              Só c/ vídeo
-            </button>
-          </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next: Record<string, boolean> = {};
+                      for (const slug of allCategorySlugs) {
+                        next[slug] = collectibleSlugs.includes(slug);
+                      }
+                      setAllCategoriesVisible(allCategorySlugs, false);
+                      setAllCategoriesVisible(collectibleSlugs, true);
+                    }}
+                    className={`inline-flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition ${
+                      onlyCollectiblesActive
+                        ? "border-amber-400/60 bg-amber-500/20 text-amber-200 shadow-sm"
+                        : "border-white/10 bg-white/5 text-zinc-300 hover:border-amber-400/40 hover:text-white"
+                    }`}
+                  >
+                    <Sparkles className="size-3 text-amber-400" />
+                    100%
+                  </button>
+                </div>
+
+                {/* Row 2: Active Toggle Chips + Reset */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setHideFound(!hideFound)}
+                    className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                      hideFound
+                        ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-100 shadow-sm"
+                        : "border-white/10 bg-white/[0.03] text-zinc-400 hover:bg-white/[0.07] hover:text-zinc-200"
+                    }`}
+                  >
+                    <CheckSquare className="size-3.5" />
+                    {t("ui.map.hide_found", "Ocultar concluídos")}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setOnlyVideos(!onlyVideos)}
+                    className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                      onlyVideos
+                        ? "border-pink-400/60 bg-pink-500/25 text-white shadow-sm"
+                        : "border-white/10 bg-white/[0.03] text-zinc-400 hover:bg-white/[0.07] hover:text-zinc-200"
+                    }`}
+                  >
+                    <Video className="size-3.5" />
+                    {t("ui.map.only_videos", "Só c/ vídeo")}
+                  </button>
+
+                  {hasActiveFilter && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAllCategoriesVisible(allCategorySlugs, true);
+                        setHideFound(false);
+                        setOnlyVideos(false);
+                        setSearchQuery("");
+                      }}
+                      title="Limpar filtros"
+                      className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/5 px-2 py-1.5 text-[11px] font-semibold text-zinc-300 hover:bg-white/15 hover:text-white"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Grouped Categories Checklist with Collapsible Accordions & 1-Click Group Toggle */}
           <div className="vice-scroll flex-1 overflow-y-auto px-3 py-3">

@@ -496,6 +496,16 @@
       "path": "/assets/icons/misc-map-pins.svg",
       "colorHex": "#94a3b8",
       "labelPt": "Outros Pinos do Mapa"
+    },
+    "meditation-spots": {
+      "path": "/assets/icons/meditation-spots.svg",
+      "colorHex": "#2dd4bf",
+      "labelPt": "Pontos de Meditação"
+    },
+    "style-unlocks": {
+      "path": "/assets/icons/style-unlocks.svg",
+      "colorHex": "#f472b6",
+      "labelPt": "Desbloqueios de Estilo"
     }
   }
 }

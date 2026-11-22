@@ -259,6 +259,15 @@ export class DatabaseInitializer {
       }
 
       const cheatsSeed = this.configProvider.getCheatsSeedConfig().cheats;
+      if (cheatsSeed.length > 0) {
+        const activeCheatSlugs = cheatsSeed.map((c) => c.slug);
+        await tx.execute(
+          sql`DELETE FROM cheat_codes WHERE slug NOT IN (${sql.join(
+            activeCheatSlugs.map((s) => sql`${s}`),
+            sql`, `
+          )})`
+        );
+      }
       for (const cheat of cheatsSeed) {
         await tx
           .insert(cheatCodes)
