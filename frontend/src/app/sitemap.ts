@@ -26,9 +26,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     })),
     ...pins.map((pin) => ({
-      url: `${baseUrl}/locais/${encodeURIComponent(pin.slug)}`,
+      url: `${baseUrl}/mapa/${encodeURIComponent(pin.regionSlug || "leonida")}/${encodeURIComponent(pin.categorySlug)}/${encodeURIComponent(pin.slug)}`,
       changeFrequency: "monthly" as const,
-      priority: 0.6,
+      priority: 0.7,
     })),
   ];
 }

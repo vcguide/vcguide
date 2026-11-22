@@ -114,23 +114,47 @@ export default function AdminModerationPage() {
               >
                 <div className="min-w-0">
                   <div className="text-[11px] font-bold text-pink-400 uppercase">
-                    #{item.id} • {item.submissionType} •{" "}
-                    {item.targetPinTitlePt ?? item.targetPinSlug ?? "Pino"}
+                    #{item.id} •{" "}
+                    {item.submissionType === "pin_photo"
+                      ? `Nova Foto (${item.payload.kind === "real" ? "Flórida Real" : "GTA VI"})`
+                      : "Guia em Vídeo"}{" "}
+                    • {item.targetPinTitlePt ?? item.targetPinSlug ?? "Pino"}
+                    {item.submittedByUsername
+                      ? ` • por @${item.submittedByUsername}`
+                      : ""}
                   </div>
-                  <div className="mt-1 text-sm font-bold text-white">
-                    {String(item.payload.titlePt ?? "Sem título")}
-                  </div>
-                  <div className="mt-0.5 text-xs text-zinc-400">
-                    Criador: {String(item.payload.creatorName ?? "—")} • URL:{" "}
-                    <a
-                      href={String(item.payload.originalUrl ?? "#")}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-sky-400 underline"
-                    >
-                      {String(item.payload.originalUrl ?? "—")}
-                    </a>
-                  </div>
+                  {item.submissionType === "pin_photo" ? (
+                    <div className="mt-2 flex items-center gap-3">
+                      {typeof item.payload.photoUrl === "string" && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={item.payload.photoUrl}
+                          alt="Prévia da foto enviada"
+                          className="h-16 w-28 rounded-lg border border-white/15 object-cover"
+                        />
+                      )}
+                      <span className="truncate text-xs text-zinc-400">
+                        {String(item.payload.photoUrl ?? "").slice(0, 70)}
+                      </span>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="mt-1 text-sm font-bold text-white">
+                        {String(item.payload.titlePt ?? "Sem título")}
+                      </div>
+                      <div className="mt-0.5 text-xs text-zinc-400">
+                        Criador: {String(item.payload.creatorName ?? "—")} • URL:{" "}
+                        <a
+                          href={String(item.payload.originalUrl ?? "#")}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-sky-400 underline"
+                        >
+                          {String(item.payload.originalUrl ?? "—")}
+                        </a>
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 {item.status === "pending" && (

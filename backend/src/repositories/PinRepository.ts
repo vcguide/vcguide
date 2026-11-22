@@ -13,6 +13,7 @@ import {
   pins,
   pinVideos,
   regions,
+  users,
 } from "../infrastructure/database/schema.js";
 
 /**
@@ -79,6 +80,8 @@ export class PinRepository implements IPinRepository {
         screenshotUrl: pins.screenshotUrl,
         gamePhotoUrl: pins.gamePhotoUrl,
         realPhotoUrl: pins.realPhotoUrl,
+        gamePhotoAuthorId: pins.gamePhotoAuthorId,
+        realPhotoAuthorId: pins.realPhotoAuthorId,
         categorySlug: categories.slug,
         categoryNamePt: categories.namePt,
         iconKey: categories.iconKey,
@@ -118,8 +121,32 @@ export class PinRepository implements IPinRepository {
       .where(and(eq(pinVideos.pinId, row.id), eq(pinVideos.status, "approved")))
       .orderBy(desc(pinVideos.votesCount), pinVideos.id);
 
+    const authorIds = [
+      ...new Set(
+        [row.gamePhotoAuthorId, row.realPhotoAuthorId].filter(
+          (id): id is number => typeof id === "number" && id > 0
+        )
+      ),
+    ];
+    const authorNameById = new Map<number, string>();
+    if (authorIds.length > 0) {
+      const authorRows = await db
+        .select({ id: users.id, username: users.username })
+        .from(users)
+        .where(inArray(users.id, authorIds));
+      for (const a of authorRows) {
+        authorNameById.set(a.id, a.username);
+      }
+    }
+
     return {
       ...row,
+      gamePhotoAuthorUsername: row.gamePhotoAuthorId
+        ? (authorNameById.get(row.gamePhotoAuthorId) ?? null)
+        : null,
+      realPhotoAuthorUsername: row.realPhotoAuthorId
+        ? (authorNameById.get(row.realPhotoAuthorId) ?? null)
+        : null,
       hasVideo: videoRows.length > 0,
       videoCount: videoRows.length,
       videos: videoRows,

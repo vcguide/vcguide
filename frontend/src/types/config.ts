@@ -271,6 +271,8 @@ export interface PinDetailDto extends PinFeaturePropertiesDto {
   screenshotUrl: string | null;
   gamePhotoUrl?: string | null;
   realPhotoUrl?: string | null;
+  gamePhotoAuthorUsername?: string | null;
+  realPhotoAuthorUsername?: string | null;
   coordinates: [number, number];
   createdAt: number;
   updatedAt: number;
@@ -403,4 +405,35 @@ export interface PinSubmissionDto {
   reviewedByUserId: number | null;
   createdAt: number;
   reviewedAt: number | null;
+}
+
+export interface PublicUserProfileDto {
+  id: number;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  plan: string;
+  createdAt: number;
+  role: {
+    code: string;
+    namePt: string;
+    prefix: string;
+    colorHex: string;
+  } | null;
+  stats: {
+    foundPinsCount: number;
+    totalPinsCount: number;
+    completionPercent: number;
+    approvedPhotosCount: number;
+    approvedVideosCount: number;
+  };
+  recentContributions: Array<{
+    type: "photo" | "video";
+    pinSlug: string;
+    pinTitlePt: string;
+    categorySlug: string;
+    regionSlug: string | null;
+    label: string;
+    createdAt: number;
+  }>;
 }

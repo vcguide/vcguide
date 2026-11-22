@@ -1,5 +1,30 @@
 services:
   # ===========================================================================
+  # 0. GTA6MAPS NGINX (PROXY REVERSO UNICO PARA FRONT-END, API E SEO)
+  # ===========================================================================
+  nginx:
+    image: nginx:alpine
+    container_name: gta6maps-nginx
+    restart: unless-stopped
+    # =========================================================================
+    # PORTA NGINX ALTERADA: "8810:80" (Porta default: "80:80")
+    # Motivo: Evitar conflito com os servicos ja hospedados na mesma VPS Ryzen:
+    # - KowaMC/panel (panel_nginx) ja utiliza a porta 8800 no host.
+    # Assim o GTA6Maps responde em um unico ponto de entrada http://<IP>:8810
+    # (unificando Front-End, API /v1/*, /docs, /sitemap.xml e /robots.txt).
+    # Quando conectar o dominio definitivo + SSL/Cloudflare, aponte para 8810 ou 80/443.
+    # =========================================================================
+    ports:
+      - "8810:80"
+    volumes:
+      - ./infra/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - gta6maps_network
+
+  # ===========================================================================
   # 1. GTA6MAPS FRONT-END (NEXT.JS 16 STANDALONE — CLIENTE WEB RESPONSIVO)
   # ===========================================================================
   frontend:
@@ -65,7 +90,7 @@ services:
       APP_VERSION: ${APP_VERSION:-1.0.0}
       AUTO_MIGRATE: ${AUTO_MIGRATE:-true}
       CONFIG_DIR: /app/config
-      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3400,http://198.89.99.42:3400}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3400,http://198.89.99.42:3400,http://198.89.99.42:8810,http://localhost:8810}
       DATABASE_URL: postgresql://${POSTGRES_USER:-gta6maps}:${POSTGRES_PASSWORD:-gta6maps_dev}@postgres:5432/${POSTGRES_DB:-gta6maps_db}
       REDIS_URL: redis://:${REDIS_PASSWORD:-gta6maps_redis_dev}@redis:6379
       JWT_SECRET: ${JWT_SECRET:-gta6maps_dev_secret_change_in_production_32chars_min}

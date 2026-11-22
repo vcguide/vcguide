@@ -313,6 +313,8 @@ export interface PinDetailRecord extends PinSummaryRecord {
   screenshotUrl: string | null;
   gamePhotoUrl: string | null;
   realPhotoUrl: string | null;
+  gamePhotoAuthorUsername?: string | null;
+  realPhotoAuthorUsername?: string | null;
   createdAt: number;
   updatedAt: number;
   videos: PinVideoRecord[];
@@ -410,11 +412,56 @@ export interface CreatePinVideoInput {
   submittedByUserId: number;
 }
 
+export interface CreatePinPhotoSubmissionInput {
+  pinId: number;
+  kind: "game" | "real";
+  photoUrl: string;
+  status: "approved" | "pending";
+  submittedByUserId: number;
+}
+
+export interface PublicUserProfileRecord {
+  id: number;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  plan: string;
+  createdAt: number;
+  role: {
+    code: string;
+    namePt: string;
+    prefix: string;
+    colorHex: string;
+  } | null;
+  stats: {
+    foundPinsCount: number;
+    totalPinsCount: number;
+    completionPercent: number;
+    approvedPhotosCount: number;
+    approvedVideosCount: number;
+  };
+  recentContributions: Array<{
+    type: "photo" | "video";
+    pinSlug: string;
+    pinTitlePt: string;
+    categorySlug: string;
+    regionSlug: string | null;
+    label: string;
+    createdAt: number;
+  }>;
+}
+
 export interface ICommunityRepository {
   createVideoWithSubmission(input: CreatePinVideoInput): Promise<{
     video: PinVideoRecord;
     submissionId: number;
     status: "approved" | "pending";
+  }>;
+  createPhotoSubmission(input: CreatePinPhotoSubmissionInput): Promise<{
+    submissionId: number;
+    status: "approved" | "pending";
+    kind: "game" | "real";
+    photoUrl: string;
   }>;
   incrementVideoVotes(videoId: number): Promise<{
     videoId: number;
@@ -431,4 +478,5 @@ export interface ICommunityRepository {
     submission: PinSubmissionRecord;
     affectedPinSlug: string | null;
   } | null>;
+  getPublicUserProfile(username: string): Promise<PublicUserProfileRecord | null>;
 }

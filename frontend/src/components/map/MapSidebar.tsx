@@ -324,28 +324,31 @@ export function MapSidebar({
             <div className="flex items-center justify-between gap-2 rounded-xl bg-black/25 px-3 py-2 text-xs backdrop-blur-sm">
               {authHydrated && user ? (
                 <>
-                  <button
-                    type="button"
-                    onClick={onOpenSyncDialog}
-                    className="flex min-w-0 cursor-pointer items-center gap-2 text-left"
-                    title="Alterar modo de sincronização"
-                  >
-                    {syncMode === "synced" ? (
-                      <Cloud className="size-4 shrink-0 text-emerald-300" />
-                    ) : (
-                      <CloudOff className="size-4 shrink-0 text-amber-300" />
-                    )}
-                    <div className="min-w-0">
+                  <div className="flex min-w-0 items-center gap-2 text-left">
+                    <button
+                      type="button"
+                      onClick={onOpenSyncDialog}
+                      title="Sincronização"
+                      className="cursor-pointer"
+                    >
+                      {syncMode === "synced" ? (
+                        <Cloud className="size-4 shrink-0 text-emerald-300" />
+                      ) : (
+                        <CloudOff className="size-4 shrink-0 text-amber-300" />
+                      )}
+                    </button>
+                    <Link
+                      href={`/perfil/${encodeURIComponent(user.username)}`}
+                      className="min-w-0 hover:underline"
+                    >
                       <div className="truncate font-bold text-white">
                         @{user.username}
                       </div>
                       <div className="truncate text-[10px] text-white/80">
-                        {syncMode === "synced"
-                          ? "Nuvem ativa (Postgres + Redis)"
-                          : "Clique para sincronizar nuvem"}
+                        {t("ui.profile.my_profile", "Meu Perfil")}
                       </div>
-                    </div>
-                  </button>
+                    </Link>
+                  </div>
 
                   <button
                     type="button"
@@ -366,10 +369,10 @@ export function MapSidebar({
                     <HardDrive className="size-4 shrink-0 text-amber-200" />
                     <div>
                       <div className="text-[11px] font-bold text-white">
-                        Salvo no navegador (sem login)
+                        {t("ui.profile.my_profile", "Meu Perfil")}
                       </div>
                       <div className="text-[10px] text-white/80">
-                        Entrar se quiser salvar na nuvem
+                        {t("ui.profile.create_account_cta", "Criar perfil")}
                       </div>
                     </div>
                   </div>

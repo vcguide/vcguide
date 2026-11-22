@@ -12,6 +12,7 @@ import type {
   IPinRepository,
   PinSubmissionRecord,
   PinVideoRecord,
+  PublicUserProfileRecord,
 } from "../domain/interfaces/index.js";
 
 const AUTO_APPROVE_ROLES = new Set([
@@ -178,5 +179,74 @@ export class CommunityService {
     }
 
     return reviewed.submission;
+  }
+
+  public async submitPinPhoto(input: {
+    pinSlug: string;
+    kind: "game" | "real";
+    photoUrl: string;
+    actor: AuthenticatedUser;
+  }): Promise<{
+    submissionId: number;
+    status: "approved" | "pending";
+    kind: "game" | "real";
+    photoUrl: string;
+  }> {
+    const limits = this.configProvider.getAppConfig().rateLimits;
+    const rate = await this.cache.checkRateLimit(
+      "photo_submit",
+      String(input.actor.id),
+      limits.submissionMaxRequests,
+      limits.submissionWindowSeconds
+    );
+    if (!rate.allowed) {
+      throw new RateLimitError();
+    }
+
+    const pin = await this.pinRepo.findPublishedBySlug(input.pinSlug);
+    if (!pin) {
+      throw new NotFoundError("map.pin.not_found");
+    }
+
+    const trimmed = input.photoUrl.trim();
+    const isValidUrl =
+      trimmed.startsWith("https://") ||
+      trimmed.startsWith("http://") ||
+      trimmed.startsWith("data:image/");
+    if (!isValidUrl) {
+      throw new ValidationError(undefined, [
+        { name: "photoUrl", reason: "Informe uma URL de imagem válida ou envie um arquivo." },
+      ]);
+    }
+
+    const status: "approved" | "pending" = AUTO_APPROVE_ROLES.has(
+      input.actor.roleCode
+    )
+      ? "approved"
+      : "pending";
+
+    const result = await this.communityRepo.createPhotoSubmission({
+      pinId: pin.id,
+      kind: input.kind,
+      photoUrl: trimmed,
+      status,
+      submittedByUserId: input.actor.id,
+    });
+
+    if (status === "approved") {
+      await this.cache.del(this.cache.key("pin", input.pinSlug));
+    }
+
+    return result;
+  }
+
+  public async getPublicUserProfile(
+    username: string
+  ): Promise<PublicUserProfileRecord> {
+    const profile = await this.communityRepo.getPublicUserProfile(username);
+    if (!profile) {
+      throw new NotFoundError("user.error.not_found");
+    }
+    return profile;
   }
 }

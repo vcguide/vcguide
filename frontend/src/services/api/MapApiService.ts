@@ -6,6 +6,7 @@ import type {
   PinFeatureCollectionDto,
   PinSubmissionDto,
   PinVideoDto,
+  PublicUserProfileDto,
 } from "@/types/config";
 import { HttpClient } from "./HttpClient";
 
@@ -154,5 +155,41 @@ export class MapApiService {
       bearerToken: token,
     });
     return response.data.submission;
+  }
+
+  public async submitPinPhoto(
+    slug: string,
+    payload: { kind: "game" | "real"; photoUrl: string },
+    token: string
+  ): Promise<{
+    submissionId: number;
+    status: "approved" | "pending";
+    kind: "game" | "real";
+    photoUrl: string;
+    message: string;
+  }> {
+    const response = await this.httpClient.post<
+      ApiEnvelopeDto<{
+        submissionId: number;
+        status: "approved" | "pending";
+        kind: "game" | "real";
+        photoUrl: string;
+      }>
+    >(`/v1/pins/${encodeURIComponent(slug)}/photos`, payload, {
+      bearerToken: token,
+    });
+    return {
+      ...response.data,
+      message: response.message,
+    };
+  }
+
+  public async getPublicUserProfile(
+    username: string
+  ): Promise<PublicUserProfileDto> {
+    const response = await this.httpClient.get<
+      ApiEnvelopeDto<{ profile: PublicUserProfileDto }>
+    >(`/v1/public/users/${encodeURIComponent(username)}`);
+    return response.data.profile;
   }
 }

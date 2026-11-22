@@ -5,25 +5,27 @@ import {
   BadgeCheck,
   Camera,
   Check,
+  ChevronDown,
+  ChevronUp,
   Compass,
   Copy,
   ExternalLink,
   ImagePlus,
   MapPin,
   Navigation,
-  RotateCcw,
-  Save,
+  Send,
   Share2,
   Sparkles,
   Upload,
   Video,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import React, { useMemo, useState } from "react";
 import { AssetIcon } from "@/components/assets/AssetIcon";
 import { PlaceholderMedia } from "@/components/assets/PlaceholderMedia";
-import { PinDetailSkeleton } from "@/components/skeletons/PinDetailSkeleton";
 import { VideoFacadeCard } from "@/components/map/VideoFacadeCard";
+import { PinDetailSkeleton } from "@/components/skeletons/PinDetailSkeleton";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/context/TranslationContext";
 import { MapApiService } from "@/services/api/MapApiService";
@@ -45,6 +47,13 @@ interface PinDetailDrawerProps {
   onNotify?: (kind: "success" | "info" | "error", text: string) => void;
 }
 
+export function buildPinCanonicalPath(feature: PinFeatureDto): string {
+  const region = feature.properties.regionSlug || "leonida";
+  const category = feature.properties.categorySlug || "local";
+  const slug = feature.properties.slug;
+  return `/mapa/${encodeURIComponent(region)}/${encodeURIComponent(category)}/${encodeURIComponent(slug)}`;
+}
+
 export function PinDetailDrawer({
   selectedFeature,
   foundPinIds,
@@ -57,15 +66,15 @@ export function PinDetailDrawer({
   const { language, t } = useTranslation();
   const queryClient = useQueryClient();
   const mapApi = useMemo(() => new MapApiService(), []);
-  const syncMode = useAuthStore((s) => s.syncMode);
-  const user = useAuthStore((s) => s.user);
   const token = useAuthStore((s) => s.token);
 
   const customPinPhotos = useMapStore((s) => s.customPinPhotos);
-  const setCustomPinPhoto = useMapStore((s) => s.setCustomPinPhoto);
 
+  const [minimized, setMinimized] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [photoKind, setPhotoKind] = useState<"ig" | "rl">("ig");
+
   const [isEditingPhoto, setIsEditingPhoto] = useState(false);
   const [photoUrlInput, setPhotoUrlInput] = useState("");
   const [isSavingPhoto, setIsSavingPhoto] = useState(false);
@@ -97,31 +106,45 @@ export function PinDetailDrawer({
   const localOverride = customPinPhotos[props.slug];
 
   const resolvedGamePhoto =
-    localOverride?.gamePhotoUrl !== undefined
-      ? localOverride.gamePhotoUrl
-      : (resolved?.gamePhotoUrl ?? resolved?.screenshotUrl ?? null);
+    resolved?.gamePhotoUrl ??
+    localOverride?.gamePhotoUrl ??
+    resolved?.screenshotUrl ??
+    null;
 
   const resolvedRealPhoto =
-    localOverride?.realPhotoUrl !== undefined
-      ? localOverride.realPhotoUrl
-      : (resolved?.realPhotoUrl ?? resolved?.screenshotUrl ?? null);
+    resolved?.realPhotoUrl ??
+    localOverride?.realPhotoUrl ??
+    resolved?.screenshotUrl ??
+    null;
 
   const activePhotoUrl =
     photoKind === "ig"
       ? (resolvedGamePhoto ?? resolvedRealPhoto)
       : (resolvedRealPhoto ?? resolvedGamePhoto);
 
-  /* Extract Google Maps URL if embedded in floridaRefPt */
+  const activePhotoAuthor =
+    photoKind === "ig"
+      ? (resolved?.gamePhotoAuthorUsername ?? null)
+      : (resolved?.realPhotoAuthorUsername ?? null);
+
+  const canonicalPath = buildPinCanonicalPath(selectedFeature);
+  const getShareUrl = () =>
+    typeof window !== "undefined"
+      ? `${window.location.origin}${canonicalPath}`
+      : canonicalPath;
+
   const googleMapsMatch = resolved?.floridaRefPt?.match(
     /https:\/\/www\.google\.com\/maps\?q=[^\s•]+/
   );
   const googleMapsUrl = googleMapsMatch ? googleMapsMatch[0] : null;
 
   const handleOpenPhotoEditor = () => {
-    const currentVal =
-      photoKind === "ig" ? (resolvedGamePhoto ?? "") : (resolvedRealPhoto ?? "");
-    setPhotoUrlInput(currentVal);
-    setIsEditingPhoto(true);
+    if (!token) {
+      onOpenAuthModal?.();
+      return;
+    }
+    setPhotoUrlInput("");
+    setIsEditingPhoto((prev) => !prev);
   };
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -136,42 +159,39 @@ export function PinDetailDrawer({
     reader.readAsDataURL(file);
   };
 
-  const handleSaveCustomPhoto = async () => {
-    const trimmed = photoUrlInput.trim() || null;
-    const targetKind = photoKind === "ig" ? "game" : "real";
-
-    /* Always save immediately in localStorage so it works without login */
-    setCustomPinPhoto(props.slug, targetKind, trimmed);
-
-    /* If logged in, also persist to PostgreSQL + Redis */
-    if (token) {
-      setIsSavingPhoto(true);
-      try {
-        await mapApi.updatePinMedia(
-          props.slug,
-          targetKind === "game"
-            ? { gamePhotoUrl: trimmed }
-            : { realPhotoUrl: trimmed },
-          token
-        );
-        await queryClient.invalidateQueries({
-          queryKey: ["pin-detail", props.slug],
-        });
-      } catch {
-        /* Local override remains active even if network fails */
-      } finally {
-        setIsSavingPhoto(false);
-      }
+  const handleSubmitPhoto = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) {
+      onOpenAuthModal?.();
+      return;
     }
+    const trimmed = photoUrlInput.trim();
+    if (!trimmed) return;
 
-    setIsEditingPhoto(false);
-  };
-
-  const handleResetCustomPhoto = async () => {
-    const targetKind = photoKind === "ig" ? "game" : "real";
-    setCustomPinPhoto(props.slug, targetKind, null);
-    setPhotoUrlInput("");
-    setIsEditingPhoto(false);
+    setIsSavingPhoto(true);
+    try {
+      const res = await mapApi.submitPinPhoto(
+        props.slug,
+        {
+          kind: photoKind === "ig" ? "game" : "real",
+          photoUrl: trimmed,
+        },
+        token
+      );
+      setPhotoUrlInput("");
+      setIsEditingPhoto(false);
+      await queryClient.invalidateQueries({
+        queryKey: ["pin-detail", props.slug],
+      });
+      onNotify?.("success", res.message);
+    } catch (err) {
+      onNotify?.(
+        "error",
+        err instanceof Error ? err.message : "Não foi possível enviar a foto."
+      );
+    } finally {
+      setIsSavingPhoto(false);
+    }
   };
 
   const handleSubmitVideoGuide = async (e: React.FormEvent) => {
@@ -218,7 +238,7 @@ export function PinDetailDrawer({
     }
     try {
       await mapApi.voteVideo(videoId, token);
-      onNotify?.("success", "Voto útil registrado no guia!");
+      onNotify?.("success", t("video.voted.success", "Voto registrado!"));
     } catch (err) {
       onNotify?.(
         "error",
@@ -228,26 +248,53 @@ export function PinDetailDrawer({
   };
 
   const handleCopyShare = async () => {
-    if (typeof window === "undefined") return;
-    const shareUrl = `${window.location.origin}/?pin=${encodeURIComponent(props.slug)}`;
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await navigator.clipboard.writeText(getShareUrl());
       setCopied(true);
+      setShareOpen(false);
+      onNotify?.("success", t("ui.map.copied", "Copiado!"));
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       setCopied(false);
     }
   };
 
+  const handleShareX = () => {
+    const shareUrl = getShareUrl();
+    const text = `Olha esse local no GTA 6 (${props.regionNamePt ?? "Leonida"}): ${title} — ${props.categoryNamePt} #GTA6 #GTA6Maps`;
+    const intent = `https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`;
+    window.open(intent, "_blank", "noopener,noreferrer");
+    setShareOpen(false);
+  };
+
+  const handleShareInstagram = async () => {
+    const shareUrl = getShareUrl();
+    const caption = `${title} (${props.regionNamePt ?? "Leonida"}) no Mapa Interativo do GTA 6 🌴\nVeja a localização exata: ${shareUrl}\n#GTA6 #GTAVI #Leonida #GTA6Maps`;
+    try {
+      await navigator.clipboard.writeText(caption);
+      onNotify?.(
+        "success",
+        t(
+          "ui.map.share_instagram_copied",
+          "Legenda e link copiados para colar no Instagram!"
+        )
+      );
+    } catch {
+      onNotify?.("info", shareUrl);
+    }
+    setShareOpen(false);
+  };
+
   return (
     <aside
       aria-label={title}
-      className="fixed inset-x-2 bottom-2 z-30 flex max-h-[78dvh] flex-col overflow-hidden rounded-2xl border border-white/15 bg-zinc-950/95 text-zinc-100 shadow-2xl backdrop-blur-xl md:inset-x-auto md:top-3 md:right-3 md:bottom-3 md:max-h-none md:w-[395px]"
+      className="fixed inset-x-2 bottom-2 z-30 flex max-h-[80dvh] flex-col overflow-hidden rounded-2xl border border-white/15 bg-zinc-950/95 text-zinc-100 shadow-2xl backdrop-blur-xl transition-all duration-200 md:inset-x-auto md:top-3 md:right-3 md:bottom-auto md:max-h-[calc(100dvh-1.5rem)] md:w-[392px]"
     >
       <div className="flex justify-center pt-2 md:hidden">
         <div className="h-1 w-10 rounded-full bg-white/25" />
       </div>
 
+      {/* Header with Minimize/Maximize toggle + Close */}
       <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <AssetIcon iconKey={props.iconKey} size="md" />
@@ -264,23 +311,48 @@ export function PinDetailDrawer({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          title="Fechar detalhes (ESC)"
-          aria-label="Fechar detalhes"
-          className="cursor-pointer rounded-full border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:bg-white/15 hover:text-white"
-        >
-          <X className="size-4" />
-        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setMinimized((m) => !m)}
+            title={
+              minimized
+                ? t("ui.map.maximize", "Expandir")
+                : t("ui.map.minimize", "Minimizar")
+            }
+            aria-label={
+              minimized
+                ? t("ui.map.maximize", "Expandir")
+                : t("ui.map.minimize", "Minimizar")
+            }
+            className="cursor-pointer rounded-full border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:bg-white/15 hover:text-white"
+          >
+            {minimized ? (
+              <ChevronDown className="size-4" />
+            ) : (
+              <ChevronUp className="size-4" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onClose}
+            title="ESC"
+            aria-label="Fechar detalhes"
+            className="cursor-pointer rounded-full border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:bg-white/15 hover:text-white"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
       </div>
 
-      <div className="vice-scroll flex-1 overflow-y-auto p-4">
+      {/* Adaptive Scrollable Content */}
+      <div className="vice-scroll overflow-y-auto p-4">
         {isLoading && !resolved ? (
           <PinDetailSkeleton />
         ) : (
-          <div className="flex flex-col gap-4">
-            {/* Preview / Screenshot Header with GTA VI vs Flórida Real toggle + High-Res Editor */}
+          <div className="flex flex-col gap-3.5">
+            {/* Preview Image + Submit New Photo + GTA VI / Real Florida Tabs */}
             <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-white/10 bg-zinc-900">
               {activePhotoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -299,18 +371,17 @@ export function PinDetailDrawer({
               )}
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-transparent to-transparent" />
 
-              {/* Top-Left Edit High-Res Photo Trigger */}
+              {/* Top-Left: Submit New Photo */}
               <button
                 type="button"
                 onClick={handleOpenPhotoEditor}
-                title="Editar ou enviar imagem em alta resolução"
                 className="absolute top-2.5 left-2.5 inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/20 bg-black/75 px-2.5 py-1 text-[10px] font-bold text-zinc-100 shadow backdrop-blur-md transition hover:border-pink-400 hover:bg-pink-500/30 hover:text-white"
               >
                 <ImagePlus className="size-3 text-pink-400" />
-                <span>Editar Foto HD</span>
+                <span>{t("ui.pin.submit_photo", "Enviar nova foto")}</span>
               </button>
 
-              {/* Top-Right Photo Kind Toggle (GTA VI vs Flórida Real) */}
+              {/* Top-Right: GTA VI / Flórida Real */}
               <div className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full bg-black/75 p-0.5 backdrop-blur-md">
                 <button
                   type="button"
@@ -324,7 +395,7 @@ export function PinDetailDrawer({
                       : "text-zinc-300 hover:text-white"
                   }`}
                 >
-                  GTA VI
+                  {t("ui.pin.photo_game_tab", "GTA VI")}
                 </button>
                 <button
                   type="button"
@@ -339,7 +410,7 @@ export function PinDetailDrawer({
                   }`}
                 >
                   <Camera className="size-3" />
-                  Flórida Real
+                  {t("ui.pin.photo_real_tab", "Flórida Real")}
                 </button>
               </div>
 
@@ -356,20 +427,45 @@ export function PinDetailDrawer({
               </div>
             </div>
 
-            {/* Editable High-Resolution Image Panel (GTA VI / Flórida Real) */}
+            {/* Subtle Author Credit Pill when photo was submitted & approved */}
+            {activePhotoAuthor && (
+              <div className="-mt-1.5 flex items-center justify-end text-[11px] text-zinc-400">
+                <span>
+                  {t("ui.pin.photo_credit", "Imagem enviada por")}{" "}
+                  <Link
+                    href={`/perfil/${encodeURIComponent(activePhotoAuthor)}`}
+                    className="font-semibold text-pink-400 transition hover:text-pink-300 hover:underline"
+                  >
+                    @{activePhotoAuthor}
+                  </Link>
+                </span>
+              </div>
+            )}
+
+            {/* Redesigned Community Photo Submission Panel */}
             {isEditingPhoto && (
-              <div className="flex flex-col gap-2.5 rounded-xl border border-pink-500/35 bg-zinc-900/95 p-3.5 shadow-lg">
-                <div className="flex items-center justify-between">
+              <form
+                onSubmit={(e) => void handleSubmitPhoto(e)}
+                className="flex flex-col gap-3 rounded-xl border border-pink-500/35 bg-zinc-900/95 p-3.5 shadow-lg"
+              >
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-pink-300">
-                    Imagem HD —{" "}
-                    {photoKind === "ig" ? "GTA VI (In-Game)" : "Flórida Real"}
+                    {photoKind === "ig"
+                      ? t(
+                          "ui.pin.photo_form_title_game",
+                          "Enviar nova foto — GTA VI"
+                        )
+                      : t(
+                          "ui.pin.photo_form_title_real",
+                          "Enviar nova foto — Flórida Real"
+                        )}
                   </span>
                   <button
                     type="button"
                     onClick={() => setIsEditingPhoto(false)}
                     className="cursor-pointer text-xs text-zinc-400 hover:text-white"
                   >
-                    Cancelar
+                    {t("ui.pin.photo_cancel_btn", "Cancelar")}
                   </button>
                 </div>
 
@@ -377,14 +473,19 @@ export function PinDetailDrawer({
                   type="url"
                   value={photoUrlInput}
                   onChange={(e) => setPhotoUrlInput(e.target.value)}
-                  placeholder="Cole a URL da imagem (https://...) ou envie arquivo abaixo"
+                  placeholder={t(
+                    "ui.pin.photo_url_placeholder",
+                    "Cole o link da imagem (https://...)"
+                  )}
                   className="h-9 w-full rounded-lg border border-white/15 bg-zinc-950 px-3 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
                 />
 
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 transition hover:bg-white/10">
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 text-xs font-semibold text-zinc-200 transition hover:bg-white/10">
                     <Upload className="size-3.5 text-pink-400" />
-                    <span>Enviar do Computador</span>
+                    <span>
+                      {t("ui.pin.photo_upload_btn", "Escolher arquivo")}
+                    </span>
                     <input
                       type="file"
                       accept="image/*"
@@ -393,54 +494,47 @@ export function PinDetailDrawer({
                     />
                   </label>
 
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => void handleResetCustomPhoto()}
-                      title="Restaurar imagem padrão"
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 hover:bg-white/10"
-                    >
-                      <RotateCcw className="size-3" />
-                      Padrão
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={isSavingPhoto}
-                      onClick={() => void handleSaveCustomPhoto()}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-gradient-to-r from-fuchsia-600 to-orange-500 px-3 py-1.5 text-[11px] font-bold text-white shadow hover:opacity-95 disabled:opacity-50"
-                    >
-                      <Save className="size-3" />
-                      {isSavingPhoto ? "Salvando..." : "Salvar Foto HD"}
-                    </button>
-                  </div>
+                  <button
+                    type="submit"
+                    disabled={isSavingPhoto || !photoUrlInput.trim()}
+                    className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-fuchsia-600 to-orange-500 px-3 text-xs font-bold text-white shadow transition hover:opacity-95 disabled:opacity-50"
+                  >
+                    <Send className="size-3.5" />
+                    <span>
+                      {isSavingPhoto
+                        ? "..."
+                        : t("ui.pin.photo_submit_btn", "Enviar para aprovação")}
+                    </span>
+                  </button>
                 </div>
 
-                <p className="text-[10px] leading-snug text-zinc-400">
-                  Você também pode definir `gamePhotoUrl` e `realPhotoUrl`
-                  diretamente em `config/pins.seed.json`.
+                <p className="text-[11px] leading-snug text-zinc-400">
+                  {t(
+                    "ui.pin.photo_hint",
+                    "Envios da comunidade passam por aprovação e exibem seu @ como crédito."
+                  )}
                 </p>
-              </div>
+              </form>
             )}
 
-            {/* Title & Description */}
+            {/* Title (Always visible) + Description (Hidden when minimized) */}
             <div>
-              <h2 className="text-lg font-bold tracking-tight text-white">
+              <h2 className="text-base font-bold tracking-tight text-white md:text-lg">
                 {title}
               </h2>
-              {(resolved?.descriptionPt ?? props.descriptionPt) && (
+              {!minimized && (resolved?.descriptionPt ?? props.descriptionPt) && (
                 <p className="mt-1.5 text-xs leading-relaxed text-zinc-300">
                   {resolved?.descriptionPt ?? props.descriptionPt}
                 </p>
               )}
             </div>
 
-            {/* Prominent Mark Found CTA */}
-            <div className="flex items-center gap-2">
+            {/* Primary Action Row: Single clean checkmark + Share Popover */}
+            <div className="relative flex items-center gap-2">
               <Button
                 type="button"
                 onClick={() => onToggleFound(props.id)}
-                className={`h-11 flex-1 cursor-pointer rounded-xl text-sm font-bold transition ${
+                className={`h-10 flex-1 cursor-pointer rounded-xl text-sm font-bold transition ${
                   isFound
                     ? "border border-emerald-500/40 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30"
                     : "bg-gradient-to-r from-fuchsia-600 via-rose-500 to-orange-500 text-white shadow-lg hover:opacity-95"
@@ -448,179 +542,223 @@ export function PinDetailDrawer({
               >
                 <Check className="mr-1.5 size-4" />
                 {isFound
-                  ? `${t("ui.map.found_badge", "Encontrado")} ✓`
+                  ? t("ui.map.found_badge", "Concluído")
                   : t("ui.map.mark_found", "Marcar como Encontrado")}
               </Button>
 
               <button
                 type="button"
-                onClick={() => void handleCopyShare()}
-                title={t("ui.map.copy_link", "Copiar link")}
-                className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 text-xs font-medium text-zinc-200 transition hover:bg-white/10"
+                onClick={() => setShareOpen((prev) => !prev)}
+                title={t("ui.map.share_title", "Compartilhar local")}
+                aria-label={t("ui.map.share_title", "Compartilhar local")}
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-medium text-zinc-200 transition hover:bg-white/10"
               >
                 {copied ? (
-                  <>
-                    <Copy className="size-4 text-emerald-400" />
-                    <span className="hidden sm:inline">
-                      {t("ui.map.copied", "Copiado")}
-                    </span>
-                  </>
+                  <Check className="size-4 text-emerald-400" />
                 ) : (
                   <Share2 className="size-4" />
                 )}
               </button>
-            </div>
 
-            <div className="text-[11px] text-zinc-500">
-              {user && syncMode === "synced"
-                ? `Progresso sincronizado na nuvem (@${user.username})`
-                : "Progresso salvo automaticamente neste navegador"}
-            </div>
-
-            {/* External Google Maps Quick Link when available */}
-            {googleMapsUrl && (
-              <div>
-                <a
-                  href={googleMapsUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-amber-400/50 hover:bg-amber-500/15 hover:text-white"
-                >
-                  <Compass className="size-3.5 text-amber-400" />
-                  Abrir Localização Real no Google Maps (Flórida)
-                  <ExternalLink className="size-3 opacity-70" />
-                </a>
-              </div>
-            )}
-
-            {/* How to Reach Card */}
-            {resolved?.howToReachPt && (
-              <div className="rounded-xl border border-pink-500/25 bg-pink-500/5 p-3.5">
-                <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-pink-300">
-                  <Navigation className="size-3.5" />
-                  {t("ui.map.how_to_reach", "Como chegar")}
-                </div>
-                <p className="text-xs leading-relaxed break-words text-zinc-200">
-                  {resolved.howToReachPt}
-                </p>
-              </div>
-            )}
-
-            {/* Florida Reference */}
-            {resolved?.floridaRefPt && (
-              <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3.5">
-                <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-amber-300">
-                  <Compass className="size-3.5" />
-                  {t("ui.map.florida_ref", "Referência na Flórida Real")}
-                </div>
-                <p className="text-xs leading-relaxed break-words text-zinc-300">
-                  {resolved.floridaRefPt}
-                </p>
-              </div>
-            )}
-
-            {/* Lazy-Facade Video Guides + Community Submission */}
-            <div className="flex flex-col gap-2.5 pt-1">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-zinc-200 uppercase">
-                  <Sparkles className="size-3.5 text-pink-400" />
-                  {t("ui.map.video_guides", "Guias em Vídeo — Como Chegar")}
-                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-zinc-300">
-                    {resolved?.videos?.length ?? props.videoCount}
-                  </span>
-                </h3>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!token) {
-                      onOpenAuthModal?.();
-                      return;
-                    }
-                    setShowVideoForm((prev) => !prev);
-                  }}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-pink-500/35 bg-pink-500/15 px-2.5 py-1 text-[10px] font-bold text-pink-200 transition hover:bg-pink-500/25"
-                >
-                  <Video className="size-3" />
-                  {showVideoForm ? "Fechar" : "Enviar Vídeo"}
-                </button>
-              </div>
-
-              {showVideoForm && (
-                <form
-                  onSubmit={(e) => void handleSubmitVideoGuide(e)}
-                  className="flex flex-col gap-2 rounded-xl border border-pink-500/30 bg-zinc-900/95 p-3"
-                >
-                  <div className="text-[11px] font-bold text-pink-300">
-                    Enviar Guia Curto (YouTube, Shorts, TikTok ou Reels)
-                  </div>
-                  <input
-                    type="url"
-                    required
-                    value={videoUrlInput}
-                    onChange={(e) => setVideoUrlInput(e.target.value)}
-                    placeholder="https://www.youtube.com/watch?v=... ou /shorts/..."
-                    className="h-8 w-full rounded-lg border border-white/15 bg-zinc-950 px-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
-                  />
-                  <input
-                    type="text"
-                    required
-                    minLength={4}
-                    value={videoTitleInput}
-                    onChange={(e) => setVideoTitleInput(e.target.value)}
-                    placeholder="Título curto (ex.: Como entrar pela garagem lateral)"
-                    className="h-8 w-full rounded-lg border border-white/15 bg-zinc-950 px-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
-                  />
-                  <div className="grid grid-cols-3 gap-2">
-                    <input
-                      type="text"
-                      required
-                      minLength={2}
-                      value={videoCreatorInput}
-                      onChange={(e) => setVideoCreatorInput(e.target.value)}
-                      placeholder="Criador BR"
-                      className="col-span-2 h-8 rounded-lg border border-white/15 bg-zinc-950 px-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
-                    />
-                    <input
-                      type="number"
-                      min={0}
-                      value={videoStartSecInput}
-                      onChange={(e) => setVideoStartSecInput(e.target.value)}
-                      placeholder="Seg. (0)"
-                      title="Tempo inicial em segundos"
-                      className="h-8 rounded-lg border border-white/15 bg-zinc-950 px-2 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
-                    />
-                  </div>
+              {/* Share Menu Popover (X, Instagram, Copy Link) */}
+              {shareOpen && (
+                <div className="absolute top-12 right-0 z-40 w-56 rounded-xl border border-white/15 bg-zinc-900 p-1.5 shadow-2xl">
                   <button
-                    type="submit"
-                    disabled={isSubmittingVideo}
-                    className="h-8 cursor-pointer rounded-lg bg-gradient-to-r from-fuchsia-600 to-orange-500 text-xs font-bold text-white shadow hover:opacity-95 disabled:opacity-50"
+                    type="button"
+                    onClick={handleShareX}
+                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold text-zinc-100 transition hover:bg-white/10"
                   >
-                    {isSubmittingVideo ? "Enviando..." : "Publicar / Enviar para Moderação"}
+                    <span className="flex size-5 items-center justify-center rounded-md bg-black text-[11px] font-black text-white">
+                      𝕏
+                    </span>
+                    <span>{t("ui.map.share_x", "Postar no X")}</span>
                   </button>
-                </form>
-              )}
 
-              {resolved?.videos && resolved.videos.length > 0 ? (
-                <div className="flex flex-col gap-3">
-                  {resolved.videos.map((video) => (
-                    <VideoFacadeCard
-                      key={video.id}
-                      video={video}
-                      providersConfig={providersConfig}
-                      onVoteVideo={handleVoteVideo}
-                    />
-                  ))}
+                  <button
+                    type="button"
+                    onClick={() => void handleShareInstagram()}
+                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold text-zinc-100 transition hover:bg-white/10"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="size-4 text-pink-400"
+                      aria-hidden="true"
+                    >
+                      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                    </svg>
+                    <span>
+                      {t("ui.map.share_instagram", "Legenda para Instagram")}
+                    </span>
+                  </button>
+
+                  <div className="my-1 h-px bg-white/10" />
+
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyShare()}
+                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold text-zinc-100 transition hover:bg-white/10"
+                  >
+                    <Copy className="size-4 text-sky-400" />
+                    <span>{t("ui.map.copy_link", "Copiar link do local")}</span>
+                  </button>
                 </div>
-              ) : (
-                <div className="rounded-xl border border-dashed border-white/10 bg-white/[0.02] p-4 text-center text-xs text-zinc-500">
-                  {t(
-                    "ui.map.no_videos",
-                    "Ainda não há vídeos enviados para este ponto."
+              )}
+            </div>
+
+            {/* Extended Details (Hidden when minimized) */}
+            {!minimized && (
+              <>
+                {googleMapsUrl && (
+                  <a
+                    href={googleMapsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-amber-400/50 hover:bg-amber-500/15 hover:text-white"
+                  >
+                    <Compass className="size-3.5 text-amber-400" />
+                    {t(
+                      "ui.map.open_google_maps",
+                      "Ver localização real no Google Maps"
+                    )}
+                    <ExternalLink className="size-3 opacity-70" />
+                  </a>
+                )}
+
+                {resolved?.howToReachPt && (
+                  <div className="rounded-xl border border-pink-500/25 bg-pink-500/5 p-3">
+                    <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-pink-300">
+                      <Navigation className="size-3.5" />
+                      {t("ui.map.how_to_reach", "Como chegar")}
+                    </div>
+                    <p className="text-xs leading-relaxed break-words text-zinc-200">
+                      {resolved.howToReachPt}
+                    </p>
+                  </div>
+                )}
+
+                {resolved?.floridaRefPt && (
+                  <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3">
+                    <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-amber-300">
+                      <Compass className="size-3.5" />
+                      {t("ui.map.florida_ref", "Referência na Flórida Real")}
+                    </div>
+                    <p className="text-xs leading-relaxed break-words text-zinc-300">
+                      {resolved.floridaRefPt}
+                    </p>
+                  </div>
+                )}
+
+                {/* Lazy-Facade Video Guides + Community Submission */}
+                <div className="flex flex-col gap-2.5 pt-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-zinc-200 uppercase">
+                      <Sparkles className="size-3.5 text-pink-400" />
+                      {t("ui.map.video_guides", "Guias em Vídeo")}
+                      <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-zinc-300">
+                        {resolved?.videos?.length ?? props.videoCount}
+                      </span>
+                    </h3>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!token) {
+                          onOpenAuthModal?.();
+                          return;
+                        }
+                        setShowVideoForm((prev) => !prev);
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-pink-500/35 bg-pink-500/15 px-2.5 py-1 text-[10px] font-bold text-pink-200 transition hover:bg-pink-500/25"
+                    >
+                      <Video className="size-3" />
+                      {showVideoForm
+                        ? t("ui.pin.photo_cancel_btn", "Cancelar")
+                        : t("ui.map.submit_video", "Enviar Vídeo")}
+                    </button>
+                  </div>
+
+                  {showVideoForm && (
+                    <form
+                      onSubmit={(e) => void handleSubmitVideoGuide(e)}
+                      className="flex flex-col gap-2 rounded-xl border border-pink-500/30 bg-zinc-900/95 p-3"
+                    >
+                      <input
+                        type="url"
+                        required
+                        value={videoUrlInput}
+                        onChange={(e) => setVideoUrlInput(e.target.value)}
+                        placeholder="https://www.youtube.com/watch?v=... ou /shorts/..."
+                        className="h-8 w-full rounded-lg border border-white/15 bg-zinc-950 px-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
+                      />
+                      <input
+                        type="text"
+                        required
+                        minLength={4}
+                        value={videoTitleInput}
+                        onChange={(e) => setVideoTitleInput(e.target.value)}
+                        placeholder="Título do guia"
+                        className="h-8 w-full rounded-lg border border-white/15 bg-zinc-950 px-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
+                      />
+                      <div className="grid grid-cols-3 gap-2">
+                        <input
+                          type="text"
+                          required
+                          minLength={2}
+                          value={videoCreatorInput}
+                          onChange={(e) => setVideoCreatorInput(e.target.value)}
+                          placeholder="Criador"
+                          className="col-span-2 h-8 rounded-lg border border-white/15 bg-zinc-950 px-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
+                        />
+                        <input
+                          type="number"
+                          min={0}
+                          value={videoStartSecInput}
+                          onChange={(e) => setVideoStartSecInput(e.target.value)}
+                          placeholder="Seg."
+                          className="h-8 rounded-lg border border-white/15 bg-zinc-950 px-2 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={isSubmittingVideo}
+                        className="h-8 cursor-pointer rounded-lg bg-gradient-to-r from-fuchsia-600 to-orange-500 text-xs font-bold text-white shadow hover:opacity-95 disabled:opacity-50"
+                      >
+                        {isSubmittingVideo
+                          ? "..."
+                          : t("ui.pin.photo_submit_btn", "Enviar para aprovação")}
+                      </button>
+                    </form>
+                  )}
+
+                  {resolved?.videos && resolved.videos.length > 0 ? (
+                    <div className="flex flex-col gap-3">
+                      {resolved.videos.map((video) => (
+                        <VideoFacadeCard
+                          key={video.id}
+                          video={video}
+                          providersConfig={providersConfig}
+                          onVoteVideo={handleVoteVideo}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-white/10 bg-white/[0.02] p-3.5 text-center text-xs text-zinc-500">
+                      {t(
+                        "ui.map.no_videos",
+                        "Nenhum vídeo enviado ainda para este local."
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
-            </div>
+              </>
+            )}
           </div>
         )}
       </div>

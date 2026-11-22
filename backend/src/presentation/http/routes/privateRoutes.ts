@@ -211,6 +211,20 @@ export function registerPrivateRoutes(
       communityController.submitVideo
     );
 
+    app.post<{ Params: { slug: string } }>(
+      "/v1/pins/:slug/photos",
+      {
+        preHandler: [authGuard.requireAuth],
+        schema: {
+          tags: ["Comunidade & Fotos"],
+          summary:
+            "Envia nova foto (GTA VI ou Flórida Real) para aprovação com crédito ao @usuário",
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      communityController.submitPhoto
+    );
+
     app.post<{ Params: { id: string } }>(
       "/v1/videos/:id/vote",
       {

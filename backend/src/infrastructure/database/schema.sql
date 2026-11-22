@@ -191,6 +191,8 @@ CREATE TABLE IF NOT EXISTS pins (
     screenshot_url TEXT,
     game_photo_url TEXT,
     real_photo_url TEXT,
+    game_photo_author_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    real_photo_author_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
     created_by_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
     updated_by_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
     created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
@@ -198,6 +200,8 @@ CREATE TABLE IF NOT EXISTS pins (
 );
 ALTER TABLE pins ADD COLUMN IF NOT EXISTS game_photo_url TEXT;
 ALTER TABLE pins ADD COLUMN IF NOT EXISTS real_photo_url TEXT;
+ALTER TABLE pins ADD COLUMN IF NOT EXISTS game_photo_author_id BIGINT REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE pins ADD COLUMN IF NOT EXISTS real_photo_author_id BIGINT REFERENCES users(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS idx_pins_status_category_region ON pins(status, category_id, region_id);
 CREATE INDEX IF NOT EXISTS idx_pins_coords ON pins(x, y);
 CREATE INDEX IF NOT EXISTS idx_pins_title_trgm ON pins USING gin (title_pt gin_trgm_ops);

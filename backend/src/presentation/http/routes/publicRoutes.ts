@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { AuthController } from "../controllers/AuthController.js";
 import type { CheatController } from "../controllers/CheatController.js";
+import type { CommunityController } from "../controllers/CommunityController.js";
 import type { PublicMapController } from "../controllers/PublicMapController.js";
 import type { PublicSystemController } from "../controllers/PublicSystemController.js";
 
@@ -9,7 +10,8 @@ export function registerPublicRoutes(
   systemController: PublicSystemController,
   authController: AuthController,
   mapController: PublicMapController,
-  cheatController?: CheatController
+  cheatController?: CheatController,
+  communityController?: CommunityController
 ): void {
   app.get<{ Querystring: { strict?: string } }>(
     "/v1/public/health",
@@ -188,6 +190,20 @@ export function registerPublicRoutes(
         },
       },
       cheatController.listCheats
+    );
+  }
+
+  if (communityController) {
+    app.get<{ Params: { username: string } }>(
+      "/v1/public/users/:username",
+      {
+        schema: {
+          tags: ["Perfis Públicos"],
+          summary:
+            "Retorna o perfil público de um usuário (@username), progresso e contribuições aprovadas",
+        },
+      },
+      communityController.getPublicProfile
     );
   }
 }

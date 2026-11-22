@@ -321,6 +321,24 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     });
     expect(mediaForbiddenRes.statusCode).toBe(403);
 
+    /* Community photo submission for approval */
+    const photoSubmitRes = await app.inject({
+      method: "POST",
+      url: "/v1/pins/gps-ammu-nation-1/photos",
+      headers: { authorization: `Bearer ${token}` },
+      payload: { kind: "game", photoUrl: "https://example.com/woodhatch-hd.jpg" },
+    });
+    expect(photoSubmitRes.statusCode).toBe(201);
+    expect(photoSubmitRes.json().data.status).toBe("pending");
+
+    /* Public user profile endpoint */
+    const profileRes = await app.inject({
+      method: "GET",
+      url: "/v1/public/users/MapperBR",
+    });
+    expect(profileRes.statusCode).toBe(200);
+    expect(profileRes.json().data.profile.username).toBe("MapperBR");
+
     await app.close();
   });
 });

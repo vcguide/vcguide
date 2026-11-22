@@ -8,7 +8,10 @@ import { AuthModal } from "@/components/auth/AuthModal";
 import { SyncProgressDialog } from "@/components/auth/SyncProgressDialog";
 import { MapControls } from "@/components/map/MapControls";
 import { MapSidebar } from "@/components/map/MapSidebar";
-import { PinDetailDrawer } from "@/components/map/PinDetailDrawer";
+import {
+  buildPinCanonicalPath,
+  PinDetailDrawer,
+} from "@/components/map/PinDetailDrawer";
 import { MapShellSkeleton } from "@/components/skeletons/MapShellSkeleton";
 import { useTranslation } from "@/context/TranslationContext";
 import { BASEMAP_PALETTES } from "@/data/leonidaStyle";
@@ -44,6 +47,7 @@ interface MapWorkspaceProps {
   categories: CategoryConfigItemDto[];
   videoProviders: VideoProvidersConfigDto;
   initialPins: PinFeatureCollectionDto;
+  initialSelectedPinSlug?: string | null;
 }
 
 function normalizeSearch(value: string): string {
@@ -62,6 +66,7 @@ export function MapWorkspace({
   categories,
   videoProviders,
   initialPins,
+  initialSelectedPinSlug = null,
 }: MapWorkspaceProps) {
   const { t } = useTranslation();
   const mapApi = useMemo(() => new MapApiService(), []);
@@ -111,7 +116,15 @@ export function MapWorkspace({
     y: number;
     zoom: number;
     nonce: number;
-  } | null>(null);
+  } | null>(() => {
+    if (!initialSelectedPinSlug) return null;
+    const match = initialPins.features.find(
+      (item) => item.properties.slug === initialSelectedPinSlug
+    );
+    return match
+      ? { x: match.properties.x, y: match.properties.y, zoom: 5.0, nonce: 1 }
+      : null;
+  });
   const [zoomCommand, setZoomCommand] = useState<{
     delta: number;
     nonce: number;
@@ -122,17 +135,17 @@ export function MapWorkspace({
     ensureCategoryDefaults(categories);
   }, [categories, ensureCategoryDefaults]);
 
-  /* Collapse sidebar automatically on narrow viewports so mobile opens full map */
+  /* Collapse sidebar automatically on narrow viewports & hydrate initial pin from URL */
   useEffect(() => {
     if (typeof window !== "undefined" && window.innerWidth < 768) {
       setSidebarOpen(false);
     }
     const params = new URLSearchParams(window.location.search);
-    const pinParam = params.get("pin");
+    const pinParam = initialSelectedPinSlug ?? params.get("pin");
     if (pinParam) {
       setSelectedPinSlug(pinParam);
     }
-  }, [setSelectedPinSlug, setSidebarOpen]);
+  }, [initialSelectedPinSlug, setSelectedPinSlug, setSidebarOpen]);
 
   /* Auto-dismiss notification toast */
   useEffect(() => {
@@ -235,6 +248,19 @@ export function MapWorkspace({
       allPins.find((item) => item.properties.slug === selectedPinSlug) ?? null
     );
   }, [allPins, selectedPinSlug]);
+
+  /* Sync unique canonical URL (/mapa/<region>/<category>/<slug>) when opening/closing a pin */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (selectedFeature) {
+      const nextUrl = buildPinCanonicalPath(selectedFeature);
+      if (window.location.pathname !== nextUrl) {
+        window.history.replaceState(null, "", nextUrl);
+      }
+    } else if (window.location.pathname.startsWith("/mapa/")) {
+      window.history.replaceState(null, "", "/");
+    }
+  }, [selectedFeature]);
 
   const handleTraceRouteForCategory = async (
     categorySlug: string,

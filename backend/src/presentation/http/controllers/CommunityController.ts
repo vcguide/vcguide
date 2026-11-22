@@ -18,6 +18,11 @@ const ReviewSubmissionBodySchema = z.object({
   moderatorNotes: z.string().trim().max(500).nullable().optional(),
 });
 
+const SubmitPhotoBodySchema = z.object({
+  kind: z.enum(["game", "real"]),
+  photoUrl: z.string().trim().min(5).max(4000000),
+});
+
 export class CommunityController {
   private readonly communityService: CommunityService;
   private readonly translator: ITranslationService;
@@ -140,6 +145,58 @@ export class CommunityController {
         lang: this.resolveLang(request),
         messageParams: { status: submission.status },
         data: { submission },
+      })
+    );
+  };
+
+  public submitPhoto = async (
+    request: FastifyRequest<{ Params: { slug: string } }>,
+    reply: FastifyReply
+  ) => {
+    const parsed = SubmitPhotoBodySchema.safeParse(request.body ?? {});
+    if (!parsed.success) {
+      throw new ValidationError(
+        undefined,
+        parsed.error.issues.map((issue) => ({
+          name: issue.path.join(".") || "body",
+          reason: issue.message,
+        }))
+      );
+    }
+
+    const result = await this.communityService.submitPinPhoto({
+      pinSlug: request.params.slug,
+      kind: parsed.data.kind,
+      photoUrl: parsed.data.photoUrl,
+      actor: request.authUser!,
+    });
+
+    return reply.code(201).send(
+      this.messages.build({
+        code: "PHOTO_SUBMITTED",
+        messageKey:
+          result.status === "approved"
+            ? "photo.submitted.approved"
+            : "photo.submitted.pending",
+        lang: this.resolveLang(request),
+        data: result,
+      })
+    );
+  };
+
+  public getPublicProfile = async (
+    request: FastifyRequest<{ Params: { username: string } }>,
+    reply: FastifyReply
+  ) => {
+    const profile = await this.communityService.getPublicUserProfile(
+      request.params.username
+    );
+    return reply.code(200).send(
+      this.messages.build({
+        code: "USER_PUBLIC_PROFILE",
+        messageKey: "profile.loaded",
+        lang: this.resolveLang(request),
+        data: { profile },
       })
     );
   };

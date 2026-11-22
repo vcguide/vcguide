@@ -252,6 +252,14 @@ export const pins = pgTable(
     screenshotUrl: text("screenshot_url"),
     gamePhotoUrl: text("game_photo_url"),
     realPhotoUrl: text("real_photo_url"),
+    gamePhotoAuthorId: bigint("game_photo_author_id", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
+    realPhotoAuthorId: bigint("real_photo_author_id", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
     createdByUserId: bigint("created_by_user_id", { mode: "number" }).references(
       () => users.id,
       { onDelete: "set null" }

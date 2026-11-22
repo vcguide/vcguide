@@ -1,6 +1,7 @@
 "use client";
 
-import { Compass, Minus, Plus } from "lucide-react";
+import { Compass, Minus, Plus, UserCircle2 } from "lucide-react";
+import Link from "next/link";
 import { useTranslation } from "@/context/TranslationContext";
 import { useAuthStore } from "@/store/useAuthStore";
 
@@ -17,6 +18,7 @@ export function MapControls({
   onZoomIn,
   onZoomOut,
   onResetView,
+  onOpenAuthModal,
 }: MapControlsProps) {
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
@@ -24,13 +26,31 @@ export function MapControls({
 
   return (
     <>
-      {/* Top-Right Visible Pin Count Pill */}
-      <div className="fixed top-3 right-3 z-20 hidden items-center gap-2 md:flex">
-        <div className="rounded-xl border border-white/15 bg-zinc-950/85 px-3.5 py-2 text-xs font-medium text-zinc-300 shadow-lg backdrop-blur-xl">
-          <span className="font-bold text-white">{visiblePinsCount}</span> pinos
-          visíveis
-          {authHydrated && user ? ` • @${user.username}` : ""}
+      {/* Top-Right: Visible Pin Count + Profile Access Pill */}
+      <div className="fixed top-3 right-3 z-20 flex items-center gap-2">
+        <div className="hidden rounded-xl border border-white/15 bg-zinc-950/85 px-3.5 py-2 text-xs font-medium text-zinc-300 shadow-lg backdrop-blur-xl md:block">
+          <span className="font-bold text-white">{visiblePinsCount}</span>{" "}
+          {t("ui.map.visible_pins", "pinos visíveis")}
         </div>
+
+        {authHydrated && user ? (
+          <Link
+            href={`/perfil/${encodeURIComponent(user.username)}`}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-pink-500/35 bg-zinc-950/90 px-3 py-2 text-xs font-bold text-white shadow-lg backdrop-blur-xl transition hover:border-pink-400 hover:bg-zinc-900"
+          >
+            <UserCircle2 className="size-4 text-pink-400" />
+            <span>@{user.username}</span>
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={onOpenAuthModal}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-zinc-950/90 px-3 py-2 text-xs font-bold text-zinc-100 shadow-lg backdrop-blur-xl transition hover:border-pink-400/60 hover:text-white"
+          >
+            <UserCircle2 className="size-4 text-pink-400" />
+            <span>{t("ui.profile.my_profile", "Meu Perfil")}</span>
+          </button>
+        )}
       </div>
 
       {/* Bottom-Right Zoom & Reset Compass Controls */}

@@ -241,6 +241,12 @@ export class FastifyAppBuilder {
               submissionId: 1,
               status: input.status,
             }),
+            createPhotoSubmission: async (input) => ({
+              submissionId: 2,
+              status: input.status,
+              kind: input.kind,
+              photoUrl: input.photoUrl,
+            }),
             incrementVideoVotes: async (videoId) => ({
               videoId,
               pinSlug: "gps-ammu-nation-1",
@@ -248,6 +254,28 @@ export class FastifyAppBuilder {
             }),
             listSubmissions: async () => [],
             reviewSubmission: async () => null,
+            getPublicUserProfile: async (username) => ({
+              id: 1,
+              username: username.replace(/^@+/, ""),
+              displayName: username,
+              avatarUrl: null,
+              plan: "free",
+              createdAt: Date.now(),
+              role: {
+                code: "member",
+                namePt: "Membro",
+                prefix: "",
+                colorHex: "#94a3b8",
+              },
+              stats: {
+                foundPinsCount: 3,
+                totalPinsCount: 2546,
+                completionPercent: 0.1,
+                approvedPhotosCount: 1,
+                approvedVideosCount: 1,
+              },
+              recentContributions: [],
+            }),
           });
 
     const authService = new AuthService({
@@ -325,7 +353,8 @@ export class FastifyAppBuilder {
       publicController,
       authController,
       publicMapController,
-      cheatController
+      cheatController,
+      communityController
     );
     registerPrivateRoutes(
       app,

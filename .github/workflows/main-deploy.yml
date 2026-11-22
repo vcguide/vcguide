@@ -54,6 +54,7 @@ jobs:
               backend/ \
               frontend/ \
               config/ \
+              infra/ \
               docker-compose.yml \
               .env.example
 
