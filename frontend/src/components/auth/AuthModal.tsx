@@ -141,11 +141,10 @@ export function AuthModal({
                 setTab("login");
                 setErrorBox(null);
               }}
-              className={`font-gta cursor-pointer rounded-sm py-2 text-xs font-bold tracking-wider uppercase transition ${
-                tab === "login"
-                  ? "bg-white text-[#141026]"
-                  : "text-white/65 hover:text-white"
-              }`}
+              className={`font-gta cursor-pointer rounded-sm py-2 text-xs font-bold tracking-wider uppercase transition ${tab === "login"
+                ? "bg-white text-[#141026]"
+                : "text-white/65 hover:text-white"
+                }`}
             >
               Entrar
             </button>
@@ -155,11 +154,10 @@ export function AuthModal({
                 setTab("register");
                 setErrorBox(null);
               }}
-              className={`font-gta cursor-pointer rounded-sm py-2 text-xs font-bold tracking-wider uppercase transition ${
-                tab === "register"
-                  ? "bg-white text-[#141026]"
-                  : "text-white/65 hover:text-white"
-              }`}
+              className={`font-gta cursor-pointer rounded-sm py-2 text-xs font-bold tracking-wider uppercase transition ${tab === "register"
+                ? "bg-white text-[#141026]"
+                : "text-white/65 hover:text-white"
+                }`}
             >
               Criar Conta
             </button>

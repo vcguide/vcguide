@@ -172,6 +172,37 @@ services:
     networks:
       - gta6maps_network
 
+  # ===========================================================================
+  # 5. GRAFANA (OBSERVABILIDADE, FUNIL, ROTAS E METRICAS DE USO EM TEMPO REAL)
+  # ===========================================================================
+  grafana:
+    image: grafana/grafana-oss:11.5.2
+    container_name: gta6maps-grafana
+    restart: unless-stopped
+    # =========================================================================
+    # PORTA GRAFANA ALTERADA: "3402:3000" (Porta default: "3000:3000")
+    # Motivo: Evitar conflito com KowaMC Grafana (3000), Cofrinho (3333),
+    # GTA6Maps Frontend (3400) e GTA6Maps Backend (3401).
+    # =========================================================================
+    ports:
+      - "3402:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-gta6maps_grafana_2026}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/gta6maps-overview.json
+      POSTGRES_USER: ${POSTGRES_USER:-gta6maps}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gta6maps_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-gta6maps_db}
+    volumes:
+      - gta6maps_grafana_data:/var/lib/grafana
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - gta6maps_network
+
 networks:
   gta6maps_network:
     driver: bridge
@@ -179,3 +210,4 @@ networks:
 volumes:
   gta6maps_postgres_data:
   gta6maps_redis_data:
+  gta6maps_grafana_data:

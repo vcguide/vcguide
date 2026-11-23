@@ -502,3 +502,39 @@ export interface ICommunityRepository {
   } | null>;
   getPublicUserProfile(username: string): Promise<PublicUserProfileRecord | null>;
 }
+
+export interface AnalyticsEventInput {
+  sessionKey: string;
+  userId?: number | null;
+  eventType: string;
+  categorySlug?: string | null;
+  regionSlug?: string | null;
+  pinSlug?: string | null;
+  routeId?: string | null;
+  durationMs?: number | null;
+  x?: number | null;
+  y?: number | null;
+  countryCode?: string | null;
+  city?: string | null;
+  deviceType: string;
+  language?: string | null;
+  pagePath?: string | null;
+  metadata?: Record<string, unknown>;
+  createdAt: number;
+}
+
+export interface ApiRequestLogInput {
+  method: string;
+  route: string;
+  statusCode: number;
+  latencyMs: number;
+  userId?: number | null;
+  ip?: string | null;
+  countryCode?: string | null;
+  createdAt: number;
+}
+
+export interface ITelemetryRepository {
+  insertEventsBatch(events: AnalyticsEventInput[]): Promise<number>;
+  insertApiRequestLog(log: ApiRequestLogInput): Promise<void>;
+}

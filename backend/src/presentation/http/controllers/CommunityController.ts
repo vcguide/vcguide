@@ -76,14 +76,17 @@ export class CommunityController {
         ? "video.submitted.approved"
         : "video.submitted.pending";
 
-    return reply.code(201).send(
-      this.messages.build({
-        code: "VIDEO_SUBMITTED",
-        messageKey,
-        lang: this.resolveLang(request),
-        data: result,
-      })
-    );
+    return reply
+      .code(201)
+      .header("Location", `/v1/public/pins/${encodeURIComponent(request.params.slug)}`)
+      .send(
+        this.messages.build({
+          code: "VIDEO_SUBMITTED",
+          messageKey,
+          lang: this.resolveLang(request),
+          data: result,
+        })
+      );
   };
 
   public voteVideo = async (
@@ -180,17 +183,20 @@ export class CommunityController {
       actor: request.authUser!,
     });
 
-    return reply.code(201).send(
-      this.messages.build({
-        code: "PHOTO_SUBMITTED",
-        messageKey:
-          result.status === "approved"
-            ? "photo.submitted.approved"
-            : "photo.submitted.pending",
-        lang: this.resolveLang(request),
-        data: result,
-      })
-    );
+    return reply
+      .code(201)
+      .header("Location", `/v1/public/pins/${encodeURIComponent(request.params.slug)}`)
+      .send(
+        this.messages.build({
+          code: "PHOTO_SUBMITTED",
+          messageKey:
+            result.status === "approved"
+              ? "photo.submitted.approved"
+              : "photo.submitted.pending",
+          lang: this.resolveLang(request),
+          data: result,
+        })
+      );
   };
 
   public submitNewPin = async (
@@ -218,14 +224,17 @@ export class CommunityController {
       actor: request.authUser!,
     });
 
-    return reply.code(201).send(
-      this.messages.build({
-        code: "NEW_PIN_SUBMITTED",
-        messageKey: "submission.list.success",
-        lang: this.resolveLang(request),
-        data: result,
-      })
-    );
+    return reply
+      .code(201)
+      .header("Location", `/v1/admin/submissions`)
+      .send(
+        this.messages.build({
+          code: "NEW_PIN_SUBMITTED",
+          messageKey: "submission.list.success",
+          lang: this.resolveLang(request),
+          data: result,
+        })
+      );
   };
 
   public getPublicProfile = async (

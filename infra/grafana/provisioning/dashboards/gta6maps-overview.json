@@ -1,0 +1,168 @@
+{
+  "uid": "gta6maps-overview",
+  "title": "GTA6 Maps — Observabilidade, Funil & Comportamento",
+  "tags": ["gta6maps", "analytics", "api", "funil"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-24h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Sessões Únicas (24h)",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(DISTINCT session_key) AS sessoes FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Eventos Coletados (24h)",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS eventos FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Rotas Iniciadas / Concluídas (24h)",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) FILTER (WHERE event_type = 'route_started') AS iniciadas, COUNT(*) FILTER (WHERE event_type = 'route_completed') AS concluidas FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "API Latência p95 (ms) & Erros 5xx",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(ROUND(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY latency_ms))::int, 0) AS p95_ms, COUNT(*) FILTER (WHERE status_code >= 500) AS erros_5xx FROM api_request_logs WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Eventos por Hora",
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "time_series",
+          "rawSql": "SELECT date_trunc('hour', to_timestamp(created_at / 1000.0)) AS time, event_type AS metric, COUNT(*) AS value FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint GROUP BY 1, 2 ORDER BY 1;"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Funil de Uso & Onde os Usuários Travam",
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT event_type AS etapa, COUNT(*) AS total_eventos, COUNT(DISTINCT session_key) AS sessoes_unicas, COUNT(DISTINCT user_id) AS usuarios_logados FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY event_type ORDER BY sessoes_unicas DESC;"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Top 15 Categorias Mais Exploradas",
+      "gridPos": { "x": 0, "y": 12, "w": 8, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT category_slug AS categoria, COUNT(*) AS interacoes, COUNT(DISTINCT session_key) AS sessoes FROM analytics_events WHERE category_slug IS NOT NULL AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY category_slug ORDER BY interacoes DESC LIMIT 15;"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Top 15 Regiões & Locais Mais Visitados",
+      "gridPos": { "x": 8, "y": 12, "w": 8, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(pin_slug, region_slug) AS destino, region_slug AS regiao, COUNT(*) AS cliques FROM analytics_events WHERE (pin_slug IS NOT NULL OR region_slug IS NOT NULL) AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY 1, 2 ORDER BY cliques DESC LIMIT 15;"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Dispositivos & Localização (Geo)",
+      "gridPos": { "x": 16, "y": 12, "w": 8, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT device_type AS dispositivo, COALESCE(country_code, 'BR/Local') AS pais, COALESCE(city, '-') AS cidade, COUNT(DISTINCT session_key) AS sessoes FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY 1, 2, 3 ORDER BY sessoes DESC LIMIT 20;"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Termos Mais Buscados (Busca & ⌘K)",
+      "gridPos": { "x": 0, "y": 20, "w": 8, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT metadata->>'query' AS termo, COUNT(*) AS buscas FROM analytics_events WHERE event_type = 'search_query' AND metadata->>'query' IS NOT NULL AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY 1 ORDER BY buscas DESC LIMIT 20;"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Performance da API REST por Rota (p50 / p95 / Erros)",
+      "gridPos": { "x": 8, "y": 20, "w": 8, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT method, route, COUNT(*) AS reqs, ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY latency_ms))::int AS p50_ms, ROUND(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY latency_ms))::int AS p95_ms, COUNT(*) FILTER (WHERE status_code >= 400) AS erros FROM api_request_logs WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint GROUP BY method, route ORDER BY reqs DESC LIMIT 20;"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Últimos Erros (Back-End & Front-End)",
+      "gridPos": { "x": 16, "y": 20, "w": 8, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT to_timestamp(timestamp / 1000.0) AS quando, code, status_code, LEFT(message, 120) AS mensagem FROM log_errors ORDER BY timestamp DESC LIMIT 20;"
+        }
+      ]
+    }
+  ]
+}

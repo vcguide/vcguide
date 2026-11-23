@@ -372,6 +372,35 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     expect(newPinRes.statusCode).toBe(201);
     expect(newPinRes.json().data.status).toBe("pending");
 
+    /* Paginated pins & X-API-Version header (REST API Best Practices) */
+    const pagedRes = await app.inject({
+      method: "GET",
+      url: "/v1/public/pins?page=1&limit=20",
+    });
+    expect(pagedRes.statusCode).toBe(200);
+    expect(pagedRes.headers["x-api-version"]).toBe("1.0");
+    expect(pagedRes.json().data.features.length).toBe(20);
+    expect(pagedRes.json().data.pagination.hasNext).toBe(true);
+
+    /* Batch telemetry ingestion for Grafana analytics */
+    const telRes = await app.inject({
+      method: "POST",
+      url: "/v1/public/telemetry/events",
+      payload: {
+        sessionKey: "sess-test-1234",
+        events: [
+          {
+            eventType: "route_started",
+            categorySlug: "bars",
+            regionSlug: "vice-city",
+            routeId: "rt-1",
+          },
+        ],
+      },
+    });
+    expect(telRes.statusCode).toBe(202);
+    expect(telRes.json().data.accepted).toBe(1);
+
     /* Public user profile endpoint */
     const profileRes = await app.inject({
       method: "GET",

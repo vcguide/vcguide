@@ -14,6 +14,8 @@ const PinsQuerySchema = z.object({
     .trim()
     .regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?$/)
     .optional(),
+  page: z.coerce.number().int().min(1).max(1000).optional(),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
 });
 
 const PinSlugParamSchema = z.object({
@@ -93,12 +95,39 @@ export class PublicMapController {
       bbox: bboxParsed,
     });
 
+    const isPaginated =
+      parsed.data.page !== undefined || parsed.data.limit !== undefined;
+    let responseData: Record<string, unknown> = collection as unknown as Record<
+      string,
+      unknown
+    >;
+
+    if (isPaginated) {
+      const page = parsed.data.page ?? 1;
+      const limit = parsed.data.limit ?? 50;
+      const start = (page - 1) * limit;
+      const sliced = collection.features.slice(start, start + limit);
+      const totalItems = collection.features.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / limit));
+      responseData = {
+        ...collection,
+        features: sliced,
+        pagination: {
+          page,
+          limit,
+          totalItems,
+          totalPages,
+          hasNext: page < totalPages,
+        },
+      };
+    }
+
     return reply.code(200).send(
       this.messages.build({
         code: "MAP_PINS_LIST",
         messageKey: "map.pins.loaded",
         lang: this.resolveLang(request),
-        data: collection,
+        data: responseData,
       })
     );
   };

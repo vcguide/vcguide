@@ -4,6 +4,7 @@ import type { CheatController } from "../controllers/CheatController.js";
 import type { CommunityController } from "../controllers/CommunityController.js";
 import type { PublicMapController } from "../controllers/PublicMapController.js";
 import type { PublicSystemController } from "../controllers/PublicSystemController.js";
+import type { TelemetryController } from "../controllers/TelemetryController.js";
 
 export function registerPublicRoutes(
   app: FastifyInstance,
@@ -11,7 +12,8 @@ export function registerPublicRoutes(
   authController: AuthController,
   mapController: PublicMapController,
   cheatController?: CheatController,
-  communityController?: CommunityController
+  communityController?: CommunityController,
+  telemetryController?: TelemetryController
 ): void {
   app.get<{ Querystring: { strict?: string } }>(
     "/v1/public/health",
@@ -216,6 +218,20 @@ export function registerPublicRoutes(
         },
       },
       communityController.getPublicProfile
+    );
+  }
+
+  if (telemetryController) {
+    app.post(
+      "/v1/public/telemetry/events",
+      {
+        schema: {
+          tags: ["Observabilidade"],
+          summary:
+            "Ingere lote de eventos de uso, rotas, buscas e erros do cliente para análise no Grafana",
+        },
+      },
+      telemetryController.ingestEvents
     );
   }
 }

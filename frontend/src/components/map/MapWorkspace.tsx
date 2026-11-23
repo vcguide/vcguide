@@ -24,6 +24,7 @@ import {
   type SearchBehaviorProfile,
 } from "@/data/searchRecommender";
 import { useChecklistController } from "@/hooks/useChecklistController";
+import { telemetry } from "@/services/analytics/TelemetryClient";
 import { AuthApiService } from "@/services/api/AuthApiService";
 import { ChecklistApiService } from "@/services/api/ChecklistApiService";
 import { MapApiService } from "@/services/api/MapApiService";
@@ -127,6 +128,7 @@ export function MapWorkspace({
   };
 
   const [activeRoute, setActiveRoute] = useState<{
+    id: string;
     label: string;
     data: OptimizedRouteResponseDto;
   } | null>(null);
@@ -194,6 +196,15 @@ export function MapWorkspace({
   useEffect(() => {
     ensureCategoryDefaults(categories);
   }, [categories, ensureCategoryDefaults]);
+
+  /* Sync telemetry auth token & record initial page_view */
+  useEffect(() => {
+    telemetry.setBearerToken(token);
+  }, [token]);
+
+  useEffect(() => {
+    telemetry.track({ eventType: "page_view" });
+  }, []);
 
   /* Collapse sidebar automatically on narrow viewports & hydrate URL params (?pin=, ?c=, ?at=) */
   useEffect(() => {
@@ -376,7 +387,8 @@ export function MapWorkspace({
         excludePinIds: foundPinIds,
         optimizeOrder,
       });
-      setActiveRoute({ label, data: result });
+      const routeId = activeRoute?.id ?? `rt-${Date.now()}`;
+      setActiveRoute({ id: routeId, label, data: result });
     } catch {
       showToast("error", "Não foi possível atualizar a rota pelas ruas.");
     } finally {
@@ -403,8 +415,15 @@ export function MapWorkspace({
         );
         return;
       }
+      const routeId = `rt-${Date.now()}`;
       setSelectedPinSlug(null);
-      setActiveRoute({ label: categoryNamePt, data: result });
+      setActiveRoute({ id: routeId, label: categoryNamePt, data: result });
+      telemetry.track({
+        eventType: "route_started",
+        categorySlug,
+        routeId,
+        metadata: { stopsCount: result.stopsCount },
+      });
       const firstStop = result.stops[0];
       if (firstStop) {
         setFlyTarget({
@@ -434,6 +453,11 @@ export function MapWorkspace({
     const nextIds = [...currentIds, pinId];
     const nextLabel = activeRoute?.label ?? "Rota Personalizada";
     setSelectedPinSlug(null);
+    telemetry.track({
+      eventType: "route_stop_added",
+      routeId: activeRoute?.id ?? null,
+      metadata: { pinId },
+    });
     await replanRouteByPinIds(nextIds, nextLabel, false);
     showToast("success", "Parada adicionada à rota.");
   };
@@ -454,6 +478,11 @@ export function MapWorkspace({
     const [moved] = copy.splice(fromIndex, 1);
     if (moved === undefined) return;
     copy.splice(toIndex, 0, moved);
+    telemetry.track({
+      eventType: "route_reordered",
+      routeId: activeRoute.id,
+      metadata: { fromIndex, toIndex },
+    });
     await replanRouteByPinIds(copy, activeRoute.label, false);
   };
 
@@ -481,6 +510,11 @@ export function MapWorkspace({
       x: pendingNoteCoords.x,
       y: pendingNoteCoords.y,
     });
+    telemetry.track({
+      eventType: "marker_personal_created",
+      x: pendingNoteCoords.x,
+      y: pendingNoteCoords.y,
+    });
     setPendingNoteCoords(null);
     setNoteTitleInput("");
     setNoteBodyInput("");
@@ -493,6 +527,7 @@ export function MapWorkspace({
     if (!token) {
       setPendingNoteCoords(null);
       setAuthModalOpen(true);
+      telemetry.track({ eventType: "auth_modal_open", metadata: { source: "new_pin" } });
       showToast("info", "Entre na sua conta para sugerir um novo pino.");
       return;
     }
@@ -509,6 +544,13 @@ export function MapWorkspace({
         },
         token
       );
+      telemetry.track({
+        eventType: "marker_public_submitted",
+        categorySlug: newPinCategory,
+        regionSlug: newPinRegion,
+        x: pendingNoteCoords.x,
+        y: pendingNoteCoords.y,
+      });
       setPendingNoteCoords(null);
       setNoteTitleInput("");
       setNoteBodyInput("");
@@ -624,6 +666,14 @@ export function MapWorkspace({
               categorySlug: hit.properties.categorySlug,
               regionSlug: hit.properties.regionSlug,
             });
+            telemetry.track({
+              eventType: "pin_view",
+              pinSlug: slug,
+              categorySlug: hit.properties.categorySlug,
+              regionSlug: hit.properties.regionSlug,
+              x: hit.properties.x,
+              y: hit.properties.y,
+            });
           }
         }}
         onAddPersonalNoteAt={(coords) => {
@@ -725,6 +775,21 @@ export function MapWorkspace({
           onAddStop={(pinId) => void handleAddStopToRoute(pinId)}
           onOptimizeOrder={() => void handleOptimizeActiveRoute()}
           onClose={() => {
+            const doneCount = activeRoute.data.stops.filter((s) =>
+              foundPinIds.includes(s.id)
+            ).length;
+            telemetry.track({
+              eventType:
+                doneCount >= activeRoute.data.stops.length &&
+                activeRoute.data.stops.length > 0
+                  ? "route_completed"
+                  : "route_abandoned",
+              routeId: activeRoute.id,
+              metadata: {
+                doneCount,
+                totalStops: activeRoute.data.stops.length,
+              },
+            });
             setActiveRoute(null);
             setOnlyRoutePins(false);
           }}
@@ -805,22 +870,20 @@ export function MapWorkspace({
                 <button
                   type="button"
                   onClick={() => setMarkerModalTab("personal")}
-                  className={`font-gta cursor-pointer rounded-sm py-2 text-xs font-bold tracking-wider uppercase transition ${
-                    markerModalTab === "personal"
-                      ? "bg-white text-[#141026]"
-                      : "text-white/65 hover:text-white"
-                  }`}
+                  className={`font-gta cursor-pointer rounded-sm py-2 text-xs font-bold tracking-wider uppercase transition ${markerModalTab === "personal"
+                    ? "bg-white text-[#141026]"
+                    : "text-white/65 hover:text-white"
+                    }`}
                 >
                   Marcador Pessoal
                 </button>
                 <button
                   type="button"
                   onClick={() => setMarkerModalTab("public")}
-                  className={`font-gta cursor-pointer rounded-sm py-2 text-xs font-bold tracking-wider uppercase transition ${
-                    markerModalTab === "public"
-                      ? "bg-white text-[#141026]"
-                      : "text-white/65 hover:text-white"
-                  }`}
+                  className={`font-gta cursor-pointer rounded-sm py-2 text-xs font-bold tracking-wider uppercase transition ${markerModalTab === "public"
+                    ? "bg-white text-[#141026]"
+                    : "text-white/65 hover:text-white"
+                    }`}
                 >
                   Sugerir Novo Pino
                 </button>

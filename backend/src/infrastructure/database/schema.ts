@@ -391,3 +391,54 @@ export const logErrors = pgTable(
   },
   (table) => [index("idx_log_errors_status_ts").on(table.status, table.timestamp)]
 );
+
+export const analyticsEvents = pgTable(
+  "analytics_events",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    sessionKey: varchar("session_key", { length: 64 }).notNull(),
+    userId: bigint("user_id", { mode: "number" }).references(() => users.id, {
+      onDelete: "set null",
+    }),
+    eventType: varchar("event_type", { length: 64 }).notNull(),
+    categorySlug: varchar("category_slug", { length: 120 }),
+    regionSlug: varchar("region_slug", { length: 120 }),
+    pinSlug: varchar("pin_slug", { length: 180 }),
+    routeId: varchar("route_id", { length: 64 }),
+    durationMs: integer("duration_ms"),
+    x: doublePrecision("x"),
+    y: doublePrecision("y"),
+    countryCode: varchar("country_code", { length: 8 }),
+    city: varchar("city", { length: 100 }),
+    deviceType: varchar("device_type", { length: 24 }).notNull().default("desktop"),
+    language: varchar("language", { length: 16 }),
+    pagePath: varchar("page_path", { length: 255 }),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    index("idx_analytics_events_type_ts").on(table.eventType, table.createdAt),
+    index("idx_analytics_events_session_ts").on(table.sessionKey, table.createdAt),
+  ]
+);
+
+export const apiRequestLogs = pgTable(
+  "api_request_logs",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    method: varchar("method", { length: 12 }).notNull(),
+    route: varchar("route", { length: 200 }).notNull(),
+    statusCode: integer("status_code").notNull(),
+    latencyMs: integer("latency_ms").notNull(),
+    userId: bigint("user_id", { mode: "number" }).references(() => users.id, {
+      onDelete: "set null",
+    }),
+    ip: varchar("ip", { length: 45 }),
+    countryCode: varchar("country_code", { length: 8 }),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    index("idx_api_request_logs_ts").on(table.createdAt),
+    index("idx_api_request_logs_route_status").on(table.route, table.statusCode),
+  ]
+);

@@ -282,3 +282,45 @@ CREATE TABLE IF NOT EXISTS log_errors (
         CHECK (status IN ('OPEN', 'RESOLVED', 'IGNORED'))
 );
 CREATE INDEX IF NOT EXISTS idx_log_errors_status_ts ON log_errors(status, timestamp DESC);
+
+-- 9. ANALYTICS_EVENTS (Telemetria Completa de Uso, Rotas, Buscas, Geo e Erros de UI)
+CREATE TABLE IF NOT EXISTS analytics_events (
+    id BIGSERIAL PRIMARY KEY,
+    session_key VARCHAR(64) NOT NULL,
+    user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    event_type VARCHAR(64) NOT NULL,
+    category_slug VARCHAR(120),
+    region_slug VARCHAR(120),
+    pin_slug VARCHAR(180),
+    route_id VARCHAR(64),
+    duration_ms INTEGER,
+    x DOUBLE PRECISION,
+    y DOUBLE PRECISION,
+    country_code VARCHAR(8),
+    city VARCHAR(100),
+    device_type VARCHAR(24) NOT NULL DEFAULT 'desktop',
+    language VARCHAR(16),
+    page_path VARCHAR(255),
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_analytics_events_type_ts ON analytics_events(event_type, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_analytics_events_session_ts ON analytics_events(session_key, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_analytics_events_category_ts ON analytics_events(category_slug, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_analytics_events_region_ts ON analytics_events(region_slug, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_analytics_events_route ON analytics_events(route_id, event_type);
+
+-- 10. API_REQUEST_LOGS (Observabilidade de Latencia, Status HTTP e Gargalos REST)
+CREATE TABLE IF NOT EXISTS api_request_logs (
+    id BIGSERIAL PRIMARY KEY,
+    method VARCHAR(12) NOT NULL,
+    route VARCHAR(200) NOT NULL,
+    status_code INTEGER NOT NULL,
+    latency_ms INTEGER NOT NULL,
+    user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    ip VARCHAR(45),
+    country_code VARCHAR(8),
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_api_request_logs_ts ON api_request_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_api_request_logs_route_status ON api_request_logs(route, status_code);

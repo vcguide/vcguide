@@ -21,6 +21,7 @@ import type {
   IPinRepository,
   IRoleRepository,
   ISessionRepository,
+  ITelemetryRepository,
   ITokenVerifier,
   ITranslationService,
   IUserRepository,
@@ -35,6 +36,7 @@ import { HealthRepository } from "./repositories/HealthRepository.js";
 import { PinRepository } from "./repositories/PinRepository.js";
 import { RoleRepository } from "./repositories/RoleRepository.js";
 import { SessionRepository } from "./repositories/SessionRepository.js";
+import { TelemetryRepository } from "./repositories/TelemetryRepository.js";
 import { UserRepository } from "./repositories/UserRepository.js";
 import { AuthService } from "./services/AuthService.js";
 import { CheatService } from "./services/CheatService.js";
@@ -44,6 +46,7 @@ import { HealthService } from "./services/HealthService.js";
 import { PinService } from "./services/PinService.js";
 import { PublicCatalogService } from "./services/PublicCatalogService.js";
 import { RoleService } from "./services/RoleService.js";
+import { TelemetryService } from "./services/TelemetryService.js";
 import { TranslationService } from "./shared/translations/TranslationService.js";
 import { AuthGuard } from "./presentation/http/middlewares/AuthGuard.js";
 import { AuthController } from "./presentation/http/controllers/AuthController.js";
@@ -54,6 +57,7 @@ import { PrivateSystemController } from "./presentation/http/controllers/Private
 import { PublicMapController } from "./presentation/http/controllers/PublicMapController.js";
 import { PublicSystemController } from "./presentation/http/controllers/PublicSystemController.js";
 import { RoleController } from "./presentation/http/controllers/RoleController.js";
+import { TelemetryController } from "./presentation/http/controllers/TelemetryController.js";
 import { registerPublicRoutes } from "./presentation/http/routes/publicRoutes.js";
 import { registerPrivateRoutes } from "./presentation/http/routes/privateRoutes.js";
 
@@ -71,6 +75,7 @@ export interface AppBuilderDependencies {
   checklistRepo?: IChecklistRepository;
   cheatRepo?: ICheatRepository;
   communityRepo?: ICommunityRepository;
+  telemetryRepo?: ITelemetryRepository;
   tokenVerifier?: ITokenVerifier;
 }
 
@@ -282,6 +287,42 @@ export class FastifyAppBuilder {
           }),
         });
 
+    const telemetryRepo: ITelemetryRepository =
+      this.deps.telemetryRepo ??
+      (pgDb
+        ? new TelemetryRepository(pgDb)
+        : {
+            insertEventsBatch: async (events) => events.length,
+            insertApiRequestLog: async () => {},
+          });
+    const telemetryService = new TelemetryService(telemetryRepo);
+
+    /* Global REST API Observability Hook: X-API-Version + non-blocking latency/status logging */
+    app.addHook("onSend", async (_request, reply, payload) => {
+      reply.header("X-API-Version", "1.0");
+      return payload;
+    });
+    app.addHook("onResponse", async (request, reply) => {
+      const route = request.routeOptions?.url ?? request.url.split("?")[0] ?? "/";
+      if (!route.startsWith("/v1/") || route === "/v1/public/telemetry/events") {
+        return;
+      }
+      telemetryService.recordApiRequestNonBlocking({
+        method: request.method,
+        route: route.slice(0, 200),
+        statusCode: reply.statusCode,
+        latencyMs: Math.max(0, Math.round(reply.elapsedTime)),
+        userId: request.authUser?.id ?? null,
+        ip: request.ip ?? null,
+        countryCode:
+          ((request.headers["cf-ipcountry"] as string | undefined) ??
+            (request.headers["x-geo-country"] as string | undefined) ??
+            null)
+            ?.slice(0, 8) ?? null,
+        createdAt: Date.now(),
+      });
+    });
+
     const authService = new AuthService({
       userRepo,
       sessionRepo,
@@ -351,6 +392,11 @@ export class FastifyAppBuilder {
       checklistService,
       translator
     );
+    const telemetryController = new TelemetryController(
+      telemetryService,
+      tokenVerifier,
+      translator
+    );
 
     registerPublicRoutes(
       app,
@@ -358,7 +404,8 @@ export class FastifyAppBuilder {
       authController,
       publicMapController,
       cheatController,
-      communityController
+      communityController,
+      telemetryController
     );
     registerPrivateRoutes(
       app,
