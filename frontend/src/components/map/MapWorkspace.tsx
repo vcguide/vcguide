@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { SyncProgressDialog } from "@/components/auth/SyncProgressDialog";
+import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { CommandPalette } from "@/components/map/CommandPalette";
 import { MapControls } from "@/components/map/MapControls";
 import { MapSidebar } from "@/components/map/MapSidebar";
@@ -778,6 +779,13 @@ export function MapWorkspace({
           setNoteTitleInput("");
           setNoteBodyInput("");
         }}
+      />
+
+      {/* GTA 6 Auto-Hide Top Bar (Hover top edge on desktop, clean pill on mobile) */}
+      <GtaTopBar
+        activeTab="map"
+        autoHide
+        onOpenAuthModal={() => setAuthModalOpen(true)}
       />
 
       {/* Right-Side Dedicated Active Street Route Drawer (Hidden while inspecting a pin) */}

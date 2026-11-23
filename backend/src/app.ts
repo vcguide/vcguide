@@ -29,6 +29,7 @@ import type {
 import { PostgresDatabase } from "./infrastructure/database/PostgresDatabase.js";
 import { DatabaseInitializer } from "./infrastructure/database/DatabaseInitializer.js";
 import { RedisCacheService } from "./infrastructure/cache/RedisCacheService.js";
+import { AdminOpsRepository } from "./repositories/AdminOpsRepository.js";
 import { CheatRepository } from "./repositories/CheatRepository.js";
 import { ChecklistRepository } from "./repositories/ChecklistRepository.js";
 import { CommunityRepository } from "./repositories/CommunityRepository.js";
@@ -38,6 +39,7 @@ import { RoleRepository } from "./repositories/RoleRepository.js";
 import { SessionRepository } from "./repositories/SessionRepository.js";
 import { TelemetryRepository } from "./repositories/TelemetryRepository.js";
 import { UserRepository } from "./repositories/UserRepository.js";
+import { AdminOpsService } from "./services/AdminOpsService.js";
 import { AuthService } from "./services/AuthService.js";
 import { CheatService } from "./services/CheatService.js";
 import { ChecklistService } from "./services/ChecklistService.js";
@@ -50,6 +52,7 @@ import { RoleService } from "./services/RoleService.js";
 import { TelemetryService } from "./services/TelemetryService.js";
 import { TranslationService } from "./shared/translations/TranslationService.js";
 import { AuthGuard } from "./presentation/http/middlewares/AuthGuard.js";
+import { AdminOpsController } from "./presentation/http/controllers/AdminOpsController.js";
 import { AuthController } from "./presentation/http/controllers/AuthController.js";
 import { CheatController } from "./presentation/http/controllers/CheatController.js";
 import { ChecklistController } from "./presentation/http/controllers/ChecklistController.js";
@@ -404,6 +407,12 @@ export class FastifyAppBuilder {
       tokenVerifier,
       translator
     );
+    const adminOpsRepo = pgDb ? new AdminOpsRepository(pgDb) : null;
+    const adminOpsService = new AdminOpsService(adminOpsRepo, database, cache);
+    const adminOpsController = new AdminOpsController(
+      adminOpsService,
+      translator
+    );
 
     registerPublicRoutes(
       app,
@@ -422,7 +431,8 @@ export class FastifyAppBuilder {
       roleController,
       checklistController,
       publicMapController,
-      communityController
+      communityController,
+      adminOpsController
     );
 
     const initializeDatabase = async () => {

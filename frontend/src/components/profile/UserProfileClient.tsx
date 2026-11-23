@@ -2,7 +2,6 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowLeft,
   Camera,
   Check,
   Clock,
@@ -15,6 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { AuthApiService } from "@/services/api/AuthApiService";
 import { MapApiService } from "@/services/api/MapApiService";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -123,39 +123,7 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
       }}
     >
       {/* GTA 6 PS5-Style Top Pause Bar */}
-      <header className="sticky top-0 z-20 border-b border-white/15 bg-[#141026]/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <Link
-            href="/"
-            className="font-gta inline-flex items-center gap-1.5 text-sm font-bold tracking-wider text-white/80 uppercase transition hover:text-white"
-          >
-            <ArrowLeft className="size-4" />
-            Voltar ao Mapa
-          </Link>
-
-          <nav className="flex items-center gap-6">
-            <Link
-              href="/"
-              className="font-gta text-sm font-bold tracking-wider text-white/60 uppercase transition hover:text-white"
-            >
-              Mapa
-            </Link>
-            <span className="font-gta border-b-2 border-white pb-0.5 text-sm font-extrabold tracking-wider text-white uppercase">
-              Perfil
-            </span>
-            <Link
-              href="/codigos"
-              className="font-gta text-sm font-bold tracking-wider text-white/60 uppercase transition hover:text-white"
-            >
-              Códigos
-            </Link>
-          </nav>
-
-          <div className="font-gta hidden text-xs font-bold tracking-wider text-sky-300 uppercase sm:block">
-            GTA6 MAPS
-          </div>
-        </div>
-      </header>
+      <GtaTopBar activeTab="profile" />
 
       <main className="mx-auto max-w-5xl px-4 py-8 md:py-12">
         {isLoading ? (

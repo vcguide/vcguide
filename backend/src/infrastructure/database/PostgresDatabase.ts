@@ -32,6 +32,26 @@ export class PostgresDatabase implements IDatabaseClient {
     await this.pool.query(sqlText);
   }
 
+  public async queryRows<T = Record<string, unknown>>(
+    sqlText: string,
+    params?: unknown[]
+  ): Promise<T[]> {
+    const result = await this.pool.query(sqlText, params);
+    return result.rows as T[];
+  }
+
+  public getPoolStats(): {
+    totalCount: number;
+    idleCount: number;
+    waitingCount: number;
+  } {
+    return {
+      totalCount: this.pool.totalCount,
+      idleCount: this.pool.idleCount,
+      waitingCount: this.pool.waitingCount,
+    };
+  }
+
   public async withTransaction<T>(fn: (tx: AppDatabase) => Promise<T>): Promise<T> {
     return this.db.transaction(async (tx) => fn(tx as unknown as AppDatabase));
   }

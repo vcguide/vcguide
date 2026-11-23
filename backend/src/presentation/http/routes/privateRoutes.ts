@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import type { AdminOpsController } from "../controllers/AdminOpsController.js";
 import type { AuthController } from "../controllers/AuthController.js";
 import type { ChecklistController } from "../controllers/ChecklistController.js";
 import type { CommunityController } from "../controllers/CommunityController.js";
@@ -15,7 +16,8 @@ export function registerPrivateRoutes(
   roleController: RoleController,
   checklistController: ChecklistController,
   mapController?: PublicMapController,
-  communityController?: CommunityController
+  communityController?: CommunityController,
+  adminOpsController?: AdminOpsController
 ): void {
   app.get(
     "/v1/me",
@@ -353,6 +355,112 @@ export function registerPrivateRoutes(
         },
       },
       communityController.reviewSubmission
+    );
+  }
+
+  if (adminOpsController) {
+    app.get(
+      "/v1/admin/overview",
+      {
+        preHandler: [authGuard.requireRoles(["moderator", "admin", "owner"])],
+        schema: {
+          tags: ["Administração"],
+          summary: "Resumo operacional ao vivo (PostgreSQL, Redis, sessões, envios e erros)",
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      adminOpsController.getOverview
+    );
+
+    app.get<{ Querystring: { pattern?: string } }>(
+      "/v1/admin/redis",
+      {
+        preHandler: [authGuard.requireRoles(["moderator", "admin", "owner"])],
+        schema: {
+          tags: ["Administração"],
+          summary: "Inspeciona métricas do Redis e chaves gta6maps:* via SCAN seguro",
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      adminOpsController.getRedis
+    );
+
+    app.delete(
+      "/v1/admin/redis/key",
+      {
+        preHandler: [authGuard.requireRoles(["admin", "owner"])],
+        schema: {
+          tags: ["Administração"],
+          summary: "Remove uma chave específica do Redis (namespace gta6maps:*)",
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      adminOpsController.deleteRedisKey
+    );
+
+    app.post(
+      "/v1/admin/redis/flush-prefix",
+      {
+        preHandler: [authGuard.requireRoles(["admin", "owner"])],
+        schema: {
+          tags: ["Administração"],
+          summary: "Limpa chaves Redis por prefixo via SCAN + PIPELINE DEL",
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      adminOpsController.flushRedisPrefix
+    );
+
+    app.get(
+      "/v1/admin/database",
+      {
+        preHandler: [authGuard.requireRoles(["moderator", "admin", "owner"])],
+        schema: {
+          tags: ["Administração"],
+          summary: "Diagnóstico do PostgreSQL (tamanho, conexões, pool e tabelas)",
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      adminOpsController.getDatabase
+    );
+
+    app.get<{ Querystring: { status?: string } }>(
+      "/v1/admin/errors",
+      {
+        preHandler: [authGuard.requireRoles(["moderator", "admin", "owner"])],
+        schema: {
+          tags: ["Administração"],
+          summary: "Lista incidentes registrados em log_errors pelo ErrorAuditor",
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      adminOpsController.listErrors
+    );
+
+    app.patch<{ Params: { id: string } }>(
+      "/v1/admin/errors/:id/resolve",
+      {
+        preHandler: [authGuard.requireRoles(["moderator", "admin", "owner"])],
+        schema: {
+          tags: ["Administração"],
+          summary: "Marca um incidente de log_errors como RESOLVED",
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      adminOpsController.resolveError
+    );
+
+    app.get<{ Querystring: { q?: string } }>(
+      "/v1/admin/users",
+      {
+        preHandler: [authGuard.requireRoles(["moderator", "admin", "owner"])],
+        schema: {
+          tags: ["Administração"],
+          summary: "Lista e busca usuários cadastrados e seus cargos",
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      adminOpsController.listUsers
     );
   }
 }

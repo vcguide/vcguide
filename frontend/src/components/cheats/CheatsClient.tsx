@@ -12,8 +12,8 @@ import {
   Info,
   Search,
 } from "lucide-react";
-import Link from "next/link";
 import { useMemo, useState } from "react";
+import { GtaTopBar } from "@/components/common/GtaTopBar";
 import type { CheatCodeDto } from "@/types/config";
 
 interface CheatsClientProps {
@@ -138,16 +138,16 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
   };
 
   return (
-    <div className="h-[100dvh] overflow-y-auto bg-gradient-to-br from-[#141026] via-[#1c163a] to-[#120e21] text-white">
-      <div className="mx-auto max-w-5xl px-4 py-8">
-        <Link
-          href="/"
-          className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300 hover:text-white"
-        >
-          <ArrowLeft className="size-3.5" />
-          Voltar para o Mapa
-        </Link>
+    <div
+      className="h-[100dvh] overflow-y-auto text-white"
+      style={{
+        backgroundImage:
+          "linear-gradient(155deg, #17112b 0%, #342366 48%, #5b3da8 100%)",
+      }}
+    >
+      <GtaTopBar activeTab="cheats" />
 
+      <div className="mx-auto max-w-5xl px-4 py-8">
         <div className="mb-6 border-b border-white/15 pb-4">
           <h1 className="font-gta flex items-center gap-2.5 text-2xl font-extrabold tracking-wider text-white uppercase md:text-3xl">
             <Gamepad2 className="size-7 text-sky-300" />

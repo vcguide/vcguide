@@ -1,0 +1,146 @@
+import { NotFoundError, ValidationError } from "../domain/errors/AppError.js";
+import type { ICacheService, IDatabaseClient } from "../domain/interfaces/index.js";
+import { RedisCacheService } from "../infrastructure/cache/RedisCacheService.js";
+import type {
+  AdminDatabaseDiagnostics,
+  AdminErrorLogItem,
+  AdminOpsRepository,
+  AdminOverviewCounts,
+  AdminUserItem,
+} from "../repositories/AdminOpsRepository.js";
+
+export class AdminOpsService {
+  private readonly repo: AdminOpsRepository | null;
+  private readonly database: IDatabaseClient;
+  private readonly cache: ICacheService;
+
+  constructor(
+    repo: AdminOpsRepository | null,
+    database: IDatabaseClient,
+    cache: ICacheService
+  ) {
+    this.repo = repo;
+    this.database = database;
+    this.cache = cache;
+  }
+
+  public async getOverview(): Promise<{
+    uptimeSeconds: number;
+    memoryRssMb: number;
+    postgres: { ok: boolean; latencyMs: number; error?: string };
+    redis: {
+      ok: boolean;
+      latencyMs: number;
+      circuitOpen: boolean;
+      error?: string;
+    };
+    counts: AdminOverviewCounts;
+  }> {
+    const [pgPing, redisPing, counts] = await Promise.all([
+      this.database.ping(),
+      this.cache.ping(),
+      this.repo
+        ? this.repo.getOverviewCounts()
+        : Promise.resolve<AdminOverviewCounts>({
+            usersCount: 0,
+            activeSessionsCount: 0,
+            publishedPinsCount: 0,
+            pendingSubmissionsCount: 0,
+            openErrorsCount: 0,
+            tipsCount: 0,
+            analyticsEvents24h: 0,
+          }),
+    ]);
+
+    return {
+      uptimeSeconds: Math.floor(process.uptime()),
+      memoryRssMb: Math.round((process.memoryUsage().rss / 1024 / 1024) * 10) / 10,
+      postgres: pgPing,
+      redis: {
+        ...redisPing,
+        circuitOpen: this.cache.isCircuitOpen(),
+      },
+      counts,
+    };
+  }
+
+  public async getRedisInspector(pattern?: string) {
+    if (this.cache instanceof RedisCacheService) {
+      const [stats, keys] = await Promise.all([
+        this.cache.getAdminStats(),
+        this.cache.scanKeys(pattern || "gta6maps:*", 80),
+      ]);
+      return { stats, keys };
+    }
+    return {
+      stats: {
+        connected: !this.cache.isCircuitOpen(),
+        circuitOpen: this.cache.isCircuitOpen(),
+        latencyMs: 0,
+        version: "mock",
+        uptimeSeconds: 0,
+        usedMemoryHuman: "0B",
+        usedMemoryPeakHuman: "0B",
+        connectedClients: 0,
+        totalKeys: 0,
+        keyspaceHits: 0,
+        keyspaceMisses: 0,
+        hitRatePercent: 100,
+      },
+      keys: [] as Array<{ key: string; ttlSeconds: number; type: string }>,
+    };
+  }
+
+  public async deleteRedisKey(key: string): Promise<void> {
+    if (!key.startsWith("gta6maps:")) {
+      throw new ValidationError(undefined, [
+        { name: "key", reason: "A chave deve iniciar com o prefixo gta6maps:." },
+      ]);
+    }
+    await this.cache.del(key);
+  }
+
+  public async flushRedisPrefix(prefix: string): Promise<{ deletedCount: number }> {
+    if (!prefix.startsWith("gta6maps:")) {
+      throw new ValidationError(undefined, [
+        { name: "prefix", reason: "O prefixo deve iniciar com gta6maps:." },
+      ]);
+    }
+    const deletedCount = await this.cache.deleteByPrefix(prefix);
+    return { deletedCount };
+  }
+
+  public async getDatabaseDiagnostics(): Promise<AdminDatabaseDiagnostics> {
+    if (!this.repo) {
+      return {
+        databaseName: "mock",
+        databaseSizeBytes: 0,
+        databaseSizePretty: "0 bytes",
+        postgresVersion: "16",
+        activeConnections: 0,
+        idleConnections: 0,
+        pool: { totalCount: 0, idleCount: 0, waitingCount: 0 },
+        tables: [],
+      };
+    }
+    return this.repo.getDatabaseDiagnostics();
+  }
+
+  public async listErrorLogs(status?: string): Promise<AdminErrorLogItem[]> {
+    if (!this.repo) return [];
+    return this.repo.listErrorLogs(status, 80);
+  }
+
+  public async resolveErrorLog(id: number): Promise<void> {
+    if (!this.repo) return;
+    const ok = await this.repo.resolveErrorLog(id);
+    if (!ok) {
+      throw new NotFoundError("error.log.not_found");
+    }
+  }
+
+  public async listUsers(query?: string): Promise<AdminUserItem[]> {
+    if (!this.repo) return [];
+    return this.repo.listUsers(query, 60);
+  }
+}
