@@ -178,32 +178,31 @@ export function GtaTopBar({
   /* Auto-Hide Mode (Map Page): Hover top edge on desktop, clean pill toggle on mobile */
   return (
     <>
-      {/* Desktop Hover Trigger Zone + Subtle Top Indicator */}
+      {/* Desktop Notch-Only Hover Trigger (Does not intercept top-left/top-right HUD) */}
       <div
         onMouseEnter={openHover}
         onMouseLeave={closeHoverDelayed}
-        className="fixed inset-x-0 top-0 z-40 hidden md:block"
+        className={`fixed top-0 left-1/2 z-40 hidden -translate-x-1/2 cursor-pointer px-6 pt-1.5 pb-2 transition-opacity duration-200 md:block ${
+          hovered ? "pointer-events-none opacity-0" : "opacity-100"
+        }`}
       >
-        <div
-          className={`pointer-events-none flex justify-center pt-1.5 transition-opacity duration-200 ${
-            hovered ? "opacity-0" : "opacity-100"
-          }`}
-        >
-          <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-[#141026]/70 px-3 py-0.5 shadow-lg backdrop-blur-md">
-            <span className="h-1 w-8 rounded-full bg-white/55" />
-          </div>
+        <div className="flex items-center gap-1.5 rounded-full border border-white/20 bg-[#141026]/80 px-4 py-1 shadow-lg backdrop-blur-md transition hover:border-white/40 hover:bg-[#141026]">
+          <span className="h-1 w-10 rounded-full bg-white/65" />
         </div>
-
-        <header
-          className={`fixed inset-x-0 top-0 border-b border-white/15 bg-[#141026]/92 shadow-2xl backdrop-blur-xl transition-all duration-200 ${
-            hovered
-              ? "translate-y-0 opacity-100"
-              : "pointer-events-none -translate-y-full opacity-0"
-          }`}
-        >
-          {barContent}
-        </header>
       </div>
+
+      {/* Desktop Full-Width Sliding Bar (Closes only when mouse leaves the bar itself) */}
+      <header
+        onMouseEnter={openHover}
+        onMouseLeave={closeHoverDelayed}
+        className={`fixed inset-x-0 top-0 z-40 hidden border-b border-white/15 bg-[#141026]/94 shadow-2xl backdrop-blur-xl transition-all duration-200 md:block ${
+          hovered
+            ? "translate-y-0 opacity-100"
+            : "pointer-events-none -translate-y-full opacity-0"
+        }`}
+      >
+        {barContent}
+      </header>
 
       {/* Mobile Compact Pull-Down Pill */}
       <div className="fixed top-2 left-1/2 z-40 -translate-x-1/2 md:hidden">
