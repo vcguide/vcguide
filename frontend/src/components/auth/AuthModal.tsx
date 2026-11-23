@@ -6,7 +6,10 @@ import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/context/TranslationContext";
 import { AuthApiService } from "@/services/api/AuthApiService";
 import { ChecklistApiService } from "@/services/api/ChecklistApiService";
-import { ErrorMapper, type NormalizedUiError } from "@/services/errors/ErrorMapper";
+import {
+  ErrorMapper,
+  type NormalizedUiError,
+} from "@/services/errors/ErrorMapper";
 import { useAuthStore } from "@/store/useAuthStore";
 import type { LoginResponseDto } from "@/types/config";
 
@@ -32,6 +35,7 @@ export function AuthModal({
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorBox, setErrorBox] = useState<NormalizedUiError | null>(null);
 
@@ -53,7 +57,7 @@ export function AuthModal({
             password,
             displayName: displayName.trim() || undefined,
             preferredLanguage: language,
-            fastLogin: true,
+            fastLogin: rememberMe,
           },
           language
         );
@@ -61,7 +65,7 @@ export function AuthModal({
           {
             login: email,
             password,
-            fastLogin: true,
+            fastLogin: rememberMe,
           },
           language
         );
@@ -70,7 +74,7 @@ export function AuthModal({
           {
             login: loginInput,
             password,
-            fastLogin: true,
+            fastLogin: rememberMe,
           },
           language
         );
@@ -96,54 +100,54 @@ export function AuthModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
     >
-      <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-white/15 bg-zinc-950 text-zinc-100 shadow-2xl">
-        {/* Vice City Sunset Header */}
-        <div className="relative bg-gradient-to-br from-fuchsia-600 via-rose-500 to-orange-500 px-5 py-4">
+      <div className="relative w-full max-w-md overflow-hidden rounded-lg border border-white/20 bg-[#141026] text-white shadow-2xl">
+        {/* GTA 6 Violet-Indigo Header */}
+        <div className="relative border-b border-white/15 bg-gradient-to-br from-[#1b1533] via-[#31235c] to-[#4d358c] px-5 py-4">
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fechar janela de login"
-            className="absolute top-3.5 right-3.5 rounded-full bg-black/25 p-1.5 text-white/90 transition hover:bg-black/40"
+            aria-label="Fechar"
+            className="absolute top-3.5 right-3.5 cursor-pointer rounded border border-white/20 bg-black/25 p-1.5 text-white/90 transition hover:bg-white hover:text-[#141026]"
           >
             <X className="size-4" />
           </button>
 
-          <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-white/90 uppercase">
+          <div className="font-gta flex items-center gap-1.5 text-xs font-bold tracking-wider text-sky-300 uppercase">
             <Cloud className="size-3.5" />
-            GTA6Maps Brasil
+            GTA6 Maps
           </div>
-          <h2 id="auth-modal-title" className="mt-1 text-lg font-bold text-white">
-            {t("ui.auth.modal_title", "Sua Conta")}
+          <h2
+            id="auth-modal-title"
+            className="font-gta mt-0.5 text-2xl font-extrabold tracking-wider text-white uppercase"
+          >
+            {tab === "login" ? "Entrar" : "Criar Conta"}
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-white/90">
-            {t(
-              "ui.auth.modal_subtitle",
-              "Entre para sincronizar seu progresso entre dispositivos e receber crédito nas fotos e vídeos enviados."
-            )}
+          <p className="mt-0.5 text-xs text-white/75">
+            Salve seu progresso, envie fotos, vídeos e novos marcadores.
           </p>
         </div>
 
         <div className="p-5">
-          {/* Tabs */}
-          <div className="mb-4 grid grid-cols-2 rounded-xl border border-white/10 bg-zinc-900 p-1">
+          {/* GTA 6 Tabs (Pure white active bar) */}
+          <div className="mb-4 grid grid-cols-2 rounded border border-white/15 bg-black/30 p-0.5">
             <button
               type="button"
               onClick={() => {
                 setTab("login");
                 setErrorBox(null);
               }}
-              className={`rounded-lg py-2 text-xs font-semibold transition ${
+              className={`font-gta cursor-pointer rounded-sm py-2 text-xs font-bold tracking-wider uppercase transition ${
                 tab === "login"
-                  ? "bg-gradient-to-r from-fuchsia-600 to-orange-500 text-white shadow"
-                  : "text-zinc-400 hover:text-zinc-200"
+                  ? "bg-white text-[#141026]"
+                  : "text-white/65 hover:text-white"
               }`}
             >
-              {t("ui.auth.tab_login", "Entrar")}
+              Entrar
             </button>
             <button
               type="button"
@@ -151,27 +155,25 @@ export function AuthModal({
                 setTab("register");
                 setErrorBox(null);
               }}
-              className={`rounded-lg py-2 text-xs font-semibold transition ${
+              className={`font-gta cursor-pointer rounded-sm py-2 text-xs font-bold tracking-wider uppercase transition ${
                 tab === "register"
-                  ? "bg-gradient-to-r from-fuchsia-600 to-orange-500 text-white shadow"
-                  : "text-zinc-400 hover:text-zinc-200"
+                  ? "bg-white text-[#141026]"
+                  : "text-white/65 hover:text-white"
               }`}
             >
-              {t("ui.auth.tab_register", "Criar Conta")}
+              Criar Conta
             </button>
           </div>
 
           {errorBox && (
-            <div className="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-200">
+            <div className="mb-4 rounded border border-red-400/40 bg-red-500/15 p-3 text-xs text-red-200">
               <div className="flex items-start gap-2">
                 <AlertCircle className="mt-0.5 size-4 shrink-0 text-red-400" />
                 <div className="flex-1">
-                  <div className="font-semibold text-red-100">
-                    {errorBox.title}
-                  </div>
+                  <div className="font-bold text-red-100">{errorBox.title}</div>
                   <p className="mt-0.5">{errorBox.message}</p>
                   {errorBox.invalidParams && errorBox.invalidParams.length > 0 && (
-                    <ul className="mt-1 list-disc pl-4 text-red-300">
+                    <ul className="mt-1 list-disc pl-4 text-red-200/90">
                       {errorBox.invalidParams.map((p, idx) => (
                         <li key={idx}>
                           <span className="font-mono">{p.name}</span>: {p.reason}
@@ -179,114 +181,160 @@ export function AuthModal({
                       ))}
                     </ul>
                   )}
-                  {errorBox.incidentId && errorBox.incidentId !== "unknown" && (
-                    <div className="mt-1 text-[10px] text-red-300/80">
-                      {t("ui.error.incident_prefix", "Código do incidente")}:{" "}
-                      {errorBox.incidentId}
-                    </div>
-                  )}
                 </div>
               </div>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+          <form
+            method="post"
+            autoComplete="on"
+            onSubmit={handleSubmit}
+            className="flex flex-col gap-3.5"
+          >
             {tab === "login" ? (
               <div>
-                <label className="mb-1 block text-xs font-medium text-zinc-300">
-                  {t("ui.auth.login_label", "@Usuário ou E-mail")}
+                <label
+                  htmlFor="auth-login-input"
+                  className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase"
+                >
+                  @Usuário ou E-mail
                 </label>
                 <div className="relative">
-                  <User className="pointer-events-none absolute top-2.5 left-3 size-4 text-zinc-500" />
+                  <User className="pointer-events-none absolute top-2.5 left-3 size-4 text-white/45" />
                   <input
+                    id="auth-login-input"
+                    name="username"
                     type="text"
                     required
+                    autoComplete="username"
                     value={loginInput}
                     onChange={(e) => setLoginInput(e.target.value)}
                     placeholder="@usuario ou email@exemplo.com"
-                    className="h-9 w-full rounded-lg border border-white/15 bg-zinc-900 pr-3 pl-9 text-sm text-white placeholder:text-zinc-500 focus:border-pink-500 focus:outline-none"
+                    className="h-9 w-full rounded border border-white/20 bg-black/35 pr-3 pl-9 text-sm text-white placeholder:text-white/35 focus:border-white focus:outline-none"
                   />
                 </div>
               </div>
             ) : (
               <>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-300">
-                    {t("ui.auth.username_label", "@Usuário único")}
+                  <label
+                    htmlFor="auth-register-username"
+                    className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase"
+                  >
+                    @Usuário
                   </label>
                   <div className="relative">
-                    <User className="pointer-events-none absolute top-2.5 left-3 size-4 text-zinc-500" />
+                    <User className="pointer-events-none absolute top-2.5 left-3 size-4 text-white/45" />
                     <input
+                      id="auth-register-username"
+                      name="username"
                       type="text"
                       required
+                      autoComplete="username"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
                       placeholder="@seu_nick"
-                      className="h-9 w-full rounded-lg border border-white/15 bg-zinc-900 pr-3 pl-9 text-sm text-white placeholder:text-zinc-500 focus:border-pink-500 focus:outline-none"
+                      className="h-9 w-full rounded border border-white/20 bg-black/35 pr-3 pl-9 text-sm text-white placeholder:text-white/35 focus:border-white focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-300">
-                    {t("ui.auth.email_label", "E-mail obrigatório")}
+                  <label
+                    htmlFor="auth-register-email"
+                    className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase"
+                  >
+                    E-mail
                   </label>
                   <div className="relative">
-                    <Mail className="pointer-events-none absolute top-2.5 left-3 size-4 text-zinc-500" />
+                    <Mail className="pointer-events-none absolute top-2.5 left-3 size-4 text-white/45" />
                     <input
+                      id="auth-register-email"
+                      name="email"
                       type="email"
                       required
+                      autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="voce@email.com.br"
-                      className="h-9 w-full rounded-lg border border-white/15 bg-zinc-900 pr-3 pl-9 text-sm text-white placeholder:text-zinc-500 focus:border-pink-500 focus:outline-none"
+                      placeholder="voce@email.com"
+                      className="h-9 w-full rounded border border-white/20 bg-black/35 pr-3 pl-9 text-sm text-white placeholder:text-white/35 focus:border-white focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-300">
-                    {t("ui.auth.display_name_label", "Nome de exibição (opcional)")}
+                  <label
+                    htmlFor="auth-register-name"
+                    className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase"
+                  >
+                    Nome (opcional)
                   </label>
                   <input
+                    id="auth-register-name"
+                    name="name"
                     type="text"
+                    autoComplete="name"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     placeholder="Ex: Lucia Caminos"
-                    className="h-9 w-full rounded-lg border border-white/15 bg-zinc-900 px-3 text-sm text-white placeholder:text-zinc-500 focus:border-pink-500 focus:outline-none"
+                    className="h-9 w-full rounded border border-white/20 bg-black/35 px-3 text-sm text-white placeholder:text-white/35 focus:border-white focus:outline-none"
                   />
                 </div>
               </>
             )}
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">
-                {t("ui.auth.password_label", "Senha")}
+              <label
+                htmlFor="auth-password-input"
+                className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase"
+              >
+                Senha
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute top-2.5 left-3 size-4 text-zinc-500" />
+                <Lock className="pointer-events-none absolute top-2.5 left-3 size-4 text-white/45" />
                 <input
+                  id="auth-password-input"
+                  name="password"
                   type="password"
                   required
                   minLength={tab === "register" ? 8 : 1}
+                  autoComplete={
+                    tab === "login" ? "current-password" : "new-password"
+                  }
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="h-9 w-full rounded-lg border border-white/15 bg-zinc-900 pr-3 pl-9 text-sm text-white placeholder:text-zinc-500 focus:border-pink-500 focus:outline-none"
+                  className="h-9 w-full rounded border border-white/20 bg-black/35 pr-3 pl-9 text-sm text-white placeholder:text-white/35 focus:border-white focus:outline-none"
                 />
               </div>
+              {tab === "register" && (
+                <p className="mt-1 text-[11px] text-white/50">
+                  Mínimo de 8 caracteres. Use a sugestão de senha forte do navegador.
+                </p>
+              )}
             </div>
+
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-white/80 select-none">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="size-4 cursor-pointer rounded-sm border-white/30 accent-violet-400"
+              />
+              <span>Manter conectado neste navegador</span>
+            </label>
 
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="mt-1 h-10 w-full cursor-pointer rounded-xl bg-gradient-to-r from-fuchsia-600 via-rose-500 to-orange-500 text-sm font-semibold text-white hover:opacity-95 disabled:opacity-60"
+              className="font-gta mt-1 h-10 w-full cursor-pointer rounded bg-white text-sm font-extrabold tracking-wider text-[#141026] uppercase shadow transition hover:bg-sky-200 disabled:opacity-60"
             >
               {isSubmitting
-                ? "Processando..."
+                ? "Aguarde..."
                 : tab === "login"
-                  ? t("ui.auth.submit_login", "Entrar na Conta")
-                  : t("ui.auth.submit_register", "Criar Conta Gratuita")}
+                  ? "Entrar"
+                  : "Criar Conta"}
             </Button>
           </form>
         </div>

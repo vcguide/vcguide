@@ -355,6 +355,23 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     expect(photoSubmitRes.statusCode).toBe(201);
     expect(photoSubmitRes.json().data.status).toBe("pending");
 
+    /* Community new pin suggestion for moderation */
+    const newPinRes = await app.inject({
+      method: "POST",
+      url: "/v1/pins/submissions",
+      headers: { authorization: `Bearer ${token}` },
+      payload: {
+        titlePt: "Novo Bar Vice Beach",
+        categorySlug: "bars",
+        regionSlug: "vice-beach",
+        descriptionPt: "Bar na esquina da Ocean Dr.",
+        x: 2600,
+        y: 1200,
+      },
+    });
+    expect(newPinRes.statusCode).toBe(201);
+    expect(newPinRes.json().data.status).toBe("pending");
+
     /* Public user profile endpoint */
     const profileRes = await app.inject({
       method: "GET",

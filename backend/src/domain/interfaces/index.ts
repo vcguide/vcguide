@@ -428,6 +428,16 @@ export interface CreatePinPhotoSubmissionInput {
   submittedByUserId: number;
 }
 
+export interface CreateNewPinSubmissionInput {
+  titlePt: string;
+  categorySlug: string;
+  regionSlug?: string | null;
+  descriptionPt?: string | null;
+  x: number;
+  y: number;
+  submittedByUserId: number;
+}
+
 export interface PublicUserProfileRecord {
   id: number;
   username: string;
@@ -470,6 +480,10 @@ export interface ICommunityRepository {
     status: "approved" | "pending";
     kind: "game" | "real";
     photoUrl: string;
+  }>;
+  createNewPinSubmission(input: CreateNewPinSubmissionInput): Promise<{
+    submissionId: number;
+    status: "pending";
   }>;
   incrementVideoVotes(videoId: number): Promise<{
     videoId: number;

@@ -137,8 +137,18 @@ export function MapWorkspace({
     x: number;
     y: number;
   } | null>(null);
+  const [markerModalTab, setMarkerModalTab] = useState<"personal" | "public">(
+    "personal"
+  );
   const [noteTitleInput, setNoteTitleInput] = useState("");
   const [noteBodyInput, setNoteBodyInput] = useState("");
+  const [newPinCategory, setNewPinCategory] = useState(
+    categories[0]?.slug ?? "bars"
+  );
+  const [newPinRegion, setNewPinRegion] = useState(
+    regions[0]?.slug ?? "vice-city"
+  );
+  const [isSubmittingPin, setIsSubmittingPin] = useState(false);
 
   const [flyTarget, setFlyTarget] = useState<{
     x: number;
@@ -474,7 +484,41 @@ export function MapWorkspace({
     setPendingNoteCoords(null);
     setNoteTitleInput("");
     setNoteBodyInput("");
-    showToast("success", "Marcador pessoal salvo no mapa!");
+    showToast("success", "Marcador pessoal salvo.");
+  };
+
+  const handleSubmitPublicPin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingNoteCoords) return;
+    if (!token) {
+      setPendingNoteCoords(null);
+      setAuthModalOpen(true);
+      showToast("info", "Entre na sua conta para sugerir um novo pino.");
+      return;
+    }
+    setIsSubmittingPin(true);
+    try {
+      await mapApi.submitNewPin(
+        {
+          titlePt: noteTitleInput.trim(),
+          categorySlug: newPinCategory,
+          regionSlug: newPinRegion,
+          descriptionPt: noteBodyInput.trim() || null,
+          x: pendingNoteCoords.x,
+          y: pendingNoteCoords.y,
+        },
+        token
+      );
+      setPendingNoteCoords(null);
+      setNoteTitleInput("");
+      setNoteBodyInput("");
+      showToast("success", "Novo pino enviado para análise.");
+    } catch (err) {
+      const normalized = ErrorMapper.normalize(err, t);
+      showToast("error", normalized.message);
+    } finally {
+      setIsSubmittingPin(false);
+    }
   };
 
   const handleAuthenticated = (
@@ -646,6 +690,15 @@ export function MapWorkspace({
           })
         }
         onOpenAuthModal={() => setAuthModalOpen(true)}
+        onOpenNewMarkerModal={() => {
+          setPendingNoteCoords({
+            x: Math.round(mapConfig.initialView.centerX),
+            y: Math.round(mapConfig.initialView.centerY),
+          });
+          setMarkerModalTab("public");
+          setNoteTitleInput("");
+          setNoteBodyInput("");
+        }}
       />
 
       {/* Right-Side Dedicated Active Street Route Drawer (Hidden while inspecting a pin) */}
@@ -719,55 +772,200 @@ export function MapWorkspace({
         }}
       />
 
-      {/* Right-Click Personal Note Modal */}
+      {/* Unified GTA 6 Marker Modal (Personal Marker + Suggest Public Pin for Review) */}
       {pendingNoteCoords && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
         >
-          <form
-            onSubmit={handleSavePersonalNote}
-            className="w-full max-w-sm rounded-2xl border border-amber-400/35 bg-zinc-950 p-4 text-zinc-100 shadow-2xl"
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-amber-300">
-                Novo Marcador Pessoal (X:{Math.round(pendingNoteCoords.x)}, Y:
-                {Math.round(pendingNoteCoords.y)})
-              </h2>
+          <div className="w-full max-w-md overflow-hidden rounded-lg border border-white/20 bg-[#141026] text-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/15 bg-gradient-to-br from-[#1b1533] via-[#31235c] to-[#4d358c] px-5 py-3.5">
+              <div>
+                <h2 className="font-gta text-xl font-extrabold tracking-wider text-white uppercase">
+                  Novo Marcador
+                </h2>
+                <p className="font-mono text-[11px] text-sky-300">
+                  X: {Math.round(pendingNoteCoords.x)} • Y:{" "}
+                  {Math.round(pendingNoteCoords.y)}
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setPendingNoteCoords(null)}
-                className="cursor-pointer text-zinc-400 hover:text-white"
+                aria-label="Fechar"
+                className="cursor-pointer rounded border border-white/20 bg-black/25 p-1.5 text-white/85 transition hover:bg-white hover:text-[#141026]"
               >
                 <X className="size-4" />
               </button>
             </div>
-            <div className="flex flex-col gap-2.5">
-              <input
-                type="text"
-                required
-                autoFocus
-                value={noteTitleInput}
-                onChange={(e) => setNoteTitleInput(e.target.value)}
-                placeholder="Ex.: Spawn de carro raro / Voltar depois"
-                className="h-9 rounded-lg border border-white/15 bg-zinc-900 px-3 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
-              />
-              <textarea
-                rows={3}
-                value={noteBodyInput}
-                onChange={(e) => setNoteBodyInput(e.target.value)}
-                placeholder="Observação opcional..."
-                className="rounded-lg border border-white/15 bg-zinc-900 p-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="h-9 cursor-pointer rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-xs font-bold text-zinc-950 shadow hover:opacity-95"
+
+            <div className="p-5">
+              <div className="mb-4 grid grid-cols-2 rounded border border-white/15 bg-black/30 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setMarkerModalTab("personal")}
+                  className={`font-gta cursor-pointer rounded-sm py-2 text-xs font-bold tracking-wider uppercase transition ${
+                    markerModalTab === "personal"
+                      ? "bg-white text-[#141026]"
+                      : "text-white/65 hover:text-white"
+                  }`}
+                >
+                  Marcador Pessoal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMarkerModalTab("public")}
+                  className={`font-gta cursor-pointer rounded-sm py-2 text-xs font-bold tracking-wider uppercase transition ${
+                    markerModalTab === "public"
+                      ? "bg-white text-[#141026]"
+                      : "text-white/65 hover:text-white"
+                  }`}
+                >
+                  Sugerir Novo Pino
+                </button>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  if (markerModalTab === "personal") {
+                    handleSavePersonalNote(e);
+                  } else {
+                    void handleSubmitPublicPin(e);
+                  }
+                }}
+                className="flex flex-col gap-3"
               >
-                Salvar Marcador no Mapa
-              </button>
+                <div>
+                  <label className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase">
+                    Nome do local
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    minLength={3}
+                    autoFocus
+                    value={noteTitleInput}
+                    onChange={(e) => setNoteTitleInput(e.target.value)}
+                    placeholder={
+                      markerModalTab === "personal"
+                        ? "Ex.: Carro raro / Voltar depois"
+                        : "Ex.: Bar Ocean View"
+                    }
+                    className="h-9 w-full rounded border border-white/20 bg-black/35 px-3 text-xs text-white placeholder:text-white/35 focus:border-white focus:outline-none"
+                  />
+                </div>
+
+                {markerModalTab === "public" && (
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase">
+                        Categoria
+                      </label>
+                      <select
+                        value={newPinCategory}
+                        onChange={(e) => setNewPinCategory(e.target.value)}
+                        className="h-9 w-full rounded border border-white/20 bg-[#1b1533] px-2.5 text-xs text-white focus:border-white focus:outline-none"
+                      >
+                        {categories.map((cat) => (
+                          <option key={cat.slug} value={cat.slug}>
+                            {cat.namePt}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase">
+                        Região
+                      </label>
+                      <select
+                        value={newPinRegion}
+                        onChange={(e) => setNewPinRegion(e.target.value)}
+                        className="h-9 w-full rounded border border-white/20 bg-[#1b1533] px-2.5 text-xs text-white focus:border-white focus:outline-none"
+                      >
+                        {regions.map((reg) => (
+                          <option key={reg.slug} value={reg.slug}>
+                            {reg.namePt}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase">
+                      Coordenada X
+                    </label>
+                    <input
+                      type="number"
+                      value={Math.round(pendingNoteCoords.x)}
+                      onChange={(e) =>
+                        setPendingNoteCoords({
+                          ...pendingNoteCoords,
+                          x: Number(e.target.value) || 0,
+                        })
+                      }
+                      className="h-8 w-full rounded border border-white/20 bg-black/35 px-2.5 font-mono text-xs text-white focus:border-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase">
+                      Coordenada Y
+                    </label>
+                    <input
+                      type="number"
+                      value={Math.round(pendingNoteCoords.y)}
+                      onChange={(e) =>
+                        setPendingNoteCoords({
+                          ...pendingNoteCoords,
+                          y: Number(e.target.value) || 0,
+                        })
+                      }
+                      className="h-8 w-full rounded border border-white/20 bg-black/35 px-2.5 font-mono text-xs text-white focus:border-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase">
+                    Descrição (opcional)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={noteBodyInput}
+                    onChange={(e) => setNoteBodyInput(e.target.value)}
+                    placeholder={
+                      markerModalTab === "personal"
+                        ? "Anotação visível só para você..."
+                        : "Como achar, detalhes do local..."
+                    }
+                    className="w-full rounded border border-white/20 bg-black/35 p-2.5 text-xs text-white placeholder:text-white/35 focus:border-white focus:outline-none"
+                  />
+                </div>
+
+                <p className="text-[11px] text-white/55">
+                  {markerModalTab === "personal"
+                    ? "Salvo apenas no seu navegador. Dica: clique com o botão direito em qualquer ponto do mapa para marcar direto."
+                    : "O pino será enviado para a fila de moderação antes de aparecer para todos."}
+                </p>
+
+                <button
+                  type="submit"
+                  disabled={isSubmittingPin}
+                  className="font-gta h-10 cursor-pointer rounded bg-white text-sm font-extrabold tracking-wider text-[#141026] uppercase shadow transition hover:bg-sky-200 disabled:opacity-60"
+                >
+                  {isSubmittingPin
+                    ? "Enviando..."
+                    : markerModalTab === "personal"
+                      ? "Salvar Marcador Pessoal"
+                      : "Enviar para Análise"}
+                </button>
+              </form>
             </div>
-          </form>
+          </div>
         </div>
       )}
 

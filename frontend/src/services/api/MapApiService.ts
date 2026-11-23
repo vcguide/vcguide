@@ -201,6 +201,23 @@ export class MapApiService {
     };
   }
 
+  public async submitNewPin(
+    payload: {
+      titlePt: string;
+      categorySlug: string;
+      regionSlug?: string | null;
+      descriptionPt?: string | null;
+      x: number;
+      y: number;
+    },
+    token: string
+  ): Promise<{ submissionId: number; status: "pending" }> {
+    const response = await this.httpClient.post<
+      ApiEnvelopeDto<{ submissionId: number; status: "pending" }>
+    >("/v1/pins/submissions", payload, { bearerToken: token });
+    return response.data;
+  }
+
   public async getPublicUserProfile(
     username: string
   ): Promise<PublicUserProfileDto> {

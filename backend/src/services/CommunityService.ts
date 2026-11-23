@@ -240,6 +240,37 @@ export class CommunityService {
     return result;
   }
 
+  public async submitNewPin(input: {
+    titlePt: string;
+    categorySlug: string;
+    regionSlug?: string | null;
+    descriptionPt?: string | null;
+    x: number;
+    y: number;
+    actor: AuthenticatedUser;
+  }): Promise<{ submissionId: number; status: "pending" }> {
+    const limits = this.configProvider.getAppConfig().rateLimits;
+    const rate = await this.cache.checkRateLimit(
+      "new_pin_submit",
+      String(input.actor.id),
+      limits.submissionMaxRequests,
+      limits.submissionWindowSeconds
+    );
+    if (!rate.allowed) {
+      throw new RateLimitError();
+    }
+
+    return this.communityRepo.createNewPinSubmission({
+      titlePt: input.titlePt.trim(),
+      categorySlug: input.categorySlug.trim(),
+      regionSlug: input.regionSlug?.trim() || null,
+      descriptionPt: input.descriptionPt?.trim() || null,
+      x: Math.round(input.x),
+      y: Math.round(input.y),
+      submittedByUserId: input.actor.id,
+    });
+  }
+
   public async getPublicUserProfile(
     username: string
   ): Promise<PublicUserProfileRecord> {

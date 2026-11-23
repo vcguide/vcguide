@@ -23,6 +23,15 @@ const SubmitPhotoBodySchema = z.object({
   photoUrl: z.string().trim().min(5).max(4000000),
 });
 
+const SubmitNewPinBodySchema = z.object({
+  titlePt: z.string().trim().min(3).max(160),
+  categorySlug: z.string().trim().min(2).max(120),
+  regionSlug: z.string().trim().max(120).nullable().optional(),
+  descriptionPt: z.string().trim().max(1000).nullable().optional(),
+  x: z.number().finite().min(-16384).max(16384),
+  y: z.number().finite().min(-16384).max(16384),
+});
+
 export class CommunityController {
   private readonly communityService: CommunityService;
   private readonly translator: ITranslationService;
@@ -178,6 +187,41 @@ export class CommunityController {
           result.status === "approved"
             ? "photo.submitted.approved"
             : "photo.submitted.pending",
+        lang: this.resolveLang(request),
+        data: result,
+      })
+    );
+  };
+
+  public submitNewPin = async (
+    request: FastifyRequest,
+    reply: FastifyReply
+  ) => {
+    const parsed = SubmitNewPinBodySchema.safeParse(request.body ?? {});
+    if (!parsed.success) {
+      throw new ValidationError(
+        undefined,
+        parsed.error.issues.map((issue) => ({
+          name: issue.path.join(".") || "body",
+          reason: issue.message,
+        }))
+      );
+    }
+
+    const result = await this.communityService.submitNewPin({
+      titlePt: parsed.data.titlePt,
+      categorySlug: parsed.data.categorySlug,
+      regionSlug: parsed.data.regionSlug ?? null,
+      descriptionPt: parsed.data.descriptionPt ?? null,
+      x: parsed.data.x,
+      y: parsed.data.y,
+      actor: request.authUser!,
+    });
+
+    return reply.code(201).send(
+      this.messages.build({
+        code: "NEW_PIN_SUBMITTED",
+        messageKey: "submission.list.success",
         lang: this.resolveLang(request),
         data: result,
       })

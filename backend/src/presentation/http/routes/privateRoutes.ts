@@ -238,6 +238,19 @@ export function registerPrivateRoutes(
       communityController.submitPhoto
     );
 
+    app.post(
+      "/v1/pins/submissions",
+      {
+        preHandler: [authGuard.requireAuth],
+        schema: {
+          tags: ["Comunidade"],
+          summary: "Sugere um novo marcador no mapa para análise da moderação",
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      communityController.submitNewPin
+    );
+
     app.post<{ Params: { id: string } }>(
       "/v1/videos/:id/vote",
       {

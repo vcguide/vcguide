@@ -1,5 +1,6 @@
 import { and, desc, eq, or, sql } from "drizzle-orm";
 import type {
+  CreateNewPinSubmissionInput,
   CreatePinPhotoSubmissionInput,
   CreatePinVideoInput,
   ICommunityRepository,
@@ -159,6 +160,38 @@ export class CommunityRepository implements ICommunityRepository {
         photoUrl: input.photoUrl,
       };
     });
+  }
+
+  public async createNewPinSubmission(
+    input: CreateNewPinSubmissionInput
+  ): Promise<{ submissionId: number; status: "pending" }> {
+    const now = Date.now();
+    const db = this.database.getDb();
+    const [inserted] = await db
+      .insert(pinSubmissions)
+      .values({
+        targetPinId: null,
+        submissionType: "new_pin",
+        payload: {
+          titlePt: input.titlePt,
+          categorySlug: input.categorySlug,
+          regionSlug: input.regionSlug ?? null,
+          descriptionPt: input.descriptionPt ?? null,
+          x: input.x,
+          y: input.y,
+        },
+        status: "pending",
+        submittedByUserId: input.submittedByUserId,
+        reviewedByUserId: null,
+        createdAt: now,
+        reviewedAt: null,
+      })
+      .returning({ id: pinSubmissions.id });
+
+    return {
+      submissionId: inserted?.id ?? 0,
+      status: "pending",
+    };
   }
 
   public async incrementVideoVotes(videoId: number): Promise<{

@@ -1,8 +1,7 @@
 "use client";
 
-import { Cloud, CloudDownload, HardDrive, Merge, Sparkles } from "lucide-react";
+import { Cloud, CloudDownload, HardDrive, Merge } from "lucide-react";
 import { useState } from "react";
-import { useTranslation } from "@/context/TranslationContext";
 import type { CloudSyncMode } from "@/services/api/ChecklistApiService";
 
 interface SyncProgressDialogProps {
@@ -10,7 +9,9 @@ interface SyncProgressDialogProps {
   username: string;
   localCount: number;
   cloudCount: number;
-  onConfirmChoice: (mode: "merge" | "cloud_only" | "keep_local_only") => Promise<void>;
+  onConfirmChoice: (
+    mode: "merge" | "cloud_only" | "keep_local_only"
+  ) => Promise<void>;
 }
 
 export function SyncProgressDialog({
@@ -20,7 +21,6 @@ export function SyncProgressDialog({
   cloudCount,
   onConfirmChoice,
 }: SyncProgressDialogProps) {
-  const { t } = useTranslation();
   const [busyMode, setBusyMode] = useState<string | null>(null);
 
   if (!open) return null;
@@ -48,69 +48,63 @@ export function SyncProgressDialog({
       aria-modal="true"
       aria-labelledby="sync-dialog-title"
     >
-      <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-white/15 bg-zinc-950 text-zinc-100 shadow-2xl">
-        <div className="bg-gradient-to-r from-fuchsia-600 via-rose-500 to-orange-500 px-5 py-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-white/90">
-            <Sparkles className="size-3.5" />@{username}
+      <div className="w-full max-w-lg overflow-hidden rounded-lg border border-white/20 bg-[#141026] text-white shadow-2xl">
+        <div className="border-b border-white/15 bg-gradient-to-br from-[#1b1533] via-[#31235c] to-[#4d358c] px-5 py-4">
+          <div className="font-gta text-xs font-bold tracking-wider text-sky-300 uppercase">
+            @{username}
           </div>
-          <h2 id="sync-dialog-title" className="mt-1 text-lg font-bold text-white">
-            {t("ui.sync.title", "Sincronizar Progresso com a Nuvem?")}
+          <h2
+            id="sync-dialog-title"
+            className="font-gta mt-0.5 text-2xl font-extrabold tracking-wider text-white uppercase"
+          >
+            Sincronizar Progresso
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-white/90">
-            {t(
-              "ui.sync.subtitle",
-              "Identificamos progresso neste navegador e/ou na sua conta. Escolha como deseja continuar:"
-            )}
+          <p className="mt-0.5 text-xs text-white/75">
+            Escolha como deseja juntar seus locais marcados:
           </p>
         </div>
 
         <div className="p-5">
           {/* Side-by-side comparison */}
           <div className="mb-4 grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-white/10 bg-zinc-900/90 p-3.5">
-              <div className="flex items-center gap-1.5 text-xs text-zinc-400">
-                <HardDrive className="size-3.5 text-amber-400" />
-                {t("ui.sync.local_count", "Neste navegador")}
+            <div className="rounded border border-white/15 bg-black/30 p-3.5">
+              <div className="font-gta flex items-center gap-1.5 text-xs font-bold tracking-wider text-white/65 uppercase">
+                <HardDrive className="size-3.5 text-sky-300" />
+                Neste navegador
               </div>
-              <div className="mt-1 text-2xl font-bold text-white">
+              <div className="font-gta mt-1 text-3xl font-extrabold text-white">
                 {localCount}
               </div>
-              <div className="text-[11px] text-zinc-500">locais marcados</div>
+              <div className="text-[11px] text-white/50">locais</div>
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-zinc-900/90 p-3.5">
-              <div className="flex items-center gap-1.5 text-xs text-zinc-400">
-                <Cloud className="size-3.5 text-pink-400" />
-                {t("ui.sync.cloud_count", "Na sua conta (nuvem)")}
+            <div className="rounded border border-white/15 bg-black/30 p-3.5">
+              <div className="font-gta flex items-center gap-1.5 text-xs font-bold tracking-wider text-white/65 uppercase">
+                <Cloud className="size-3.5 text-violet-300" />
+                Na conta
               </div>
-              <div className="mt-1 text-2xl font-bold text-white">
+              <div className="font-gta mt-1 text-3xl font-extrabold text-white">
                 {cloudCount}
               </div>
-              <div className="text-[11px] text-zinc-500">locais salvos</div>
+              <div className="text-[11px] text-white/50">locais</div>
             </div>
           </div>
 
           {/* 3 explicit choices */}
-          <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col gap-2">
             <button
               type="button"
               disabled={busyMode !== null}
               onClick={() => void choose("merge")}
-              className="flex w-full cursor-pointer items-start gap-3 rounded-xl bg-gradient-to-r from-fuchsia-600 via-rose-500 to-orange-500 p-3.5 text-left text-white shadow-lg transition hover:opacity-95 disabled:opacity-60"
+              className="flex w-full cursor-pointer items-start gap-3 rounded bg-white p-3.5 text-left text-[#141026] shadow transition hover:bg-sky-200 disabled:opacity-60"
             >
               <Merge className="mt-0.5 size-5 shrink-0" />
               <div>
-                <div className="text-sm font-bold">
-                  {t(
-                    "ui.sync.option_merge",
-                    "Sim, sincronizar e mesclar tudo (Recomendado)"
-                  )}
+                <div className="font-gta text-sm font-extrabold tracking-wider uppercase">
+                  Mesclar tudo (Recomendado)
                 </div>
-                <p className="mt-0.5 text-xs text-white/90">
-                  {t(
-                    "ui.sync.option_merge_desc",
-                    "Une os locais marcados aqui e na nuvem sem perder nenhum progresso."
-                  )}
+                <p className="mt-0.5 text-xs text-[#141026]/80">
+                  Junta os locais deste navegador com os da sua conta.
                 </p>
               </div>
             </button>
@@ -119,18 +113,15 @@ export function SyncProgressDialog({
               type="button"
               disabled={busyMode !== null}
               onClick={() => void choose("cloud_only")}
-              className="flex w-full cursor-pointer items-start gap-3 rounded-xl border border-white/15 bg-zinc-900 p-3.5 text-left transition hover:bg-zinc-800 disabled:opacity-60"
+              className="flex w-full cursor-pointer items-start gap-3 rounded border border-white/15 bg-white/[0.04] p-3.5 text-left transition hover:bg-white/10 disabled:opacity-60"
             >
-              <CloudDownload className="mt-0.5 size-5 shrink-0 text-sky-400" />
+              <CloudDownload className="mt-0.5 size-5 shrink-0 text-sky-300" />
               <div>
-                <div className="text-sm font-semibold text-white">
-                  {t("ui.sync.option_cloud", "Usar apenas o progresso da nuvem")}
+                <div className="font-gta text-sm font-bold tracking-wider text-white uppercase">
+                  Usar dados da conta
                 </div>
-                <p className="mt-0.5 text-xs text-zinc-400">
-                  {t(
-                    "ui.sync.option_cloud_desc",
-                    "Substitui o navegador pelos locais já salvos na sua conta."
-                  )}
+                <p className="mt-0.5 text-xs text-white/60">
+                  Carrega apenas os locais já salvos na nuvem.
                 </p>
               </div>
             </button>
@@ -139,21 +130,15 @@ export function SyncProgressDialog({
               type="button"
               disabled={busyMode !== null}
               onClick={() => void choose("keep_local_only")}
-              className="flex w-full cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-transparent p-3 text-left transition hover:bg-white/5 disabled:opacity-60"
+              className="flex w-full cursor-pointer items-start gap-3 rounded border border-white/10 bg-transparent p-3 text-left transition hover:bg-white/5 disabled:opacity-60"
             >
-              <HardDrive className="mt-0.5 size-4 shrink-0 text-zinc-400" />
+              <HardDrive className="mt-0.5 size-4 shrink-0 text-white/50" />
               <div>
-                <div className="text-xs font-semibold text-zinc-200">
-                  {t(
-                    "ui.sync.option_local",
-                    "Manter apenas neste navegador por enquanto"
-                  )}
+                <div className="text-xs font-semibold text-white/80">
+                  Manter só neste navegador
                 </div>
-                <p className="mt-0.5 text-[11px] text-zinc-500">
-                  {t(
-                    "ui.sync.option_local_desc",
-                    "Não envia nem sobrescreve seus dados na nuvem agora."
-                  )}
+                <p className="mt-0.5 text-[11px] text-white/45">
+                  Não altera os dados da conta agora.
                 </p>
               </div>
             </button>

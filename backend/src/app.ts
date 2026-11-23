@@ -247,6 +247,10 @@ export class FastifyAppBuilder {
             kind: input.kind,
             photoUrl: input.photoUrl,
           }),
+          createNewPinSubmission: async () => ({
+            submissionId: 3,
+            status: "pending",
+          }),
           incrementVideoVotes: async (videoId) => ({
             videoId,
             pinSlug: "gps-ammu-nation-1",
