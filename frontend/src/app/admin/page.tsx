@@ -668,7 +668,7 @@ export default function AdminOperationsPage() {
           <section className="flex flex-col gap-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-gta text-lg font-extrabold tracking-wider uppercase">
-                Inspetor Redis (`gta6maps:*`)
+                Inspetor Redis (gta6maps:*)
               </h2>
               <div className="flex flex-wrap items-center gap-2">
                 {isFullAdmin && (
@@ -831,7 +831,7 @@ export default function AdminOperationsPage() {
 
             {loadingDb || !dbData ? (
               <div className="rounded-lg border border-white/15 bg-[#141026]/65 p-8 text-center text-xs text-white/60">
-                Consultando `pg_stat_user_tables` e `pg_stat_activity`...
+                Consultando estatísticas do PostgreSQL...
               </div>
             ) : (
               <>
@@ -909,7 +909,7 @@ export default function AdminOperationsPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-gta flex items-center gap-2 text-lg font-extrabold tracking-wider uppercase">
                 <AlertTriangle className="size-5 text-amber-300" />
-                Auditoria de Erros (`log_errors`)
+                Auditoria de Erros (log_errors)
               </h2>
               <div className="flex gap-1.5">
                 {(["OPEN", "RESOLVED", "ALL"] as const).map((st) => (

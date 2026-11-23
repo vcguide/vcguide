@@ -439,6 +439,7 @@ export class FastifyAppBuilder {
       if (!pgDb) return;
       const initializer = new DatabaseInitializer(pgDb, configProvider);
       await initializer.initialize();
+      await cache.deleteByPrefix(cache.key("session", ""));
     };
 
     return {

@@ -448,7 +448,10 @@ export class AuthService {
     };
   }
 
-  public async getProfile(userId: number): Promise<{
+  public async getProfile(
+    userId: number,
+    sessionUuid?: string
+  ): Promise<{
     user: SafeUserDto;
     roles: RoleRecord[];
     permissions: string[];
@@ -459,6 +462,29 @@ export class AuthService {
     }
 
     const effective = await this.roleRepo.getUserEffectivePermissions(user.id);
+
+    /* Self-heal cached Redis session if user's role or permissions changed in PostgreSQL */
+    if (sessionUuid) {
+      const cacheKey = this.cache.key("session", sessionUuid);
+      const cached = await this.cache.getJson<CachedSessionPayload>(cacheKey);
+      const freshRoleCode = effective.primaryRole?.code ?? "member";
+      if (cached && cached.roleCode !== freshRoleCode) {
+        const remainingTtl = Math.max(
+          60,
+          Math.floor((cached.expiresAt - Date.now()) / 1000)
+        );
+        await this.cacheSession(
+          {
+            ...cached,
+            roleId: user.roleId,
+            roleCode: freshRoleCode,
+            permissions: effective.permissions,
+          },
+          remainingTtl
+        );
+      }
+    }
+
     return {
       user: this.toSafeUserDto(user, effective.primaryRole),
       roles: effective.roles,

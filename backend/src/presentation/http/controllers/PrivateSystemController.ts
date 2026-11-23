@@ -42,7 +42,10 @@ export class PrivateSystemController {
       (request.headers["x-language"] as string | undefined) ??
         request.headers["accept-language"]
     );
-    const profile = await this.authService.getProfile(request.authUser.id);
+    const profile = await this.authService.getProfile(
+      request.authUser.id,
+      request.authUser.sessionUuid
+    );
 
     return reply.code(200).send(
       this.messages.build({
