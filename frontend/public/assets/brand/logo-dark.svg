@@ -1,11 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 40" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 40" fill="none">
   <defs>
-    <linearGradient id="gtaViolet" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#8b72ff"/>
-      <stop offset="100%" stop-color="#38bdf8"/>
+    <linearGradient id="emblemBg" x1="2" y1="4" x2="34" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="55%" stop-color="#8b72ff"/>
+      <stop offset="100%" stop-color="#c084fc"/>
     </linearGradient>
   </defs>
-  <rect x="2" y="4" width="32" height="32" rx="6" fill="url(#gtaViolet)"/>
-  <path d="M18 11c-3.87 0-7 3.13-7 7 0 5.25 7 11.5 7 11.5S25 23.25 25 18c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" fill="#120d24"/>
-  <text x="42" y="27" fill="#FFFFFF" font-family="'Barlow Condensed', 'Oswald', system-ui, sans-serif" font-size="22" font-weight="800" letter-spacing="1.2">GTA6 MAPS</text>
+  <rect x="2" y="4" width="32" height="32" rx="7" fill="#141026" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.2"/>
+  <path d="M18 9C13.6 9 10 12.6 10 17C10 22.6 16.7 28.8 17.6 29.6C17.8 29.8 18.2 29.8 18.4 29.6C19.3 28.8 26 22.6 26 17C26 12.6 22.4 9 18 9Z" fill="url(#emblemBg)"/>
+  <circle cx="18" cy="16.8" r="5" fill="#141026"/>
+  <circle cx="18" cy="16.8" r="2.2" fill="#FFFFFF"/>
+  <text x="44" y="27.5" fill="#FFFFFF" font-family="'Barlow Condensed', 'Oswald', system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" letter-spacing="1.4">GTA6</text>
+  <text x="104" y="27.5" fill="#38BDF8" font-family="'Barlow Condensed', 'Oswald', system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" letter-spacing="1.4">MAPS</text>
 </svg>

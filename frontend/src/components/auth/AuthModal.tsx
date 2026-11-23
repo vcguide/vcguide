@@ -37,6 +37,7 @@ export function AuthModal({
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorBox, setErrorBox] = useState<NormalizedUiError | null>(null);
 
@@ -330,9 +331,51 @@ export function AuthModal({
               <span>Manter conectado neste navegador</span>
             </label>
 
+            {tab === "register" && (
+              <label className="flex cursor-pointer items-start gap-2 text-[11px] leading-snug text-white/75 select-none">
+                <input
+                  type="checkbox"
+                  required
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  className="mt-0.5 size-4 shrink-0 cursor-pointer rounded-sm border-white/30 accent-violet-400"
+                />
+                <span>
+                  Li e concordo com os{" "}
+                  <a
+                    href="/termos"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-sky-300 underline hover:text-white"
+                  >
+                    Termos de Uso
+                  </a>
+                  ,{" "}
+                  <a
+                    href="/privacidade"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-sky-300 underline hover:text-white"
+                  >
+                    Política de Privacidade
+                  </a>{" "}
+                  e{" "}
+                  <a
+                    href="/diretrizes"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-sky-300 underline hover:text-white"
+                  >
+                    Diretrizes da Comunidade
+                  </a>
+                  .
+                </span>
+              </label>
+            )}
+
             <Button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || (tab === "register" && !acceptedTerms)}
               className="font-gta mt-1 h-10 w-full cursor-pointer rounded bg-white text-sm font-extrabold tracking-wider text-[#141026] uppercase shadow transition hover:bg-sky-200 disabled:opacity-60"
             >
               {isSubmitting

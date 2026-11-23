@@ -1,22 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
   <defs>
     <linearGradient id="ogBg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#09090b"/>
-      <stop offset="55%" stop-color="#1e1b4b"/>
-      <stop offset="100%" stop-color="#4c0519"/>
+      <stop offset="0%" stop-color="#141026"/>
+      <stop offset="50%" stop-color="#2c1f57"/>
+      <stop offset="100%" stop-color="#5b3da8"/>
     </linearGradient>
-    <linearGradient id="ogAccent" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#c026d3"/>
-      <stop offset="50%" stop-color="#f43f5e"/>
-      <stop offset="100%" stop-color="#f97316"/>
+    <linearGradient id="ogPin" x1="80" y1="140" x2="240" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="55%" stop-color="#8b72ff"/>
+      <stop offset="100%" stop-color="#c084fc"/>
     </linearGradient>
   </defs>
   <rect width="1200" height="630" fill="url(#ogBg)"/>
-  <circle cx="960" cy="180" r="220" fill="#ec4899" fill-opacity="0.16"/>
-  <circle cx="220" cy="520" r="240" fill="#f97316" fill-opacity="0.14"/>
-  <rect x="88" y="150" width="96" height="96" rx="24" fill="url(#ogAccent)"/>
-  <path d="M136 172c-13.255 0-24 10.745-24 24 0 15.6 24 34 24 34s24-18.4 24-34c0-13.255-10.745-24-24-24zm0 32.5a8.5 8.5 0 1 1 0-17 8.5 8.5 0 0 1 0 17z" fill="#ffffff"/>
-  <text x="88" y="320" font-family="system-ui, -apple-system, sans-serif" font-size="68" font-weight="800" fill="#ffffff">GTA6Maps Brasil</text>
-  <text x="88" y="385" font-family="system-ui, -apple-system, sans-serif" font-size="32" font-weight="500" fill="#e4e4e7">Mapa Interativo de Leonida e Vice City com Guias em Vídeo</text>
-  <rect x="88" y="445" width="380" height="10" rx="5" fill="url(#ogAccent)"/>
+  <!-- Subtle map grid lines -->
+  <g stroke="#ffffff" stroke-opacity="0.06" stroke-width="1">
+    <line x1="0" y1="120" x2="1200" y2="120"/>
+    <line x1="0" y1="240" x2="1200" y2="240"/>
+    <line x1="0" y1="360" x2="1200" y2="360"/>
+    <line x1="0" y1="480" x2="1200" y2="480"/>
+    <line x1="200" y1="0" x2="200" y2="630"/>
+    <line x1="400" y1="0" x2="400" y2="630"/>
+    <line x1="600" y1="0" x2="600" y2="630"/>
+    <line x1="800" y1="0" x2="800" y2="630"/>
+    <line x1="1000" y1="0" x2="1000" y2="630"/>
+  </g>
+  <!-- Outer frame -->
+  <rect x="44" y="44" width="1112" height="542" rx="18" fill="#141026" fill-opacity="0.55" stroke="#ffffff" stroke-opacity="0.16" stroke-width="2"/>
+  <!-- Radar Pin Emblem -->
+  <circle cx="190" cy="270" r="88" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="2" stroke-dasharray="8 8"/>
+  <path d="M190 165C141 165 102 204 102 253C102 315 176 382 186 391C188.5 393.3 191.5 393.3 194 391C204 382 278 315 278 253C278 204 239 165 190 165Z" fill="url(#ogPin)"/>
+  <circle cx="190" cy="250" r="46" fill="#141026"/>
+  <text x="190" y="268" text-anchor="middle" fill="#FFFFFF" font-family="'Barlow Condensed', system-ui, sans-serif" font-size="52" font-weight="800" letter-spacing="2">VI</text>
+  <!-- Title & Copy -->
+  <text x="330" y="242" fill="#FFFFFF" font-family="'Barlow Condensed', system-ui, sans-serif" font-size="96" font-weight="800" letter-spacing="4">GTA6 <tspan fill="#38BDF8">MAPS</tspan></text>
+  <text x="332" y="305" fill="#E2E8F0" font-family="system-ui, -apple-system, sans-serif" font-size="32" font-weight="600">Mapa Interativo de Leonida e Vice City</text>
+  <text x="332" y="362" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="24">2.878+ locais • Rotas GPS pelas ruas • Códigos PS5 &amp; Xbox • Guias em vídeo</text>
+  <!-- Bottom badges -->
+  <rect x="332" y="420" width="210" height="44" rx="6" fill="#FFFFFF"/>
+  <text x="437" y="449" text-anchor="middle" fill="#141026" font-family="'Barlow Condensed', system-ui, sans-serif" font-size="22" font-weight="800" letter-spacing="1.5">EXPLORAR LEONIDA</text>
+  <rect x="560" y="420" width="230" height="44" rx="6" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.25"/>
+  <text x="675" y="449" text-anchor="middle" fill="#38BDF8" font-family="'Barlow Condensed', system-ui, sans-serif" font-size="22" font-weight="700" letter-spacing="1.5">100% EM PORTUGUÊS</text>
 </svg>

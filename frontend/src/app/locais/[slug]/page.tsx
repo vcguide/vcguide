@@ -1,7 +1,9 @@
-import { ArrowLeft, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { GtaFooter } from "@/components/common/GtaFooter";
+import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
 
 interface PinPageProps {
@@ -47,20 +49,19 @@ export default async function LocalDetailPage({ params }: PinPageProps) {
   };
 
   return (
-    <div className="h-[100dvh] overflow-y-auto bg-gradient-to-br from-[#141026] via-[#1c163a] to-[#120e21] text-white">
+    <div
+      className="flex h-[100dvh] flex-col overflow-y-auto text-white"
+      style={{
+        backgroundImage:
+          "linear-gradient(155deg, #17112b 0%, #342366 48%, #5b3da8 100%)",
+      }}
+    >
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <div className="mx-auto max-w-3xl px-4 py-10">
-        <Link
-          href="/"
-          className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300 hover:text-white"
-        >
-          <ArrowLeft className="size-3.5" />
-          Voltar para o Mapa
-        </Link>
-
+      <GtaTopBar activeTab="map" />
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
         <div className="rounded border border-white/15 bg-[#141026]/90 p-6 shadow-2xl backdrop-blur-md">
           <div className="flex flex-wrap items-center gap-2 text-xs text-sky-300">
             <span className="font-gta rounded bg-white/10 px-2.5 py-0.5 font-bold tracking-wider uppercase">
@@ -105,7 +106,8 @@ export default async function LocalDetailPage({ params }: PinPageProps) {
             )}
           </div>
         </div>
-      </div>
+      </main>
+      <GtaFooter />
     </div>
   );
 }

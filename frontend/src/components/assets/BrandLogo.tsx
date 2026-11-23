@@ -13,7 +13,7 @@ export function BrandLogo({
   className?: string;
 }) {
   const assets = useAssets();
-  const src = assets.getLogoPath(variant);
+  const src = `${assets.getLogoPath(variant)}?v=3`;
 
   return (
     // eslint-disable-next-line @next/next/no-img-element

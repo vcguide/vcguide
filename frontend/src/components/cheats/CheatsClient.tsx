@@ -13,6 +13,7 @@ import {
   Search,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
 import type { CheatCodeDto } from "@/types/config";
 
@@ -139,7 +140,7 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
 
   return (
     <div
-      className="h-[100dvh] overflow-y-auto text-white"
+      className="flex h-[100dvh] flex-col overflow-y-auto text-white"
       style={{
         backgroundImage:
           "linear-gradient(155deg, #17112b 0%, #342366 48%, #5b3da8 100%)",
@@ -147,7 +148,7 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
     >
       <GtaTopBar activeTab="cheats" />
 
-      <div className="mx-auto max-w-5xl px-4 py-8">
+      <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
         <div className="mb-6 border-b border-white/15 pb-4">
           <h1 className="font-gta flex items-center gap-2.5 text-2xl font-extrabold tracking-wider text-white uppercase md:text-3xl">
             <Gamepad2 className="size-7 text-sky-300" />
@@ -311,6 +312,7 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
           })}
         </div>
       </div>
+      <GtaFooter />
     </div>
   );
 }

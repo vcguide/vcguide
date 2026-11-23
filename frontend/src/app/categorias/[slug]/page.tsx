@@ -1,7 +1,9 @@
-import { ArrowLeft, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { GtaFooter } from "@/components/common/GtaFooter";
+import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
 
 interface CategoryPageProps {
@@ -34,16 +36,15 @@ export default async function CategoryDetailPage({
   );
 
   return (
-    <div className="h-[100dvh] overflow-y-auto bg-gradient-to-br from-[#141026] via-[#1c163a] to-[#120e21] text-white">
-      <div className="mx-auto max-w-5xl px-4 py-10">
-        <Link
-          href="/"
-          className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300 hover:text-white"
-        >
-          <ArrowLeft className="size-3.5" />
-          Voltar para o Mapa
-        </Link>
-
+    <div
+      className="flex h-[100dvh] flex-col overflow-y-auto text-white"
+      style={{
+        backgroundImage:
+          "linear-gradient(155deg, #17112b 0%, #342366 48%, #5b3da8 100%)",
+      }}
+    >
+      <GtaTopBar activeTab="map" />
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
         <h1 className="font-gta text-2xl font-extrabold tracking-wider text-white uppercase md:text-3xl">
           {cat.namePt} ({pins.length} locais)
         </h1>
@@ -70,7 +71,8 @@ export default async function CategoryDetailPage({
             </Link>
           ))}
         </div>
-      </div>
+      </main>
+      <GtaFooter />
     </div>
   );
 }

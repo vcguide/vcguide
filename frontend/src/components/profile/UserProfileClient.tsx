@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { AuthApiService } from "@/services/api/AuthApiService";
 import { MapApiService } from "@/services/api/MapApiService";
@@ -116,7 +117,7 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
 
   return (
     <div
-      className="h-[100dvh] overflow-y-auto text-white"
+      className="flex h-[100dvh] flex-col overflow-y-auto text-white"
       style={{
         backgroundImage:
           "linear-gradient(155deg, #17112b 0%, #342366 48%, #5b3da8 100%)",
@@ -125,7 +126,7 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
       {/* GTA 6 PS5-Style Top Pause Bar */}
       <GtaTopBar activeTab="profile" />
 
-      <main className="mx-auto max-w-5xl px-4 py-8 md:py-12">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 md:py-12">
         {isLoading ? (
           <div className="animate-pulse rounded-lg border border-white/15 bg-[#141026]/60 p-8">
             <div className="h-24 w-24 rounded-lg bg-white/10" />
@@ -496,6 +497,7 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
           </div>
         )}
       </main>
+      <GtaFooter />
     </div>
   );
 }

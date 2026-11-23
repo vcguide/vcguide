@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
+import { CookieConsentBanner } from "@/components/common/CookieConsentBanner";
 import { AssetProvider } from "@/context/AssetContext";
 import { QueryProvider } from "@/context/QueryProvider";
 import { TranslationProvider } from "@/context/TranslationContext";
@@ -20,7 +21,9 @@ const barlowCondensed = Barlow_Condensed({
   display: "swap",
 });
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3400";
+const appUrl = (
+  process.env.NEXT_PUBLIC_APP_URL ?? "https://gta6maps.198.89.99.42.sslip.io"
+).replace(/\/+$/, "");
 const appConfig = LocalConfigLoader.getAppConfig();
 const themeConfig = LocalConfigLoader.getThemeConfig();
 const assetsConfig = LocalConfigLoader.getAssetsConfig();
@@ -35,8 +38,33 @@ export const metadata: Metadata = {
   },
   description: appConfig.seo.description,
   keywords: appConfig.seo.keywords,
+  applicationName: appConfig.brand.name,
+  authors: [{ name: "GTA6 Maps" }],
+  creator: "GTA6 Maps",
+  publisher: "GTA6 Maps",
+  category: "games",
+  alternates: {
+    canonical: "/",
+    languages: {
+      "pt-BR": "/",
+      "en-US": "/",
+    },
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   icons: {
-    icon: assetsConfig.branding.favicon,
+    icon: [
+      { url: assetsConfig.branding.favicon, type: "image/svg+xml" },
+    ],
     apple: assetsConfig.branding.favicon,
   },
   manifest: "/manifest.webmanifest",
@@ -48,9 +76,24 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "pt_BR",
+    alternateLocale: ["en_US"],
+    url: appUrl,
     siteName: appConfig.brand.name,
     title: appConfig.seo.defaultTitle,
-    description: appConfig.brand.heroDescription,
+    description: appConfig.seo.description,
+    images: [
+      {
+        url: assetsConfig.branding.ogFallbackImage,
+        width: 1200,
+        height: 630,
+        alt: "GTA6 Maps — Mapa Interativo de Leonida e Vice City",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: appConfig.seo.defaultTitle,
+    description: appConfig.seo.description,
     images: [assetsConfig.branding.ogFallbackImage],
   },
 };
@@ -59,7 +102,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: themeConfig.gradients.oceanWater,
+  themeColor: "#141026",
 };
 
 export default function RootLayout({
@@ -67,6 +110,53 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": `${appUrl}/#website`,
+        url: appUrl,
+        name: appConfig.brand.name,
+        description: appConfig.seo.description,
+        inLanguage: ["pt-BR", "en-US"],
+        potentialAction: {
+          "@type": "SearchAction",
+          target: `${appUrl}/?q={search_term_string}`,
+          "query-input": "required name=search_term_string",
+        },
+      },
+      {
+        "@type": "Organization",
+        "@id": `${appUrl}/#organization`,
+        name: appConfig.brand.name,
+        url: appUrl,
+        logo: {
+          "@type": "ImageObject",
+          url: `${appUrl}${assetsConfig.branding.favicon}`,
+        },
+      },
+      {
+        "@type": "WebApplication",
+        "@id": `${appUrl}/#webapp`,
+        name: appConfig.brand.name,
+        url: appUrl,
+        inLanguage: "pt-BR",
+        applicationCategory: "GameApplication",
+        operatingSystem: "Web, iOS, Android",
+        isAccessibleForFree: true,
+        description: appConfig.seo.description,
+        featureList: [
+          "Mapa interativo de Leonida e Vice City com mais de 2.870 locais",
+          "Rotas GPS calculadas pelas ruas da cidade",
+          "Checklist de colecionáveis com sincronização na nuvem",
+          "Códigos de trapaça verificados para PS5 e Xbox Series X|S",
+          "Guias em vídeo e dicas da comunidade",
+        ],
+      },
+    ],
+  };
+
   return (
     <html
       lang={appConfig.locale}
@@ -80,16 +170,7 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "WebApplication",
-              name: appConfig.brand.name,
-              url: appUrl,
-              inLanguage: "pt-BR",
-              applicationCategory: "GameApplication",
-              isAccessibleForFree: true,
-              description: appConfig.seo.description,
-            }),
+            __html: JSON.stringify(structuredData),
           }}
         />
         <QueryProvider>
@@ -100,6 +181,7 @@ export default function RootLayout({
               initialDictionaries={initialDictionaries}
             >
               {children}
+              <CookieConsentBanner />
             </TranslationProvider>
           </AssetProvider>
         </QueryProvider>

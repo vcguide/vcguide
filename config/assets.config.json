@@ -10,7 +10,7 @@
     "logoLight": "/assets/brand/logo-light.svg",
     "logoDark": "/assets/brand/logo-dark.svg",
     "ogFallbackImage": "/assets/brand/og-default.svg",
-    "favicon": "/favicon.ico"
+    "favicon": "/assets/brand/favicon.svg"
   },
   "placeholders": {
     "videoThumbnail": "/assets/placeholders/video-thumb.svg",
