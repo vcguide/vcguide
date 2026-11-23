@@ -1,9 +1,24 @@
 import type { Metadata, Viewport } from "next";
+import { Barlow, Barlow_Condensed } from "next/font/google";
 import { AssetProvider } from "@/context/AssetContext";
 import { QueryProvider } from "@/context/QueryProvider";
 import { TranslationProvider } from "@/context/TranslationContext";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
 import "./globals.css";
+
+const barlow = Barlow({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-gta-sans",
+  display: "swap",
+});
+
+const barlowCondensed = Barlow_Condensed({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-gta-display",
+  display: "swap",
+});
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3400";
 const appConfig = LocalConfigLoader.getAppConfig();
@@ -48,7 +63,7 @@ export default function RootLayout({
   return (
     <html
       lang={appConfig.locale}
-      className="dark h-full w-full overflow-hidden overscroll-none antialiased"
+      className={`${barlow.variable} ${barlowCondensed.variable} dark h-full w-full overflow-hidden overscroll-none antialiased`}
       style={{ backgroundColor: themeConfig.gradients.oceanWater }}
     >
       <body

@@ -1,12 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 185 44" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 40" fill="none">
   <defs>
-    <linearGradient id="vcSunset" x1="0" y1="0" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#c026d3"/>
-      <stop offset="55%" stop-color="#f43f5e"/>
-      <stop offset="100%" stop-color="#f97316"/>
+    <linearGradient id="gtaViolet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b72ff"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="40" height="40" rx="12" fill="url(#vcSunset)"/>
-  <path d="M22 10C16.477 10 12 14.477 12 20c0 6.5 10 14 10 14s10-7.5 10-14c0-5.523-4.477-10-10-10zm0 13.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" fill="#ffffff"/>
-  <text x="52" y="29" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800" letter-spacing="-0.3" fill="#ffffff">GTA6 Maps</text>
+  <rect x="2" y="4" width="32" height="32" rx="6" fill="url(#gtaViolet)"/>
+  <path d="M18 11c-3.87 0-7 3.13-7 7 0 5.25 7 11.5 7 11.5S25 23.25 25 18c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" fill="#120d24"/>
+  <text x="42" y="27" fill="#FFFFFF" font-family="'Barlow Condensed', 'Oswald', system-ui, sans-serif" font-size="22" font-weight="800" letter-spacing="1.2">GTA6 MAPS</text>
 </svg>

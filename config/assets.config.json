@@ -108,7 +108,7 @@
       "labelPt": "Marina / Aeroporto"
     },
     "police-hospital": {
-      "path": "/assets/icons/police-hospital.svg",
+      "path": "/assets/icons/official/police-hospital.png",
       "colorHex": "#dc2626",
       "labelPt": "Delegacia / Hospital"
     },
@@ -128,12 +128,12 @@
       "labelPt": "Veículo Raro"
     },
     "mission": {
-      "path": "/assets/icons/mission.svg",
+      "path": "/assets/icons/official/mission.png",
       "colorHex": "#fde047",
       "labelPt": "Missão"
     },
     "random-event": {
-      "path": "/assets/icons/random-event.svg",
+      "path": "/assets/icons/official/random-event.png",
       "colorHex": "#c084fc",
       "labelPt": "Evento Aleatório"
     },
@@ -143,7 +143,7 @@
       "labelPt": "Ponto Turístico"
     },
     "beach-park": {
-      "path": "/assets/icons/beach-park.svg",
+      "path": "/assets/icons/official/beach-park.png",
       "colorHex": "#14b8a6",
       "labelPt": "Praia / Parque"
     },
@@ -308,22 +308,22 @@
       "labelPt": "Dicas de Assalto"
     },
     "main-missions": {
-      "path": "/assets/icons/main-missions.svg",
+      "path": "/assets/icons/official/main-missions.png",
       "colorHex": "#eab308",
       "labelPt": "Missões Principais"
     },
     "optional-missions": {
-      "path": "/assets/icons/optional-missions.svg",
+      "path": "/assets/icons/official/optional-missions.png",
       "colorHex": "#f59e0b",
       "labelPt": "Missões Opcionais"
     },
     "side-missions": {
-      "path": "/assets/icons/side-missions.svg",
+      "path": "/assets/icons/official/side-missions.png",
       "colorHex": "#fbbf24",
       "labelPt": "Missões Secundárias"
     },
     "random-events": {
-      "path": "/assets/icons/random-events.svg",
+      "path": "/assets/icons/official/random-events.png",
       "colorHex": "#c084fc",
       "labelPt": "Eventos Aleatórios"
     },
@@ -443,7 +443,7 @@
       "labelPt": "Esculturas"
     },
     "books": {
-      "path": "/assets/icons/books.svg",
+      "path": "/assets/icons/official/books.png",
       "colorHex": "#c084fc",
       "labelPt": "Livros"
     },
@@ -468,7 +468,7 @@
       "labelPt": "Meteoritos"
     },
     "flamingos": {
-      "path": "/assets/icons/flamingos.svg",
+      "path": "/assets/icons/official/flamingos.png",
       "colorHex": "#f43f5e",
       "labelPt": "Flamingos"
     },
@@ -488,12 +488,12 @@
       "labelPt": "Referências do Mundo Real"
     },
     "map-notes": {
-      "path": "/assets/icons/map-notes.svg",
+      "path": "/assets/icons/official/map-notes.png",
       "colorHex": "#475569",
       "labelPt": "Notas do Mapa"
     },
     "misc-map-pins": {
-      "path": "/assets/icons/misc-map-pins.svg",
+      "path": "/assets/icons/official/misc-map-pins.png",
       "colorHex": "#94a3b8",
       "labelPt": "Outros Pinos do Mapa"
     },

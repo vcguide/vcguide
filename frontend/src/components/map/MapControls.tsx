@@ -26,40 +26,40 @@ export function MapControls({
 
   return (
     <>
-      {/* Top-Right: Visible Pin Count + Profile Access Pill */}
+      {/* Top-Right: Visible Pin Count + Profile Access (GTA 6 Indigo HUD) */}
       <div className="fixed top-3 right-3 z-20 flex items-center gap-2">
-        <div className="hidden rounded-xl border border-white/15 bg-zinc-950/85 px-3.5 py-2 text-xs font-medium text-zinc-300 shadow-lg backdrop-blur-xl md:block">
+        <div className="font-gta hidden rounded border border-white/20 bg-[#141026]/90 px-3 py-1.5 text-xs font-semibold tracking-wider text-white/75 uppercase shadow-lg backdrop-blur-xl md:block">
           <span className="font-bold text-white">{visiblePinsCount}</span>{" "}
-          {t("ui.map.visible_pins", "pinos visíveis")}
+          {t("ui.map.visible_pins", "no mapa")}
         </div>
 
         {authHydrated && user ? (
           <Link
             href={`/perfil/${encodeURIComponent(user.username)}`}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-pink-500/35 bg-zinc-950/90 px-3 py-2 text-xs font-bold text-white shadow-lg backdrop-blur-xl transition hover:border-pink-400 hover:bg-zinc-900"
+            className="font-gta inline-flex items-center gap-1.5 rounded border border-white/25 bg-[#141026]/95 px-3 py-1.5 text-xs font-bold tracking-wider text-white uppercase shadow-lg backdrop-blur-xl transition hover:bg-white hover:text-[#141026]"
           >
-            <UserCircle2 className="size-4 text-pink-400" />
+            <UserCircle2 className="size-4 text-sky-300" />
             <span>@{user.username}</span>
           </Link>
         ) : (
           <button
             type="button"
             onClick={onOpenAuthModal}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-zinc-950/90 px-3 py-2 text-xs font-bold text-zinc-100 shadow-lg backdrop-blur-xl transition hover:border-pink-400/60 hover:text-white"
+            className="font-gta inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/25 bg-[#141026]/95 px-3 py-1.5 text-xs font-bold tracking-wider text-white uppercase shadow-lg backdrop-blur-xl transition hover:bg-white hover:text-[#141026]"
           >
-            <UserCircle2 className="size-4 text-pink-400" />
-            <span>{t("ui.profile.my_profile", "Meu Perfil")}</span>
+            <UserCircle2 className="size-4 text-sky-300" />
+            <span>{t("ui.profile.my_profile", "Perfil")}</span>
           </button>
         )}
       </div>
 
       {/* Bottom-Right Zoom & Reset Compass Controls */}
-      <div className="fixed right-3 bottom-3 z-20 flex flex-col gap-1.5 rounded-2xl border border-white/15 bg-zinc-950/85 p-1.5 shadow-xl backdrop-blur-xl">
+      <div className="fixed right-3 bottom-3 z-20 flex flex-col gap-1 rounded-lg border border-white/20 bg-[#141026]/90 p-1.5 shadow-xl backdrop-blur-xl">
         <button
           type="button"
           onClick={onZoomIn}
           aria-label="Aproximar zoom"
-          className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-zinc-200 transition hover:bg-white/10 hover:text-white"
+          className="flex size-9 cursor-pointer items-center justify-center rounded text-white/85 transition hover:bg-white hover:text-[#141026]"
         >
           <Plus className="size-4" />
         </button>
@@ -67,17 +67,17 @@ export function MapControls({
           type="button"
           onClick={onZoomOut}
           aria-label="Afastar zoom"
-          className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-zinc-200 transition hover:bg-white/10 hover:text-white"
+          className="flex size-9 cursor-pointer items-center justify-center rounded text-white/85 transition hover:bg-white hover:text-[#141026]"
         >
           <Minus className="size-4" />
         </button>
-        <div className="mx-1.5 h-px bg-white/10" />
+        <div className="mx-1 h-px bg-white/15" />
         <button
           type="button"
           onClick={onResetView}
-          title={t("ui.map.reset_view", "Centralizar Leonida")}
-          aria-label={t("ui.map.reset_view", "Centralizar Leonida")}
-          className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-pink-400 transition hover:bg-pink-500/20"
+          title={t("ui.map.reset_view", "Centralizar mapa")}
+          aria-label={t("ui.map.reset_view", "Centralizar mapa")}
+          className="flex size-9 cursor-pointer items-center justify-center rounded text-sky-300 transition hover:bg-white hover:text-[#141026]"
         >
           <Compass className="size-4" />
         </button>

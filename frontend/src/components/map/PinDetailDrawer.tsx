@@ -325,23 +325,23 @@ export function PinDetailDrawer({
   return (
     <aside
       aria-label={title}
-      className="fixed inset-x-2 bottom-2 z-30 flex max-h-[80dvh] flex-col overflow-hidden rounded-2xl border border-white/15 bg-zinc-950/95 text-zinc-100 shadow-2xl backdrop-blur-xl transition-all duration-200 md:inset-x-auto md:top-3 md:right-3 md:bottom-auto md:max-h-[calc(100dvh-1.5rem)] md:w-[392px]"
+      className="fixed inset-x-2 bottom-2 z-30 flex max-h-[80dvh] flex-col overflow-hidden rounded-lg border border-white/20 bg-[#141026]/95 text-white shadow-2xl backdrop-blur-xl transition-all duration-200 md:inset-x-auto md:top-3 md:right-3 md:bottom-auto md:max-h-[calc(100dvh-1.5rem)] md:w-[392px]"
     >
       <div className="flex justify-center pt-2 md:hidden">
         <div className="h-1 w-10 rounded-full bg-white/25" />
       </div>
 
       {/* Header with Minimize/Maximize toggle + Close */}
-      <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
+      <div className="flex items-center justify-between gap-2 border-b border-white/15 bg-gradient-to-r from-[#241a47] to-[#141026] px-4 py-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <AssetIcon iconKey={props.iconKey} size="md" />
           <div className="min-w-0">
-            <span className="block truncate text-xs font-semibold text-zinc-200">
+            <span className="font-gta block truncate text-xs font-bold tracking-wider text-white/90 uppercase">
               {props.categoryNamePt}
             </span>
             {props.regionNamePt && (
-              <span className="flex items-center gap-1 text-[11px] text-zinc-400">
-                <MapPin className="size-3 text-pink-400" />
+              <span className="flex items-center gap-1 text-[11px] text-white/60">
+                <MapPin className="size-3 text-sky-300" />
                 {props.regionNamePt}
               </span>
             )}
@@ -426,11 +426,10 @@ export function PinDetailDrawer({
                     setPhotoKind("ig");
                     setIsEditingPhoto(false);
                   }}
-                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold transition ${
-                    photoKind === "ig"
-                      ? "bg-orange-500 text-white"
-                      : "text-zinc-300 hover:text-white"
-                  }`}
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold transition ${photoKind === "ig"
+                    ? "bg-orange-500 text-white"
+                    : "text-zinc-300 hover:text-white"
+                    }`}
                 >
                   {t("ui.pin.photo_game_tab", "GTA VI")}
                 </button>
@@ -440,11 +439,10 @@ export function PinDetailDrawer({
                     setPhotoKind("rl");
                     setIsEditingPhoto(false);
                   }}
-                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold transition ${
-                    photoKind === "rl"
-                      ? "bg-pink-500 text-white"
-                      : "text-zinc-300 hover:text-white"
-                  }`}
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold transition ${photoKind === "rl"
+                    ? "bg-pink-500 text-white"
+                    : "text-zinc-300 hover:text-white"
+                    }`}
                 >
                   <Camera className="size-3" />
                   {t("ui.pin.photo_real_tab", "Flórida Real")}
@@ -489,13 +487,13 @@ export function PinDetailDrawer({
                   <span className="text-xs font-bold text-pink-300">
                     {photoKind === "ig"
                       ? t(
-                          "ui.pin.photo_form_title_game",
-                          "Enviar nova foto — GTA VI"
-                        )
+                        "ui.pin.photo_form_title_game",
+                        "Enviar nova foto — GTA VI"
+                      )
                       : t(
-                          "ui.pin.photo_form_title_real",
-                          "Enviar nova foto — Flórida Real"
-                        )}
+                        "ui.pin.photo_form_title_real",
+                        "Enviar nova foto — Flórida Real"
+                      )}
                   </span>
                   <button
                     type="button"
@@ -580,21 +578,21 @@ export function PinDetailDrawer({
               )}
             </div>
 
-            {/* Primary Action Row: Single clean checkmark + Share Popover */}
+            {/* Primary Action Row: GTA 6 White Bar Button + Route + Share */}
             <div className="relative flex items-center gap-2">
               <Button
                 type="button"
                 onClick={() => onToggleFound(props.id)}
-                className={`h-10 flex-1 cursor-pointer rounded-xl text-sm font-bold transition ${
+                className={`font-gta h-10 flex-1 cursor-pointer rounded text-sm font-extrabold tracking-wider uppercase transition ${
                   isFound
-                    ? "border border-emerald-500/40 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30"
-                    : "bg-gradient-to-r from-fuchsia-600 via-rose-500 to-orange-500 text-white shadow-lg hover:opacity-95"
+                    ? "border border-emerald-400/50 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30"
+                    : "bg-white text-[#141026] shadow hover:bg-sky-200"
                 }`}
               >
                 <Check className="mr-1.5 size-4" />
                 {isFound
-                  ? t("ui.map.found_badge", "Concluído")
-                  : t("ui.map.mark_found", "Marcar como Encontrado")}
+                  ? t("ui.map.found_badge", "Encontrado")
+                  : t("ui.map.mark_found", "Marcar encontrado")}
               </Button>
 
               {onAddToRoute && (
@@ -603,7 +601,7 @@ export function PinDetailDrawer({
                   onClick={() => onAddToRoute(props.id)}
                   title={t("ui.map.add_to_route", "Adicionar à rota")}
                   aria-label={t("ui.map.add_to_route", "Adicionar à rota")}
-                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
+                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded border border-white/20 bg-white/5 px-3 text-xs font-bold text-sky-300 transition hover:bg-white hover:text-[#141026]"
                 >
                   <Route className="size-4" />
                 </button>
@@ -612,9 +610,9 @@ export function PinDetailDrawer({
               <button
                 type="button"
                 onClick={() => setShareOpen((prev) => !prev)}
-                title={t("ui.map.share_title", "Compartilhar local")}
-                aria-label={t("ui.map.share_title", "Compartilhar local")}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-medium text-zinc-200 transition hover:bg-white/10"
+                title={t("ui.map.share_title", "Compartilhar")}
+                aria-label={t("ui.map.share_title", "Compartilhar")}
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded border border-white/20 bg-white/5 px-3 text-xs font-medium text-white/85 transition hover:bg-white hover:text-[#141026]"
               >
                 {copied ? (
                   <Check className="size-4 text-emerald-400" />
@@ -625,7 +623,7 @@ export function PinDetailDrawer({
 
               {/* Share Menu Popover (X, Instagram, Copy Link) */}
               {shareOpen && (
-                <div className="absolute top-12 right-0 z-40 w-56 rounded-xl border border-white/15 bg-zinc-900 p-1.5 shadow-2xl">
+                <div className="absolute top-12 right-0 z-40 w-56 rounded border border-white/20 bg-[#141026]/98 p-1.5 shadow-2xl backdrop-blur-xl">
                   <button
                     type="button"
                     onClick={handleShareX}
@@ -695,13 +693,13 @@ export function PinDetailDrawer({
                 )}
 
                 {props.categorySlug === "safes" && (
-                  <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-3">
-                    <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-amber-300">
+                  <div className="rounded border border-sky-300/30 bg-sky-400/10 p-3">
+                    <div className="font-gta mb-1 flex items-center gap-1.5 text-xs font-bold tracking-wider text-sky-300 uppercase">
                       <KeyRound className="size-3.5" />
-                      Combinação do Cofre
+                      Senha do cofre
                     </div>
-                    <p className="text-xs leading-relaxed text-zinc-200">
-                      Procure o bilhete adesivo ou prancheta no escritório/balcão próximo ao cofre para obter o código de 4 dígitos no jogo.
+                    <p className="text-xs leading-relaxed text-white/85">
+                      Procure a senha anotada perto do cofre (bilhete ou prancheta no local).
                     </p>
                   </div>
                 )}

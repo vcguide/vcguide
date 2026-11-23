@@ -416,16 +416,16 @@ export default function LeonidaMap({
           : "";
       const foundText = isFound
         ? `<span style="color:#34d399;font-size:11px;font-weight:600">• ${t(
-            "ui.map.found_badge",
-            "Encontrado"
-          )}</span>`
+          "ui.map.found_badge",
+          "Encontrado"
+        )}</span>`
         : "";
 
       const html = `
         <div style="font-family:ui-sans-serif,system-ui,sans-serif;padding:2px 4px;max-width:230px;">
           <div style="font-size:13px;font-weight:700;color:#fafafa;line-height:1.25;">${String(
-            props.titlePt ?? ""
-          )}</div>
+        props.titlePt ?? ""
+      )}</div>
           <div style="font-size:11px;color:#d4d4d8;margin-top:3px;display:flex;flex-wrap:wrap;gap:4px;">
             <span>${String(props.categoryNamePt ?? "")}</span>
             ${foundText}
@@ -636,15 +636,15 @@ export default function LeonidaMap({
       const features: GeoJSON.Feature[] =
         routeLineCoordinates.length >= 2
           ? [
-              {
-                type: "Feature",
-                properties: {},
-                geometry: {
-                  type: "LineString",
-                  coordinates: routeLineCoordinates,
-                },
+            {
+              type: "Feature",
+              properties: {},
+              geometry: {
+                type: "LineString",
+                coordinates: routeLineCoordinates,
               },
-            ]
+            },
+          ]
           : [];
       src.setData({ type: "FeatureCollection", features });
     }

@@ -428,15 +428,22 @@ export function MapWorkspace({
     showToast("success", "Parada adicionada à rota.");
   };
 
-  const handleReorderRouteStop = async (index: number, direction: -1 | 1) => {
+  const handleMoveRouteStop = async (fromIndex: number, toIndex: number) => {
     if (!activeRoute) return;
     const ids = activeRoute.data.stops.map((s) => s.id);
-    const targetIdx = index + direction;
-    if (targetIdx < 0 || targetIdx >= ids.length) return;
+    if (
+      fromIndex < 0 ||
+      fromIndex >= ids.length ||
+      toIndex < 0 ||
+      toIndex >= ids.length ||
+      fromIndex === toIndex
+    ) {
+      return;
+    }
     const copy = [...ids];
-    const temp = copy[index]!;
-    copy[index] = copy[targetIdx]!;
-    copy[targetIdx] = temp;
+    const [moved] = copy.splice(fromIndex, 1);
+    if (moved === undefined) return;
+    copy.splice(toIndex, 0, moved);
     await replanRouteByPinIds(copy, activeRoute.label, false);
   };
 
@@ -660,7 +667,7 @@ export function MapWorkspace({
               nonce: Date.now(),
             });
           }}
-          onReorderStop={(idx, dir) => void handleReorderRouteStop(idx, dir)}
+          onMoveStop={(fromIdx, toIdx) => void handleMoveRouteStop(fromIdx, toIdx)}
           onRemoveStop={(pinId) => void handleRemoveRouteStop(pinId)}
           onAddStop={(pinId) => void handleAddStopToRoute(pinId)}
           onOptimizeOrder={() => void handleOptimizeActiveRoute()}
@@ -806,13 +813,12 @@ export function MapWorkspace({
       {toast && (
         <div
           role="status"
-          className={`fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full border px-4 py-2 text-xs font-semibold shadow-2xl backdrop-blur-xl ${
-            toast.kind === "error"
-              ? "border-red-500/40 bg-red-950/90 text-red-100"
-              : toast.kind === "success"
-                ? "border-emerald-500/40 bg-emerald-950/90 text-emerald-100"
-                : "border-white/20 bg-zinc-900/95 text-white"
-          }`}
+          className={`fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full border px-4 py-2 text-xs font-semibold shadow-2xl backdrop-blur-xl ${toast.kind === "error"
+            ? "border-red-500/40 bg-red-950/90 text-red-100"
+            : toast.kind === "success"
+              ? "border-emerald-500/40 bg-emerald-950/90 text-emerald-100"
+              : "border-white/20 bg-zinc-900/95 text-white"
+            }`}
         >
           {toast.text}
         </div>

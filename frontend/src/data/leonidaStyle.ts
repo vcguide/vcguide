@@ -114,9 +114,9 @@ export function buildLeonidaMapStyle(options: {
           "line-cap": "round",
         },
         paint: {
-          "line-color": "#ec4899",
+          "line-color": "#7c5cff",
           "line-width": 8,
-          "line-opacity": 0.35,
+          "line-opacity": 0.45,
         },
       },
       {
@@ -128,9 +128,9 @@ export function buildLeonidaMapStyle(options: {
           "line-cap": "round",
         },
         paint: {
-          "line-color": "#fbbf24",
+          "line-color": "#38bdf8",
           "line-width": 3.5,
-          "line-opacity": 0.96,
+          "line-opacity": 0.98,
         },
       },
       {
@@ -138,10 +138,10 @@ export function buildLeonidaMapStyle(options: {
         type: "circle",
         source: "route-stops",
         paint: {
-          "circle-radius": 11,
-          "circle-color": "#f59e0b",
+          "circle-radius": 10,
+          "circle-color": "#ffffff",
           "circle-stroke-width": 2.5,
-          "circle-stroke-color": "#18181b",
+          "circle-stroke-color": "#4d358c",
         },
       },
       {

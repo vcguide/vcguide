@@ -1,24 +1,24 @@
 {
-  "version": "1.0.0",
-  "name": "Vice City Neon Sunset",
+  "version": "2.0.0",
+  "name": "GTA 6 Leonida Violet HUD",
   "gradients": {
-    "sidebarHeader": "linear-gradient(135deg, #c026d3 0%, #f43f5e 52%, #f97316 100%)",
-    "primaryCta": "linear-gradient(90deg, #c026d3 0%, #f97316 100%)",
+    "sidebarHeader": "linear-gradient(135deg, #1b1533 0%, #31235c 58%, #4d358c 100%)",
+    "primaryCta": "linear-gradient(90deg, #5b43a8 0%, #7c5cff 100%)",
     "oceanWater": "#2f90b0"
   },
   "tokens": {
-    "backgroundDark": "#09090b",
-    "surfaceDark": "#18181b",
-    "textPrimaryDark": "#fafafa",
-    "textMutedDark": "#a1a1aa",
-    "accentPrimary": "#ec4899",
-    "accentSecondary": "#f97316"
+    "backgroundDark": "#110d21",
+    "surfaceDark": "#1a1430",
+    "textPrimaryDark": "#f8f7ff",
+    "textMutedDark": "#a8a0c7",
+    "accentPrimary": "#8b72ff",
+    "accentSecondary": "#38bdf8"
   },
   "semantics": {
-    "editActionColor": "#f97316",
+    "editActionColor": "#38bdf8",
     "deleteActionColor": "#ef4444",
-    "verifiedBadgeColor": "#10b981",
-    "videoBadgeColor": "#ec4899",
+    "verifiedBadgeColor": "#22c55e",
+    "videoBadgeColor": "#a78bfa",
     "foundPinOpacity": 0.32
   }
 }

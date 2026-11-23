@@ -86,10 +86,10 @@ export function CommandPalette({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[76dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-zinc-950 text-zinc-100 shadow-2xl">
+      <div className="flex max-h-[76dvh] w-full max-w-xl flex-col overflow-hidden rounded-lg border border-white/20 bg-[#141026]/98 text-white shadow-2xl backdrop-blur-xl">
         {/* Search Input */}
-        <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-3">
-          <Search className="size-4 shrink-0 text-pink-400" />
+        <div className="flex items-center gap-2.5 border-b border-white/15 px-4 py-3">
+          <Search className="size-4 shrink-0 text-sky-300" />
           <input
             type="search"
             autoFocus

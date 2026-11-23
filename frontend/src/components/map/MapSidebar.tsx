@@ -193,19 +193,19 @@ export function MapSidebar({
 
   return (
     <aside
-      aria-label="Painel de filtros e progresso do mapa"
-      className={`fixed left-2 z-30 flex w-[calc(100vw-1rem)] max-w-[356px] flex-col overflow-hidden rounded-2xl border border-white/15 bg-zinc-950/95 text-zinc-100 shadow-2xl backdrop-blur-xl transition-all duration-300 md:left-3 md:w-[356px] ${
+      aria-label="Filtros do mapa"
+      className={`fixed left-2 z-30 flex w-[calc(100vw-1rem)] max-w-[356px] flex-col overflow-hidden rounded-lg border border-white/20 bg-[#141026]/95 text-white shadow-2xl backdrop-blur-xl transition-all duration-300 md:left-3 md:w-[356px] ${
         sidebarOpen
           ? "inset-y-2 md:inset-y-3"
-          : "top-2 max-h-[225px] md:top-3"
+          : "top-2 max-h-[218px] md:top-3"
       }`}
     >
-      {/* Fixed Navigation Header with Language Dropdown & Minimize/Maximize Chevron */}
+      {/* GTA 6 Violet-Indigo Pause Menu Header */}
       <div
-        className="relative flex flex-col gap-2.5 p-4"
+        className="relative flex flex-col gap-2.5 border-b border-white/15 p-4"
         style={{ backgroundImage: themeConfig.gradients.sidebarHeader }}
       >
-        {/* Row 1: Brand + Language Dropdown + Minimize/Maximize Chevron */}
+        {/* Row 1: Brand + Language Dropdown + Minimize/Maximize */}
         <div className="flex items-center justify-between gap-2">
           <BrandLogo brandName={appConfig.brand.name} className="h-6" />
 
@@ -217,8 +217,8 @@ export function MapSidebar({
                 onClick={() => setLangMenuOpen((prev) => !prev)}
                 aria-haspopup="listbox"
                 aria-expanded={langMenuOpen}
-                aria-label="Selecionar idioma"
-                className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-white/25 bg-black/30 px-2.5 text-[10px] font-bold text-white shadow-sm backdrop-blur-sm transition hover:bg-black/50"
+                aria-label="Idioma"
+                className="font-gta inline-flex h-7 cursor-pointer items-center gap-1 rounded border border-white/25 bg-black/30 px-2 text-[11px] font-bold tracking-wider text-white uppercase transition hover:bg-white hover:text-[#141026]"
               >
                 <Globe className="size-3" />
                 <span>{activeLangMeta.short}</span>
@@ -228,7 +228,7 @@ export function MapSidebar({
               {langMenuOpen && (
                 <div
                   role="listbox"
-                  className="absolute top-8 right-0 z-50 w-44 rounded-xl border border-white/15 bg-zinc-950/95 p-1 shadow-2xl backdrop-blur-xl"
+                  className="absolute top-8 right-0 z-50 w-44 rounded border border-white/20 bg-[#141026]/98 p-1 shadow-2xl backdrop-blur-xl"
                 >
                   {availableLanguages.map((lang) => {
                     const meta = LANGUAGE_LABELS[lang] ?? {
@@ -243,16 +243,14 @@ export function MapSidebar({
                         role="option"
                         aria-selected={active}
                         onClick={() => void handleSelectLanguage(lang)}
-                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold transition ${
+                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded px-2.5 py-1.5 text-left text-xs font-semibold transition ${
                           active
-                            ? "bg-pink-500/20 text-white"
-                            : "text-zinc-300 hover:bg-white/10 hover:text-white"
+                            ? "bg-white text-[#141026]"
+                            : "text-white/80 hover:bg-white/10 hover:text-white"
                         }`}
                       >
                         <span className="truncate">{meta.full}</span>
-                        {active && (
-                          <Check className="size-3.5 shrink-0 text-pink-400" />
-                        )}
+                        {active && <Check className="size-3.5 shrink-0" />}
                       </button>
                     );
                   })}
@@ -263,18 +261,10 @@ export function MapSidebar({
             <button
               type="button"
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              title={
-                sidebarOpen
-                  ? "Minimizar painel de filtros (ESC)"
-                  : "Maximizar painel de filtros"
-              }
-              aria-label={
-                sidebarOpen
-                  ? "Minimizar painel de filtros"
-                  : "Maximizar painel de filtros"
-              }
+              title={sidebarOpen ? "Minimizar (ESC)" : "Abrir filtros"}
+              aria-label={sidebarOpen ? "Minimizar" : "Filtros"}
               aria-expanded={sidebarOpen}
-              className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-white/25 bg-black/30 px-2.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-black/50"
+              className="font-gta inline-flex h-7 cursor-pointer items-center gap-1 rounded border border-white/25 bg-black/30 px-2.5 text-[11px] font-bold tracking-wider text-white uppercase transition hover:bg-white hover:text-[#141026]"
             >
               <span>{sidebarOpen ? "Minimizar" : "Filtros"}</span>
               {sidebarOpen ? (
@@ -286,56 +276,46 @@ export function MapSidebar({
           </div>
         </div>
 
-        {/* Row 2: Title + Live Progress Bar */}
+        {/* Row 2: Condensed GTA 6 Title + Progress Bar */}
         <div>
           <div className="flex items-center justify-between gap-2">
-            <h1 className="text-lg font-extrabold tracking-tight text-white drop-shadow-sm">
+            <h1 className="font-gta text-xl font-extrabold tracking-wider text-white uppercase">
               {t("ui.map.title", "Mapa de Exploração")}
             </h1>
-            <span className="rounded-full bg-black/30 px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+            <span className="font-gta rounded border border-white/20 bg-black/30 px-2 py-0.5 text-xs font-bold text-sky-300">
               {completionPct}%
             </span>
           </div>
-          <p className="mt-0.5 text-xs leading-snug font-medium text-white/90">
-            {authHydrated && user && syncMode === "synced"
-              ? t(
-                  "ui.map.subtitle_synced",
-                  `${allPins.length} pinos em Leonida • ${displayFoundCount} encontrados`,
-                  { total: allPins.length, found: displayFoundCount }
-                )
-              : t(
-                  "ui.map.subtitle_local",
-                  `${allPins.length} pinos em Leonida • ${displayFoundCount} encontrados`,
-                  { total: allPins.length, found: displayFoundCount }
-                )}
+          <p className="mt-0.5 text-xs font-medium text-white/75">
+            {allPins.length} locais • {displayFoundCount} encontrados
           </p>
-          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-black/30">
+          <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-black/35">
             <div
-              className="h-full rounded-full bg-white transition-all duration-300"
+              className="h-full bg-white transition-all duration-300"
               style={{ width: `${completionPct}%` }}
             />
           </div>
         </div>
 
-        {/* Row 3: Search Bar + Quick Palette Trigger (Always accessible even when minimized!) */}
+        {/* Row 3: Search Input + Quick Search Trigger */}
         <div className="relative">
-          <Search className="pointer-events-none absolute top-2.5 left-3.5 size-4 text-zinc-500" />
+          <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-white/50" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t(
               "ui.map.search_placeholder",
-              "Pesquise bares, lojas de armas, Ocean..."
+              "Buscar locais, bares, lojas..."
             )}
-            className="h-9 w-full rounded-full bg-white pr-14 pl-9 text-xs font-medium text-zinc-900 shadow-md placeholder:text-zinc-500 focus:ring-2 focus:ring-white/80 focus:outline-none"
+            className="h-9 w-full rounded border border-white/20 bg-black/35 pr-12 pl-9 text-xs font-medium text-white placeholder:text-white/45 focus:border-white focus:bg-black/50 focus:outline-none"
           />
           {searchQuery ? (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
               aria-label="Limpar busca"
-              className="absolute top-2 right-2.5 cursor-pointer rounded-full p-0.5 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900"
+              className="absolute top-2 right-2 cursor-pointer rounded p-0.5 text-white/60 hover:bg-white/15 hover:text-white"
             >
               <X className="size-3.5" />
             </button>
@@ -344,8 +324,8 @@ export function MapSidebar({
               <button
                 type="button"
                 onClick={onOpenCommandPalette}
-                title={t("ui.map.quick_search_hint", "Busca rápida (⌘K)")}
-                className="absolute top-1.5 right-2 cursor-pointer rounded-full border border-zinc-300 bg-zinc-100 px-2 py-0.5 font-mono text-[10px] font-bold text-zinc-600 transition hover:bg-zinc-200 hover:text-zinc-900"
+                title="Busca rápida (⌘K)"
+                className="absolute top-1.5 right-2 cursor-pointer rounded border border-white/25 bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white/85 transition hover:bg-white hover:text-[#141026]"
               >
                 ⌘K
               </button>
@@ -353,13 +333,13 @@ export function MapSidebar({
           )}
         </div>
 
-        {/* Row 4: Quick Nav Pills + Account Strip (Shown when maximized) */}
+        {/* Row 4: Quick Nav + Profile Strip */}
         {sidebarOpen && (
           <>
             <div className="flex items-center gap-1.5">
               <Link
                 href="/codigos"
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-black/25 px-2.5 py-1.5 text-[11px] font-bold text-white backdrop-blur-sm transition hover:bg-black/40"
+                className="font-gta inline-flex flex-1 items-center justify-center gap-1.5 rounded border border-white/20 bg-black/25 px-2.5 py-1.5 text-xs font-bold tracking-wider text-white uppercase transition hover:bg-white hover:text-[#141026]"
               >
                 <Gamepad2 className="size-3.5" />
                 Códigos de Trapaça
@@ -367,28 +347,28 @@ export function MapSidebar({
               {isModeratorOrAdmin && (
                 <Link
                   href="/admin"
-                  className="inline-flex items-center justify-center gap-1 rounded-lg bg-black/35 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 backdrop-blur-sm transition hover:bg-black/50"
+                  className="font-gta inline-flex items-center justify-center gap-1 rounded border border-white/20 bg-black/30 px-2.5 py-1.5 text-xs font-bold tracking-wider text-sky-300 uppercase transition hover:bg-white hover:text-[#141026]"
                 >
                   <ShieldCheck className="size-3.5" />
-                  Moderação
+                  Admin
                 </Link>
               )}
             </div>
 
-            <div className="flex items-center justify-between gap-2 rounded-xl bg-black/25 px-3 py-2 text-xs backdrop-blur-sm">
+            <div className="flex items-center justify-between gap-2 rounded border border-white/15 bg-black/25 px-3 py-2 text-xs">
               {authHydrated && user ? (
                 <>
                   <div className="flex min-w-0 items-center gap-2 text-left">
                     <button
                       type="button"
                       onClick={onOpenSyncDialog}
-                      title="Sincronização"
+                      title="Sincronizar"
                       className="cursor-pointer"
                     >
                       {syncMode === "synced" ? (
-                        <Cloud className="size-4 shrink-0 text-emerald-300" />
+                        <Cloud className="size-4 shrink-0 text-emerald-400" />
                       ) : (
-                        <CloudOff className="size-4 shrink-0 text-amber-300" />
+                        <CloudOff className="size-4 shrink-0 text-white/60" />
                       )}
                     </button>
                     <Link
@@ -398,8 +378,8 @@ export function MapSidebar({
                       <div className="truncate font-bold text-white">
                         @{user.username}
                       </div>
-                      <div className="truncate text-[10px] text-white/80">
-                        {t("ui.profile.my_profile", "Meu Perfil")}
+                      <div className="truncate text-[10px] text-white/65">
+                        Ver perfil
                       </div>
                     </Link>
                   </div>
@@ -407,8 +387,8 @@ export function MapSidebar({
                   <button
                     type="button"
                     onClick={onLogout}
-                    title="Sair da conta"
-                    className="cursor-pointer rounded-lg bg-white/15 p-1.5 text-white transition hover:bg-white/25"
+                    title="Sair"
+                    className="cursor-pointer rounded border border-white/15 bg-white/10 p-1.5 text-white transition hover:bg-white hover:text-[#141026]"
                   >
                     <LogOut className="size-3.5" />
                   </button>
@@ -420,19 +400,19 @@ export function MapSidebar({
                   className="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
                 >
                   <div className="flex items-center gap-2">
-                    <HardDrive className="size-4 shrink-0 text-amber-200" />
+                    <HardDrive className="size-4 shrink-0 text-sky-300" />
                     <div>
                       <div className="text-[11px] font-bold text-white">
-                        {t("ui.profile.my_profile", "Meu Perfil")}
+                        Perfil
                       </div>
-                      <div className="text-[10px] text-white/80">
-                        {t("ui.profile.create_account_cta", "Criar perfil")}
+                      <div className="text-[10px] text-white/65">
+                        Salvar progresso na nuvem
                       </div>
                     </div>
                   </div>
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-fuchsia-700 shadow">
+                  <span className="font-gta inline-flex shrink-0 items-center gap-1 rounded bg-white px-2.5 py-1 text-[11px] font-extrabold tracking-wider text-[#141026] uppercase">
                     <UserCircle2 className="size-3" />
-                    {t("ui.auth.login_optional_cta", "Entrar")}
+                    Entrar
                   </span>
                 </button>
               )}
@@ -443,8 +423,8 @@ export function MapSidebar({
 
       {sidebarOpen && (
         <>
-          {/* Region Quick-Jump Strip */}
-          <div className="border-b border-white/10 bg-zinc-900/70 px-3 py-2">
+          {/* Region Quick-Jump Tabs (GTA 6 Pause Menu Tab Style) */}
+          <div className="border-b border-white/15 bg-[#1b1533]/85 px-3 py-2">
             <div className="vice-scroll flex gap-1.5 overflow-x-auto pb-0.5">
               {regions
                 .slice()
@@ -454,7 +434,7 @@ export function MapSidebar({
                     key={region.slug}
                     type="button"
                     onClick={() => onJumpRegion(region)}
-                    className="shrink-0 cursor-pointer rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition hover:border-pink-400/50 hover:bg-pink-500/20 hover:text-white"
+                    className="font-gta shrink-0 cursor-pointer rounded border border-white/15 bg-white/[0.04] px-2.5 py-1 text-xs font-bold tracking-wider text-white/85 uppercase transition hover:border-white hover:bg-white hover:text-[#141026]"
                   >
                     {region.namePt.replace(/ \(.*\)$/, "")}
                   </button>
@@ -462,7 +442,7 @@ export function MapSidebar({
             </div>
           </div>
 
-          {/* Zero-CLS Fixed-Grid Filter Toolbar */}
+          {/* Zero-CLS Fixed-Grid Filter Toolbar (GTA 6 White Active State) */}
           {(() => {
             const visibleCount = allCategorySlugs.filter(
               (slug) => visibleCategories[slug] ?? true
@@ -480,23 +460,23 @@ export function MapSidebar({
               !allVisible || hideFound || onlyVideos || Boolean(searchQuery);
 
             return (
-              <div className="flex flex-col gap-2 border-b border-white/10 bg-zinc-950 px-3 py-2.5">
-                {/* Row 1: Segmented All / None + Collectibles Preset (Fixed heights, zero wrap) */}
+              <div className="flex flex-col gap-2 border-b border-white/15 bg-[#141026] px-3 py-2.5">
+                {/* Row 1: Segmented All / None + Collectibles Preset */}
                 <div className="grid grid-cols-[1fr_auto] items-center gap-1.5">
-                  <div className="grid h-8 grid-cols-2 rounded-xl border border-white/10 bg-zinc-900 p-0.5">
+                  <div className="grid h-8 grid-cols-2 rounded border border-white/15 bg-black/30 p-0.5">
                     <button
                       type="button"
                       onClick={() =>
                         setAllCategoriesVisible(allCategorySlugs, true)
                       }
-                      className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
+                      className={`font-gta inline-flex cursor-pointer items-center justify-center gap-1 rounded-sm text-xs font-bold tracking-wider uppercase whitespace-nowrap transition ${
                         allVisible
-                          ? "bg-gradient-to-r from-fuchsia-600 to-orange-500 text-white shadow"
-                          : "text-zinc-400 hover:text-white"
+                          ? "bg-white text-[#141026]"
+                          : "text-white/65 hover:text-white"
                       }`}
                     >
                       <Eye className="size-3 shrink-0" />
-                      {t("ui.map.show_all", "Tudo")}
+                      Tudo
                     </button>
 
                     <button
@@ -504,14 +484,14 @@ export function MapSidebar({
                       onClick={() =>
                         setAllCategoriesVisible(allCategorySlugs, false)
                       }
-                      className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
+                      className={`font-gta inline-flex cursor-pointer items-center justify-center gap-1 rounded-sm text-xs font-bold tracking-wider uppercase whitespace-nowrap transition ${
                         noneVisible
-                          ? "bg-zinc-700 text-white shadow"
-                          : "text-zinc-400 hover:text-white"
+                          ? "bg-white text-[#141026]"
+                          : "text-white/65 hover:text-white"
                       }`}
                     >
                       <EyeOff className="size-3 shrink-0" />
-                      {t("ui.map.hide_all", "Nenhum")}
+                      Nenhum
                     </button>
                   </div>
 
@@ -521,54 +501,46 @@ export function MapSidebar({
                       setAllCategoriesVisible(allCategorySlugs, false);
                       setAllCategoriesVisible(collectibleSlugs, true);
                     }}
-                    title="Exibir apenas colecionáveis do mapa"
-                    className={`inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border px-2.5 text-[11px] font-bold whitespace-nowrap transition ${
+                    className={`font-gta inline-flex h-8 cursor-pointer items-center gap-1 rounded border px-2.5 text-xs font-bold tracking-wider uppercase whitespace-nowrap transition ${
                       onlyCollectiblesActive
-                        ? "border-amber-400/60 bg-amber-500/20 text-amber-200 shadow-sm"
-                        : "border-white/10 bg-white/5 text-zinc-300 hover:border-amber-400/40 hover:text-white"
+                        ? "border-white bg-white text-[#141026]"
+                        : "border-white/15 bg-white/[0.04] text-white/85 hover:border-white/50 hover:text-white"
                     }`}
                   >
-                    <Sparkles className="size-3 shrink-0 text-amber-400" />
-                    <span>
-                      {t("ui.map.collectibles_only", "Colecionáveis")}
-                    </span>
+                    <Sparkles className="size-3 shrink-0" />
+                    <span>Colecionáveis</span>
                   </button>
                 </div>
 
-                {/* Row 2: Fixed 2-Column Toggle Chips (Never wraps or jumps!) */}
+                {/* Row 2: Fixed 2-Column Toggle Chips */}
                 <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
                     onClick={() => setHideFound(!hideFound)}
-                    className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2 text-[11px] font-semibold whitespace-nowrap transition ${
+                    className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded border px-2 text-[11px] font-semibold whitespace-nowrap transition ${
                       hideFound
-                        ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-100 shadow-sm"
-                        : "border-white/10 bg-white/[0.03] text-zinc-400 hover:bg-white/[0.07] hover:text-zinc-200"
+                        ? "border-white bg-white text-[#141026]"
+                        : "border-white/15 bg-white/[0.03] text-white/75 hover:bg-white/10 hover:text-white"
                     }`}
                   >
                     <CheckSquare className="size-3.5 shrink-0" />
-                    <span className="truncate">
-                      {t("ui.map.hide_found", "Ocultar concluídos")}
-                    </span>
+                    <span className="truncate">Ocultar concluídos</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setOnlyVideos(!onlyVideos)}
-                    className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2 text-[11px] font-semibold whitespace-nowrap transition ${
+                    className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded border px-2 text-[11px] font-semibold whitespace-nowrap transition ${
                       onlyVideos
-                        ? "border-pink-400/60 bg-pink-500/25 text-white shadow-sm"
-                        : "border-white/10 bg-white/[0.03] text-zinc-400 hover:bg-white/[0.07] hover:text-zinc-200"
+                        ? "border-white bg-white text-[#141026]"
+                        : "border-white/15 bg-white/[0.03] text-white/75 hover:bg-white/10 hover:text-white"
                     }`}
                   >
                     <Video className="size-3.5 shrink-0" />
-                    <span className="truncate">
-                      {t("ui.map.only_videos", "Só c/ vídeo")}
-                    </span>
+                    <span className="truncate">Com vídeo</span>
                   </button>
                 </div>
 
-                {/* Dedicated Reset Bar (Only rendered cleanly below without squeezing toggles) */}
                 {hasActiveFilter && (
                   <button
                     type="button"
@@ -578,17 +550,17 @@ export function MapSidebar({
                       setOnlyVideos(false);
                       setSearchQuery("");
                     }}
-                    className="inline-flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] text-[11px] font-semibold text-zinc-300 transition hover:bg-white/10 hover:text-white"
+                    className="inline-flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded border border-white/15 bg-white/[0.05] text-[11px] font-semibold text-white/80 transition hover:bg-white hover:text-[#141026]"
                   >
                     <RotateCcw className="size-3" />
-                    {t("ui.map.clear_filters", "Limpar filtros")}
+                    Limpar filtros
                   </button>
                 )}
               </div>
             );
           })()}
 
-          {/* Grouped Categories Checklist with Zero-CLS Hover Route Action */}
+          {/* Grouped Categories List (GTA 6 Hairline Table Style) */}
           <div className="vice-scroll flex-1 overflow-y-auto px-3 py-3">
             {isLoadingPins && allPins.length === 0 ? (
               <CategoryListSkeleton groups={3} />
@@ -609,9 +581,9 @@ export function MapSidebar({
                     <section
                       key={group.key}
                       aria-label={group.label}
-                      className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-2"
+                      className="rounded border border-white/10 bg-white/[0.02] p-2"
                     >
-                      <div className="flex items-center justify-between gap-2 px-1 py-0.5">
+                      <div className="flex items-center justify-between gap-2 border-b border-white/10 px-1 pb-1.5">
                         <button
                           type="button"
                           onClick={() =>
@@ -620,17 +592,16 @@ export function MapSidebar({
                               [group.key]: !prev[group.key],
                             }))
                           }
-                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left text-[11px] font-bold tracking-wider text-zinc-300 uppercase hover:text-white"
+                          className="font-gta flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left text-xs font-bold tracking-wider text-white/90 uppercase hover:text-white"
                         >
                           {isCollapsed ? (
-                            <ChevronRight className="size-3.5 text-zinc-400" />
+                            <ChevronRight className="size-3.5 text-white/50" />
                           ) : (
-                            <ChevronDown className="size-3.5 text-pink-400" />
+                            <ChevronDown className="size-3.5 text-sky-300" />
                           )}
-                          <Sparkles className="size-3 shrink-0 text-pink-400" />
                           <span className="truncate">{group.label}</span>
-                          <span className="font-mono text-[10px] font-normal text-zinc-500">
-                            ({groupTotal})
+                          <span className="font-mono text-[10px] font-normal text-white/45">
+                            {groupTotal}
                           </span>
                         </button>
 
@@ -639,19 +610,14 @@ export function MapSidebar({
                           onClick={() =>
                             setAllCategoriesVisible(groupSlugs, !allChecked)
                           }
-                          title={
-                            allChecked
-                              ? "Ocultar todo o grupo"
-                              : "Mostrar todo o grupo"
-                          }
-                          className="cursor-pointer rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-300 transition hover:bg-white/15 hover:text-white"
+                          className="cursor-pointer rounded border border-white/15 bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold text-white/75 transition hover:bg-white hover:text-[#141026]"
                         >
                           {allChecked ? "Ocultar" : "Mostrar"}
                         </button>
                       </div>
 
                       {!isCollapsed && (
-                        <div className="mt-1.5 flex flex-col gap-1">
+                        <div className="mt-1.5 flex flex-col gap-0.5">
                           {group.items.map((cat) => {
                             const checked =
                               visibleCategories[cat.slug] ?? cat.defaultVisible;
@@ -664,10 +630,10 @@ export function MapSidebar({
                             return (
                               <div
                                 key={cat.slug}
-                                className={`group flex h-9 items-center justify-between gap-1.5 rounded-xl px-2 transition ${
+                                className={`group flex h-9 items-center justify-between gap-1.5 rounded px-2 transition ${
                                   checked
-                                    ? "bg-white/[0.04] hover:bg-white/[0.08]"
-                                    : "opacity-55 hover:bg-white/[0.04] hover:opacity-80"
+                                    ? "bg-white/[0.03] hover:bg-white/[0.1]"
+                                    : "opacity-50 hover:bg-white/[0.05] hover:opacity-80"
                                 }`}
                               >
                                 <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
@@ -680,7 +646,7 @@ export function MapSidebar({
                                         e.target.checked
                                       )
                                     }
-                                    className="size-4 shrink-0 cursor-pointer rounded border-white/25 accent-pink-500"
+                                    className="size-4 shrink-0 cursor-pointer rounded-sm border-white/30 accent-violet-400"
                                   />
                                   <AssetIcon
                                     iconKey={cat.iconKey}
@@ -688,7 +654,7 @@ export function MapSidebar({
                                     size="sm"
                                     dimmed={!checked}
                                   />
-                                  <span className="truncate text-xs font-medium text-zinc-100">
+                                  <span className="truncate text-xs font-medium text-white/95">
                                     {language === "en-US"
                                       ? cat.nameEn
                                       : cat.namePt}
@@ -705,15 +671,15 @@ export function MapSidebar({
                                           cat.namePt
                                         )
                                       }
-                                      title={`Traçar rota pelas ruas para ${cat.namePt}`}
-                                      className="pointer-events-none inline-flex size-6 cursor-pointer items-center justify-center rounded-md border border-amber-400/35 bg-amber-500/15 text-amber-300 opacity-0 transition group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-amber-500/30"
+                                      title={`Traçar rota para ${cat.namePt}`}
+                                      className="pointer-events-none inline-flex size-6 cursor-pointer items-center justify-center rounded border border-sky-300/40 bg-sky-400/15 text-sky-300 opacity-0 transition group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-white hover:text-[#141026]"
                                     >
                                       <Route className="size-3" />
                                     </button>
                                   ) : (
                                     <span className="size-6 shrink-0" />
                                   )}
-                                  <span className="min-w-[2.2rem] text-right font-mono text-[11px] text-zinc-400">
+                                  <span className="min-w-[2.2rem] text-right font-mono text-[11px] text-white/55">
                                     {found > 0 ? (
                                       <span>
                                         <span className="font-semibold text-emerald-400">
