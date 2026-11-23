@@ -30,7 +30,19 @@ export class HttpClient {
         : process.env.NEXT_PUBLIC_API_URL) ??
       "http://localhost:3401";
 
-    this.baseUrl = resolved.replace(/\/+$/, "");
+    let clean = resolved.replace(/\/+$/, "");
+
+    /* Prevent Mixed Content on HTTPS origins: route API calls via same-origin Nginx proxy */
+    if (
+      !baseUrl &&
+      typeof window !== "undefined" &&
+      window.location?.protocol === "https:" &&
+      clean.startsWith("http://")
+    ) {
+      clean = "";
+    }
+
+    this.baseUrl = clean;
   }
 
   public getBaseUrl(): string {

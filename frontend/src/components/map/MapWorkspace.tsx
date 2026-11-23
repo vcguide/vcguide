@@ -17,6 +17,12 @@ import { RoutePlannerDrawer } from "@/components/map/RoutePlannerDrawer";
 import { MapShellSkeleton } from "@/components/skeletons/MapShellSkeleton";
 import { useTranslation } from "@/context/TranslationContext";
 import { BASEMAP_PALETTES } from "@/data/leonidaStyle";
+import {
+  loadBehaviorProfile,
+  recordAffinityInteraction,
+  saveBehaviorProfile,
+  type SearchBehaviorProfile,
+} from "@/data/searchRecommender";
 import { useChecklistController } from "@/hooks/useChecklistController";
 import { AuthApiService } from "@/services/api/AuthApiService";
 import { ChecklistApiService } from "@/services/api/ChecklistApiService";
@@ -103,6 +109,22 @@ export function MapWorkspace({
   const [syncDialogOpen, setSyncDialogOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [cloudCountSnapshot, setCloudCountSnapshot] = useState(0);
+  const [behaviorProfile, setBehaviorProfile] = useState<SearchBehaviorProfile>(
+    () => loadBehaviorProfile()
+  );
+
+  const trackBehavior = (input: {
+    query?: string;
+    categorySlug?: string | null;
+    regionSlug?: string | null;
+    pinSlug?: string | null;
+  }) => {
+    setBehaviorProfile((prev) => {
+      const next = recordAffinityInteraction(prev, input);
+      saveBehaviorProfile(next);
+      return next;
+    });
+  };
 
   const [activeRoute, setActiveRoute] = useState<{
     label: string;
@@ -542,7 +564,17 @@ export function MapWorkspace({
         customNotes={customNotes}
         flyTarget={flyTarget}
         zoomCommand={zoomCommand}
-        onSelectPin={(slug) => setSelectedPinSlug(slug)}
+        onSelectPin={(slug) => {
+          setSelectedPinSlug(slug);
+          const hit = allPins.find((p) => p.properties.slug === slug);
+          if (hit) {
+            trackBehavior({
+              pinSlug: slug,
+              categorySlug: hit.properties.categorySlug,
+              regionSlug: hit.properties.regionSlug,
+            });
+          }
+        }}
         onAddPersonalNoteAt={(coords) => {
           setPendingNoteCoords(coords);
           setNoteTitleInput("");
@@ -564,6 +596,7 @@ export function MapWorkspace({
         foundPinIds={foundPinIds}
         isLoadingPins={isFetching}
         onJumpRegion={(region) => {
+          trackBehavior({ regionSlug: region.slug });
           setFlyTarget({
             x: region.centerX,
             y: region.centerY,
@@ -571,9 +604,10 @@ export function MapWorkspace({
             nonce: Date.now(),
           });
         }}
-        onTraceRouteForCategory={(slug, label) =>
-          void handleTraceRouteForCategory(slug, label)
-        }
+        onTraceRouteForCategory={(slug, label) => {
+          trackBehavior({ categorySlug: slug });
+          void handleTraceRouteForCategory(slug, label);
+        }}
         onOpenCommandPalette={() => setPaletteOpen(true)}
         onOpenAuthModal={() => setAuthModalOpen(true)}
         onOpenSyncDialog={() => void handleOpenSyncManual()}
@@ -641,10 +675,18 @@ export function MapWorkspace({
       <CommandPalette
         open={paletteOpen}
         allPins={allPins}
+        foundPinIds={foundPinIds}
         categories={categories}
         regions={regions}
+        behaviorProfile={behaviorProfile}
         onClose={() => setPaletteOpen(false)}
-        onSelectPin={(pin) => {
+        onSelectPin={(pin, query) => {
+          trackBehavior({
+            query,
+            pinSlug: pin.properties.slug,
+            categorySlug: pin.properties.categorySlug,
+            regionSlug: pin.properties.regionSlug,
+          });
           setSelectedPinSlug(pin.properties.slug);
           setFlyTarget({
             x: pin.properties.x,
@@ -654,7 +696,8 @@ export function MapWorkspace({
           });
         }}
         onAddPinToRoute={(pinId) => void handleAddStopToRoute(pinId)}
-        onJumpRegion={(region) => {
+        onJumpRegion={(region, query) => {
+          trackBehavior({ query, regionSlug: region.slug });
           setFlyTarget({
             x: region.centerX,
             y: region.centerY,
@@ -662,7 +705,8 @@ export function MapWorkspace({
             nonce: Date.now(),
           });
         }}
-        onFocusCategory={(catSlug) => {
+        onFocusCategory={(catSlug, query) => {
+          trackBehavior({ query, categorySlug: catSlug });
           setAllCategoriesVisible(allCategorySlugs, false);
           setAllCategoriesVisible([catSlug], true);
         }}

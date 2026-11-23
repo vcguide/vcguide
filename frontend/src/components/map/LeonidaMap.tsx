@@ -163,8 +163,8 @@ export default function LeonidaMap({
     const styleSpec = buildLeonidaMapStyle({
       mode: activeBasemap,
       mapConfig,
-      regionLabels: regionLabelsCollection,
-      pins: pinsFeatureCollection,
+      regionLabels: { type: "FeatureCollection", features: [] },
+      pins: { type: "FeatureCollection", features: [] },
     });
 
     const map = new MapLibreMap({
@@ -196,6 +196,24 @@ export default function LeonidaMap({
       console.error("[GTA6Maps][MapLibre]", errEvent?.error ?? errEvent);
     });
 
+    map.on("styleimagemissing", (e) => {
+      if (!e.id || map.hasImage(e.id)) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = 32;
+      canvas.height = 32;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.fillStyle = "#ec4899";
+        ctx.beginPath();
+        ctx.arc(16, 16, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+        map.addImage(e.id, ctx.getImageData(0, 0, 32, 32), { pixelRatio: 2 });
+      }
+    });
+
     map.on("load", async () => {
       await assets.registerMapBadgeImages(map);
       for (const reg of regions) {
@@ -208,6 +226,11 @@ export default function LeonidaMap({
       }
 
       mapReadyRef.current = true;
+
+      const regionSrc = map.getSource("regionLabels") as GeoJSONSource | undefined;
+      if (regionSrc) {
+        regionSrc.setData(regionLabelsCollection);
+      }
 
       const source = map.getSource("pins") as GeoJSONSource | undefined;
       if (source) {

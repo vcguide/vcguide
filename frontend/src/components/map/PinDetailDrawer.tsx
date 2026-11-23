@@ -7,12 +7,14 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  Clock,
   Compass,
   Copy,
   ExternalLink,
   ImagePlus,
   KeyRound,
   MapPin,
+  Moon,
   Navigation,
   Plus,
   Route,
@@ -31,6 +33,7 @@ import { VideoFacadeCard } from "@/components/map/VideoFacadeCard";
 import { PinDetailSkeleton } from "@/components/skeletons/PinDetailSkeleton";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/context/TranslationContext";
+import { resolvePinOpeningHours } from "@/data/openingHours";
 import { MapApiService } from "@/services/api/MapApiService";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useMapStore } from "@/store/useMapStore";
@@ -167,6 +170,10 @@ export function PinDetailDrawer({
     /https:\/\/www\.google\.com\/maps\?q=[^\s•]+/
   );
   const googleMapsUrl = googleMapsMatch ? googleMapsMatch[0] : null;
+  const openingHours = resolvePinOpeningHours({
+    categorySlug: props.categorySlug,
+    descriptionPt: resolved?.descriptionPt ?? props.descriptionPt,
+  });
 
   const handleOpenPhotoEditor = () => {
     if (!token) {
@@ -547,11 +554,25 @@ export function PinDetailDrawer({
               </form>
             )}
 
-            {/* Title (Always visible) + Description (Hidden when minimized) */}
+            {/* Title (Always visible) + Opening Hours Badge + Description (Hidden when minimized) */}
             <div>
               <h2 className="text-base font-bold tracking-tight text-white md:text-lg">
                 {title}
               </h2>
+              {openingHours && (
+                <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-zinc-200">
+                  {openingHours.badgeType === "night" ? (
+                    <Moon className="size-3 text-indigo-300" />
+                  ) : (
+                    <Clock className="size-3 text-emerald-400" />
+                  )}
+                  <span>
+                    {language === "en-US"
+                      ? openingHours.labelEn
+                      : openingHours.labelPt}
+                  </span>
+                </div>
+              )}
               {!minimized && (resolved?.descriptionPt ?? props.descriptionPt) && (
                 <p className="mt-1.5 text-xs leading-relaxed text-zinc-300">
                   {resolved?.descriptionPt ?? props.descriptionPt}
