@@ -2,7 +2,8 @@
 
 import { ChevronDown, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AuthApiService } from "@/services/api/AuthApiService";
 import { useAuthStore } from "@/store/useAuthStore";
 
 export type GtaTopBarTab = "map" | "profile" | "cheats" | "admin";
@@ -27,13 +28,37 @@ export function GtaTopBar({
   const user = useAuthStore((s) => s.user);
   const role = useAuthStore((s) => s.role);
   const token = useAuthStore((s) => s.token);
+  const setUser = useAuthStore((s) => s.setUser);
 
   const [hovered, setHovered] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const hideTimerRef = useRef<number | null>(null);
 
-  const isStaff = Boolean(token && role && STAFF_ROLES.has(role.code));
+  const effectiveRole = role ?? user?.role ?? null;
+  const isStaff = Boolean(
+    token && effectiveRole && STAFF_ROLES.has(effectiveRole.code)
+  );
   const profileHref = user ? `/perfil/${encodeURIComponent(user.username)}` : null;
+
+  /* Auto-sync latest role/profile from /v1/me when token exists (picks up role promotions automatically) */
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    const authApi = new AuthApiService();
+    void authApi
+      .getMe(token)
+      .then((freshUser) => {
+        if (!cancelled && freshUser) {
+          setUser(freshUser);
+        }
+      })
+      .catch(() => {
+        /* Keep existing session state on transient network error */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, setUser]);
 
   const openHover = () => {
     if (hideTimerRef.current) {

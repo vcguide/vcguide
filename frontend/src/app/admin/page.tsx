@@ -68,8 +68,9 @@ export default function AdminOperationsPage() {
 
   const hasHydrated = useAuthStore((s) => s.hasHydrated);
   const token = useAuthStore((s) => s.token);
-  const role = useAuthStore((s) => s.role);
+  const storedRole = useAuthStore((s) => s.role);
   const user = useAuthStore((s) => s.user);
+  const role = storedRole ?? user?.role ?? null;
 
   const isAuthorized = Boolean(token && role && STAFF_ROLES.has(role.code));
   const isFullAdmin = Boolean(token && role && ADMIN_ONLY_ROLES.has(role.code));

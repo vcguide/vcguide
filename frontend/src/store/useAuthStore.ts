@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { AuthUserDto, LoginResponseDto } from "@/types/config";
+import type { AuthRoleDto, AuthUserDto, LoginResponseDto } from "@/types/config";
 import { getSafeJsonStorage } from "./safeStorage";
 
 export type SyncPreferenceMode = "local_only" | "synced";
@@ -11,7 +11,7 @@ interface AuthStoreState {
   token: string | null;
   expiresAt: number | null;
   user: AuthUserDto | null;
-  role: LoginResponseDto["role"];
+  role: AuthRoleDto | null;
   syncMode: SyncPreferenceMode;
   lastSyncedAt: number | null;
   hasHydrated: boolean;
@@ -42,13 +42,17 @@ export const useAuthStore = create<AuthStoreState>()(
       setSession: (login, syncMode = "local_only") =>
         set({
           token: login.token,
-          expiresAt: login.expiresAt,
+          expiresAt: login.expiresAt ?? login.session?.expiresAt ?? null,
           user: login.user,
-          role: login.role,
+          role: login.role ?? login.user.role ?? null,
           syncMode,
         }),
 
-      setUser: (user) => set({ user }),
+      setUser: (user) =>
+        set((state) => ({
+          user,
+          role: user.role ?? state.role,
+        })),
 
       setSyncMode: (mode, syncedAt = Date.now()) =>
         set({

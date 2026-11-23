@@ -182,7 +182,17 @@ export class AuthService {
   ): Promise<{
     token: string;
     expiresInSeconds: number;
+    expiresAt: number;
     user: SafeUserDto;
+    role: {
+      id: number;
+      code: string;
+      namePt: string;
+      prefix: string;
+      colorHex: string;
+      weight: number;
+      permissions: string[];
+    } | null;
     session: SessionRecord;
     permissions: string[];
   }> {
@@ -285,7 +295,19 @@ export class AuthService {
     return {
       token,
       expiresInSeconds: ttlSeconds,
+      expiresAt,
       user: this.toSafeUserDto(updatedUser, primaryRole),
+      role: primaryRole
+        ? {
+            id: primaryRole.id,
+            code: primaryRole.code,
+            namePt: primaryRole.namePt,
+            prefix: primaryRole.prefix,
+            colorHex: primaryRole.colorHex,
+            weight: primaryRole.weight,
+            permissions: effective.permissions,
+          }
+        : null,
       session,
       permissions: effective.permissions,
     };

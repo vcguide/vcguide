@@ -288,6 +288,16 @@ export interface PinDetailDto extends PinFeaturePropertiesDto {
   videos: PinVideoDto[];
 }
 
+export interface AuthRoleDto {
+  id?: number;
+  code: string;
+  namePt: string;
+  prefix: string;
+  colorHex: string;
+  weight?: number;
+  permissions?: string[];
+}
+
 export interface AuthUserDto {
   id: number;
   username: string;
@@ -295,22 +305,19 @@ export interface AuthUserDto {
   email: string;
   plan: string;
   status: string;
-  roleId: number;
+  roleId?: number;
+  role?: AuthRoleDto | null;
   preferredLanguage: string;
   lastLogin: number | null;
 }
 
 export interface LoginResponseDto {
   token: string;
-  expiresAt: number;
+  expiresAt?: number;
+  session?: { expiresAt: number };
   user: AuthUserDto;
-  role: {
-    code: string;
-    namePt: string;
-    prefix: string;
-    colorHex: string;
-    permissions: string[];
-  } | null;
+  role?: AuthRoleDto | null;
+  permissions?: string[];
 }
 
 export interface ChecklistPayloadDto {
