@@ -65,4 +65,14 @@ export class AuthApiService {
     );
     return res.data.user;
   }
+
+  public async updatePreferences(
+    bearerToken: string,
+    payload: { preferredLanguage?: "pt-BR" | "en-US"; hideFoundPins?: boolean }
+  ): Promise<AuthUserDto> {
+    const res = await this.httpClient.patch<
+      ApiEnvelopeDto<{ user: AuthUserDto }>
+    >("/v1/me/preferences", payload, { bearerToken });
+    return res.data.user;
+  }
 }

@@ -18,7 +18,7 @@
     "centerY": 800,
     "zoom": 3.15,
     "minZoom": 2,
-    "maxZoom": 8
+    "maxZoom": 8.5
   },
   "clustering": {
     "enabled": false,
@@ -30,10 +30,10 @@
       "id": "satellite",
       "labelPt": "Padrão (Leonida)",
       "tileUrlTemplate": "/api/tiles/satellite/{z}/{x}/{y}",
-      "tileSize": 256,
+      "tileSize": 128,
       "minZoom": 2,
       "maxZoom": 8,
-      "attribution": "GTA6Maps Brasil",
+      "attribution": "GTA6 Maps",
       "default": true,
       "enabled": true
     }

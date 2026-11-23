@@ -32,7 +32,7 @@ export function buildLeonidaMapStyle(options: {
       "tiles-satellite": {
         type: "raster",
         tiles: ["/api/tiles/satellite/{z}/{x}/{y}"],
-        tileSize: 256,
+        tileSize: 128,
         minzoom: 2,
         maxzoom: 8,
       },
@@ -41,6 +41,13 @@ export function buildLeonidaMapStyle(options: {
         data: options.regionLabels,
       },
       "route-line": {
+        type: "geojson",
+        data: {
+          type: "FeatureCollection",
+          features: [],
+        },
+      },
+      "route-stops": {
         type: "geojson",
         data: {
           type: "FeatureCollection",
@@ -80,7 +87,8 @@ export function buildLeonidaMapStyle(options: {
           visibility: "visible",
         },
         paint: {
-          "raster-fade-duration": 150,
+          "raster-fade-duration": 120,
+          "raster-resampling": "linear",
         },
       },
       {
@@ -121,9 +129,19 @@ export function buildLeonidaMapStyle(options: {
         },
         paint: {
           "line-color": "#fbbf24",
-          "line-width": 3,
-          "line-dasharray": [2, 1.5],
-          "line-opacity": 0.95,
+          "line-width": 3.5,
+          "line-opacity": 0.96,
+        },
+      },
+      {
+        id: "route-stops-circle",
+        type: "circle",
+        source: "route-stops",
+        paint: {
+          "circle-radius": 11,
+          "circle-color": "#f59e0b",
+          "circle-stroke-width": 2.5,
+          "circle-stroke-color": "#18181b",
         },
       },
       {

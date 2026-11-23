@@ -197,4 +197,42 @@ export class UserRepository implements IUserRepository {
       .limit(1);
     return rows[0]?.fastLogin ?? true;
   }
+
+  public async updatePreferences(input: {
+    userId: number;
+    preferredLanguage?: string;
+    hideFoundPins?: boolean;
+    updatedAt: number;
+  }): Promise<UserRecord> {
+    return this.database.withTransaction(async (tx) => {
+      if (input.hideFoundPins !== undefined) {
+        await tx
+          .update(usersPreferences)
+          .set({
+            hideFoundPins: input.hideFoundPins,
+            updatedAt: input.updatedAt,
+          })
+          .where(eq(usersPreferences.userId, input.userId));
+      }
+
+      const updateFields: Partial<typeof users.$inferInsert> = {
+        updatedAt: input.updatedAt,
+      };
+      if (input.preferredLanguage !== undefined) {
+        updateFields.preferredLanguage = input.preferredLanguage;
+      }
+
+      const updated = await tx
+        .update(users)
+        .set(updateFields)
+        .where(eq(users.id, input.userId))
+        .returning();
+
+      const row = updated[0];
+      if (!row) {
+        throw new Error(`User ${input.userId} not found during preferences update.`);
+      }
+      return row;
+    });
+  }
 }

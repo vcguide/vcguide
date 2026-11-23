@@ -423,6 +423,28 @@ export class AuthService {
     };
   }
 
+  public async updateUserPreferences(
+    userId: number,
+    input: {
+      preferredLanguage?: string;
+      hideFoundPins?: boolean;
+    }
+  ): Promise<SafeUserDto> {
+    const existing = await this.userRepo.findById(userId);
+    if (!existing) {
+      throw new NotFoundError("user.error.not_found");
+    }
+
+    const updated = await this.userRepo.updatePreferences({
+      userId,
+      preferredLanguage: input.preferredLanguage,
+      hideFoundPins: input.hideFoundPins,
+      updatedAt: Date.now(),
+    });
+    const effective = await this.roleRepo.getUserEffectivePermissions(userId);
+    return this.toSafeUserDto(updated, effective.primaryRole);
+  }
+
   public async listUserSessions(userId: number): Promise<SessionRecord[]> {
     return this.sessionRepo.listByUserId(userId, 25);
   }

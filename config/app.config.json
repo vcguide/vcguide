@@ -1,18 +1,18 @@
 {
   "version": "1.0.0",
   "brand": {
-    "name": "GTA6Maps Brasil",
-    "shortName": "GTA6Maps",
-    "tagline": "Mapa Interativo de Leonida e Vice City com Guias em Vídeo",
-    "badgeLabel": "GTA6Maps Brasil • Arquitetura Front/Back + Config JSON",
-    "heroTitlePrefix": "Mapa Interativo Brasileiro do",
+    "name": "GTA6 Maps",
+    "shortName": "GTA6 Maps",
+    "tagline": "Mapa de Exploração de Leonida e Vice City com Guias em Vídeo",
+    "badgeLabel": "GTA6 Maps",
+    "heroTitlePrefix": "Mapa de Exploração do",
     "heroTitleHighlight": "GTA 6 em Leonida",
-    "heroDescription": "Explore Vice City e toda Leonida com filtros rápidos em português, checklist sincronizável na nuvem e vídeos curtos ensinando exatamente como chegar a cada ponto, com crédito aos criadores brasileiros."
+    "heroDescription": "Explore Vice City e toda Leonida com rotas pelas ruas, filtros rápidos em português e guias curtos em vídeo."
   },
   "locale": "pt-BR",
   "seo": {
-    "titleTemplate": "%s | GTA6Maps Brasil",
-    "defaultTitle": "GTA6Maps Brasil — Mapa Interativo de Leonida e Vice City com Guias em Vídeo",
+    "titleTemplate": "%s | GTA6 Maps",
+    "defaultTitle": "GTA6 Maps — Mapa de Exploração de Leonida e Vice City",
     "description": "Mapa interativo brasileiro do GTA 6 em Leonida e Vice City. Encontre colecionáveis, lojas, veículos, códigos de trapaça e assista a guias curtos em vídeo mostrando como chegar.",
     "keywords": [
       "GTA 6 mapa interativo",

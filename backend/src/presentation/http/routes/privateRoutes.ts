@@ -30,6 +30,19 @@ export function registerPrivateRoutes(
     privateController.getMe
   );
 
+  app.patch(
+    "/v1/me/preferences",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Privado"],
+        summary: "Atualiza preferências da conta (idioma preferido, ocultar concluídos)",
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    privateController.updatePreferences
+  );
+
   app.post(
     "/v1/auth/logout",
     {

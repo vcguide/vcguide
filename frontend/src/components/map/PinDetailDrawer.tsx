@@ -11,8 +11,11 @@ import {
   Copy,
   ExternalLink,
   ImagePlus,
+  KeyRound,
   MapPin,
   Navigation,
+  Plus,
+  Route,
   Send,
   Share2,
   Sparkles,
@@ -39,10 +42,13 @@ import type {
 
 interface PinDetailDrawerProps {
   selectedFeature: PinFeatureDto | null;
+  allPins?: PinFeatureDto[];
   foundPinIds: number[];
   providersConfig: VideoProvidersConfigDto;
   onClose: () => void;
   onToggleFound: (pinId: number) => void;
+  onSelectPin?: (pin: PinFeatureDto) => void;
+  onAddToRoute?: (pinId: number) => void;
   onOpenAuthModal?: () => void;
   onNotify?: (kind: "success" | "info" | "error", text: string) => void;
 }
@@ -56,10 +62,13 @@ export function buildPinCanonicalPath(feature: PinFeatureDto): string {
 
 export function PinDetailDrawer({
   selectedFeature,
+  allPins = [],
   foundPinIds,
   providersConfig,
   onClose,
   onToggleFound,
+  onSelectPin,
+  onAddToRoute,
   onOpenAuthModal,
   onNotify,
 }: PinDetailDrawerProps) {
@@ -94,6 +103,27 @@ export function PinDetailDrawer({
     enabled: Boolean(slug),
     retry: 1,
   });
+
+  const nearbyPins = useMemo(() => {
+    if (!selectedFeature || allPins.length === 0) return [];
+    const foundSet = new Set(foundPinIds);
+    const sx = selectedFeature.properties.x;
+    const sy = selectedFeature.properties.y;
+    const matches: Array<{ pin: PinFeatureDto; dist: number }> = [];
+    for (const candidate of allPins) {
+      if (candidate.id === selectedFeature.id) continue;
+      if (foundSet.has(candidate.id)) continue;
+      const dist = Math.hypot(
+        candidate.properties.x - sx,
+        candidate.properties.y - sy
+      );
+      if (dist <= 500) {
+        matches.push({ pin: candidate, dist });
+      }
+    }
+    matches.sort((a, b) => a.dist - b.dist);
+    return matches.slice(0, 5);
+  }, [selectedFeature, allPins, foundPinIds]);
 
   if (!selectedFeature) return null;
 
@@ -546,6 +576,18 @@ export function PinDetailDrawer({
                   : t("ui.map.mark_found", "Marcar como Encontrado")}
               </Button>
 
+              {onAddToRoute && (
+                <button
+                  type="button"
+                  onClick={() => onAddToRoute(props.id)}
+                  title={t("ui.map.add_to_route", "Adicionar à rota")}
+                  aria-label={t("ui.map.add_to_route", "Adicionar à rota")}
+                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
+                >
+                  <Route className="size-4" />
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => setShareOpen((prev) => !prev)}
@@ -631,6 +673,18 @@ export function PinDetailDrawer({
                   </a>
                 )}
 
+                {props.categorySlug === "safes" && (
+                  <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-3">
+                    <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-amber-300">
+                      <KeyRound className="size-3.5" />
+                      Combinação do Cofre
+                    </div>
+                    <p className="text-xs leading-relaxed text-zinc-200">
+                      Procure o bilhete adesivo ou prancheta no escritório/balcão próximo ao cofre para obter o código de 4 dígitos no jogo.
+                    </p>
+                  </div>
+                )}
+
                 {resolved?.howToReachPt && (
                   <div className="rounded-xl border border-pink-500/25 bg-pink-500/5 p-3">
                     <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-pink-300">
@@ -652,6 +706,54 @@ export function PinDetailDrawer({
                     <p className="text-xs leading-relaxed break-words text-zinc-300">
                       {resolved.floridaRefPt}
                     </p>
+                  </div>
+                )}
+
+                {/* Nearby Unfound Pins within 500m */}
+                {nearbyPins.length > 0 && (
+                  <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                    <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-zinc-200">
+                      <Compass className="size-3.5 text-pink-400" />
+                      {t("ui.map.nearby_pins_title", "Perto deste local")}
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      {nearbyPins.map(({ pin, dist }) => (
+                        <div
+                          key={pin.id}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-zinc-900/80 px-2.5 py-1.5"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => onSelectPin?.(pin)}
+                            className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
+                          >
+                            <AssetIcon
+                              iconKey={pin.properties.iconKey}
+                              size="sm"
+                            />
+                            <div className="min-w-0">
+                              <div className="truncate text-xs font-semibold text-white hover:text-pink-300">
+                                {pin.properties.titlePt}
+                              </div>
+                              <div className="truncate text-[10px] text-zinc-400">
+                                {pin.properties.categoryNamePt} • ~
+                                {Math.round(dist)}m
+                              </div>
+                            </div>
+                          </button>
+                          {onAddToRoute && (
+                            <button
+                              type="button"
+                              onClick={() => onAddToRoute(pin.id)}
+                              title={t("ui.map.add_to_route", "Adicionar à rota")}
+                              className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border border-amber-400/35 bg-amber-500/15 text-amber-300 transition hover:bg-amber-500/30"
+                            >
+                              <Plus className="size-3" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
 

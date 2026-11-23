@@ -8,6 +8,7 @@ import type {
   PinsSeedConfig,
   PublicConfigSnapshot,
   RegionsConfig,
+  RoadNetworkConfig,
   RolesConfig,
   ThemeConfig,
   VideoProvidersConfig,
@@ -39,6 +40,7 @@ export interface IConfigProvider {
   getEnumsConfig(): EnumsConfig;
   getPinsSeedConfig(): PinsSeedConfig;
   getCheatsSeedConfig(): CheatsSeedConfig;
+  getRoadNetworkConfig(): RoadNetworkConfig;
   reload(): void;
 }
 
@@ -246,6 +248,12 @@ export interface IUserRepository {
     fastLogin?: boolean;
   }): Promise<UserRecord>;
   getFastLoginPreference(userId: number): Promise<boolean>;
+  updatePreferences(input: {
+    userId: number;
+    preferredLanguage?: string;
+    hideFoundPins?: boolean;
+    updatedAt: number;
+  }): Promise<UserRecord>;
 }
 
 export interface ISessionRepository {

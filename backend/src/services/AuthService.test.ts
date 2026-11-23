@@ -183,6 +183,14 @@ export function createInMemoryAuthDeps() {
       return u;
     },
     getFastLoginPreference: async (userId) => fastLoginMap.get(userId) ?? true,
+    updatePreferences: async (input) => {
+      const u = usersData.find((item) => item.id === input.userId)!;
+      if (input.preferredLanguage !== undefined) {
+        u.preferredLanguage = input.preferredLanguage;
+      }
+      u.updatedAt = input.updatedAt;
+      return u;
+    },
   };
 
   const sessionRepo: ISessionRepository = {

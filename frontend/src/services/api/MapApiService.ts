@@ -76,6 +76,23 @@ export class MapApiService {
     return response.data;
   }
 
+  public async planStreetRoute(payload: {
+    pinIds?: number[];
+    startX?: number;
+    startY?: number;
+    categorySlug?: string;
+    regionSlug?: string;
+    excludePinIds?: number[];
+    maxStops?: number;
+    optimizeOrder?: boolean;
+    corridorRadius?: number;
+  }): Promise<OptimizedRouteResponseDto> {
+    const response = await this.httpClient.post<
+      ApiEnvelopeDto<OptimizedRouteResponseDto>
+    >("/v1/public/routes/plan", payload);
+    return response.data;
+  }
+
   public async submitVideoGuide(
     slug: string,
     payload: {

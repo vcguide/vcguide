@@ -1,4 +1,5 @@
 import { CoordinateUtils, type MapBounds } from "../domain/algorithms/CoordinateUtils.js";
+import { RoadGraphRouter } from "../domain/algorithms/RoadGraphRouter.js";
 import { NotFoundError } from "../domain/errors/AppError.js";
 import type {
   CategoryCountRecord,
@@ -193,8 +194,26 @@ export class PinService {
     regionSlug?: string;
     excludePinIds?: number[];
     maxStops?: number;
+  }) {
+    return this.planStreetRoute({
+      ...input,
+      optimizeOrder: true,
+    });
+  }
+
+  public async planStreetRoute(input: {
+    pinIds?: number[];
+    startX?: number;
+    startY?: number;
+    categorySlug?: string;
+    regionSlug?: string;
+    excludePinIds?: number[];
+    maxStops?: number;
+    optimizeOrder?: boolean;
+    corridorRadius?: number;
   }): Promise<{
     totalDistance: number;
+    estimatedDriveSeconds: number;
     stopsCount: number;
     stops: Array<{
       order: number;
@@ -203,58 +222,91 @@ export class PinService {
       titlePt: string;
       categorySlug: string;
       categoryNamePt: string;
+      regionNamePt: string | null;
       x: number;
       y: number;
       coordinates: [number, number];
     }>;
     lineCoordinates: Array<[number, number]>;
+    nearbySuggestions: Array<{
+      id: number;
+      slug: string;
+      titlePt: string;
+      categorySlug: string;
+      categoryNamePt: string;
+      regionNamePt: string | null;
+      x: number;
+      y: number;
+      coordinates: [number, number];
+      distanceToRoute: number;
+    }>;
   }> {
     const base = await this.getCachedPublishedGeoJson();
     const excludeSet = new Set(input.excludePinIds ?? []);
     const mapCfg = this.configProvider.getMapConfig();
     const startX = input.startX ?? mapCfg.initialView.centerX;
     const startY = input.startY ?? mapCfg.initialView.centerY;
-    const maxStops = Math.min(Math.max(input.maxStops ?? 25, 2), 60);
+    const maxStops = Math.min(Math.max(input.maxStops ?? 25, 1), 60);
 
-    const eligible = base.features.filter((f) => {
-      if (excludeSet.has(f.id)) return false;
-      if (input.categorySlug && f.properties.categorySlug !== input.categorySlug) {
-        return false;
+    const allById = new Map(base.features.map((f) => [f.id, f]));
+    let selectedFeatures: GeoJsonPinFeature[];
+
+    if (input.pinIds && input.pinIds.length > 0) {
+      const seen = new Set<number>();
+      selectedFeatures = [];
+      for (const pid of input.pinIds.slice(0, 60)) {
+        if (seen.has(pid)) continue;
+        const feat = allById.get(pid);
+        if (feat) {
+          seen.add(pid);
+          selectedFeatures.push(feat);
+        }
       }
-      if (input.regionSlug && f.properties.regionSlug !== input.regionSlug) {
-        return false;
-      }
-      return true;
-    });
+    } else {
+      const eligible = base.features.filter((f) => {
+        if (excludeSet.has(f.id)) return false;
+        if (input.categorySlug && f.properties.categorySlug !== input.categorySlug) {
+          return false;
+        }
+        if (input.regionSlug && f.properties.regionSlug !== input.regionSlug) {
+          return false;
+        }
+        return true;
+      });
 
-    /* Pre-select nearest candidates to start so 2-opt stays ultra-fast (<5ms) */
-    const sortedByProximity = [...eligible]
-      .sort(
-        (a, b) =>
-          CoordinateUtils.euclideanDistance(
-            { x: startX, y: startY },
-            { x: a.properties.x, y: a.properties.y }
-          ) -
-          CoordinateUtils.euclideanDistance(
-            { x: startX, y: startY },
-            { x: b.properties.x, y: b.properties.y }
-          )
-      )
-      .slice(0, maxStops);
+      selectedFeatures = [...eligible]
+        .sort(
+          (a, b) =>
+            CoordinateUtils.euclideanDistance(
+              { x: startX, y: startY },
+              { x: a.properties.x, y: a.properties.y }
+            ) -
+            CoordinateUtils.euclideanDistance(
+              { x: startX, y: startY },
+              { x: b.properties.x, y: b.properties.y }
+            )
+        )
+        .slice(0, maxStops);
+    }
 
-    const byId = new Map(sortedByProximity.map((f) => [f.id, f]));
-    const optimized = CoordinateUtils.optimizeCollectibleRoute(
-      { x: startX, y: startY },
-      sortedByProximity.map((f) => ({
+    const router = new RoadGraphRouter(this.configProvider.getRoadNetworkConfig());
+    const planned = router.planRoute({
+      stops: selectedFeatures.map((f) => ({
         id: f.id,
         x: f.properties.x,
         y: f.properties.y,
-      }))
-    );
+      })),
+      startPoint:
+        input.startX !== undefined && input.startY !== undefined
+          ? { x: startX, y: startY }
+          : undefined,
+      optimizeOrder: input.optimizeOrder ?? true,
+    });
 
-    const stops = optimized.orderedIds
+    const selectedById = new Map(selectedFeatures.map((f) => [f.id, f]));
+    const stops = planned.orderedIds
       .map((id, idx) => {
-        const feat = byId.get(id);
+        const feat = selectedById.get(id);
         if (!feat) return null;
         return {
           order: idx + 1,
@@ -263,6 +315,7 @@ export class PinService {
           titlePt: feat.properties.titlePt,
           categorySlug: feat.properties.categorySlug,
           categoryNamePt: feat.properties.categoryNamePt,
+          regionNamePt: feat.properties.regionNamePt,
           x: feat.properties.x,
           y: feat.properties.y,
           coordinates: feat.geometry.coordinates,
@@ -270,11 +323,57 @@ export class PinService {
       })
       .filter((s): s is NonNullable<typeof s> => s !== null);
 
+    const lineCoordinates: Array<[number, number]> = planned.roadPoints.map((pt) => {
+      const planar = CoordinateUtils.toPlanarIdentity(
+        pt,
+        mapCfg.bounds,
+        mapCfg.planarExtent
+      );
+      return [planar.lon, planar.lat];
+    });
+
+    const stopIdSet = new Set(stops.map((s) => s.id));
+    const corridorCandidates = base.features
+      .filter((f) => !stopIdSet.has(f.id) && !excludeSet.has(f.id))
+      .map((f) => ({
+        id: f.id,
+        x: f.properties.x,
+        y: f.properties.y,
+      }));
+
+    const corridorMatches = router.findNearbyAlongRoute(
+      planned.roadPoints,
+      corridorCandidates,
+      input.corridorRadius ?? 520,
+      8
+    );
+
+    const nearbySuggestions = corridorMatches
+      .map((match) => {
+        const feat = allById.get(match.id);
+        if (!feat) return null;
+        return {
+          id: feat.id,
+          slug: feat.properties.slug,
+          titlePt: feat.properties.titlePt,
+          categorySlug: feat.properties.categorySlug,
+          categoryNamePt: feat.properties.categoryNamePt,
+          regionNamePt: feat.properties.regionNamePt,
+          x: feat.properties.x,
+          y: feat.properties.y,
+          coordinates: feat.geometry.coordinates,
+          distanceToRoute: match.distanceToRoute,
+        };
+      })
+      .filter((s): s is NonNullable<typeof s> => s !== null);
+
     return {
-      totalDistance: optimized.totalDistance,
+      totalDistance: planned.totalRoadDistance,
+      estimatedDriveSeconds: planned.estimatedDriveSeconds,
       stopsCount: stops.length,
       stops,
-      lineCoordinates: stops.map((s) => s.coordinates),
+      lineCoordinates,
+      nearbySuggestions,
     };
   }
 

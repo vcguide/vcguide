@@ -35,6 +35,12 @@ interface LeonidaMapProps {
   selectedPinSlug: string | null;
   activeBasemap: BasemapMode;
   routeLineCoordinates?: Array<[number, number]>;
+  routeStops?: Array<{
+    order: number;
+    id: number;
+    slug: string;
+    coordinates: [number, number];
+  }>;
   customNotes?: CustomMapNote[];
   flyTarget: { x: number; y: number; zoom: number; nonce: number } | null;
   zoomCommand: { delta: number; nonce: number } | null;
@@ -85,6 +91,7 @@ export default function LeonidaMap({
   selectedPinSlug,
   activeBasemap,
   routeLineCoordinates = [],
+  routeStops = [],
   customNotes = [],
   flyTarget,
   zoomCommand,
@@ -168,6 +175,10 @@ export default function LeonidaMap({
       minZoom: mapConfig.initialView.minZoom,
       maxZoom: mapConfig.initialView.maxZoom,
       maxBounds: buildSafeMaxBounds(mapConfig.planarExtent),
+      pixelRatio:
+        typeof window !== "undefined"
+          ? Math.min(window.devicePixelRatio || 1, 2)
+          : 1,
       renderWorldCopies: false,
       attributionControl: false,
       dragRotate: false,
@@ -593,27 +604,45 @@ export default function LeonidaMap({
     }
   }, [zoomCommand]);
 
-  /* 8. Sync 2-opt optimized collectible route polyline */
+  /* 8. Sync street-level GPS route polyline & stop circles */
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReadyRef.current) return;
     const src = map.getSource("route-line") as GeoJSONSource | undefined;
-    if (!src) return;
-    const features: GeoJSON.Feature[] =
-      routeLineCoordinates.length >= 2
-        ? [
-            {
-              type: "Feature",
-              properties: {},
-              geometry: {
-                type: "LineString",
-                coordinates: routeLineCoordinates,
+    if (src) {
+      const features: GeoJSON.Feature[] =
+        routeLineCoordinates.length >= 2
+          ? [
+              {
+                type: "Feature",
+                properties: {},
+                geometry: {
+                  type: "LineString",
+                  coordinates: routeLineCoordinates,
+                },
               },
-            },
-          ]
-        : [];
-    src.setData({ type: "FeatureCollection", features });
-  }, [routeLineCoordinates]);
+            ]
+          : [];
+      src.setData({ type: "FeatureCollection", features });
+    }
+
+    const stopsSrc = map.getSource("route-stops") as GeoJSONSource | undefined;
+    if (stopsSrc) {
+      const stopFeatures: GeoJSON.Feature[] = routeStops.map((stop) => ({
+        type: "Feature",
+        properties: {
+          order: stop.order,
+          id: stop.id,
+          slug: stop.slug,
+        },
+        geometry: {
+          type: "Point",
+          coordinates: stop.coordinates,
+        },
+      }));
+      stopsSrc.setData({ type: "FeatureCollection", features: stopFeatures });
+    }
+  }, [routeLineCoordinates, routeStops]);
 
   /* 9. Sync personal custom note pins */
   useEffect(() => {

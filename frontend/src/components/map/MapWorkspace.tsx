@@ -1,17 +1,19 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronRight, Route, X } from "lucide-react";
+import { X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { SyncProgressDialog } from "@/components/auth/SyncProgressDialog";
+import { CommandPalette } from "@/components/map/CommandPalette";
 import { MapControls } from "@/components/map/MapControls";
 import { MapSidebar } from "@/components/map/MapSidebar";
 import {
   buildPinCanonicalPath,
   PinDetailDrawer,
 } from "@/components/map/PinDetailDrawer";
+import { RoutePlannerDrawer } from "@/components/map/RoutePlannerDrawer";
 import { MapShellSkeleton } from "@/components/skeletons/MapShellSkeleton";
 import { useTranslation } from "@/context/TranslationContext";
 import { BASEMAP_PALETTES } from "@/data/leonidaStyle";
@@ -68,7 +70,7 @@ export function MapWorkspace({
   initialPins,
   initialSelectedPinSlug = null,
 }: MapWorkspaceProps) {
-  const { t } = useTranslation();
+  const { setLanguage, t } = useTranslation();
   const mapApi = useMemo(() => new MapApiService(), []);
   const checklistApi = useMemo(() => new ChecklistApiService(), []);
   const authApi = useMemo(() => new AuthApiService(), []);
@@ -78,6 +80,7 @@ export function MapWorkspace({
   const foundPinIds = useMapStore((s) => s.foundPinIds);
   const setFoundPinIds = useMapStore((s) => s.setFoundPinIds);
   const visibleCategories = useMapStore((s) => s.visibleCategories);
+  const setAllCategoriesVisible = useMapStore((s) => s.setAllCategoriesVisible);
   const ensureCategoryDefaults = useMapStore((s) => s.ensureCategoryDefaults);
   const customNotes = useMapStore((s) => s.customNotes);
   const addCustomNote = useMapStore((s) => s.addCustomNote);
@@ -98,12 +101,16 @@ export function MapWorkspace({
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [syncDialogOpen, setSyncDialogOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [cloudCountSnapshot, setCloudCountSnapshot] = useState(0);
+
   const [activeRoute, setActiveRoute] = useState<{
     label: string;
     data: OptimizedRouteResponseDto;
-    stepIndex: number;
   } | null>(null);
+  const [onlyRoutePins, setOnlyRoutePins] = useState(false);
+  const [isUpdatingRoute, setIsUpdatingRoute] = useState(false);
+
   const [pendingNoteCoords, setPendingNoteCoords] = useState<{
     x: number;
     y: number;
@@ -117,25 +124,46 @@ export function MapWorkspace({
     zoom: number;
     nonce: number;
   } | null>(() => {
-    if (!initialSelectedPinSlug) return null;
-    const match = initialPins.features.find(
-      (item) => item.properties.slug === initialSelectedPinSlug
-    );
-    return match
-      ? { x: match.properties.x, y: match.properties.y, zoom: 5.0, nonce: 1 }
-      : null;
+    if (initialSelectedPinSlug) {
+      const match = initialPins.features.find(
+        (item) => item.properties.slug === initialSelectedPinSlug
+      );
+      if (match) {
+        return { x: match.properties.x, y: match.properties.y, zoom: 5.0, nonce: 1 };
+      }
+    }
+    if (typeof window !== "undefined") {
+      const atParam = new URLSearchParams(window.location.search).get("at");
+      if (atParam) {
+        const parts = atParam.split("_").map(Number);
+        if (parts.length === 3 && parts.every((n) => Number.isFinite(n))) {
+          return {
+            x: parts[0]!,
+            y: parts[1]!,
+            zoom: Math.min(Math.max(parts[2]!, 2), 8.5),
+            nonce: 1,
+          };
+        }
+      }
+    }
+    return null;
   });
   const [zoomCommand, setZoomCommand] = useState<{
     delta: number;
     nonce: number;
   } | null>(null);
 
+  const allCategorySlugs = useMemo(
+    () => categories.map((c) => c.slug),
+    [categories]
+  );
+
   /* Ensure category filter visibility defaults from config/categories.config.json */
   useEffect(() => {
     ensureCategoryDefaults(categories);
   }, [categories, ensureCategoryDefaults]);
 
-  /* Collapse sidebar automatically on narrow viewports & hydrate initial pin from URL */
+  /* Collapse sidebar automatically on narrow viewports & hydrate URL params (?pin=, ?c=, ?at=) */
   useEffect(() => {
     if (typeof window !== "undefined" && window.innerWidth < 768) {
       setSidebarOpen(false);
@@ -145,7 +173,25 @@ export function MapWorkspace({
     if (pinParam) {
       setSelectedPinSlug(pinParam);
     }
-  }, [initialSelectedPinSlug, setSelectedPinSlug, setSidebarOpen]);
+
+    const catsParam = params.get("c");
+    if (catsParam) {
+      const requested = catsParam
+        .split(".")
+        .map((s) => s.trim())
+        .filter((s) => allCategorySlugs.includes(s));
+      if (requested.length > 0) {
+        setAllCategoriesVisible(allCategorySlugs, false);
+        setAllCategoriesVisible(requested, true);
+      }
+    }
+  }, [
+    initialSelectedPinSlug,
+    allCategorySlugs,
+    setAllCategoriesVisible,
+    setSelectedPinSlug,
+    setSidebarOpen,
+  ]);
 
   /* Auto-dismiss notification toast */
   useEffect(() => {
@@ -154,10 +200,20 @@ export function MapWorkspace({
     return () => window.clearTimeout(timer);
   }, [toast, clearToast]);
 
-  /* Global ESC key handler to close modals, pin drawer, active route, or minimize sidebar */
+  /* Global keyboard shortcuts: Cmd/Ctrl+K (Quick Search) and ESC (Close modals/drawers) */
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((prev) => !prev);
+        return;
+      }
+
       if (event.key !== "Escape") return;
+      if (paletteOpen) {
+        setPaletteOpen(false);
+        return;
+      }
       if (pendingNoteCoords) {
         setPendingNoteCoords(null);
         return;
@@ -176,6 +232,7 @@ export function MapWorkspace({
       }
       if (activeRoute) {
         setActiveRoute(null);
+        setOnlyRoutePins(false);
         return;
       }
       if (sidebarOpen) {
@@ -185,6 +242,7 @@ export function MapWorkspace({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
+    paletteOpen,
     pendingNoteCoords,
     syncDialogOpen,
     authModalOpen,
@@ -206,6 +264,11 @@ export function MapWorkspace({
   const allPins = liveCollection.features;
 
   const filteredPins = useMemo(() => {
+    if (activeRoute && onlyRoutePins) {
+      const routeIdSet = new Set(activeRoute.data.stops.map((s) => s.id));
+      return allPins.filter((feature) => routeIdSet.has(feature.id));
+    }
+
     const foundSet = new Set(foundPinIds);
     const qNorm = normalizeSearch(searchQuery);
     const defaultBySlug = new Map(
@@ -233,6 +296,8 @@ export function MapWorkspace({
       return true;
     });
   }, [
+    activeRoute,
+    onlyRoutePins,
     allPins,
     categories,
     foundPinIds,
@@ -262,24 +327,52 @@ export function MapWorkspace({
     }
   }, [selectedFeature]);
 
+  const replanRouteByPinIds = async (
+    nextPinIds: number[],
+    label: string,
+    optimizeOrder: boolean
+  ) => {
+    if (nextPinIds.length === 0) {
+      setActiveRoute(null);
+      setOnlyRoutePins(false);
+      return;
+    }
+    setIsUpdatingRoute(true);
+    try {
+      const result = await mapApi.planStreetRoute({
+        pinIds: nextPinIds,
+        excludePinIds: foundPinIds,
+        optimizeOrder,
+      });
+      setActiveRoute({ label, data: result });
+    } catch {
+      showToast("error", "Não foi possível atualizar a rota pelas ruas.");
+    } finally {
+      setIsUpdatingRoute(false);
+    }
+  };
+
   const handleTraceRouteForCategory = async (
     categorySlug: string,
     categoryNamePt: string
   ) => {
+    setIsUpdatingRoute(true);
     try {
-      const result = await mapApi.optimizeRoute({
+      const result = await mapApi.planStreetRoute({
         categorySlug,
         excludePinIds: foundPinIds,
-        maxStops: 30,
+        maxStops: 25,
+        optimizeOrder: true,
       });
       if (result.stopsCount === 0) {
         showToast(
           "info",
-          `Todos os pontos de ${categoryNamePt} já foram encontrados!`
+          `Todos os pontos de ${categoryNamePt} já foram concluídos!`
         );
         return;
       }
-      setActiveRoute({ label: categoryNamePt, data: result, stepIndex: 0 });
+      setSelectedPinSlug(null);
+      setActiveRoute({ label: categoryNamePt, data: result });
       const firstStop = result.stops[0];
       if (firstStop) {
         setFlyTarget({
@@ -291,11 +384,53 @@ export function MapWorkspace({
       }
       showToast(
         "success",
-        `Rota 2-opt traçada: ${result.stopsCount} paradas em ${categoryNamePt}!`
+        `Rota pelas ruas traçada: ${result.stopsCount} paradas em ${categoryNamePt}.`
       );
     } catch {
-      showToast("error", "Não foi possível calcular a rota otimizada agora.");
+      showToast("error", "Não foi possível calcular a rota agora.");
+    } finally {
+      setIsUpdatingRoute(false);
     }
+  };
+
+  const handleAddStopToRoute = async (pinId: number) => {
+    const currentIds = activeRoute?.data.stops.map((s) => s.id) ?? [];
+    if (currentIds.includes(pinId)) {
+      showToast("info", "Este local já está na rota ativa.");
+      return;
+    }
+    const nextIds = [...currentIds, pinId];
+    const nextLabel = activeRoute?.label ?? "Rota Personalizada";
+    setSelectedPinSlug(null);
+    await replanRouteByPinIds(nextIds, nextLabel, false);
+    showToast("success", "Parada adicionada à rota.");
+  };
+
+  const handleReorderRouteStop = async (index: number, direction: -1 | 1) => {
+    if (!activeRoute) return;
+    const ids = activeRoute.data.stops.map((s) => s.id);
+    const targetIdx = index + direction;
+    if (targetIdx < 0 || targetIdx >= ids.length) return;
+    const copy = [...ids];
+    const temp = copy[index]!;
+    copy[index] = copy[targetIdx]!;
+    copy[targetIdx] = temp;
+    await replanRouteByPinIds(copy, activeRoute.label, false);
+  };
+
+  const handleRemoveRouteStop = async (pinId: number) => {
+    if (!activeRoute) return;
+    const remaining = activeRoute.data.stops
+      .map((s) => s.id)
+      .filter((id) => id !== pinId);
+    await replanRouteByPinIds(remaining, activeRoute.label, false);
+  };
+
+  const handleOptimizeActiveRoute = async () => {
+    if (!activeRoute) return;
+    const ids = activeRoute.data.stops.map((s) => s.id);
+    await replanRouteByPinIds(ids, activeRoute.label, true);
+    showToast("success", "Ordem otimizada pelo menor trajeto nas ruas!");
   };
 
   const handleSavePersonalNote = (e: React.FormEvent) => {
@@ -318,6 +453,12 @@ export function MapWorkspace({
     cloudIds: number[]
   ) => {
     setAuthModalOpen(false);
+    if (
+      loginData.user.preferredLanguage === "pt-BR" ||
+      loginData.user.preferredLanguage === "en-US"
+    ) {
+      setLanguage(loginData.user.preferredLanguage);
+    }
     setCloudCountSnapshot(cloudIds.length);
     setSyncDialogOpen(true);
     showToast("info", `Bem-vindo(a), @${loginData.user.username}!`);
@@ -380,10 +521,8 @@ export function MapWorkspace({
       }
     }
     clearSession();
-    showToast("info", "Sessão encerrada. Progresso continua salvo localmente.");
+    showToast("info", "Sessão encerrada.");
   };
-
-  const currentRouteStop = activeRoute?.data.stops[activeRoute.stepIndex];
 
   return (
     <main
@@ -399,6 +538,7 @@ export function MapWorkspace({
         selectedPinSlug={selectedPinSlug}
         activeBasemap={activeBasemap}
         routeLineCoordinates={activeRoute?.data.lineCoordinates ?? []}
+        routeStops={activeRoute?.data.stops ?? []}
         customNotes={customNotes}
         flyTarget={flyTarget}
         zoomCommand={zoomCommand}
@@ -414,7 +554,7 @@ export function MapWorkspace({
         }}
       />
 
-      {/* Vice City Left Floating Sidebar */}
+      {/* Left Floating Navigation & Filters Sidebar */}
       <MapSidebar
         appConfig={appConfig}
         themeConfig={themeConfig}
@@ -434,6 +574,7 @@ export function MapWorkspace({
         onTraceRouteForCategory={(slug, label) =>
           void handleTraceRouteForCategory(slug, label)
         }
+        onOpenCommandPalette={() => setPaletteOpen(true)}
         onOpenAuthModal={() => setAuthModalOpen(true)}
         onOpenSyncDialog={() => void handleOpenSyncManual()}
         onLogout={() => void handleLogout()}
@@ -466,77 +607,66 @@ export function MapWorkspace({
         onOpenAuthModal={() => setAuthModalOpen(true)}
       />
 
-      {/* Active 2-opt Route HUD */}
-      {activeRoute && currentRouteStop && (
-        <div className="fixed right-16 bottom-3 left-3 z-20 mx-auto flex max-w-lg items-center justify-between gap-3 rounded-2xl border border-amber-400/40 bg-zinc-950/95 px-4 py-2.5 text-xs text-zinc-100 shadow-2xl backdrop-blur-xl md:left-[380px]">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-amber-400 uppercase">
-              <Route className="size-3.5" />
-              Rota 100% • {activeRoute.label} ({activeRoute.stepIndex + 1}/
-              {activeRoute.data.stopsCount})
-            </div>
-            <div className="truncate text-sm font-bold text-white">
-              {currentRouteStop.titlePt}
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                void togglePin(currentRouteStop.id);
-                const nextIdx = activeRoute.stepIndex + 1;
-                if (nextIdx < activeRoute.data.stops.length) {
-                  const nextStop = activeRoute.data.stops[nextIdx]!;
-                  setActiveRoute({ ...activeRoute, stepIndex: nextIdx });
-                  setFlyTarget({
-                    x: nextStop.x,
-                    y: nextStop.y,
-                    zoom: 5.0,
-                    nonce: Date.now(),
-                  });
-                } else {
-                  setActiveRoute(null);
-                  showToast("success", "Rota concluída!");
-                }
-              }}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-gradient-to-r from-fuchsia-600 to-orange-500 px-3 py-1.5 font-bold text-white shadow hover:opacity-95"
-            >
-              <Check className="size-3.5" />
-              Marcar & Próximo
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                const nextIdx =
-                  (activeRoute.stepIndex + 1) % activeRoute.data.stops.length;
-                const nextStop = activeRoute.data.stops[nextIdx]!;
-                setActiveRoute({ ...activeRoute, stepIndex: nextIdx });
-                setFlyTarget({
-                  x: nextStop.x,
-                  y: nextStop.y,
-                  zoom: 5.0,
-                  nonce: Date.now(),
-                });
-              }}
-              title="Pular para próxima parada"
-              className="cursor-pointer rounded-xl border border-white/15 bg-white/5 p-1.5 text-zinc-200 hover:bg-white/15"
-            >
-              <ChevronRight className="size-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveRoute(null)}
-              title="Limpar rota (ESC)"
-              className="cursor-pointer rounded-xl border border-white/15 bg-white/5 p-1.5 text-zinc-400 hover:bg-white/15 hover:text-white"
-            >
-              <X className="size-4" />
-            </button>
-          </div>
-        </div>
+      {/* Right-Side Dedicated Active Street Route Drawer (Hidden while inspecting a pin) */}
+      {activeRoute && !selectedFeature && (
+        <RoutePlannerDrawer
+          label={activeRoute.label}
+          route={activeRoute.data}
+          foundPinIds={foundPinIds}
+          allPins={allPins}
+          onlyRoutePins={onlyRoutePins}
+          isUpdating={isUpdatingRoute}
+          onToggleOnlyRoutePins={setOnlyRoutePins}
+          onToggleFound={(pinId) => void togglePin(pinId)}
+          onFocusStop={(stop) => {
+            setFlyTarget({
+              x: stop.x,
+              y: stop.y,
+              zoom: 5.2,
+              nonce: Date.now(),
+            });
+          }}
+          onReorderStop={(idx, dir) => void handleReorderRouteStop(idx, dir)}
+          onRemoveStop={(pinId) => void handleRemoveRouteStop(pinId)}
+          onAddStop={(pinId) => void handleAddStopToRoute(pinId)}
+          onOptimizeOrder={() => void handleOptimizeActiveRoute()}
+          onClose={() => {
+            setActiveRoute(null);
+            setOnlyRoutePins(false);
+          }}
+        />
       )}
+
+      {/* Global Quick Search Palette (Cmd/Ctrl+K) */}
+      <CommandPalette
+        open={paletteOpen}
+        allPins={allPins}
+        categories={categories}
+        regions={regions}
+        onClose={() => setPaletteOpen(false)}
+        onSelectPin={(pin) => {
+          setSelectedPinSlug(pin.properties.slug);
+          setFlyTarget({
+            x: pin.properties.x,
+            y: pin.properties.y,
+            zoom: 5.2,
+            nonce: Date.now(),
+          });
+        }}
+        onAddPinToRoute={(pinId) => void handleAddStopToRoute(pinId)}
+        onJumpRegion={(region) => {
+          setFlyTarget({
+            x: region.centerX,
+            y: region.centerY,
+            zoom: region.defaultZoom,
+            nonce: Date.now(),
+          });
+        }}
+        onFocusCategory={(catSlug) => {
+          setAllCategoriesVisible(allCategorySlugs, false);
+          setAllCategoriesVisible([catSlug], true);
+        }}
+      />
 
       {/* Right-Click Personal Note Modal */}
       {pendingNoteCoords && (
@@ -593,10 +723,21 @@ export function MapWorkspace({
       {/* Pin Detail & Lazy Video Drawer / Mobile Bottom Sheet */}
       <PinDetailDrawer
         selectedFeature={selectedFeature}
+        allPins={allPins}
         foundPinIds={foundPinIds}
         providersConfig={videoProviders}
         onClose={() => setSelectedPinSlug(null)}
         onToggleFound={(pinId) => void togglePin(pinId)}
+        onSelectPin={(pin) => {
+          setSelectedPinSlug(pin.properties.slug);
+          setFlyTarget({
+            x: pin.properties.x,
+            y: pin.properties.y,
+            zoom: 5.2,
+            nonce: Date.now(),
+          });
+        }}
+        onAddToRoute={(pinId) => void handleAddStopToRoute(pinId)}
         onOpenAuthModal={() => setAuthModalOpen(true)}
         onNotify={showToast}
       />

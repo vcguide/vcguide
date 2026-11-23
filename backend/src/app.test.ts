@@ -268,7 +268,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     expect(toggleOffRes.statusCode).toBe(200);
     expect(toggleOffRes.json().data.pinIds).toEqual([1, 3, 4]);
 
-    /* Route Optimization (2-opt) */
+    /* Route Optimization (2-opt + Street Graph) */
     const routeRes = await app.inject({
       method: "POST",
       url: "/v1/public/routes/optimize",
@@ -280,7 +280,31 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     });
     expect(routeRes.statusCode).toBe(200);
     expect(routeRes.json().data.stopsCount).toBe(10);
-    expect(routeRes.json().data.lineCoordinates.length).toBe(10);
+    expect(routeRes.json().data.lineCoordinates.length).toBeGreaterThanOrEqual(10);
+
+    /* Street Route Planner with manual order & nearby corridor suggestions */
+    const planRes = await app.inject({
+      method: "POST",
+      url: "/v1/public/routes/plan",
+      payload: {
+        pinIds: [2, 3, 4],
+        optimizeOrder: false,
+      },
+    });
+    expect(planRes.statusCode).toBe(200);
+    expect(planRes.json().data.stopsCount).toBe(3);
+    expect(planRes.json().data.estimatedDriveSeconds).toBeGreaterThan(0);
+    expect(Array.isArray(planRes.json().data.nearbySuggestions)).toBe(true);
+
+    /* Persist user preferred language */
+    const prefRes = await app.inject({
+      method: "PATCH",
+      url: "/v1/me/preferences",
+      headers: { authorization: `Bearer ${token}` },
+      payload: { preferredLanguage: "en-US" },
+    });
+    expect(prefRes.statusCode).toBe(200);
+    expect(prefRes.json().data.user.preferredLanguage).toBe("en-US");
 
     /* Public Cheat Codes */
     const cheatsRes = await app.inject({

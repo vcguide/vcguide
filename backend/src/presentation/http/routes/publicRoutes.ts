@@ -166,10 +166,22 @@ export function registerPublicRoutes(
       schema: {
         tags: ["Mapa Público"],
         summary:
-          "Calcula a menor rota 2-opt (Nearest-Neighbor + 2-opt) para coletar itens pendentes no mapa",
+          "Calcula a menor rota 2-opt pelas vias de Leonida para coletar itens pendentes no mapa",
       },
     },
     mapController.optimizeRoute
+  );
+
+  app.post(
+    "/v1/public/routes/plan",
+    {
+      schema: {
+        tags: ["Mapa Público"],
+        summary:
+          "Traça rota GPS pelas ruas de Leonida (A* + 2-opt opcional) com sugestões de locais próximos ao trajeto",
+      },
+    },
+    mapController.planStreetRoute
   );
 
   if (cheatController) {

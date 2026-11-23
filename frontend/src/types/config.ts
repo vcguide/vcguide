@@ -361,16 +361,32 @@ export interface OptimizedRouteStopDto {
   titlePt: string;
   categorySlug: string;
   categoryNamePt: string;
+  regionNamePt?: string | null;
   x: number;
   y: number;
   coordinates: [number, number];
 }
 
+export interface RouteNearbySuggestionDto {
+  id: number;
+  slug: string;
+  titlePt: string;
+  categorySlug: string;
+  categoryNamePt: string;
+  regionNamePt?: string | null;
+  x: number;
+  y: number;
+  coordinates: [number, number];
+  distanceToRoute: number;
+}
+
 export interface OptimizedRouteResponseDto {
   totalDistance: number;
+  estimatedDriveSeconds?: number;
   stopsCount: number;
   stops: OptimizedRouteStopDto[];
   lineCoordinates: Array<[number, number]>;
+  nearbySuggestions?: RouteNearbySuggestionDto[];
 }
 
 export interface CheatCodeDto {

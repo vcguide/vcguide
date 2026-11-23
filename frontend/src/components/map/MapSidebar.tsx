@@ -1,35 +1,37 @@
 "use client";
 
 import {
+  Check,
   CheckSquare,
   ChevronDown,
   ChevronRight,
   ChevronUp,
   Cloud,
   CloudOff,
-  Download,
   Eye,
   EyeOff,
   Gamepad2,
+  Globe,
   HardDrive,
   LogOut,
+  RotateCcw,
   Route,
   Search,
   ShieldCheck,
   Sparkles,
-  Upload,
   UserCircle2,
   Video,
   X,
 } from "lucide-react";
 import Link from "next/link";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AssetIcon } from "@/components/assets/AssetIcon";
 import { BrandLogo } from "@/components/assets/BrandLogo";
 import { CategoryListSkeleton } from "@/components/skeletons/CategoryListSkeleton";
 import { useTranslation } from "@/context/TranslationContext";
+import { AuthApiService } from "@/services/api/AuthApiService";
 import { useAuthStore } from "@/store/useAuthStore";
-import { useMapStore, type MapBackupPayload } from "@/store/useMapStore";
+import { useMapStore } from "@/store/useMapStore";
 import type {
   AppConfigDto,
   CategoryConfigItemDto,
@@ -48,11 +50,17 @@ interface MapSidebarProps {
   isLoadingPins: boolean;
   onJumpRegion: (region: RegionConfigItemDto) => void;
   onTraceRouteForCategory?: (categorySlug: string, categoryNamePt: string) => void;
+  onOpenCommandPalette?: () => void;
   onOpenAuthModal: () => void;
   onOpenSyncDialog: () => void;
   onLogout: () => void;
   onNotify?: (kind: "success" | "info" | "error", text: string) => void;
 }
+
+const LANGUAGE_LABELS: Record<string, { short: string; full: string }> = {
+  "pt-BR": { short: "PT-BR", full: "Português (Brasil)" },
+  "en-US": { short: "EN-US", full: "English (US)" },
+};
 
 export function MapSidebar({
   appConfig,
@@ -64,12 +72,14 @@ export function MapSidebar({
   isLoadingPins,
   onJumpRegion,
   onTraceRouteForCategory,
+  onOpenCommandPalette,
   onOpenAuthModal,
   onOpenSyncDialog,
   onLogout,
   onNotify,
 }: MapSidebarProps) {
   const { language, availableLanguages, setLanguage, t } = useTranslation();
+  const authApi = useMemo(() => new AuthApiService(), []);
 
   const sidebarOpen = useMapStore((s) => s.sidebarOpen);
   const setSidebarOpen = useMapStore((s) => s.setSidebarOpen);
@@ -82,10 +92,9 @@ export function MapSidebar({
   const setHideFound = useMapStore((s) => s.setHideFound);
   const onlyVideos = useMapStore((s) => s.onlyVideos);
   const setOnlyVideos = useMapStore((s) => s.setOnlyVideos);
-  const exportBackup = useMapStore((s) => s.exportBackup);
-  const importBackup = useMapStore((s) => s.importBackup);
   const mapHydrated = useMapStore((s) => s.hasHydrated);
 
+  const token = useAuthStore((s) => s.token);
   const user = useAuthStore((s) => s.user);
   const role = useAuthStore((s) => s.role);
   const syncMode = useAuthStore((s) => s.syncMode);
@@ -94,6 +103,36 @@ export function MapSidebar({
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(
     {}
   );
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const langMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!langMenuOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (
+        langMenuRef.current &&
+        !langMenuRef.current.contains(event.target as Node)
+      ) {
+        setLangMenuOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", handleOutside);
+    return () => window.removeEventListener("mousedown", handleOutside);
+  }, [langMenuOpen]);
+
+  const handleSelectLanguage = async (nextLang: string) => {
+    setLanguage(nextLang);
+    setLangMenuOpen(false);
+    if (token && (nextLang === "pt-BR" || nextLang === "en-US")) {
+      try {
+        await authApi.updatePreferences(token, {
+          preferredLanguage: nextLang,
+        });
+      } catch {
+        onNotify?.("info", "Idioma aplicado nesta sessão.");
+      }
+    }
+  };
 
   const foundSet = useMemo(() => new Set(foundPinIds), [foundPinIds]);
 
@@ -147,38 +186,9 @@ export function MapSidebar({
     role && ["moderator", "admin", "owner"].includes(role.code)
   );
 
-  const handleExportBackup = () => {
-    const data = exportBackup();
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `gta6maps-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    onNotify?.("success", "Backup .json exportado com sucesso!");
-  };
-
-  const handleImportBackup = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result)) as Partial<MapBackupPayload>;
-        const total = importBackup(parsed);
-        onNotify?.(
-          "success",
-          `Backup importado! Total de ${total} locais marcados.`
-        );
-      } catch {
-        onNotify?.("error", "Arquivo de backup inválido.");
-      }
-    };
-    reader.readAsText(file);
-    event.target.value = "";
+  const activeLangMeta = LANGUAGE_LABELS[language] ?? {
+    short: language,
+    full: language,
   };
 
   return (
@@ -190,31 +200,64 @@ export function MapSidebar({
           : "top-2 max-h-[225px] md:top-3"
       }`}
     >
-      {/* Fixed Navigation Header with Minimize / Maximize Chevron Toggle */}
+      {/* Fixed Navigation Header with Language Dropdown & Minimize/Maximize Chevron */}
       <div
         className="relative flex flex-col gap-2.5 p-4"
         style={{ backgroundImage: themeConfig.gradients.sidebarHeader }}
       >
-        {/* Row 1: Brand + Language + Minimize/Maximize Chevron */}
+        {/* Row 1: Brand + Language Dropdown + Minimize/Maximize Chevron */}
         <div className="flex items-center justify-between gap-2">
           <BrandLogo brandName={appConfig.brand.name} className="h-6" />
 
           <div className="flex items-center gap-1.5">
-            <div className="flex items-center rounded-full bg-black/25 p-0.5 backdrop-blur-sm">
-              {availableLanguages.map((lang) => (
-                <button
-                  key={lang}
-                  type="button"
-                  onClick={() => setLanguage(lang)}
-                  className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
-                    language === lang
-                      ? "bg-white text-zinc-950 shadow-sm"
-                      : "text-white/80 hover:text-white"
-                  }`}
+            {/* Language Dropdown */}
+            <div ref={langMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setLangMenuOpen((prev) => !prev)}
+                aria-haspopup="listbox"
+                aria-expanded={langMenuOpen}
+                aria-label="Selecionar idioma"
+                className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-white/25 bg-black/30 px-2.5 text-[10px] font-bold text-white shadow-sm backdrop-blur-sm transition hover:bg-black/50"
+              >
+                <Globe className="size-3" />
+                <span>{activeLangMeta.short}</span>
+                <ChevronDown className="size-3 opacity-80" />
+              </button>
+
+              {langMenuOpen && (
+                <div
+                  role="listbox"
+                  className="absolute top-8 right-0 z-50 w-44 rounded-xl border border-white/15 bg-zinc-950/95 p-1 shadow-2xl backdrop-blur-xl"
                 >
-                  {lang === "pt-BR" ? "PT" : "EN"}
-                </button>
-              ))}
+                  {availableLanguages.map((lang) => {
+                    const meta = LANGUAGE_LABELS[lang] ?? {
+                      short: lang,
+                      full: lang,
+                    };
+                    const active = language === lang;
+                    return (
+                      <button
+                        key={lang}
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        onClick={() => void handleSelectLanguage(lang)}
+                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold transition ${
+                          active
+                            ? "bg-pink-500/20 text-white"
+                            : "text-zinc-300 hover:bg-white/10 hover:text-white"
+                        }`}
+                      >
+                        <span className="truncate">{meta.full}</span>
+                        {active && (
+                          <Check className="size-3.5 shrink-0 text-pink-400" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <button
@@ -231,7 +274,7 @@ export function MapSidebar({
                   : "Maximizar painel de filtros"
               }
               aria-expanded={sidebarOpen}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/25 bg-black/30 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm transition hover:bg-black/50"
+              className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-white/25 bg-black/30 px-2.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-black/50"
             >
               <span>{sidebarOpen ? "Minimizar" : "Filtros"}</span>
               {sidebarOpen ? (
@@ -243,11 +286,11 @@ export function MapSidebar({
           </div>
         </div>
 
-        {/* Row 2: Title + Live 100% Progress Bar */}
+        {/* Row 2: Title + Live Progress Bar */}
         <div>
           <div className="flex items-center justify-between gap-2">
             <h1 className="text-lg font-extrabold tracking-tight text-white drop-shadow-sm">
-              {t("ui.map.title", "Mapa Interativo do GTA 6")}
+              {t("ui.map.title", "Mapa de Exploração")}
             </h1>
             <span className="rounded-full bg-black/30 px-2 py-0.5 font-mono text-[10px] font-bold text-white">
               {completionPct}%
@@ -257,12 +300,12 @@ export function MapSidebar({
             {authHydrated && user && syncMode === "synced"
               ? t(
                   "ui.map.subtitle_synced",
-                  `${allPins.length} pinos em Leonida • ${displayFoundCount} encontrados (sincronizado na nuvem)`,
+                  `${allPins.length} pinos em Leonida • ${displayFoundCount} encontrados`,
                   { total: allPins.length, found: displayFoundCount }
                 )
               : t(
                   "ui.map.subtitle_local",
-                  `${allPins.length} pinos em Leonida • ${displayFoundCount} encontrados (salvo neste navegador)`,
+                  `${allPins.length} pinos em Leonida • ${displayFoundCount} encontrados`,
                   { total: allPins.length, found: displayFoundCount }
                 )}
           </p>
@@ -274,7 +317,7 @@ export function MapSidebar({
           </div>
         </div>
 
-        {/* Row 3: Search Bar (Always accessible even when minimized!) */}
+        {/* Row 3: Search Bar + Quick Palette Trigger (Always accessible even when minimized!) */}
         <div className="relative">
           <Search className="pointer-events-none absolute top-2.5 left-3.5 size-4 text-zinc-500" />
           <input
@@ -285,9 +328,9 @@ export function MapSidebar({
               "ui.map.search_placeholder",
               "Pesquise bares, lojas de armas, Ocean..."
             )}
-            className="h-9 w-full rounded-full bg-white pr-8 pl-9 text-xs font-medium text-zinc-900 shadow-md placeholder:text-zinc-500 focus:ring-2 focus:ring-white/80 focus:outline-none"
+            className="h-9 w-full rounded-full bg-white pr-14 pl-9 text-xs font-medium text-zinc-900 shadow-md placeholder:text-zinc-500 focus:ring-2 focus:ring-white/80 focus:outline-none"
           />
-          {searchQuery && (
+          {searchQuery ? (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
@@ -296,6 +339,17 @@ export function MapSidebar({
             >
               <X className="size-3.5" />
             </button>
+          ) : (
+            onOpenCommandPalette && (
+              <button
+                type="button"
+                onClick={onOpenCommandPalette}
+                title={t("ui.map.quick_search_hint", "Busca rápida (⌘K)")}
+                className="absolute top-1.5 right-2 cursor-pointer rounded-full border border-zinc-300 bg-zinc-100 px-2 py-0.5 font-mono text-[10px] font-bold text-zinc-600 transition hover:bg-zinc-200 hover:text-zinc-900"
+              >
+                ⌘K
+              </button>
+            )
           )}
         </div>
 
@@ -408,7 +462,7 @@ export function MapSidebar({
             </div>
           </div>
 
-          {/* Smart Filter Toolbar with Active States & Presets */}
+          {/* Zero-CLS Fixed-Grid Filter Toolbar */}
           {(() => {
             const visibleCount = allCategorySlugs.filter(
               (slug) => visibleCategories[slug] ?? true
@@ -427,21 +481,21 @@ export function MapSidebar({
 
             return (
               <div className="flex flex-col gap-2 border-b border-white/10 bg-zinc-950 px-3 py-2.5">
-                {/* Row 1: Segmented All / None + Collectibles Preset */}
-                <div className="flex items-center gap-1.5">
-                  <div className="grid flex-1 grid-cols-2 rounded-xl border border-white/10 bg-zinc-900 p-0.5">
+                {/* Row 1: Segmented All / None + Collectibles Preset (Fixed heights, zero wrap) */}
+                <div className="grid grid-cols-[1fr_auto] items-center gap-1.5">
+                  <div className="grid h-8 grid-cols-2 rounded-xl border border-white/10 bg-zinc-900 p-0.5">
                     <button
                       type="button"
                       onClick={() =>
                         setAllCategoriesVisible(allCategorySlugs, true)
                       }
-                      className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-bold transition ${
+                      className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
                         allVisible
                           ? "bg-gradient-to-r from-fuchsia-600 to-orange-500 text-white shadow"
                           : "text-zinc-400 hover:text-white"
                       }`}
                     >
-                      <Eye className="size-3" />
+                      <Eye className="size-3 shrink-0" />
                       {t("ui.map.show_all", "Tudo")}
                     </button>
 
@@ -450,13 +504,13 @@ export function MapSidebar({
                       onClick={() =>
                         setAllCategoriesVisible(allCategorySlugs, false)
                       }
-                      className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-bold transition ${
+                      className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
                         noneVisible
                           ? "bg-zinc-700 text-white shadow"
                           : "text-zinc-400 hover:text-white"
                       }`}
                     >
-                      <EyeOff className="size-3" />
+                      <EyeOff className="size-3 shrink-0" />
                       {t("ui.map.hide_all", "Nenhum")}
                     </button>
                   </div>
@@ -464,73 +518,77 @@ export function MapSidebar({
                   <button
                     type="button"
                     onClick={() => {
-                      const next: Record<string, boolean> = {};
-                      for (const slug of allCategorySlugs) {
-                        next[slug] = collectibleSlugs.includes(slug);
-                      }
                       setAllCategoriesVisible(allCategorySlugs, false);
                       setAllCategoriesVisible(collectibleSlugs, true);
                     }}
-                    className={`inline-flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition ${
+                    title="Exibir apenas colecionáveis do mapa"
+                    className={`inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border px-2.5 text-[11px] font-bold whitespace-nowrap transition ${
                       onlyCollectiblesActive
                         ? "border-amber-400/60 bg-amber-500/20 text-amber-200 shadow-sm"
                         : "border-white/10 bg-white/5 text-zinc-300 hover:border-amber-400/40 hover:text-white"
                     }`}
                   >
-                    <Sparkles className="size-3 text-amber-400" />
-                    100%
+                    <Sparkles className="size-3 shrink-0 text-amber-400" />
+                    <span>
+                      {t("ui.map.collectibles_only", "Colecionáveis")}
+                    </span>
                   </button>
                 </div>
 
-                {/* Row 2: Active Toggle Chips + Reset */}
-                <div className="flex flex-wrap items-center gap-1.5">
+                {/* Row 2: Fixed 2-Column Toggle Chips (Never wraps or jumps!) */}
+                <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
                     onClick={() => setHideFound(!hideFound)}
-                    className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                    className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2 text-[11px] font-semibold whitespace-nowrap transition ${
                       hideFound
                         ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-100 shadow-sm"
                         : "border-white/10 bg-white/[0.03] text-zinc-400 hover:bg-white/[0.07] hover:text-zinc-200"
                     }`}
                   >
-                    <CheckSquare className="size-3.5" />
-                    {t("ui.map.hide_found", "Ocultar concluídos")}
+                    <CheckSquare className="size-3.5 shrink-0" />
+                    <span className="truncate">
+                      {t("ui.map.hide_found", "Ocultar concluídos")}
+                    </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setOnlyVideos(!onlyVideos)}
-                    className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                    className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2 text-[11px] font-semibold whitespace-nowrap transition ${
                       onlyVideos
                         ? "border-pink-400/60 bg-pink-500/25 text-white shadow-sm"
                         : "border-white/10 bg-white/[0.03] text-zinc-400 hover:bg-white/[0.07] hover:text-zinc-200"
                     }`}
                   >
-                    <Video className="size-3.5" />
-                    {t("ui.map.only_videos", "Só c/ vídeo")}
+                    <Video className="size-3.5 shrink-0" />
+                    <span className="truncate">
+                      {t("ui.map.only_videos", "Só c/ vídeo")}
+                    </span>
                   </button>
-
-                  {hasActiveFilter && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAllCategoriesVisible(allCategorySlugs, true);
-                        setHideFound(false);
-                        setOnlyVideos(false);
-                        setSearchQuery("");
-                      }}
-                      title="Limpar filtros"
-                      className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/5 px-2 py-1.5 text-[11px] font-semibold text-zinc-300 hover:bg-white/15 hover:text-white"
-                    >
-                      <X className="size-3.5" />
-                    </button>
-                  )}
                 </div>
+
+                {/* Dedicated Reset Bar (Only rendered cleanly below without squeezing toggles) */}
+                {hasActiveFilter && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAllCategoriesVisible(allCategorySlugs, true);
+                      setHideFound(false);
+                      setOnlyVideos(false);
+                      setSearchQuery("");
+                    }}
+                    className="inline-flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] text-[11px] font-semibold text-zinc-300 transition hover:bg-white/10 hover:text-white"
+                  >
+                    <RotateCcw className="size-3" />
+                    {t("ui.map.clear_filters", "Limpar filtros")}
+                  </button>
+                )}
               </div>
             );
           })()}
 
-          {/* Grouped Categories Checklist with Collapsible Accordions & 1-Click Group Toggle */}
+          {/* Grouped Categories Checklist with Zero-CLS Hover Route Action */}
           <div className="vice-scroll flex-1 overflow-y-auto px-3 py-3">
             {isLoadingPins && allPins.length === 0 ? (
               <CategoryListSkeleton groups={3} />
@@ -606,7 +664,7 @@ export function MapSidebar({
                             return (
                               <div
                                 key={cat.slug}
-                                className={`group flex items-center justify-between gap-1.5 rounded-xl px-2 py-1.5 transition ${
+                                className={`group flex h-9 items-center justify-between gap-1.5 rounded-xl px-2 transition ${
                                   checked
                                     ? "bg-white/[0.04] hover:bg-white/[0.08]"
                                     : "opacity-55 hover:bg-white/[0.04] hover:opacity-80"
@@ -622,7 +680,7 @@ export function MapSidebar({
                                         e.target.checked
                                       )
                                     }
-                                    className="size-4 cursor-pointer rounded border-white/25 accent-pink-500"
+                                    className="size-4 shrink-0 cursor-pointer rounded border-white/25 accent-pink-500"
                                   />
                                   <AssetIcon
                                     iconKey={cat.iconKey}
@@ -638,7 +696,7 @@ export function MapSidebar({
                                 </label>
 
                                 <div className="flex shrink-0 items-center gap-1.5">
-                                  {onTraceRouteForCategory && total >= 2 && (
+                                  {onTraceRouteForCategory && total >= 2 ? (
                                     <button
                                       type="button"
                                       onClick={() =>
@@ -647,13 +705,15 @@ export function MapSidebar({
                                           cat.namePt
                                         )
                                       }
-                                      title={`Traçar rota otimizada 2-opt para ${cat.namePt}`}
-                                      className="hidden cursor-pointer rounded-md border border-amber-400/30 bg-amber-500/15 p-1 text-amber-300 transition group-hover:inline-flex hover:bg-amber-500/30"
+                                      title={`Traçar rota pelas ruas para ${cat.namePt}`}
+                                      className="pointer-events-none inline-flex size-6 cursor-pointer items-center justify-center rounded-md border border-amber-400/35 bg-amber-500/15 text-amber-300 opacity-0 transition group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-amber-500/30"
                                     >
                                       <Route className="size-3" />
                                     </button>
+                                  ) : (
+                                    <span className="size-6 shrink-0" />
                                   )}
-                                  <span className="font-mono text-[11px] text-zinc-400">
+                                  <span className="min-w-[2.2rem] text-right font-mono text-[11px] text-zinc-400">
                                     {found > 0 ? (
                                       <span>
                                         <span className="font-semibold text-emerald-400">
@@ -676,35 +736,6 @@ export function MapSidebar({
                 })}
               </div>
             )}
-          </div>
-
-          {/* Footer: Local Backup Export/Import + Right-Click Tip */}
-          <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-zinc-950 px-3 py-2 text-[10px] text-zinc-400">
-            <span className="truncate">Botão direito no mapa = Nota pessoal</span>
-            <div className="flex shrink-0 items-center gap-1">
-              <button
-                type="button"
-                onClick={handleExportBackup}
-                title="Exportar progresso (.json)"
-                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-1 font-semibold text-zinc-200 hover:bg-white/15"
-              >
-                <Download className="size-3 text-pink-400" />
-                Backup
-              </button>
-              <label
-                title="Importar backup (.json)"
-                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-1 font-semibold text-zinc-200 hover:bg-white/15"
-              >
-                <Upload className="size-3 text-emerald-400" />
-                Restaurar
-                <input
-                  type="file"
-                  accept="application/json"
-                  onChange={handleImportBackup}
-                  className="hidden"
-                />
-              </label>
-            </div>
           </div>
         </>
       )}

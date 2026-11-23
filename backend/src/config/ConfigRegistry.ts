@@ -10,6 +10,7 @@ import {
   MapConfigSchema,
   PinsSeedConfigSchema,
   RegionsConfigSchema,
+  RoadNetworkConfigSchema,
   RolesConfigSchema,
   ThemeConfigSchema,
   VideoProvidersConfigSchema,
@@ -22,6 +23,7 @@ import {
   type PinsSeedConfig,
   type PublicConfigSnapshot,
   type RegionsConfig,
+  type RoadNetworkConfig,
   type RolesConfig,
   type ThemeConfig,
   type VideoProvidersConfig,
@@ -45,6 +47,7 @@ export class ConfigRegistry implements IConfigProvider {
   private enumsConfig!: EnumsConfig;
   private pinsSeedConfig!: PinsSeedConfig;
   private cheatsSeedConfig!: CheatsSeedConfig;
+  private roadNetworkConfig!: RoadNetworkConfig;
 
   constructor(configDir: string) {
     this.configDir = path.resolve(configDir);
@@ -75,6 +78,10 @@ export class ConfigRegistry implements IConfigProvider {
     this.cheatsSeedConfig = this.loadJson(
       "cheats.seed.json",
       CheatsSeedConfigSchema
+    );
+    this.roadNetworkConfig = this.loadJson(
+      "road-network.config.json",
+      RoadNetworkConfigSchema
     );
   }
 
@@ -131,6 +138,10 @@ export class ConfigRegistry implements IConfigProvider {
 
   public getCheatsSeedConfig(): CheatsSeedConfig {
     return this.cheatsSeedConfig;
+  }
+
+  public getRoadNetworkConfig(): RoadNetworkConfig {
+    return this.roadNetworkConfig;
   }
 
   private loadJson<T extends z.ZodTypeAny>(filename: string, schema: T): z.infer<T> {

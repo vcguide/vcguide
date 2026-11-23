@@ -281,6 +281,27 @@ export const CheatsSeedConfigSchema = z.object({
   cheats: z.array(CheatSeedItemSchema),
 });
 
+export const RoadNodeSchema = z.object({
+  id: z.string(),
+  x: z.number(),
+  y: z.number(),
+  label: z.string().optional(),
+  region: z.string().optional(),
+});
+
+export const RoadEdgeSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  type: z.enum(["highway", "bridge", "avenue", "street", "dirt"]).default("avenue"),
+  weightFactor: z.number().positive().default(1.0),
+});
+
+export const RoadNetworkConfigSchema = z.object({
+  version: z.string(),
+  nodes: z.array(RoadNodeSchema),
+  edges: z.array(RoadEdgeSchema),
+});
+
 export type AppConfig = z.infer<typeof AppConfigSchema>;
 export type MapConfig = z.infer<typeof MapConfigSchema>;
 export type AssetsConfig = z.infer<typeof AssetsConfigSchema>;
@@ -294,6 +315,9 @@ export type PinSeedItem = z.infer<typeof PinSeedItemSchema>;
 export type PinsSeedConfig = z.infer<typeof PinsSeedConfigSchema>;
 export type CheatSeedItem = z.infer<typeof CheatSeedItemSchema>;
 export type CheatsSeedConfig = z.infer<typeof CheatsSeedConfigSchema>;
+export type RoadNodeConfig = z.infer<typeof RoadNodeSchema>;
+export type RoadEdgeConfig = z.infer<typeof RoadEdgeSchema>;
+export type RoadNetworkConfig = z.infer<typeof RoadNetworkConfigSchema>;
 
 export interface PublicConfigSnapshot {
   app: AppConfig;

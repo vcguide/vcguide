@@ -32,7 +32,19 @@ const OptimizeRouteBodySchema = z.object({
   categorySlug: z.string().trim().max(120).optional(),
   regionSlug: z.string().trim().max(120).optional(),
   excludePinIds: z.array(z.number().int().positive()).max(5000).optional(),
-  maxStops: z.number().int().min(2).max(60).optional(),
+  maxStops: z.number().int().min(1).max(60).optional(),
+});
+
+const PlanStreetRouteBodySchema = z.object({
+  pinIds: z.array(z.number().int().positive()).min(1).max(60).optional(),
+  startX: z.number().finite().optional(),
+  startY: z.number().finite().optional(),
+  categorySlug: z.string().trim().max(120).optional(),
+  regionSlug: z.string().trim().max(120).optional(),
+  excludePinIds: z.array(z.number().int().positive()).max(5000).optional(),
+  maxStops: z.number().int().min(1).max(60).optional(),
+  optimizeOrder: z.boolean().optional(),
+  corridorRadius: z.number().min(100).max(2000).optional(),
 });
 
 export class PublicMapController {
@@ -173,6 +185,33 @@ export class PublicMapController {
     return reply.code(200).send(
       this.messages.build({
         code: "MAP_ROUTE_OPTIMIZED",
+        messageKey: "map.route.optimized",
+        lang: this.resolveLang(request),
+        messageParams: { stopsCount: result.stopsCount },
+        data: result,
+      })
+    );
+  };
+
+  public planStreetRoute = async (
+    request: FastifyRequest,
+    reply: FastifyReply
+  ) => {
+    const parsed = PlanStreetRouteBodySchema.safeParse(request.body ?? {});
+    if (!parsed.success) {
+      throw new ValidationError(
+        undefined,
+        parsed.error.issues.map((issue) => ({
+          name: issue.path.join(".") || "body",
+          reason: issue.message,
+        }))
+      );
+    }
+
+    const result = await this.pinService.planStreetRoute(parsed.data);
+    return reply.code(200).send(
+      this.messages.build({
+        code: "MAP_STREET_ROUTE_PLANNED",
         messageKey: "map.route.optimized",
         lang: this.resolveLang(request),
         messageParams: { stopsCount: result.stopsCount },
