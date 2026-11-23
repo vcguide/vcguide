@@ -298,12 +298,16 @@ CREATE TABLE IF NOT EXISTS analytics_events (
     y DOUBLE PRECISION,
     country_code VARCHAR(8),
     city VARCHAR(100),
+    geo_lat DOUBLE PRECISION,
+    geo_lon DOUBLE PRECISION,
     device_type VARCHAR(24) NOT NULL DEFAULT 'desktop',
     language VARCHAR(16),
     page_path VARCHAR(255),
     metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
     created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
 );
+ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS geo_lat DOUBLE PRECISION;
+ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS geo_lon DOUBLE PRECISION;
 CREATE INDEX IF NOT EXISTS idx_analytics_events_type_ts ON analytics_events(event_type, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_analytics_events_session_ts ON analytics_events(session_key, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_analytics_events_category_ts ON analytics_events(category_slug, created_at DESC);

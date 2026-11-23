@@ -40,6 +40,8 @@ export class TelemetryService {
     userId?: number | null;
     countryCode?: string | null;
     city?: string | null;
+    geoLat?: number | null;
+    geoLon?: number | null;
     userAgent?: string;
     events: IncomingTelemetryEvent[];
   }): Promise<{ accepted: number }> {
@@ -61,6 +63,8 @@ export class TelemetryService {
       y: typeof e.y === "number" && Number.isFinite(e.y) ? e.y : null,
       countryCode: input.countryCode ? input.countryCode.slice(0, 8).toUpperCase() : null,
       city: input.city ? input.city.slice(0, 100) : null,
+      geoLat: typeof input.geoLat === "number" && Number.isFinite(input.geoLat) ? input.geoLat : null,
+      geoLon: typeof input.geoLon === "number" && Number.isFinite(input.geoLon) ? input.geoLon : null,
       deviceType,
       language: e.language ? e.language.slice(0, 16) : null,
       pagePath: e.pagePath ? e.pagePath.slice(0, 255) : null,

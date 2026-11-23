@@ -36,6 +36,8 @@ export class TelemetryRepository implements ITelemetryRepository {
         y: e.y ?? null,
         countryCode: e.countryCode ?? null,
         city: e.city ?? null,
+        geoLat: e.geoLat ?? null,
+        geoLon: e.geoLon ?? null,
         deviceType: e.deviceType,
         language: e.language ?? null,
         pagePath: e.pagePath ?? null,

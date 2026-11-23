@@ -410,6 +410,8 @@ export const analyticsEvents = pgTable(
     y: doublePrecision("y"),
     countryCode: varchar("country_code", { length: 8 }),
     city: varchar("city", { length: 100 }),
+    geoLat: doublePrecision("geo_lat"),
+    geoLon: doublePrecision("geo_lon"),
     deviceType: varchar("device_type", { length: 24 }).notNull().default("desktop"),
     language: varchar("language", { length: 16 }),
     pagePath: varchar("page_path", { length: 255 }),

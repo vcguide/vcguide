@@ -3,9 +3,9 @@ apiVersion: 1
 providers:
   - name: GTA6Maps Dashboards
     orgId: 1
-    folder: GTA6 Maps
     type: file
     disableDeletion: false
     updateIntervalSeconds: 30
     options:
       path: /etc/grafana/provisioning/dashboards
+      foldersFromFilesStructure: true

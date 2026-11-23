@@ -516,6 +516,8 @@ export interface AnalyticsEventInput {
   y?: number | null;
   countryCode?: string | null;
   city?: string | null;
+  geoLat?: number | null;
+  geoLon?: number | null;
   deviceType: string;
   language?: string | null;
   pagePath?: string | null;

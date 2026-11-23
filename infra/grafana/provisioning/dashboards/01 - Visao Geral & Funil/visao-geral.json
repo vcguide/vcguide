@@ -1,0 +1,127 @@
+{
+  "uid": "gta6maps-visao-geral",
+  "title": "1. Visão Geral & Funil de Uso",
+  "description": "Resumo executivo de sessões, contas, locais encontrados, funil de engajamento e dispositivos.",
+  "tags": ["gta6maps", "visao-geral", "funil"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 2,
+  "refresh": "30s",
+  "time": { "from": "now-7d", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Visitantes Únicos (24h)",
+      "description": "Quantidade de sessões distintas que abriram o mapa nas últimas 24 horas.",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "super-light-blue" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(DISTINCT session_key) AS \"Visitantes\" FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Contas Cadastradas (Total)",
+      "description": "Total de jogadores que criaram conta no GTA6 Maps.",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Contas\" FROM users;"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Locais Marcados na Nuvem",
+      "description": "Total de marcações de progresso salvas por jogadores logados.",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "green" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Marcações\" FROM user_checklists;"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Velocidade da API (p95)",
+      "description": "95% das requisições da API responderam abaixo deste tempo em milissegundos.",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 250 },
+              { "color": "red", "value": 800 }
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(ROUND(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY latency_ms))::int, 0) AS \"Latência p95\" FROM api_request_logs WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Funil de Jornada — Onde os Jogadores Avançam ou Travam",
+      "description": "Mostra quantas sessões únicas atingem cada etapa do aplicativo nos últimos 7 dias.",
+      "gridPos": { "x": 0, "y": 4, "w": 14, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT CASE event_type WHEN 'page_view' THEN '1. Abriu o Mapa' WHEN 'pin_view' THEN '2. Clicou em um Local' WHEN 'pin_found' THEN '3. Marcou Local como Encontrado' WHEN 'route_started' THEN '4. Traçou Rota pelas Ruas' WHEN 'route_reordered' THEN '5. Reordenou Paradas da Rota' WHEN 'route_stop_added' THEN '6. Adicionou Parada na Rota' WHEN 'route_completed' THEN '7. Concluiu a Rota' WHEN 'route_abandoned' THEN '⚠ Abandonou a Rota' WHEN 'command_palette_open' THEN 'Usou Busca Rápida (⌘K)' WHEN 'auth_modal_open' THEN 'Abriu Tela de Login/Cadastro' WHEN 'auth_register' THEN 'Criou Nova Conta' WHEN 'auth_login' THEN 'Fez Login' WHEN 'marker_personal_created' THEN 'Criou Marcador Pessoal' WHEN 'marker_public_submitted' THEN 'Sugeriu Novo Pino Público' ELSE event_type END AS \"Ação do Jogador\", COUNT(*) AS \"Total de Ações\", COUNT(DISTINCT session_key) AS \"Sessões Únicas\", COUNT(DISTINCT user_id) AS \"Usuários Logados\" FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY event_type ORDER BY \"Sessões Únicas\" DESC;"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "piechart",
+      "title": "Acessos por Dispositivo (7 dias)",
+      "description": "Proporção de jogadores acessando pelo Celular (Segunda Tela), Computador ou Tablet.",
+      "gridPos": { "x": 14, "y": 4, "w": 10, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT CASE device_type WHEN 'mobile' THEN 'Celular' WHEN 'tablet' THEN 'Tablet' ELSE 'Computador' END AS \"Dispositivo\", COUNT(DISTINCT session_key) AS \"Sessões\" FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY 1;"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Atividade no Site por Hora (Últimas 24h)",
+      "description": "Evolução horária de acessos, cliques em locais e rotas criadas.",
+      "gridPos": { "x": 0, "y": 13, "w": 24, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "time_series",
+          "rawSql": "SELECT date_trunc('hour', to_timestamp(created_at / 1000.0)) AS time, CASE event_type WHEN 'page_view' THEN 'Acessos ao Mapa' WHEN 'pin_view' THEN 'Cliques em Locais' WHEN 'route_started' THEN 'Rotas Iniciadas' WHEN 'route_completed' THEN 'Rotas Concluídas' WHEN 'auth_login' THEN 'Logins' WHEN 'auth_register' THEN 'Novos Cadastros' ELSE event_type END AS metric, COUNT(*) AS value FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint GROUP BY 1, 2 ORDER BY 1;"
+        }
+      ]
+    }
+  ]
+}

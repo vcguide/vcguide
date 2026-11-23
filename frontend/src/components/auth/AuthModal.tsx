@@ -4,6 +4,7 @@ import { AlertCircle, Cloud, Lock, Mail, User, X } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/context/TranslationContext";
+import { telemetry } from "@/services/analytics/TelemetryClient";
 import { AuthApiService } from "@/services/api/AuthApiService";
 import { ChecklistApiService } from "@/services/api/ChecklistApiService";
 import {
@@ -81,6 +82,12 @@ export function AuthModal({
       }
 
       setSession(loginResult, "local_only");
+      telemetry.setBearerToken(loginResult.token);
+      telemetry.track({
+        eventType: tab === "register" ? "auth_register" : "auth_login",
+        language,
+      });
+      telemetry.flush(false);
 
       let cloudPinIds: number[] = [];
       try {

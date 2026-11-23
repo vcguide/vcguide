@@ -1,0 +1,71 @@
+{
+  "uid": "gta6maps-mapa-mundial",
+  "title": "2. Mapa Mundial, Acessos & Contas",
+  "description": "Localização geográfica (World Map) de onde os jogadores acessam, criam conta e fazem login.",
+  "tags": ["gta6maps", "geo", "worldmap", "usuarios"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-30d", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "geomap",
+      "title": "Mapa Mundial — De Onde os Usuários Estão Acessando e Logando",
+      "description": "Cada ponto no mapa representa uma cidade de onde jogadores acessaram, se cadastraram ou fizeram login.",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 12 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "options": {
+        "view": { "id": "coords", "lat": -14.2, "lon": -51.9, "zoom": 3 },
+        "basemap": { "type": "default" },
+        "layers": [
+          {
+            "type": "markers",
+            "name": "Acessos e Logins",
+            "location": { "mode": "coords", "latitude": "lat", "longitude": "lon" },
+            "config": {
+              "size": { "fixed": 9, "min": 6, "max": 22, "field": "acessos" },
+              "color": { "fixed": "#38bdf8" },
+              "fillOpacity": 0.75
+            }
+          }
+        ]
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT geo_lat AS lat, geo_lon AS lon, COALESCE(city, 'Cidade desconhecida') || ' (' || COALESCE(country_code, '?') || ')' AS local, COUNT(DISTINCT session_key) AS acessos, COUNT(DISTINCT user_id) AS usuarios_logados FROM analytics_events WHERE geo_lat IS NOT NULL AND geo_lon IS NOT NULL AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint GROUP BY geo_lat, geo_lon, city, country_code ORDER BY acessos DESC LIMIT 200;"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Acessos, Cadastros e Logins por País & Cidade (30 dias)",
+      "description": "Detalhamento geográfico de visitantes, contas criadas e logins.",
+      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(country_code, 'Local/Privado') AS \"País\", COALESCE(city, '-') AS \"Cidade\", COUNT(DISTINCT session_key) AS \"Sessões\", COUNT(*) FILTER (WHERE event_type = 'auth_register') AS \"Cadastros\", COUNT(*) FILTER (WHERE event_type = 'auth_login') AS \"Logins\" FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint GROUP BY 1, 2 ORDER BY \"Sessões\" DESC LIMIT 30;"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Jogadores Cadastrados & Progresso",
+      "description": "Lista das contas criadas com progresso em Leonida, idioma preferido e último acesso.",
+      "gridPos": { "x": 12, "y": 12, "w": 12, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT '@' || u.username AS \"Usuário\", COALESCE(u.display_name, u.username) AS \"Nome\", r.name_pt AS \"Cargo\", COUNT(uc.id) AS \"Locais Marcados\", u.preferred_language AS \"Idioma\", u.last_platform AS \"Plataforma\", to_timestamp(COALESCE(u.last_login, u.registered_at) / 1000.0) AS \"Último Acesso\" FROM users u LEFT JOIN roles r ON r.id = u.role_id LEFT JOIN user_checklists uc ON uc.user_id = u.id GROUP BY u.id, r.name_pt ORDER BY COALESCE(u.last_login, u.registered_at) DESC LIMIT 50;"
+        }
+      ]
+    }
+  ]
+}

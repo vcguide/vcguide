@@ -16,6 +16,7 @@ export interface TelemetryEventPayload {
     | "region_jump"
     | "auth_modal_open"
     | "auth_login"
+    | "auth_register"
     | "marker_personal_created"
     | "marker_public_submitted"
     | "js_error";

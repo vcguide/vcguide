@@ -42,6 +42,7 @@ import { AuthService } from "./services/AuthService.js";
 import { CheatService } from "./services/CheatService.js";
 import { ChecklistService } from "./services/ChecklistService.js";
 import { CommunityService } from "./services/CommunityService.js";
+import { GeoIpResolver } from "./services/GeoIpResolver.js";
 import { HealthService } from "./services/HealthService.js";
 import { PinService } from "./services/PinService.js";
 import { PublicCatalogService } from "./services/PublicCatalogService.js";
@@ -292,9 +293,9 @@ export class FastifyAppBuilder {
       (pgDb
         ? new TelemetryRepository(pgDb)
         : {
-            insertEventsBatch: async (events) => events.length,
-            insertApiRequestLog: async () => {},
-          });
+          insertEventsBatch: async (events) => events.length,
+          insertApiRequestLog: async () => { },
+        });
     const telemetryService = new TelemetryService(telemetryRepo);
 
     /* Global REST API Observability Hook: X-API-Version + non-blocking latency/status logging */
@@ -392,8 +393,10 @@ export class FastifyAppBuilder {
       checklistService,
       translator
     );
+    const geoIpResolver = new GeoIpResolver(cache);
     const telemetryController = new TelemetryController(
       telemetryService,
+      geoIpResolver,
       tokenVerifier,
       translator
     );
