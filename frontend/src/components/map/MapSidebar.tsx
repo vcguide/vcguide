@@ -6,24 +6,18 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronUp,
-  Cloud,
-  CloudOff,
   Eye,
   EyeOff,
-  Gamepad2,
   Globe,
   HardDrive,
-  LogOut,
   RotateCcw,
   Route,
   Search,
-  ShieldCheck,
   Sparkles,
   UserCircle2,
   Video,
   X,
 } from "lucide-react";
-import Link from "next/link";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AssetIcon } from "@/components/assets/AssetIcon";
 import { BrandLogo } from "@/components/assets/BrandLogo";
@@ -74,8 +68,6 @@ export function MapSidebar({
   onTraceRouteForCategory,
   onOpenCommandPalette,
   onOpenAuthModal,
-  onOpenSyncDialog,
-  onLogout,
   onNotify,
 }: MapSidebarProps) {
   const { language, availableLanguages, setLanguage, t } = useTranslation();
@@ -96,8 +88,6 @@ export function MapSidebar({
 
   const token = useAuthStore((s) => s.token);
   const user = useAuthStore((s) => s.user);
-  const role = useAuthStore((s) => s.role);
-  const syncMode = useAuthStore((s) => s.syncMode);
   const authHydrated = useAuthStore((s) => s.hasHydrated);
 
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(
@@ -181,10 +171,6 @@ export function MapSidebar({
     allPins.length > 0
       ? Math.min(100, Math.round((displayFoundCount / allPins.length) * 1000) / 10)
       : 0;
-
-  const isModeratorOrAdmin = Boolean(
-    role && ["moderator", "admin", "owner"].includes(role.code)
-  );
 
   const activeLangMeta = LANGUAGE_LABELS[language] ?? {
     short: language,
@@ -333,91 +319,29 @@ export function MapSidebar({
           )}
         </div>
 
-        {/* Row 4: Quick Nav + Profile Strip */}
-        {sidebarOpen && (
-          <>
-            <div className="flex items-center gap-1.5">
-              <Link
-                href="/codigos"
-                className="font-gta inline-flex flex-1 items-center justify-center gap-1.5 rounded border border-white/20 bg-black/25 px-2.5 py-1.5 text-xs font-bold tracking-wider text-white uppercase transition hover:bg-white hover:text-[#141026]"
-              >
-                <Gamepad2 className="size-3.5" />
-                Códigos de Trapaça
-              </Link>
-              {isModeratorOrAdmin && (
-                <Link
-                  href="/admin"
-                  className="font-gta inline-flex items-center justify-center gap-1 rounded border border-white/20 bg-black/30 px-2.5 py-1.5 text-xs font-bold tracking-wider text-sky-300 uppercase transition hover:bg-white hover:text-[#141026]"
-                >
-                  <ShieldCheck className="size-3.5" />
-                  Admin
-                </Link>
-              )}
+        {/* Row 4: Show cloud sync login prompt only for guests; logged-in users access profile from top-right HUD */}
+        {sidebarOpen && (!authHydrated || !user) && (
+          <button
+            type="button"
+            onClick={onOpenAuthModal}
+            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded border border-white/15 bg-black/25 px-3 py-2 text-left text-xs transition hover:border-white/40 hover:bg-black/35"
+          >
+            <div className="flex items-center gap-2">
+              <HardDrive className="size-4 shrink-0 text-sky-300" />
+              <div>
+                <div className="text-[11px] font-bold text-white">
+                  Salvar progresso na nuvem
+                </div>
+                <div className="text-[10px] text-white/60">
+                  Sincronize locais entre PC e celular
+                </div>
+              </div>
             </div>
-
-            <div className="flex items-center justify-between gap-2 rounded border border-white/15 bg-black/25 px-3 py-2 text-xs">
-              {authHydrated && user ? (
-                <>
-                  <div className="flex min-w-0 items-center gap-2 text-left">
-                    <button
-                      type="button"
-                      onClick={onOpenSyncDialog}
-                      title="Sincronizar"
-                      className="cursor-pointer"
-                    >
-                      {syncMode === "synced" ? (
-                        <Cloud className="size-4 shrink-0 text-emerald-400" />
-                      ) : (
-                        <CloudOff className="size-4 shrink-0 text-white/60" />
-                      )}
-                    </button>
-                    <Link
-                      href={`/perfil/${encodeURIComponent(user.username)}`}
-                      className="min-w-0 hover:underline"
-                    >
-                      <div className="truncate font-bold text-white">
-                        @{user.username}
-                      </div>
-                      <div className="truncate text-[10px] text-white/65">
-                        Ver perfil
-                      </div>
-                    </Link>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={onLogout}
-                    title="Sair"
-                    className="cursor-pointer rounded border border-white/15 bg-white/10 p-1.5 text-white transition hover:bg-white hover:text-[#141026]"
-                  >
-                    <LogOut className="size-3.5" />
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onOpenAuthModal}
-                  className="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
-                >
-                  <div className="flex items-center gap-2">
-                    <HardDrive className="size-4 shrink-0 text-sky-300" />
-                    <div>
-                      <div className="text-[11px] font-bold text-white">
-                        Perfil
-                      </div>
-                      <div className="text-[10px] text-white/65">
-                        Salvar progresso na nuvem
-                      </div>
-                    </div>
-                  </div>
-                  <span className="font-gta inline-flex shrink-0 items-center gap-1 rounded bg-white px-2.5 py-1 text-[11px] font-extrabold tracking-wider text-[#141026] uppercase">
-                    <UserCircle2 className="size-3" />
-                    Entrar
-                  </span>
-                </button>
-              )}
-            </div>
-          </>
+            <span className="font-gta inline-flex shrink-0 items-center gap-1 rounded bg-white px-2.5 py-1 text-[11px] font-extrabold tracking-wider text-[#141026] uppercase">
+              <UserCircle2 className="size-3" />
+              Entrar
+            </span>
+          </button>
         )}
       </div>
 

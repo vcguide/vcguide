@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { IConfigProvider } from "../../domain/interfaces/index.js";
 import type { PostgresDatabase } from "./PostgresDatabase.js";
 import {
@@ -10,6 +10,8 @@ import {
   pinVideos,
   regions,
   roles,
+  userRoles,
+  users,
 } from "./schema.js";
 
 /**
@@ -298,6 +300,53 @@ export class DatabaseInitializer {
               updatedAt: now,
             },
           });
+      }
+
+      /* Ensure configured owner usernames (OWNER_USERNAMES env, default "lucas") hold the owner role */
+      const ownerHandles = (process.env.OWNER_USERNAMES ?? "lucas")
+        .split(",")
+        .map((s) => s.trim().replace(/^@+/, "").toLowerCase())
+        .filter(Boolean);
+
+      if (ownerHandles.length > 0) {
+        const [ownerRole] = await tx
+          .select({ id: roles.id })
+          .from(roles)
+          .where(eq(roles.code, "owner"))
+          .limit(1);
+
+        if (ownerRole) {
+          for (const handle of ownerHandles) {
+            const [targetUser] = await tx
+              .select({ id: users.id, roleId: users.roleId })
+              .from(users)
+              .where(sql`LOWER(${users.username}) = ${handle}`)
+              .limit(1);
+
+            if (targetUser && targetUser.roleId !== ownerRole.id) {
+              await tx
+                .update(users)
+                .set({ roleId: ownerRole.id, updatedAt: now })
+                .where(eq(users.id, targetUser.id));
+
+              await tx
+                .insert(userRoles)
+                .values({
+                  userId: targetUser.id,
+                  roleId: ownerRole.id,
+                  status: "active",
+                  grantedByUserId: null,
+                  expiresAt: null,
+                  createdAt: now,
+                  updatedAt: now,
+                })
+                .onConflictDoUpdate({
+                  target: [userRoles.userId, userRoles.roleId],
+                  set: { status: "active", updatedAt: now },
+                });
+            }
+          }
+        }
       }
     });
   }

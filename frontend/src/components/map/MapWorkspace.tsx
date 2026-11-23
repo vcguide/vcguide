@@ -770,6 +770,8 @@ export function MapWorkspace({
           })
         }
         onOpenAuthModal={() => setAuthModalOpen(true)}
+        onOpenSyncDialog={() => setSyncDialogOpen(true)}
+        onLogout={() => void handleLogout()}
         onOpenNewMarkerModal={() => {
           setPendingNoteCoords({
             x: Math.round(mapConfig.initialView.centerX),

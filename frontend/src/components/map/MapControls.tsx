@@ -1,6 +1,15 @@
 "use client";
 
-import { Compass, MapPinPlus, Minus, Plus, UserCircle2 } from "lucide-react";
+import {
+  Cloud,
+  CloudOff,
+  Compass,
+  LogOut,
+  MapPinPlus,
+  Minus,
+  Plus,
+  UserCircle2,
+} from "lucide-react";
 import Link from "next/link";
 import { useTranslation } from "@/context/TranslationContext";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -12,6 +21,8 @@ interface MapControlsProps {
   onResetView: () => void;
   onOpenAuthModal: () => void;
   onOpenNewMarkerModal?: () => void;
+  onOpenSyncDialog?: () => void;
+  onLogout?: () => void;
 }
 
 export function MapControls({
@@ -21,16 +32,19 @@ export function MapControls({
   onResetView,
   onOpenAuthModal,
   onOpenNewMarkerModal,
+  onOpenSyncDialog,
+  onLogout,
 }: MapControlsProps) {
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
+  const syncMode = useAuthStore((s) => s.syncMode);
   const authHydrated = useAuthStore((s) => s.hasHydrated);
 
   return (
     <>
-      {/* Top-Right: Visible Pin Count + New Marker + Profile Access (GTA 6 Indigo HUD) */}
+      {/* Top-Right: Visible Pin Count + New Marker + Sleek GTA 6 Account HUD */}
       <div className="fixed top-3 right-3 z-20 flex items-center gap-2">
-        <div className="font-gta hidden rounded border border-white/20 bg-[#141026]/90 px-3 py-1.5 text-xs font-semibold tracking-wider text-white/75 uppercase shadow-lg backdrop-blur-xl md:block">
+        <div className="font-gta hidden rounded border border-white/15 bg-[#141026]/85 px-3 py-1.5 text-xs font-semibold tracking-wider text-white/75 uppercase shadow-lg backdrop-blur-xl lg:block">
           <span className="font-bold text-white">{visiblePinsCount}</span>{" "}
           {t("ui.map.visible_pins", "no mapa")}
         </div>
@@ -39,29 +53,67 @@ export function MapControls({
           <button
             type="button"
             onClick={onOpenNewMarkerModal}
-            className="font-gta inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/25 bg-[#141026]/95 px-3 py-1.5 text-xs font-bold tracking-wider text-white uppercase shadow-lg backdrop-blur-xl transition hover:bg-white hover:text-[#141026]"
+            className="font-gta inline-flex h-9 cursor-pointer items-center gap-1.5 rounded border border-white/20 bg-[#141026]/90 px-3 text-xs font-bold tracking-wider text-white uppercase shadow-lg backdrop-blur-xl transition hover:bg-white hover:text-[#141026]"
           >
             <MapPinPlus className="size-4 text-sky-300" />
-            <span>+ Marcador</span>
+            <span className="hidden sm:inline">+ Marcador</span>
           </button>
         )}
 
         {authHydrated && user ? (
-          <Link
-            href={`/perfil/${encodeURIComponent(user.username)}`}
-            className="font-gta inline-flex items-center gap-1.5 rounded border border-white/25 bg-[#141026]/95 px-3 py-1.5 text-xs font-bold tracking-wider text-white uppercase shadow-lg backdrop-blur-xl transition hover:bg-white hover:text-[#141026]"
-          >
-            <UserCircle2 className="size-4 text-sky-300" />
-            <span>@{user.username}</span>
-          </Link>
+          <div className="flex h-9 items-center overflow-hidden rounded border border-white/20 bg-[#141026]/92 shadow-lg backdrop-blur-xl">
+            {onOpenSyncDialog && (
+              <button
+                type="button"
+                onClick={onOpenSyncDialog}
+                title={
+                  syncMode === "synced"
+                    ? "Progresso sincronizado na nuvem"
+                    : "Sincronizar progresso"
+                }
+                className="flex h-full cursor-pointer items-center justify-center border-r border-white/10 px-2.5 transition hover:bg-white/10"
+              >
+                {syncMode === "synced" ? (
+                  <Cloud className="size-3.5 text-emerald-400" />
+                ) : (
+                  <CloudOff className="size-3.5 text-white/55" />
+                )}
+              </button>
+            )}
+
+            <Link
+              href={`/perfil/${encodeURIComponent(user.username)}`}
+              title="Abrir perfil"
+              className="flex h-full items-center gap-2 px-2.5 text-xs font-bold text-white transition hover:bg-white hover:text-[#141026]"
+            >
+              <span className="font-gta flex size-5 items-center justify-center rounded bg-gradient-to-br from-[#6d4dd6] to-[#38bdf8] text-[10px] font-extrabold text-white">
+                {user.username.slice(0, 2).toUpperCase()}
+              </span>
+              <span className="font-gta max-w-[100px] truncate tracking-wider uppercase">
+                {user.displayName || user.username}
+              </span>
+            </Link>
+
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                title="Sair da conta"
+                aria-label="Sair da conta"
+                className="flex h-full cursor-pointer items-center justify-center border-l border-white/10 px-2 text-white/65 transition hover:bg-red-500/25 hover:text-red-200"
+              >
+                <LogOut className="size-3.5" />
+              </button>
+            )}
+          </div>
         ) : (
           <button
             type="button"
             onClick={onOpenAuthModal}
-            className="font-gta inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/25 bg-[#141026]/95 px-3 py-1.5 text-xs font-bold tracking-wider text-white uppercase shadow-lg backdrop-blur-xl transition hover:bg-white hover:text-[#141026]"
+            className="font-gta inline-flex h-9 cursor-pointer items-center gap-1.5 rounded bg-white px-3.5 text-xs font-extrabold tracking-wider text-[#141026] uppercase shadow-lg transition hover:bg-sky-200"
           >
-            <UserCircle2 className="size-4 text-sky-300" />
-            <span>{t("ui.profile.my_profile", "Perfil")}</span>
+            <UserCircle2 className="size-4" />
+            <span>Entrar</span>
           </button>
         )}
       </div>

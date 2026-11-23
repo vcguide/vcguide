@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ChevronDown, ShieldCheck, X } from "lucide-react";
+import { ChevronDown, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -53,7 +53,7 @@ export function GtaTopBar({
   };
 
   const navItems = (
-    <nav className="flex items-center gap-5 sm:gap-7">
+    <nav className="flex items-center justify-center gap-6 sm:gap-8">
       <Link
         href="/"
         onClick={() => setMobileOpen(false)}
@@ -124,25 +124,28 @@ export function GtaTopBar({
     </nav>
   );
 
-  /* Fixed Sticky Mode (Profile, Cheats, Admin, SEO pages) */
+  /* Identical symmetric 3-column inner layout so nav is mathematically centered on ALL pages */
+  const barContent = (
+    <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center px-5 py-3">
+      <Link
+        href="/"
+        className="font-gta hidden justify-self-start text-xs font-extrabold tracking-widest text-sky-300 uppercase transition hover:text-white sm:inline-block"
+      >
+        GTA6 MAPS
+      </Link>
+      <div className="sm:hidden" />
+
+      <div className="justify-self-center">{navItems}</div>
+
+      <div aria-hidden="true" />
+    </div>
+  );
+
+  /* Fixed Sticky Mode (Profile, Cheats, Admin) */
   if (!autoHide) {
     return (
       <header className="sticky top-0 z-30 border-b border-white/15 bg-[#141026]/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <Link
-            href="/"
-            className="font-gta inline-flex shrink-0 items-center gap-1.5 text-xs font-bold tracking-wider text-white/80 uppercase transition hover:text-white sm:text-sm"
-          >
-            <ArrowLeft className="size-4" />
-            <span className="hidden sm:inline">Voltar ao Mapa</span>
-          </Link>
-
-          {navItems}
-
-          <div className="font-gta hidden shrink-0 text-xs font-bold tracking-wider text-sky-300 uppercase sm:block">
-            GTA6 MAPS
-          </div>
-        </div>
+        {barContent}
       </header>
     );
   }
@@ -156,18 +159,16 @@ export function GtaTopBar({
         onMouseLeave={closeHoverDelayed}
         className="fixed inset-x-0 top-0 z-40 hidden md:block"
       >
-        {/* Subtle center handle visible when bar is tucked away */}
         <div
           className={`pointer-events-none flex justify-center pt-1.5 transition-opacity duration-200 ${
             hovered ? "opacity-0" : "opacity-100"
           }`}
         >
-          <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-[#141026]/70 px-3 py-0.5 text-[9px] font-bold tracking-widest text-white/70 uppercase shadow-lg backdrop-blur-md">
-            <span className="h-1 w-6 rounded-full bg-white/50" />
+          <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-[#141026]/70 px-3 py-0.5 shadow-lg backdrop-blur-md">
+            <span className="h-1 w-8 rounded-full bg-white/55" />
           </div>
         </div>
 
-        {/* Sliding GTA 6 Pause Header */}
         <header
           className={`fixed inset-x-0 top-0 border-b border-white/15 bg-[#141026]/92 shadow-2xl backdrop-blur-xl transition-all duration-200 ${
             hovered
@@ -175,21 +176,11 @@ export function GtaTopBar({
               : "pointer-events-none -translate-y-full opacity-0"
           }`}
         >
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3">
-            <span className="font-gta text-xs font-extrabold tracking-wider text-sky-300 uppercase">
-              GTA6 MAPS
-            </span>
-
-            {navItems}
-
-            <div className="font-gta text-xs font-bold tracking-wider text-white/70 uppercase">
-              {user ? `@${user.username}` : "Leonida"}
-            </div>
-          </div>
+          {barContent}
         </header>
       </div>
 
-      {/* Mobile Compact Pull-Down Pill (Never collides with left/right controls) */}
+      {/* Mobile Compact Pull-Down Pill */}
       <div className="fixed top-2 left-1/2 z-40 -translate-x-1/2 md:hidden">
         {!mobileOpen ? (
           <button
