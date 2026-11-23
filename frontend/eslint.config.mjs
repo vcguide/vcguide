@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     ".agents/**",
     "coverage/**",
+    "e2e/**",
+    "playwright.config.ts",
     "public/maplibre-gl-worker.mjs",
   ]),
 ]);

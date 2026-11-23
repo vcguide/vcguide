@@ -93,7 +93,7 @@ export class TelemetryController {
         messageKey: "system.health.ok",
         lang: this.translator.resolveLanguage(
           (request.headers["x-language"] as string | undefined) ??
-            request.headers["accept-language"]
+          request.headers["accept-language"]
         ),
         data: result,
       })

@@ -32,6 +32,10 @@ const SubmitNewPinBodySchema = z.object({
   y: z.number().finite().min(-16384).max(16384),
 });
 
+const SubmitPinTipBodySchema = z.object({
+  content: z.string().trim().min(6).max(320),
+});
+
 export class CommunityController {
   private readonly communityService: CommunityService;
   private readonly translator: ITranslationService;
@@ -122,6 +126,23 @@ export class CommunityController {
     return reply.code(200).send(
       this.messages.build({
         code: "SUBMISSIONS_LIST",
+        messageKey: "submission.list.success",
+        lang: this.resolveLang(request),
+        data: { submissions, totalCount: submissions.length },
+      })
+    );
+  };
+
+  public listMySubmissions = async (
+    request: FastifyRequest,
+    reply: FastifyReply
+  ) => {
+    const submissions = await this.communityService.listUserSubmissions(
+      request.authUser!.id
+    );
+    return reply.code(200).send(
+      this.messages.build({
+        code: "MY_SUBMISSIONS_LIST",
         messageKey: "submission.list.success",
         lang: this.resolveLang(request),
         data: { submissions, totalCount: submissions.length },
@@ -250,6 +271,77 @@ export class CommunityController {
         messageKey: "profile.loaded",
         lang: this.resolveLang(request),
         data: { profile },
+      })
+    );
+  };
+
+  public listPinTips = async (
+    request: FastifyRequest<{ Params: { slug: string } }>,
+    reply: FastifyReply
+  ) => {
+    const tips = await this.communityService.listPinTips(request.params.slug);
+    return reply.code(200).send(
+      this.messages.build({
+        code: "PIN_TIPS_LIST",
+        messageKey: "map.pin.loaded",
+        lang: this.resolveLang(request),
+        data: { tips, totalCount: tips.length },
+      })
+    );
+  };
+
+  public submitPinTip = async (
+    request: FastifyRequest<{ Params: { slug: string } }>,
+    reply: FastifyReply
+  ) => {
+    const parsed = SubmitPinTipBodySchema.safeParse(request.body ?? {});
+    if (!parsed.success) {
+      throw new ValidationError(
+        undefined,
+        parsed.error.issues.map((issue) => ({
+          name: issue.path.join(".") || "body",
+          reason: issue.message,
+        }))
+      );
+    }
+
+    const tip = await this.communityService.createPinTip({
+      pinSlug: request.params.slug,
+      content: parsed.data.content,
+      actor: request.authUser!,
+    });
+
+    return reply
+      .code(201)
+      .header("Location", `/v1/public/pins/${encodeURIComponent(request.params.slug)}/tips`)
+      .send(
+        this.messages.build({
+          code: "PIN_TIP_CREATED",
+          messageKey: "map.pin.loaded",
+          lang: this.resolveLang(request),
+          data: { tip },
+        })
+      );
+  };
+
+  public votePinTip = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply
+  ) => {
+    const tipId = Number(request.params.id);
+    if (!Number.isInteger(tipId) || tipId <= 0) {
+      throw new ValidationError();
+    }
+    const result = await this.communityService.votePinTip(
+      tipId,
+      request.authUser!.id
+    );
+    return reply.code(200).send(
+      this.messages.build({
+        code: "PIN_TIP_VOTED",
+        messageKey: "video.voted.success",
+        lang: this.resolveLang(request),
+        data: result,
       })
     );
   };

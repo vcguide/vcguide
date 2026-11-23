@@ -254,6 +254,16 @@ export interface IUserRepository {
     hideFoundPins?: boolean;
     updatedAt: number;
   }): Promise<UserRecord>;
+  updateProfile?(input: {
+    userId: number;
+    displayName: string;
+    updatedAt: number;
+  }): Promise<UserRecord>;
+  updatePasswordHash?(input: {
+    userId: number;
+    passwordHash: string;
+    updatedAt: number;
+  }): Promise<void>;
 }
 
 export interface ISessionRepository {
@@ -469,6 +479,15 @@ export interface PublicUserProfileRecord {
   }>;
 }
 
+export interface PinTipRecord {
+  id: number;
+  pinId: number;
+  content: string;
+  votesCount: number;
+  authorUsername: string | null;
+  createdAt: number;
+}
+
 export interface ICommunityRepository {
   createVideoWithSubmission(input: CreatePinVideoInput): Promise<{
     video: PinVideoRecord;
@@ -491,6 +510,7 @@ export interface ICommunityRepository {
     votesCount: number;
   } | null>;
   listSubmissions(status?: string): Promise<PinSubmissionRecord[]>;
+  listUserSubmissions?(userId: number): Promise<PinSubmissionRecord[]>;
   reviewSubmission(input: {
     submissionId: number;
     decision: "approved" | "rejected";
@@ -501,6 +521,16 @@ export interface ICommunityRepository {
     affectedPinSlug: string | null;
   } | null>;
   getPublicUserProfile(username: string): Promise<PublicUserProfileRecord | null>;
+  listPinTips?(pinId: number): Promise<PinTipRecord[]>;
+  createPinTip?(input: {
+    pinId: number;
+    userId: number;
+    content: string;
+  }): Promise<PinTipRecord>;
+  incrementTipVotes?(tipId: number): Promise<{
+    tipId: number;
+    votesCount: number;
+  } | null>;
 }
 
 export interface AnalyticsEventInput {
@@ -539,4 +569,8 @@ export interface ApiRequestLogInput {
 export interface ITelemetryRepository {
   insertEventsBatch(events: AnalyticsEventInput[]): Promise<number>;
   insertApiRequestLog(log: ApiRequestLogInput): Promise<void>;
+  pruneOldLogs?(input: {
+    analyticsCutoffMs: number;
+    apiLogsCutoffMs: number;
+  }): Promise<{ deletedAnalytics: number; deletedApiLogs: number }>;
 }

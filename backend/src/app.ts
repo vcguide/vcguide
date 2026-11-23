@@ -87,6 +87,10 @@ export interface BuiltApp {
   configProvider: IConfigProvider;
   translator: ITranslationService;
   initializeDatabase: () => Promise<void>;
+  pruneExpiredTelemetry: () => Promise<{
+    deletedAnalytics: number;
+    deletedApiLogs: number;
+  }>;
 }
 
 /**
@@ -434,6 +438,7 @@ export class FastifyAppBuilder {
       configProvider,
       translator,
       initializeDatabase,
+      pruneExpiredTelemetry: () => telemetryService.pruneExpiredTelemetry(),
     };
   }
 }

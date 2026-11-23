@@ -14,6 +14,7 @@ import {
   ImagePlus,
   KeyRound,
   MapPin,
+  MessageSquarePlus,
   Moon,
   Navigation,
   Plus,
@@ -21,6 +22,7 @@ import {
   Send,
   Share2,
   Sparkles,
+  ThumbsUp,
   Upload,
   Video,
   X,
@@ -40,6 +42,7 @@ import { useMapStore } from "@/store/useMapStore";
 import type {
   PinDetailDto,
   PinFeatureDto,
+  PinTipDto,
   VideoProvidersConfigDto,
 } from "@/types/config";
 
@@ -98,6 +101,10 @@ export function PinDetailDrawer({
   const [videoStartSecInput, setVideoStartSecInput] = useState("0");
   const [isSubmittingVideo, setIsSubmittingVideo] = useState(false);
 
+  const [showTipForm, setShowTipForm] = useState(false);
+  const [tipContentInput, setTipContentInput] = useState("");
+  const [isSubmittingTip, setIsSubmittingTip] = useState(false);
+
   const slug = selectedFeature?.properties.slug ?? null;
 
   const { data: detail, isLoading } = useQuery<PinDetailDto>({
@@ -106,6 +113,50 @@ export function PinDetailDrawer({
     enabled: Boolean(slug),
     retry: 1,
   });
+
+  const { data: pinTips = [] } = useQuery<PinTipDto[]>({
+    queryKey: ["pin-tips", slug],
+    queryFn: () => mapApi.listPinTips(slug!),
+    enabled: Boolean(slug),
+    retry: 1,
+  });
+
+  const handleSubmitTip = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!slug || !tipContentInput.trim()) return;
+    if (!token) {
+      onOpenAuthModal?.();
+      return;
+    }
+    setIsSubmittingTip(true);
+    try {
+      await mapApi.submitPinTip(slug, tipContentInput.trim(), token);
+      setTipContentInput("");
+      setShowTipForm(false);
+      await queryClient.invalidateQueries({ queryKey: ["pin-tips", slug] });
+      onNotify?.("success", "Dica publicada na comunidade.");
+    } catch (err) {
+      onNotify?.(
+        "error",
+        err instanceof Error ? err.message : "Erro ao enviar dica."
+      );
+    } finally {
+      setIsSubmittingTip(false);
+    }
+  };
+
+  const handleVoteTip = async (tipId: number) => {
+    if (!token) {
+      onOpenAuthModal?.();
+      return;
+    }
+    try {
+      await mapApi.votePinTip(tipId, token);
+      await queryClient.invalidateQueries({ queryKey: ["pin-tips", slug] });
+    } catch {
+      /* Ignore rate-limit duplicate vote */
+    }
+  };
 
   const nearbyPins = useMemo(() => {
     if (!selectedFeature || allPins.length === 0) return [];
@@ -412,23 +463,23 @@ export function PinDetailDrawer({
               <button
                 type="button"
                 onClick={handleOpenPhotoEditor}
-                className="absolute top-2.5 left-2.5 inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/20 bg-black/75 px-2.5 py-1 text-[10px] font-bold text-zinc-100 shadow backdrop-blur-md transition hover:border-pink-400 hover:bg-pink-500/30 hover:text-white"
+                className="absolute top-2.5 left-2.5 inline-flex cursor-pointer items-center gap-1 rounded border border-white/20 bg-[#141026]/85 px-2.5 py-1 text-[10px] font-bold text-white shadow backdrop-blur-md transition hover:border-sky-300 hover:bg-white hover:text-[#141026]"
               >
-                <ImagePlus className="size-3 text-pink-400" />
+                <ImagePlus className="size-3 text-sky-300" />
                 <span>{t("ui.pin.submit_photo", "Enviar nova foto")}</span>
               </button>
 
               {/* Top-Right: GTA VI / Flórida Real */}
-              <div className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full bg-black/75 p-0.5 backdrop-blur-md">
+              <div className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded bg-[#141026]/85 p-0.5 backdrop-blur-md">
                 <button
                   type="button"
                   onClick={() => {
                     setPhotoKind("ig");
                     setIsEditingPhoto(false);
                   }}
-                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold transition ${photoKind === "ig"
-                    ? "bg-orange-500 text-white"
-                    : "text-zinc-300 hover:text-white"
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded px-2.5 py-0.5 text-[10px] font-bold transition ${photoKind === "ig"
+                    ? "bg-white text-[#141026]"
+                    : "text-white/75 hover:text-white"
                     }`}
                 >
                   {t("ui.pin.photo_game_tab", "GTA VI")}
@@ -439,9 +490,9 @@ export function PinDetailDrawer({
                     setPhotoKind("rl");
                     setIsEditingPhoto(false);
                   }}
-                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold transition ${photoKind === "rl"
-                    ? "bg-pink-500 text-white"
-                    : "text-zinc-300 hover:text-white"
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded px-2.5 py-0.5 text-[10px] font-bold transition ${photoKind === "rl"
+                    ? "bg-white text-[#141026]"
+                    : "text-white/75 hover:text-white"
                     }`}
                 >
                   <Camera className="size-3" />
@@ -469,7 +520,7 @@ export function PinDetailDrawer({
                   {t("ui.pin.photo_credit", "Imagem enviada por")}{" "}
                   <Link
                     href={`/perfil/${encodeURIComponent(activePhotoAuthor)}`}
-                    className="font-semibold text-pink-400 transition hover:text-pink-300 hover:underline"
+                    className="font-semibold text-sky-300 transition hover:text-white hover:underline"
                   >
                     @{activePhotoAuthor}
                   </Link>
@@ -481,10 +532,10 @@ export function PinDetailDrawer({
             {isEditingPhoto && (
               <form
                 onSubmit={(e) => void handleSubmitPhoto(e)}
-                className="flex flex-col gap-3 rounded-xl border border-pink-500/35 bg-zinc-900/95 p-3.5 shadow-lg"
+                className="flex flex-col gap-3 rounded border border-sky-400/35 bg-[#141026]/95 p-3.5 shadow-lg"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-pink-300">
+                  <span className="font-gta text-xs font-bold tracking-wider text-sky-300 uppercase">
                     {photoKind === "ig"
                       ? t(
                         "ui.pin.photo_form_title_game",
@@ -498,7 +549,7 @@ export function PinDetailDrawer({
                   <button
                     type="button"
                     onClick={() => setIsEditingPhoto(false)}
-                    className="cursor-pointer text-xs text-zinc-400 hover:text-white"
+                    className="cursor-pointer text-xs text-white/60 hover:text-white"
                   >
                     {t("ui.pin.photo_cancel_btn", "Cancelar")}
                   </button>
@@ -512,12 +563,12 @@ export function PinDetailDrawer({
                     "ui.pin.photo_url_placeholder",
                     "Cole o link da imagem (https://...)"
                   )}
-                  className="h-9 w-full rounded-lg border border-white/15 bg-zinc-950 px-3 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
+                  className="h-9 w-full rounded border border-white/15 bg-black/40 px-3 text-xs text-white placeholder:text-white/45 focus:border-sky-300 focus:outline-none"
                 />
 
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 text-xs font-semibold text-zinc-200 transition hover:bg-white/10">
-                    <Upload className="size-3.5 text-pink-400" />
+                  <label className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded border border-white/15 bg-white/5 px-3 text-xs font-semibold text-white/85 transition hover:bg-white/10">
+                    <Upload className="size-3.5 text-sky-300" />
                     <span>
                       {t("ui.pin.photo_upload_btn", "Escolher arquivo")}
                     </span>
@@ -532,7 +583,7 @@ export function PinDetailDrawer({
                   <button
                     type="submit"
                     disabled={isSavingPhoto || !photoUrlInput.trim()}
-                    className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-fuchsia-600 to-orange-500 px-3 text-xs font-bold text-white shadow transition hover:opacity-95 disabled:opacity-50"
+                    className="font-gta inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded bg-white px-3 text-xs font-extrabold tracking-wider text-[#141026] uppercase shadow transition hover:bg-sky-200 disabled:opacity-50"
                   >
                     <Send className="size-3.5" />
                     <span>
@@ -705,24 +756,24 @@ export function PinDetailDrawer({
                 )}
 
                 {resolved?.howToReachPt && (
-                  <div className="rounded-xl border border-pink-500/25 bg-pink-500/5 p-3">
-                    <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-pink-300">
+                  <div className="rounded border border-sky-400/25 bg-sky-400/10 p-3">
+                    <div className="font-gta mb-1 flex items-center gap-1.5 text-xs font-bold tracking-wider text-sky-300 uppercase">
                       <Navigation className="size-3.5" />
                       {t("ui.map.how_to_reach", "Como chegar")}
                     </div>
-                    <p className="text-xs leading-relaxed break-words text-zinc-200">
+                    <p className="text-xs leading-relaxed break-words text-white/85">
                       {resolved.howToReachPt}
                     </p>
                   </div>
                 )}
 
                 {resolved?.floridaRefPt && (
-                  <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3">
-                    <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-amber-300">
+                  <div className="rounded border border-amber-500/20 bg-amber-500/5 p-3">
+                    <div className="font-gta mb-1 flex items-center gap-1.5 text-xs font-bold tracking-wider text-amber-300 uppercase">
                       <Compass className="size-3.5" />
                       {t("ui.map.florida_ref", "Referência na Flórida Real")}
                     </div>
-                    <p className="text-xs leading-relaxed break-words text-zinc-300">
+                    <p className="text-xs leading-relaxed break-words text-white/80">
                       {resolved.floridaRefPt}
                     </p>
                   </div>
@@ -730,16 +781,16 @@ export function PinDetailDrawer({
 
                 {/* Nearby Unfound Pins within 500m */}
                 {nearbyPins.length > 0 && (
-                  <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
-                    <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-zinc-200">
-                      <Compass className="size-3.5 text-pink-400" />
+                  <div className="rounded border border-white/10 bg-white/[0.02] p-3">
+                    <div className="font-gta mb-2 flex items-center gap-1.5 text-xs font-bold tracking-wider text-white/90 uppercase">
+                      <Compass className="size-3.5 text-sky-300" />
                       {t("ui.map.nearby_pins_title", "Perto deste local")}
                     </div>
                     <div className="flex flex-col gap-1.5">
                       {nearbyPins.map(({ pin, dist }) => (
                         <div
                           key={pin.id}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-zinc-900/80 px-2.5 py-1.5"
+                          className="flex items-center justify-between gap-2 rounded border border-white/[0.08] bg-[#141026]/80 px-2.5 py-1.5"
                         >
                           <button
                             type="button"
@@ -751,10 +802,10 @@ export function PinDetailDrawer({
                               size="sm"
                             />
                             <div className="min-w-0">
-                              <div className="truncate text-xs font-semibold text-white hover:text-pink-300">
+                              <div className="truncate text-xs font-semibold text-white hover:text-sky-300">
                                 {pin.properties.titlePt}
                               </div>
-                              <div className="truncate text-[10px] text-zinc-400">
+                              <div className="truncate text-[10px] text-white/55">
                                 {pin.properties.categoryNamePt} • ~
                                 {Math.round(dist)}m
                               </div>
@@ -765,7 +816,7 @@ export function PinDetailDrawer({
                               type="button"
                               onClick={() => onAddToRoute(pin.id)}
                               title={t("ui.map.add_to_route", "Adicionar à rota")}
-                              className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border border-amber-400/35 bg-amber-500/15 text-amber-300 transition hover:bg-amber-500/30"
+                              className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border border-sky-300/35 bg-sky-400/15 text-sky-300 transition hover:bg-white hover:text-[#141026]"
                             >
                               <Plus className="size-3" />
                             </button>
@@ -779,10 +830,10 @@ export function PinDetailDrawer({
                 {/* Lazy-Facade Video Guides + Community Submission */}
                 <div className="flex flex-col gap-2.5 pt-1">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-zinc-200 uppercase">
-                      <Sparkles className="size-3.5 text-pink-400" />
+                    <h3 className="font-gta flex items-center gap-1.5 text-xs font-bold tracking-wider text-white/90 uppercase">
+                      <Sparkles className="size-3.5 text-sky-300" />
                       {t("ui.map.video_guides", "Guias em Vídeo")}
-                      <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-zinc-300">
+                      <span className="rounded bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white/80">
                         {resolved?.videos?.length ?? props.videoCount}
                       </span>
                     </h3>
@@ -796,7 +847,7 @@ export function PinDetailDrawer({
                         }
                         setShowVideoForm((prev) => !prev);
                       }}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-pink-500/35 bg-pink-500/15 px-2.5 py-1 text-[10px] font-bold text-pink-200 transition hover:bg-pink-500/25"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded border border-white/20 bg-white/5 px-2.5 py-1 text-[10px] font-bold text-sky-300 transition hover:bg-white hover:text-[#141026]"
                     >
                       <Video className="size-3" />
                       {showVideoForm
@@ -808,7 +859,7 @@ export function PinDetailDrawer({
                   {showVideoForm && (
                     <form
                       onSubmit={(e) => void handleSubmitVideoGuide(e)}
-                      className="flex flex-col gap-2 rounded-xl border border-pink-500/30 bg-zinc-900/95 p-3"
+                      className="flex flex-col gap-2 rounded border border-sky-400/30 bg-[#141026]/95 p-3"
                     >
                       <input
                         type="url"
@@ -816,7 +867,7 @@ export function PinDetailDrawer({
                         value={videoUrlInput}
                         onChange={(e) => setVideoUrlInput(e.target.value)}
                         placeholder="https://www.youtube.com/watch?v=... ou /shorts/..."
-                        className="h-8 w-full rounded-lg border border-white/15 bg-zinc-950 px-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
+                        className="h-8 w-full rounded border border-white/15 bg-black/40 px-2.5 text-xs text-white placeholder:text-white/45 focus:border-sky-300 focus:outline-none"
                       />
                       <input
                         type="text"
@@ -825,7 +876,7 @@ export function PinDetailDrawer({
                         value={videoTitleInput}
                         onChange={(e) => setVideoTitleInput(e.target.value)}
                         placeholder="Título do guia"
-                        className="h-8 w-full rounded-lg border border-white/15 bg-zinc-950 px-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
+                        className="h-8 w-full rounded border border-white/15 bg-black/40 px-2.5 text-xs text-white placeholder:text-white/45 focus:border-sky-300 focus:outline-none"
                       />
                       <div className="grid grid-cols-3 gap-2">
                         <input
@@ -835,7 +886,7 @@ export function PinDetailDrawer({
                           value={videoCreatorInput}
                           onChange={(e) => setVideoCreatorInput(e.target.value)}
                           placeholder="Criador"
-                          className="col-span-2 h-8 rounded-lg border border-white/15 bg-zinc-950 px-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
+                          className="col-span-2 h-8 rounded border border-white/15 bg-black/40 px-2.5 text-xs text-white placeholder:text-white/45 focus:border-sky-300 focus:outline-none"
                         />
                         <input
                           type="number"
@@ -843,13 +894,13 @@ export function PinDetailDrawer({
                           value={videoStartSecInput}
                           onChange={(e) => setVideoStartSecInput(e.target.value)}
                           placeholder="Seg."
-                          className="h-8 rounded-lg border border-white/15 bg-zinc-950 px-2 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
+                          className="h-8 rounded border border-white/15 bg-black/40 px-2 text-xs text-white placeholder:text-white/45 focus:border-sky-300 focus:outline-none"
                         />
                       </div>
                       <button
                         type="submit"
                         disabled={isSubmittingVideo}
-                        className="h-8 cursor-pointer rounded-lg bg-gradient-to-r from-fuchsia-600 to-orange-500 text-xs font-bold text-white shadow hover:opacity-95 disabled:opacity-50"
+                        className="font-gta h-8 cursor-pointer rounded bg-white text-xs font-extrabold tracking-wider text-[#141026] uppercase shadow hover:bg-sky-200 disabled:opacity-50"
                       >
                         {isSubmittingVideo
                           ? "..."
@@ -870,11 +921,103 @@ export function PinDetailDrawer({
                       ))}
                     </div>
                   ) : (
-                    <div className="rounded-xl border border-dashed border-white/10 bg-white/[0.02] p-3.5 text-center text-xs text-zinc-500">
+                    <div className="rounded border border-dashed border-white/10 bg-white/[0.02] p-3.5 text-center text-xs text-white/45">
                       {t(
                         "ui.map.no_videos",
                         "Nenhum vídeo enviado ainda para este local."
                       )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Community Tips ("Notas & Dicas" + Upvotes) */}
+                <div className="flex flex-col gap-2.5 pt-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-gta flex items-center gap-1.5 text-xs font-bold tracking-wider text-white/90 uppercase">
+                      <MessageSquarePlus className="size-3.5 text-sky-300" />
+                      Dicas da Comunidade
+                      <span className="rounded bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white/80">
+                        {pinTips.length}
+                      </span>
+                    </h3>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!token) {
+                          onOpenAuthModal?.();
+                          return;
+                        }
+                        setShowTipForm((prev) => !prev);
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded border border-white/20 bg-white/5 px-2.5 py-1 text-[10px] font-bold text-sky-300 transition hover:bg-white hover:text-[#141026]"
+                    >
+                      <Plus className="size-3" />
+                      {showTipForm ? "Cancelar" : "Enviar Dica"}
+                    </button>
+                  </div>
+
+                  {showTipForm && (
+                    <form
+                      onSubmit={(e) => void handleSubmitTip(e)}
+                      className="flex flex-col gap-2 rounded border border-sky-400/30 bg-[#141026]/95 p-3"
+                    >
+                      <textarea
+                        required
+                        minLength={6}
+                        maxLength={320}
+                        rows={2}
+                        value={tipContentInput}
+                        onChange={(e) => setTipContentInput(e.target.value)}
+                        placeholder="Ex.: O cofre fica atrás do balcão no 2º andar..."
+                        className="w-full rounded border border-white/15 bg-black/40 p-2 text-xs text-white placeholder:text-white/40 focus:border-sky-300 focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        disabled={isSubmittingTip}
+                        className="font-gta h-8 cursor-pointer rounded bg-white text-xs font-extrabold tracking-wider text-[#141026] uppercase shadow hover:bg-sky-200 disabled:opacity-50"
+                      >
+                        {isSubmittingTip ? "Enviando..." : "Publicar Dica"}
+                      </button>
+                    </form>
+                  )}
+
+                  {pinTips.length > 0 ? (
+                    <div className="flex flex-col gap-2">
+                      {pinTips.map((tip) => (
+                        <div
+                          key={tip.id}
+                          className="flex items-start justify-between gap-2.5 rounded border border-white/10 bg-white/[0.03] p-2.5"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs leading-relaxed text-white/90">
+                              {tip.content}
+                            </p>
+                            <div className="mt-1 text-[10px] text-white/50">
+                              {tip.authorUsername
+                                ? `@${tip.authorUsername}`
+                                : "Jogador"}{" "}
+                              •{" "}
+                              {new Date(tip.createdAt).toLocaleDateString(
+                                "pt-BR"
+                              )}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => void handleVoteTip(tip.id)}
+                            title="Marcar dica como útil"
+                            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-semibold text-white/85 transition hover:border-sky-300/60 hover:bg-white hover:text-[#141026]"
+                          >
+                            <ThumbsUp className="size-3 text-sky-300" />
+                            <span>{tip.votesCount}</span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded border border-dashed border-white/10 bg-white/[0.02] p-3 text-center text-xs text-white/45">
+                      Nenhuma dica ainda. Seja o primeiro a ajudar a comunidade!
                     </div>
                   )}
                 </div>

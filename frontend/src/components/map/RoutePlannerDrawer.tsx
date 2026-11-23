@@ -12,6 +12,7 @@ import {
   Plus,
   Route,
   Search,
+  Share2,
   Smartphone,
   Sparkles,
   Trash2,
@@ -78,6 +79,20 @@ export function RoutePlannerDrawer({
   const [addQuery, setAddQuery] = useState("");
   const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+  const [copiedRouteLink, setCopiedRouteLink] = useState(false);
+
+  const handleShareRoute = async () => {
+    if (typeof window === "undefined" || route.stops.length === 0) return;
+    const ids = route.stops.map((s) => s.id).join(",");
+    const url = `${window.location.origin}/?route=${encodeURIComponent(ids)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedRouteLink(true);
+      window.setTimeout(() => setCopiedRouteLink(false), 1800);
+    } catch {
+      setCopiedRouteLink(false);
+    }
+  };
 
   const foundSet = useMemo(() => new Set(foundPinIds), [foundPinIds]);
   const stopIdSet = useMemo(
@@ -227,6 +242,19 @@ export function RoutePlannerDrawer({
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => void handleShareRoute()}
+            title="Copiar link da rota"
+            className="cursor-pointer rounded border border-white/20 bg-white/5 p-1.5 text-white/80 transition hover:bg-white hover:text-[#141026]"
+          >
+            {copiedRouteLink ? (
+              <Check className="size-3.5 text-emerald-400" />
+            ) : (
+              <Share2 className="size-3.5" />
+            )}
+          </button>
+
           <button
             type="button"
             onClick={() => setSecondScreen(true)}

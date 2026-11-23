@@ -75,4 +75,21 @@ export class AuthApiService {
     >("/v1/me/preferences", payload, { bearerToken });
     return res.data.user;
   }
+
+  public async updateProfile(
+    bearerToken: string,
+    payload: { displayName: string }
+  ): Promise<AuthUserDto> {
+    const res = await this.httpClient.patch<
+      ApiEnvelopeDto<{ user: AuthUserDto }>
+    >("/v1/me/profile", payload, { bearerToken });
+    return res.data.user;
+  }
+
+  public async changePassword(
+    bearerToken: string,
+    payload: { currentPassword: string; newPassword: string }
+  ): Promise<void> {
+    await this.httpClient.patch("/v1/me/password", payload, { bearerToken });
+  }
 }

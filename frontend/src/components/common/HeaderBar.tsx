@@ -36,7 +36,7 @@ export function HeaderBar({
             onClick={() => setLanguage(lang)}
             className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
               language === lang
-                ? "bg-pink-500/20 text-pink-300 border border-pink-500/40"
+                ? "bg-white text-[#141026] border border-white"
                 : "bg-white/5 text-zinc-400 border border-white/10 hover:text-white"
             }`}
           >

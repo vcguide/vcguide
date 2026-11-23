@@ -148,7 +148,7 @@ export function CommandPalette({
                   </>
                 ) : (
                   <>
-                    <MapPin className="size-3 text-pink-400" />
+                    <MapPin className="size-3 text-sky-300" />
                     Locais ({rankedPins.length})
                   </>
                 )}
@@ -214,7 +214,7 @@ export function CommandPalette({
                       onJumpRegion(region, query);
                       onClose();
                     }}
-                    className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-left text-xs font-semibold text-zinc-200 transition hover:border-pink-400/40 hover:bg-pink-500/15 hover:text-white"
+                    className="flex cursor-pointer items-center justify-between gap-2 rounded border border-white/10 bg-white/[0.03] px-3 py-2 text-left text-xs font-semibold text-white/85 transition hover:border-sky-300/50 hover:bg-white/10 hover:text-white"
                   >
                     <span className="truncate">
                       {language === "en-US" ? region.nameEn : region.namePt}
@@ -234,7 +234,7 @@ export function CommandPalette({
           {rankedCategories.length > 0 && (
             <section>
               <div className="mb-1.5 flex items-center gap-1.5 px-1 text-[10px] font-bold tracking-wider text-zinc-400 uppercase">
-                <Sparkles className="size-3 text-fuchsia-400" />
+                <Sparkles className="size-3 text-sky-300" />
                 {isPersonalizedEmpty ? "Categorias para você" : "Categorias"}
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -246,7 +246,7 @@ export function CommandPalette({
                       onFocusCategory(cat.slug, query);
                       onClose();
                     }}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:border-pink-400/50 hover:bg-pink-500/20 hover:text-white"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/15 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-white/85 transition hover:border-sky-300/60 hover:bg-white/15 hover:text-white"
                   >
                     <AssetIcon iconKey={cat.iconKey} size="sm" />
                     {language === "en-US" ? cat.nameEn : cat.namePt}

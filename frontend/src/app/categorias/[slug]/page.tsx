@@ -34,22 +34,22 @@ export default async function CategoryDetailPage({
   );
 
   return (
-    <div className="h-[100dvh] overflow-y-auto bg-zinc-950 text-zinc-100">
+    <div className="h-[100dvh] overflow-y-auto bg-gradient-to-br from-[#141026] via-[#1c163a] to-[#120e21] text-white">
       <div className="mx-auto max-w-5xl px-4 py-10">
         <Link
           href="/"
-          className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-pink-400 hover:text-pink-300"
+          className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300 hover:text-white"
         >
           <ArrowLeft className="size-3.5" />
-          Voltar para o Mapa Interativo
+          Voltar para o Mapa
         </Link>
 
-        <h1 className="text-2xl font-extrabold text-white md:text-3xl">
+        <h1 className="font-gta text-2xl font-extrabold tracking-wider text-white uppercase md:text-3xl">
           {cat.namePt} ({pins.length} locais)
         </h1>
-        <p className="mt-1 text-sm text-zinc-400">
+        <p className="mt-1 text-sm text-white/65">
           Grupo: {cat.groupLabelPt} • Clique em qualquer local para abrir direto
-          no mapa interativo.
+          no mapa.
         </p>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -57,13 +57,13 @@ export default async function CategoryDetailPage({
             <Link
               key={pin.slug}
               href={`/locais/${encodeURIComponent(pin.slug)}`}
-              className="flex flex-col justify-between gap-2 rounded-xl border border-white/10 bg-zinc-900/80 p-3.5 transition hover:border-pink-500/45 hover:bg-zinc-900"
+              className="flex flex-col justify-between gap-2 rounded border border-white/15 bg-[#141026]/85 p-3.5 transition hover:border-sky-300/50 hover:bg-[#1c163a]"
             >
               <div className="text-sm font-bold text-white">{pin.titlePt}</div>
-              <div className="line-clamp-2 text-xs text-zinc-400">
+              <div className="line-clamp-2 text-xs text-white/65">
                 {pin.descriptionPt}
               </div>
-              <div className="flex items-center gap-1 font-mono text-[11px] text-pink-400">
+              <div className="flex items-center gap-1 font-mono text-[11px] text-sky-300">
                 <MapPin className="size-3" />
                 X:{pin.x} Y:{pin.y}
               </div>

@@ -37,6 +37,13 @@ export const metadata: Metadata = {
   keywords: appConfig.seo.keywords,
   icons: {
     icon: assetsConfig.branding.favicon,
+    apple: assetsConfig.branding.favicon,
+  },
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: appConfig.brand.name,
   },
   openGraph: {
     type: "website",

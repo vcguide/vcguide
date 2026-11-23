@@ -219,6 +219,17 @@ export function registerPublicRoutes(
       },
       communityController.getPublicProfile
     );
+
+    app.get<{ Params: { slug: string } }>(
+      "/v1/public/pins/:slug/tips",
+      {
+        schema: {
+          tags: ["Comunidade"],
+          summary: "Lista dicas da comunidade ordenadas por votos úteis para um pino",
+        },
+      },
+      communityController.listPinTips
+    );
   }
 
   if (telemetryController) {

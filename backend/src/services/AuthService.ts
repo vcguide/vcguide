@@ -3,6 +3,7 @@ import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  RateLimitError,
   UnauthorizedError,
 } from "../domain/errors/AppError.js";
 import type {
@@ -117,6 +118,16 @@ export class AuthService {
     },
     meta: RequestClientMeta
   ): Promise<SafeUserDto> {
+    const regRate = await this.cache.checkRateLimit(
+      "auth_register",
+      meta.ip || "unknown",
+      5,
+      3600
+    );
+    if (!regRate.allowed) {
+      throw new RateLimitError();
+    }
+
     const cleanUsername = input.username.trim().replace(/^@+/, "");
     const cleanEmail = input.email.trim().toLowerCase();
 
@@ -175,6 +186,16 @@ export class AuthService {
     session: SessionRecord;
     permissions: string[];
   }> {
+    const loginRate = await this.cache.checkRateLimit(
+      "auth_login",
+      `${meta.ip || "unknown"}:${input.login.trim().toLowerCase()}`,
+      10,
+      900
+    );
+    if (!loginRate.allowed) {
+      throw new RateLimitError();
+    }
+
     const user = await this.userRepo.findByUsernameOrEmail(input.login);
     if (!user) {
       throw new UnauthorizedError(
@@ -443,6 +464,51 @@ export class AuthService {
     });
     const effective = await this.roleRepo.getUserEffectivePermissions(userId);
     return this.toSafeUserDto(updated, effective.primaryRole);
+  }
+
+  public async updateProfile(
+    userId: number,
+    input: { displayName: string }
+  ): Promise<SafeUserDto> {
+    const existing = await this.userRepo.findById(userId);
+    if (!existing) {
+      throw new NotFoundError("user.error.not_found");
+    }
+    const cleanName = input.displayName.trim();
+    const updated = this.userRepo.updateProfile
+      ? await this.userRepo.updateProfile({
+          userId,
+          displayName: cleanName,
+          updatedAt: Date.now(),
+        })
+      : existing;
+    const effective = await this.roleRepo.getUserEffectivePermissions(userId);
+    return this.toSafeUserDto(updated, effective.primaryRole);
+  }
+
+  public async changePassword(
+    userId: number,
+    input: { currentPassword: string; newPassword: string }
+  ): Promise<void> {
+    const user = await this.userRepo.findById(userId);
+    if (!user) {
+      throw new NotFoundError("user.error.not_found");
+    }
+    const valid = await bcrypt.compare(input.currentPassword, user.passwordHash);
+    if (!valid) {
+      throw new UnauthorizedError(
+        "auth.error.invalid_credentials",
+        "Senha atual incorreta."
+      );
+    }
+    const newHash = await bcrypt.hash(input.newPassword, 12);
+    if (this.userRepo.updatePasswordHash) {
+      await this.userRepo.updatePasswordHash({
+        userId,
+        passwordHash: newHash,
+        updatedAt: Date.now(),
+      });
+    }
   }
 
   public async listUserSessions(userId: number): Promise<SessionRecord[]> {

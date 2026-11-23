@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { ValidationError } from "../../../domain/errors/AppError.js";
@@ -120,6 +121,21 @@ export class PublicMapController {
           hasNext: page < totalPages,
         },
       };
+    }
+
+    const etagHash = createHash("sha1")
+      .update(
+        `${collection.totalCount}:${collection.features.length}:${parsed.data.category ?? ""}:${parsed.data.region ?? ""}:${parsed.data.q ?? ""}:${parsed.data.bbox ?? ""}:${parsed.data.page ?? ""}:${parsed.data.limit ?? ""}`
+      )
+      .digest("hex")
+      .slice(0, 16);
+    const etag = `W/"pins-${etagHash}"`;
+    reply
+      .header("Cache-Control", "public, max-age=60, stale-while-revalidate=600")
+      .header("ETag", etag);
+
+    if (request.headers["if-none-match"] === etag) {
+      return reply.code(304).send();
     }
 
     return reply.code(200).send(

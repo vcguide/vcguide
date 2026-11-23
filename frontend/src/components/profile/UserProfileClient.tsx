@@ -1,24 +1,118 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Camera, MapPin, Video } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  Camera,
+  Check,
+  Clock,
+  KeyRound,
+  MapPin,
+  Send,
+  UserCog,
+  Video,
+  XCircle,
+} from "lucide-react";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { AuthApiService } from "@/services/api/AuthApiService";
 import { MapApiService } from "@/services/api/MapApiService";
-import type { PublicUserProfileDto } from "@/types/config";
+import { useAuthStore } from "@/store/useAuthStore";
+import type { PinSubmissionDto, PublicUserProfileDto } from "@/types/config";
 
 interface UserProfileClientProps {
   username: string;
 }
 
+type ProfileTab = "sheet" | "submissions" | "settings";
+
 export function UserProfileClient({ username }: UserProfileClientProps) {
   const mapApi = useMemo(() => new MapApiService(), []);
+  const authApi = useMemo(() => new AuthApiService(), []);
+  const queryClient = useQueryClient();
+
+  const authUser = useAuthStore((s) => s.user);
+  const token = useAuthStore((s) => s.token);
+  const setUser = useAuthStore((s) => s.setUser);
+
+  const [activeTab, setActiveTab] = useState<ProfileTab>("sheet");
+  const [displayNameInput, setDisplayNameInput] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    kind: "ok" | "err";
+    text: string;
+  } | null>(null);
 
   const { data: profile, isLoading, isError } = useQuery<PublicUserProfileDto>({
     queryKey: ["public-profile", username],
     queryFn: () => mapApi.getPublicUserProfile(username),
     retry: 1,
   });
+
+  const isOwnProfile = Boolean(
+    token &&
+      authUser &&
+      profile &&
+      authUser.username.toLowerCase() === profile.username.toLowerCase()
+  );
+
+  const { data: mySubmissions = [], isLoading: loadingSubmissions } = useQuery<
+    PinSubmissionDto[]
+  >({
+    queryKey: ["my-submissions", authUser?.id],
+    queryFn: () => mapApi.listMySubmissions(token!),
+    enabled: isOwnProfile && activeTab === "submissions",
+  });
+
+  const handleSaveDisplayName = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token || displayNameInput.trim().length < 2) return;
+    setSavingProfile(true);
+    setFeedback(null);
+    try {
+      const updated = await authApi.updateProfile(token, {
+        displayName: displayNameInput.trim(),
+      });
+      setUser(updated);
+      await queryClient.invalidateQueries({
+        queryKey: ["public-profile", username],
+      });
+      setFeedback({ kind: "ok", text: "Nome de exibição atualizado." });
+    } catch (err) {
+      setFeedback({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Erro ao atualizar nome.",
+      });
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token || !currentPassword || newPassword.length < 8) return;
+    setSavingPassword(true);
+    setFeedback(null);
+    try {
+      await authApi.changePassword(token, {
+        currentPassword,
+        newPassword,
+      });
+      setCurrentPassword("");
+      setNewPassword("");
+      setFeedback({ kind: "ok", text: "Senha alterada com sucesso." });
+    } catch (err) {
+      setFeedback({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Senha atual incorreta.",
+      });
+    } finally {
+      setSavingPassword(false);
+    }
+  };
 
   return (
     <div
@@ -85,6 +179,200 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
             </Link>
           </div>
         ) : (
+          <div className="flex flex-col gap-6">
+            {/* Own-Profile Sub-Navigation Tabs (Ficha | Meus Envios | Editar Conta) */}
+            {isOwnProfile && (
+              <div className="flex flex-wrap items-center gap-2">
+                {(
+                  [
+                    { id: "sheet", label: "Ficha do Jogador" },
+                    { id: "submissions", label: "Meus Envios" },
+                    { id: "settings", label: "Editar Conta" },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(tab.id);
+                      setFeedback(null);
+                      if (tab.id === "settings" && !displayNameInput) {
+                        setDisplayNameInput(
+                          profile.displayName || profile.username
+                        );
+                      }
+                    }}
+                    className={`font-gta cursor-pointer rounded px-4 py-1.5 text-xs font-extrabold tracking-wider uppercase transition ${
+                      activeTab === tab.id
+                        ? "bg-white text-[#141026] shadow"
+                        : "border border-white/20 bg-[#141026]/65 text-white/75 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {activeTab === "submissions" && isOwnProfile ? (
+              <section className="rounded-lg border border-white/15 bg-[#141026]/70 p-6 backdrop-blur-xl">
+                <div className="mb-4 flex items-center justify-between border-b border-white/20 pb-2.5">
+                  <h2 className="font-gta flex items-center gap-2 text-lg font-extrabold tracking-wider text-white uppercase">
+                    <Send className="size-4 text-sky-300" />
+                    Meus Envios para a Comunidade
+                  </h2>
+                  <span className="font-mono text-xs text-white/60">
+                    {mySubmissions.length} registro(s)
+                  </span>
+                </div>
+
+                {loadingSubmissions ? (
+                  <div className="py-8 text-center text-xs text-white/60">
+                    Carregando envios...
+                  </div>
+                ) : mySubmissions.length === 0 ? (
+                  <div className="rounded border border-dashed border-white/15 py-8 text-center text-xs text-white/55">
+                    Você ainda não enviou fotos, vídeos ou novos locais no mapa.
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2.5">
+                    {mySubmissions.map((item) => {
+                      const badge =
+                        item.status === "approved"
+                          ? {
+                              cls: "border-emerald-400/40 bg-emerald-500/15 text-emerald-300",
+                              label: "Aprovado",
+                              icon: <Check className="size-3" />,
+                            }
+                          : item.status === "rejected"
+                            ? {
+                                cls: "border-red-400/40 bg-red-500/15 text-red-300",
+                                label: "Rejeitado",
+                                icon: <XCircle className="size-3" />,
+                              }
+                            : {
+                                cls: "border-amber-400/40 bg-amber-500/15 text-amber-300",
+                                label: "Pendente",
+                                icon: <Clock className="size-3" />,
+                              };
+
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded border border-white/15 bg-black/25 px-4 py-3"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-gta text-[11px] font-bold tracking-wider text-sky-300 uppercase">
+                              #{item.id} •{" "}
+                              {item.submissionType === "pin_photo"
+                                ? "Foto"
+                                : item.submissionType === "new_pin"
+                                  ? "Novo Local"
+                                  : "Guia em Vídeo"}{" "}
+                              • {new Date(item.createdAt).toLocaleDateString("pt-BR")}
+                            </div>
+                            <div className="truncate text-sm font-bold text-white">
+                              {item.targetPinTitlePt ??
+                                String(item.payload.titlePt ?? "Local enviado")}
+                            </div>
+                            {item.moderatorNotes && (
+                              <div className="mt-0.5 text-xs text-white/65">
+                                Nota da moderação: {item.moderatorNotes}
+                              </div>
+                            )}
+                          </div>
+                          <span
+                            className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-[11px] font-bold ${badge.cls}`}
+                          >
+                            {badge.icon}
+                            {badge.label}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            ) : activeTab === "settings" && isOwnProfile ? (
+              <section className="grid gap-6 md:grid-cols-2">
+                {feedback && (
+                  <div
+                    className={`rounded border px-4 py-2.5 text-xs font-semibold md:col-span-2 ${
+                      feedback.kind === "ok"
+                        ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
+                        : "border-red-400/40 bg-red-500/15 text-red-200"
+                    }`}
+                  >
+                    {feedback.text}
+                  </div>
+                )}
+
+                <form
+                  onSubmit={(e) => void handleSaveDisplayName(e)}
+                  className="flex flex-col gap-3 rounded-lg border border-white/15 bg-[#141026]/70 p-6 backdrop-blur-xl"
+                >
+                  <h2 className="font-gta flex items-center gap-2 text-lg font-extrabold tracking-wider text-white uppercase">
+                    <UserCog className="size-4 text-sky-300" />
+                    Nome de Exibição
+                  </h2>
+                  <label className="text-xs text-white/70">
+                    Como seu nome aparece no perfil e nos créditos
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={60}
+                    value={displayNameInput}
+                    onChange={(e) => setDisplayNameInput(e.target.value)}
+                    className="h-10 rounded border border-white/20 bg-black/40 px-3 text-sm text-white focus:border-sky-300 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={savingProfile}
+                    className="font-gta mt-1 h-10 cursor-pointer rounded bg-white text-xs font-extrabold tracking-wider text-[#141026] uppercase transition hover:bg-sky-200 disabled:opacity-50"
+                  >
+                    {savingProfile ? "Salvando..." : "Salvar Nome"}
+                  </button>
+                </form>
+
+                <form
+                  onSubmit={(e) => void handleChangePassword(e)}
+                  className="flex flex-col gap-3 rounded-lg border border-white/15 bg-[#141026]/70 p-6 backdrop-blur-xl"
+                >
+                  <h2 className="font-gta flex items-center gap-2 text-lg font-extrabold tracking-wider text-white uppercase">
+                    <KeyRound className="size-4 text-sky-300" />
+                    Alterar Senha
+                  </h2>
+                  <input
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Senha atual"
+                    className="h-10 rounded border border-white/20 bg-black/40 px-3 text-sm text-white placeholder:text-white/40 focus:border-sky-300 focus:outline-none"
+                  />
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Nova senha (mín. 8 caracteres)"
+                    className="h-10 rounded border border-white/20 bg-black/40 px-3 text-sm text-white placeholder:text-white/40 focus:border-sky-300 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={savingPassword}
+                    className="font-gta mt-1 h-10 cursor-pointer rounded bg-white text-xs font-extrabold tracking-wider text-[#141026] uppercase transition hover:bg-sky-200 disabled:opacity-50"
+                  >
+                    {savingPassword ? "Atualizando..." : "Atualizar Senha"}
+                  </button>
+                </form>
+              </section>
+            ) : (
           <div className="flex flex-col gap-8">
             {/* GTA 6 Character Sheet Split Layout (Inspired by Jason / Lucia PS5 Screen) */}
             <section className="grid gap-8 md:grid-cols-[300px_1fr] md:items-start">
@@ -235,6 +523,8 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                 </div>
               )}
             </section>
+          </div>
+            )}
           </div>
         )}
       </main>

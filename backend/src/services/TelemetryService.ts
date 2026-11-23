@@ -84,4 +84,19 @@ export class TelemetryService {
       /* Never block or fail API responses due to telemetry storage issues */
     });
   }
+
+  public async pruneExpiredTelemetry(): Promise<{
+    deletedAnalytics: number;
+    deletedApiLogs: number;
+  }> {
+    if (!this.repo.pruneOldLogs) {
+      return { deletedAnalytics: 0, deletedApiLogs: 0 };
+    }
+    const now = Date.now();
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    return this.repo.pruneOldLogs({
+      analyticsCutoffMs: now - 90 * DAY_MS,
+      apiLogsCutoffMs: now - 30 * DAY_MS,
+    });
+  }
 }

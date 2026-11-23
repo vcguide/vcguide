@@ -228,9 +228,38 @@ export function MapWorkspace({
         setAllCategoriesVisible(requested, true);
       }
     }
+
+    const routeParam = params.get("route");
+    if (routeParam) {
+      const routeIds = routeParam
+        .split(",")
+        .map((s) => Number(s.trim()))
+        .filter((n) => Number.isInteger(n) && n > 0)
+        .slice(0, 60);
+      if (routeIds.length > 0) {
+        void mapApi
+          .planStreetRoute({
+            pinIds: routeIds,
+            optimizeOrder: false,
+          })
+          .then((result) => {
+            if (result.stops.length > 0) {
+              setActiveRoute({
+                id: `shared-${Date.now()}`,
+                label: "Rota Compartilhada",
+                data: result,
+              });
+            }
+          })
+          .catch(() => {
+            /* Ignore invalid shared route IDs */
+          });
+      }
+    }
   }, [
     initialSelectedPinSlug,
     allCategorySlugs,
+    mapApi,
     setAllCategoriesVisible,
     setSelectedPinSlug,
     setSidebarOpen,

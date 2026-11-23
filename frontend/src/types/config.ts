@@ -252,6 +252,15 @@ export interface PinFeatureCollectionDto {
   features: PinFeatureDto[];
 }
 
+export interface PinTipDto {
+  id: number;
+  pinId: number;
+  content: string;
+  votesCount: number;
+  authorUsername: string | null;
+  createdAt: number;
+}
+
 export interface PinVideoDto {
   id: number;
   provider: string;

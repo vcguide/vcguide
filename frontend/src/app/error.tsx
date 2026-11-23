@@ -24,7 +24,7 @@ export default function GlobalSegmentError({
         <button
           type="button"
           onClick={reset}
-          className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-r from-fuchsia-600 via-rose-500 to-orange-500 px-5 py-2.5 text-xs font-bold text-white shadow-lg transition hover:opacity-95"
+          className="font-gta mt-5 inline-flex cursor-pointer items-center gap-2 rounded bg-white px-5 py-2.5 text-xs font-extrabold tracking-wider text-[#141026] uppercase shadow-lg transition hover:bg-sky-200"
         >
           <RotateCcw className="size-3.5" />
           Tentar novamente

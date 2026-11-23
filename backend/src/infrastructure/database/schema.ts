@@ -444,3 +444,21 @@ export const apiRequestLogs = pgTable(
     index("idx_api_request_logs_route_status").on(table.route, table.statusCode),
   ]
 );
+
+export const pinTips = pgTable(
+  "pin_tips",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    pinId: bigint("pin_id", { mode: "number" })
+      .notNull()
+      .references(() => pins.id, { onDelete: "cascade" }),
+    userId: bigint("user_id", { mode: "number" }).references(() => users.id, {
+      onDelete: "set null",
+    }),
+    content: text("content").notNull(),
+    votesCount: integer("votes_count").notNull().default(1),
+    status: varchar("status", { length: 20 }).notNull().default("approved"),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (table) => [index("idx_pin_tips_pin_votes").on(table.pinId, table.votesCount)]
+);

@@ -97,7 +97,7 @@ export function VideoFacadeCard({
 
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
 
-            <div className="relative z-10 flex size-14 items-center justify-center rounded-full bg-gradient-to-r from-fuchsia-600 to-orange-500 text-white shadow-xl ring-4 ring-white/20 transition group-hover:scale-110">
+            <div className="relative z-10 flex size-14 items-center justify-center rounded-full bg-white text-[#141026] shadow-xl ring-4 ring-sky-300/30 transition group-hover:scale-110 group-hover:bg-sky-200">
               <Play className="ml-0.5 size-6 fill-current" />
             </div>
 
@@ -116,7 +116,7 @@ export function VideoFacadeCard({
             {video.titlePt}
           </div>
           <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-zinc-400">
-            <Video className="size-3 shrink-0 text-pink-400" />
+            <Video className="size-3 shrink-0 text-sky-300" />
             <span className="truncate">{video.creatorName}</span>
           </div>
         </div>
@@ -128,9 +128,9 @@ export function VideoFacadeCard({
               disabled={voting}
               onClick={() => void handleVote()}
               title="Marcar este guia em vídeo como útil"
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-semibold text-zinc-200 transition hover:border-pink-400/50 hover:bg-pink-500/20 hover:text-white disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-1 rounded border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-semibold text-white/85 transition hover:border-sky-300/60 hover:bg-white hover:text-[#141026] disabled:opacity-50"
             >
-              <ThumbsUp className="size-3 text-pink-400" />
+              <ThumbsUp className="size-3 text-sky-300" />
               <span>{localVotes}</span>
             </button>
           )}

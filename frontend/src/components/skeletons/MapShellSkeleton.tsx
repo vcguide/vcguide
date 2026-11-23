@@ -15,7 +15,7 @@ export function MapShellSkeleton() {
 
       {/* Floating Sidebar Skeleton */}
       <aside className="absolute top-3 left-3 z-20 hidden w-[345px] flex-col overflow-hidden rounded-2xl border border-white/15 bg-zinc-950/90 shadow-2xl backdrop-blur-xl md:bottom-3 md:flex">
-        <div className="bg-gradient-to-br from-fuchsia-600/80 via-rose-500/80 to-orange-500/80 p-4">
+        <div className="bg-gradient-to-br from-[#1b1533] via-[#2c2155] to-[#4d358c] p-4">
           <div className="mb-3 flex items-center justify-between">
             <Skeleton className="h-7 w-32 rounded-lg bg-white/25" />
             <Skeleton className="h-7 w-24 rounded-full bg-white/25" />

@@ -235,4 +235,41 @@ export class UserRepository implements IUserRepository {
       return row;
     });
   }
+
+  public async updateProfile(input: {
+    userId: number;
+    displayName: string;
+    updatedAt: number;
+  }): Promise<UserRecord> {
+    const updated = await this.database
+      .getDb()
+      .update(users)
+      .set({
+        displayName: input.displayName,
+        updatedAt: input.updatedAt,
+      })
+      .where(eq(users.id, input.userId))
+      .returning();
+
+    const row = updated[0];
+    if (!row) {
+      throw new Error(`User ${input.userId} not found during profile update.`);
+    }
+    return row;
+  }
+
+  public async updatePasswordHash(input: {
+    userId: number;
+    passwordHash: string;
+    updatedAt: number;
+  }): Promise<void> {
+    await this.database
+      .getDb()
+      .update(users)
+      .set({
+        passwordHash: input.passwordHash,
+        updatedAt: input.updatedAt,
+      })
+      .where(eq(users.id, input.userId));
+  }
 }

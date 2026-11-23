@@ -4,6 +4,7 @@ import {
   RateLimitError,
   ValidationError,
 } from "../domain/errors/AppError.js";
+import { PINS_CACHE_KEY_VERSION } from "./PinService.js";
 import type {
   AuthenticatedUser,
   ICacheService,
@@ -11,6 +12,7 @@ import type {
   IConfigProvider,
   IPinRepository,
   PinSubmissionRecord,
+  PinTipRecord,
   PinVideoRecord,
   PublicUserProfileRecord,
 } from "../domain/interfaces/index.js";
@@ -120,7 +122,8 @@ export class CommunityService {
     if (status === "approved") {
       await Promise.all([
         this.cache.del(this.cache.key("pin", input.pinSlug)),
-        this.cache.del(this.cache.key("pins", "published", "v4")),
+        this.cache.del(this.cache.key("pins", "published", PINS_CACHE_KEY_VERSION)),
+        this.cache.del(this.cache.key("catalog", "summary", PINS_CACHE_KEY_VERSION)),
       ]);
     }
 
@@ -160,6 +163,13 @@ export class CommunityService {
     return this.communityRepo.listSubmissions(status);
   }
 
+  public async listUserSubmissions(
+    userId: number
+  ): Promise<PinSubmissionRecord[]> {
+    if (!this.communityRepo.listUserSubmissions) return [];
+    return this.communityRepo.listUserSubmissions(userId);
+  }
+
   public async reviewSubmission(input: {
     submissionId: number;
     decision: "approved" | "rejected";
@@ -174,7 +184,8 @@ export class CommunityService {
     if (reviewed.affectedPinSlug) {
       await Promise.all([
         this.cache.del(this.cache.key("pin", reviewed.affectedPinSlug)),
-        this.cache.del(this.cache.key("pins", "published", "v4")),
+        this.cache.del(this.cache.key("pins", "published", PINS_CACHE_KEY_VERSION)),
+        this.cache.del(this.cache.key("catalog", "summary", PINS_CACHE_KEY_VERSION)),
       ]);
     }
 
@@ -279,5 +290,66 @@ export class CommunityService {
       throw new NotFoundError("user.error.not_found");
     }
     return profile;
+  }
+
+  public async listPinTips(pinSlug: string): Promise<PinTipRecord[]> {
+    const pin = await this.pinRepo.findPublishedBySlug(pinSlug);
+    if (!pin) {
+      throw new NotFoundError("map.pin.not_found");
+    }
+    if (!this.communityRepo.listPinTips) return [];
+    return this.communityRepo.listPinTips(pin.id);
+  }
+
+  public async createPinTip(input: {
+    pinSlug: string;
+    content: string;
+    actor: AuthenticatedUser;
+  }): Promise<PinTipRecord> {
+    const rate = await this.cache.checkRateLimit(
+      "pin_tip_submit",
+      String(input.actor.id),
+      10,
+      3600
+    );
+    if (!rate.allowed) {
+      throw new RateLimitError();
+    }
+
+    const pin = await this.pinRepo.findPublishedBySlug(input.pinSlug);
+    if (!pin) {
+      throw new NotFoundError("map.pin.not_found");
+    }
+    if (!this.communityRepo.createPinTip) {
+      throw new Error("Pin tips repository not configured.");
+    }
+    return this.communityRepo.createPinTip({
+      pinId: pin.id,
+      userId: input.actor.id,
+      content: input.content.trim(),
+    });
+  }
+
+  public async votePinTip(
+    tipId: number,
+    actorId: number
+  ): Promise<{ tipId: number; votesCount: number }> {
+    const rate = await this.cache.checkRateLimit(
+      "pin_tip_vote",
+      `${actorId}:${tipId}`,
+      3,
+      60
+    );
+    if (!rate.allowed) {
+      throw new RateLimitError();
+    }
+    if (!this.communityRepo.incrementTipVotes) {
+      throw new NotFoundError("map.pin.not_found");
+    }
+    const updated = await this.communityRepo.incrementTipVotes(tipId);
+    if (!updated) {
+      throw new NotFoundError("map.pin.not_found");
+    }
+    return updated;
   }
 }

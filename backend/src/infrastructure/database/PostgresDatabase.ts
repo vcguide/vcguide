@@ -19,6 +19,7 @@ export class PostgresDatabase implements IDatabaseClient {
       max: 15,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 3_000,
+      statement_timeout: 10_000,
     });
     this.db = drizzle(this.pool, { schema });
   }

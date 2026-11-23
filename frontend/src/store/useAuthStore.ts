@@ -21,6 +21,7 @@ interface AuthStoreState {
     login: LoginResponseDto,
     syncMode?: SyncPreferenceMode
   ) => void;
+  setUser: (user: AuthUserDto) => void;
   setSyncMode: (mode: SyncPreferenceMode, syncedAt?: number | null) => void;
   clearSession: () => void;
 }
@@ -46,6 +47,8 @@ export const useAuthStore = create<AuthStoreState>()(
           role: login.role,
           syncMode,
         }),
+
+      setUser: (user) => set({ user }),
 
       setSyncMode: (mode, syncedAt = Date.now()) =>
         set({

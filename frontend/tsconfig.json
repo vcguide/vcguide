@@ -38,6 +38,8 @@
   ],
   "exclude": [
     "node_modules",
-    ".agents"
+    ".agents",
+    "e2e",
+    "playwright.config.ts"
   ]
 }

@@ -138,34 +138,34 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
   };
 
   return (
-    <div className="h-[100dvh] overflow-y-auto bg-zinc-950 text-zinc-100">
+    <div className="h-[100dvh] overflow-y-auto bg-gradient-to-br from-[#141026] via-[#1c163a] to-[#120e21] text-white">
       <div className="mx-auto max-w-5xl px-4 py-8">
         <Link
           href="/"
-          className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-pink-400 hover:text-pink-300"
+          className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300 hover:text-white"
         >
           <ArrowLeft className="size-3.5" />
           Voltar para o Mapa
         </Link>
 
-        <div className="mb-6">
-          <h1 className="flex items-center gap-2.5 text-2xl font-extrabold tracking-tight text-white md:text-3xl">
-            <Gamepad2 className="size-7 text-pink-500" />
+        <div className="mb-6 border-b border-white/15 pb-4">
+          <h1 className="font-gta flex items-center gap-2.5 text-2xl font-extrabold tracking-wider text-white uppercase md:text-3xl">
+            <Gamepad2 className="size-7 text-sky-300" />
             Códigos de Trapaça — GTA 6
           </h1>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-white/65">
             Sequências oficiais verificadas para PS5 e Xbox Series X|S no Modo
             História.
           </p>
         </div>
 
         {/* How to Activate Banner with Real Controller Buttons */}
-        <div className="mb-5 rounded-2xl border border-pink-500/25 bg-pink-500/[0.06] p-4">
-          <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-pink-300">
+        <div className="mb-5 rounded border border-sky-400/25 bg-[#141026]/85 p-4 backdrop-blur-md">
+          <div className="font-gta mb-2 flex items-center gap-1.5 text-xs font-bold tracking-wider text-sky-300 uppercase">
             <Info className="size-4" />
             Como ativar no controle ({platform === "ps5" ? "PS5" : "Xbox Series"})
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-200">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-white/90">
             <span>1. Abra o celular com</span>
             <ControllerKeyBadge token="UP" platform={platform} />
             <span>2. Segure</span>
@@ -180,7 +180,7 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
             />
             <span>3. Digite as setas no D-Pad.</span>
           </div>
-          <p className="mt-2 text-[11px] text-zinc-400">
+          <p className="mt-2 text-[11px] text-white/60">
             Os códigos liberam em Progresso → Trapaças após concluir a história
             e o desafio de cada código. Ativar trapaças desativa troféus/conquistas
             e salvamento na sessão atual.
@@ -188,15 +188,15 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
         </div>
 
         {/* Platform Switcher (PS5 & Xbox Series ONLY) + Search */}
-        <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-white/10 bg-zinc-900/70 p-4 md:flex-row md:items-center md:justify-between">
-          <div className="inline-flex rounded-xl border border-white/10 bg-zinc-950 p-1">
+        <div className="mb-5 flex flex-col gap-3 rounded border border-white/15 bg-[#141026]/80 p-4 md:flex-row md:items-center md:justify-between">
+          <div className="inline-flex rounded border border-white/15 bg-black/40 p-1">
             <button
               type="button"
               onClick={() => setPlatform("ps5")}
-              className={`cursor-pointer rounded-lg px-4 py-2 text-xs font-bold transition ${
+              className={`font-gta cursor-pointer rounded px-4 py-1.5 text-xs font-extrabold tracking-wider uppercase transition ${
                 platform === "ps5"
-                  ? "bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow"
-                  : "text-zinc-400 hover:text-white"
+                  ? "bg-white text-[#141026] shadow"
+                  : "text-white/70 hover:text-white"
               }`}
             >
               PlayStation 5
@@ -204,10 +204,10 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
             <button
               type="button"
               onClick={() => setPlatform("xbox")}
-              className={`cursor-pointer rounded-lg px-4 py-2 text-xs font-bold transition ${
+              className={`font-gta cursor-pointer rounded px-4 py-1.5 text-xs font-extrabold tracking-wider uppercase transition ${
                 platform === "xbox"
-                  ? "bg-gradient-to-r from-emerald-500 to-green-600 text-white shadow"
-                  : "text-zinc-400 hover:text-white"
+                  ? "bg-white text-[#141026] shadow"
+                  : "text-white/70 hover:text-white"
               }`}
             >
               Xbox Series X|S
@@ -215,13 +215,13 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
           </div>
 
           <div className="relative w-full md:w-72">
-            <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-zinc-500" />
+            <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-white/45" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Buscar código ou efeito..."
-              className="h-9 w-full rounded-xl border border-white/15 bg-zinc-950 pr-3 pl-9 text-xs text-white placeholder:text-zinc-500 focus:border-pink-400 focus:outline-none"
+              className="h-9 w-full rounded border border-white/15 bg-black/40 pr-3 pl-9 text-xs text-white placeholder:text-white/45 focus:border-sky-300 focus:outline-none"
             />
           </div>
         </div>
@@ -233,10 +233,10 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
               key={cat.id}
               type="button"
               onClick={() => setCategory(cat.id)}
-              className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`font-gta cursor-pointer rounded border px-3.5 py-1.5 text-xs font-bold tracking-wider uppercase transition ${
                 category === cat.id
-                  ? "border-pink-500/60 bg-pink-500/20 text-pink-200"
-                  : "border-white/10 bg-white/5 text-zinc-400 hover:text-white"
+                  ? "border-white bg-white text-[#141026]"
+                  : "border-white/15 bg-white/5 text-white/75 hover:bg-white/10 hover:text-white"
               }`}
             >
               {cat.label}
@@ -258,7 +258,7 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
             return (
               <article
                 key={cheat.slug}
-                className="flex flex-col justify-between gap-3.5 rounded-2xl border border-white/10 bg-zinc-900/80 p-4 transition hover:border-pink-500/35"
+                className="flex flex-col justify-between gap-3.5 rounded border border-white/15 bg-[#141026]/85 p-4 transition hover:border-sky-300/45"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">

@@ -328,3 +328,15 @@ CREATE TABLE IF NOT EXISTS api_request_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_api_request_logs_ts ON api_request_logs(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_api_request_logs_route_status ON api_request_logs(route, status_code);
+
+-- 11. PIN_TIPS (Dicas Curtas da Comunidade nos Pinos com Upvotes)
+CREATE TABLE IF NOT EXISTS pin_tips (
+    id BIGSERIAL PRIMARY KEY,
+    pin_id BIGINT NOT NULL REFERENCES pins(id) ON DELETE CASCADE,
+    user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    content TEXT NOT NULL,
+    votes_count INTEGER NOT NULL DEFAULT 1,
+    status VARCHAR(20) NOT NULL DEFAULT 'approved',
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_pin_tips_pin_votes ON pin_tips(pin_id, votes_count DESC, created_at DESC);

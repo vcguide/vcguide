@@ -5,6 +5,7 @@ import type {
   PinDetailDto,
   PinFeatureCollectionDto,
   PinSubmissionDto,
+  PinTipDto,
   PinVideoDto,
   PublicUserProfileDto,
 } from "@/types/config";
@@ -161,6 +162,13 @@ export class MapApiService {
     return response.data.submissions;
   }
 
+  public async listMySubmissions(token: string): Promise<PinSubmissionDto[]> {
+    const response = await this.httpClient.get<
+      ApiEnvelopeDto<{ submissions: PinSubmissionDto[] }>
+    >("/v1/me/submissions", { bearerToken: token });
+    return response.data.submissions;
+  }
+
   public async reviewSubmission(
     submissionId: number,
     payload: { decision: "approved" | "rejected"; moderatorNotes?: string },
@@ -225,5 +233,33 @@ export class MapApiService {
       ApiEnvelopeDto<{ profile: PublicUserProfileDto }>
     >(`/v1/public/users/${encodeURIComponent(username)}`);
     return response.data.profile;
+  }
+
+  public async listPinTips(slug: string): Promise<PinTipDto[]> {
+    const response = await this.httpClient.get<
+      ApiEnvelopeDto<{ tips: PinTipDto[] }>
+    >(`/v1/public/pins/${encodeURIComponent(slug)}/tips`);
+    return response.data.tips;
+  }
+
+  public async submitPinTip(
+    slug: string,
+    content: string,
+    token: string
+  ): Promise<PinTipDto> {
+    const response = await this.httpClient.post<
+      ApiEnvelopeDto<{ tip: PinTipDto }>
+    >(`/v1/pins/${encodeURIComponent(slug)}/tips`, { content }, { bearerToken: token });
+    return response.data.tip;
+  }
+
+  public async votePinTip(
+    tipId: number,
+    token: string
+  ): Promise<{ tipId: number; votesCount: number }> {
+    const response = await this.httpClient.post<
+      ApiEnvelopeDto<{ tipId: number; votesCount: number }>
+    >(`/v1/tips/${tipId}/vote`, {}, { bearerToken: token });
+    return response.data;
   }
 }

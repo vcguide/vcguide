@@ -1,3 +1,4 @@
+import { lt } from "drizzle-orm";
 import type {
   AnalyticsEventInput,
   ApiRequestLogInput,
@@ -60,5 +61,24 @@ export class TelemetryRepository implements ITelemetryRepository {
       countryCode: log.countryCode ?? null,
       createdAt: log.createdAt,
     });
+  }
+
+  public async pruneOldLogs(input: {
+    analyticsCutoffMs: number;
+    apiLogsCutoffMs: number;
+  }): Promise<{ deletedAnalytics: number; deletedApiLogs: number }> {
+    const db = this.database.getDb();
+    const deletedAnalytics = await db
+      .delete(analyticsEvents)
+      .where(lt(analyticsEvents.createdAt, input.analyticsCutoffMs))
+      .returning({ id: analyticsEvents.id });
+    const deletedApiLogs = await db
+      .delete(apiRequestLogs)
+      .where(lt(apiRequestLogs.createdAt, input.apiLogsCutoffMs))
+      .returning({ id: apiRequestLogs.id });
+    return {
+      deletedAnalytics: deletedAnalytics.length,
+      deletedApiLogs: deletedApiLogs.length,
+    };
   }
 }

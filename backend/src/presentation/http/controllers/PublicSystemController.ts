@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { ITranslationService } from "../../../domain/interfaces/index.js";
 import type { HealthService } from "../../../services/HealthService.js";
@@ -46,8 +47,19 @@ export class PublicSystemController {
     });
   };
 
-  public getConfig = async (_request: FastifyRequest, reply: FastifyReply) => {
+  public getConfig = async (request: FastifyRequest, reply: FastifyReply) => {
     const snapshot = await this.catalogService.getConfigSnapshot();
+    const etagHash = createHash("sha1")
+      .update(`${snapshot.app.version}:${snapshot.categories.categories.length}:${snapshot.regions.regions.length}`)
+      .digest("hex")
+      .slice(0, 16);
+    const etag = `W/"cfg-${etagHash}"`;
+    reply
+      .header("Cache-Control", "public, max-age=120, stale-while-revalidate=600")
+      .header("ETag", etag);
+    if (request.headers["if-none-match"] === etag) {
+      return reply.code(304).send();
+    }
     return reply.code(200).send(snapshot);
   };
 

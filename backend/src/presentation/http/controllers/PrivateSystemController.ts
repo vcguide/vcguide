@@ -13,6 +13,15 @@ const UpdatePreferencesBodySchema = z.object({
   hideFoundPins: z.boolean().optional(),
 });
 
+const UpdateProfileBodySchema = z.object({
+  displayName: z.string().trim().min(2).max(60),
+});
+
+const ChangePasswordBodySchema = z.object({
+  currentPassword: z.string().min(6).max(128),
+  newPassword: z.string().min(8).max(128),
+});
+
 export class PrivateSystemController {
   private readonly authService: AuthService;
   private readonly translator: ITranslationService;
@@ -86,6 +95,73 @@ export class PrivateSystemController {
         messageKey: "auth.me.success",
         lang,
         data: { user },
+      })
+    );
+  };
+
+  public updateProfile = async (
+    request: FastifyRequest,
+    reply: FastifyReply
+  ) => {
+    if (!request.authUser) {
+      throw new UnauthorizedError("auth.error.unauthorized");
+    }
+    const parsed = UpdateProfileBodySchema.safeParse(request.body ?? {});
+    if (!parsed.success) {
+      throw new ValidationError(
+        undefined,
+        parsed.error.issues.map((issue) => ({
+          name: issue.path.join(".") || "body",
+          reason: issue.message,
+        }))
+      );
+    }
+    const lang = this.translator.resolveLanguage(
+      (request.headers["x-language"] as string | undefined) ??
+        request.headers["accept-language"]
+    );
+    const user = await this.authService.updateProfile(
+      request.authUser.id,
+      parsed.data
+    );
+    return reply.code(200).send(
+      this.messages.build({
+        code: "USER_PROFILE_UPDATED",
+        messageKey: "auth.me.success",
+        lang,
+        data: { user },
+      })
+    );
+  };
+
+  public changePassword = async (
+    request: FastifyRequest,
+    reply: FastifyReply
+  ) => {
+    if (!request.authUser) {
+      throw new UnauthorizedError("auth.error.unauthorized");
+    }
+    const parsed = ChangePasswordBodySchema.safeParse(request.body ?? {});
+    if (!parsed.success) {
+      throw new ValidationError(
+        undefined,
+        parsed.error.issues.map((issue) => ({
+          name: issue.path.join(".") || "body",
+          reason: issue.message,
+        }))
+      );
+    }
+    const lang = this.translator.resolveLanguage(
+      (request.headers["x-language"] as string | undefined) ??
+        request.headers["accept-language"]
+    );
+    await this.authService.changePassword(request.authUser.id, parsed.data);
+    return reply.code(200).send(
+      this.messages.build({
+        code: "USER_PASSWORD_UPDATED",
+        messageKey: "auth.me.success",
+        lang,
+        data: { updated: true },
       })
     );
   };

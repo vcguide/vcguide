@@ -43,6 +43,32 @@ export function registerPrivateRoutes(
     privateController.updatePreferences
   );
 
+  app.patch(
+    "/v1/me/profile",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Privado"],
+        summary: "Atualiza o nome de exibição do usuário autenticado",
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    privateController.updateProfile
+  );
+
+  app.patch(
+    "/v1/me/password",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Privado"],
+        summary: "Altera a senha da conta autenticada mediante confirmação da senha atual",
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    privateController.changePassword
+  );
+
   app.post(
     "/v1/auth/logout",
     {
@@ -262,6 +288,45 @@ export function registerPrivateRoutes(
         },
       },
       communityController.voteVideo
+    );
+
+    app.post<{ Params: { slug: string } }>(
+      "/v1/pins/:slug/tips",
+      {
+        preHandler: [authGuard.requireAuth],
+        schema: {
+          tags: ["Comunidade"],
+          summary: "Publica uma dica curta da comunidade em um pino do mapa",
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      communityController.submitPinTip
+    );
+
+    app.post<{ Params: { id: string } }>(
+      "/v1/tips/:id/vote",
+      {
+        preHandler: [authGuard.requireAuth],
+        schema: {
+          tags: ["Comunidade"],
+          summary: "Registra voto útil em uma dica da comunidade",
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      communityController.votePinTip
+    );
+
+    app.get(
+      "/v1/me/submissions",
+      {
+        preHandler: [authGuard.requireAuth],
+        schema: {
+          tags: ["Privado"],
+          summary: "Lista os envios de fotos, vídeos e novos pinos feitos pelo usuário autenticado",
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      communityController.listMySubmissions
     );
 
     app.get<{ Querystring: { status?: string } }>(
