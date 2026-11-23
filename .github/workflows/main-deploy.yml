@@ -119,6 +119,7 @@ jobs:
             exec 9>/tmp/gta6maps-vps-deploy.lock
             flock -w 300 9
             mkdir -p /opt/gta6maps
+            rm -rf /opt/gta6maps/infra/grafana/provisioning/dashboards
             tar -xzf /tmp/gta6maps-stack.tar.gz -C /opt/gta6maps
             rm -f /tmp/gta6maps-stack.tar.gz
             cd /opt/gta6maps
@@ -139,6 +140,7 @@ jobs:
             export NEXT_PUBLIC_APP_URL="${NEXT_PUBLIC_APP_URL}"
             export NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL}"
             docker compose up -d --build --remove-orphans
+            docker compose up -d --force-recreate grafana
 
             echo "Verificando Back-End em http://127.0.0.1:3401/v1/public/health?strict=1..."
             BACK_OK=0
@@ -184,6 +186,18 @@ jobs:
                   apt-get update -qq && apt-get install -y -qq certbot python3-certbot-nginx
                 fi
                 certbot --nginx -d gta6maps.198.89.99.42.sslip.io --non-interactive --agree-tos --register-unsafely-without-email --redirect || true
+                nginx -t && systemctl reload nginx
+              fi
+
+              # Configurar Nginx do Host + SSL Let's Encrypt para https://grafana.gta6maps.198.89.99.42.sslip.io
+              if [ ! -f /etc/nginx/sites-available/grafana.gta6maps ]; then
+                cp /opt/gta6maps/infra/nginx/host-grafana.gta6maps.conf /etc/nginx/sites-available/grafana.gta6maps
+              fi
+              ln -sf /etc/nginx/sites-available/grafana.gta6maps /etc/nginx/sites-enabled/grafana.gta6maps
+              nginx -t && systemctl reload nginx
+
+              if [ ! -f /etc/letsencrypt/live/grafana.gta6maps.198.89.99.42.sslip.io/fullchain.pem ]; then
+                certbot --nginx -d grafana.gta6maps.198.89.99.42.sslip.io --non-interactive --agree-tos --register-unsafely-without-email --redirect || true
                 nginx -t && systemctl reload nginx
               fi
             fi
