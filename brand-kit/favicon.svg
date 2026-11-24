@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- GTA6 Maps Official Radar Favicon (Rockstar HUD Style) -->
+  <!-- Outer dark radar square with thick black game-HUD border -->
+  <rect x="3" y="3" width="58" height="58" rx="12" fill="#141026" stroke="#000000" stroke-width="5"/>
+  <!-- Subtle tactical minimap streets inside radar -->
+  <path d="M8 42L24 38L40 44L56 36" stroke="#2D2254" stroke-width="4" stroke-linecap="round"/>
+  <path d="M22 8L26 56" stroke="#2D2254" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Classic GTA purple GPS waypoint route line -->
+  <path d="M12 52L27 42L32 35" stroke="#A855F7" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Authentic GTA Player GPS Arrowhead (thick black contour + pure white fill) -->
+  <path d="M32 11L49 48L32 40.5L15 48L32 11Z" fill="#FFFFFF" stroke="#000000" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Inner tactical bevel highlight -->
+  <path d="M32 16.5L43 42L32 37V16.5Z" fill="#E5E7EB"/>
+</svg>
