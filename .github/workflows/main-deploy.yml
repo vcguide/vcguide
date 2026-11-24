@@ -142,6 +142,12 @@ jobs:
             docker compose up -d --build --remove-orphans
             docker compose up -d --force-recreate grafana
 
+            # Remover pastas vazias antigas no Grafana (deixar apenas "GTA6 Maps")
+            sleep 5
+            for folder_uid in \$(curl -s -u admin:gta6maps_grafana_2026 http://127.0.0.1:3402/api/folders | grep -oE '"uid":"[^"]+","title":"0[1-4] - [^"]+"' | sed -E 's/"uid":"([^"]+)".*/\1/'); do
+              curl -s -X DELETE -u admin:gta6maps_grafana_2026 "http://127.0.0.1:3402/api/folders/\${folder_uid}" >/dev/null || true
+            done
+
             echo "Verificando Back-End em http://127.0.0.1:3401/v1/public/health?strict=1..."
             BACK_OK=0
             for i in \$(seq 1 25); do

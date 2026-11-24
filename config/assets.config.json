@@ -506,6 +506,16 @@
       "path": "/assets/icons/official/style-unlocks.png",
       "colorHex": "#f472b6",
       "labelPt": "Desbloqueios de Estilo"
+    },
+    "shopping-mall": {
+      "path": "/assets/icons/official/shopping-mall.svg",
+      "colorHex": "#7c3aed",
+      "labelPt": "Shopping"
+    },
+    "qr-code": {
+      "path": "/assets/icons/official/qr-code.svg",
+      "colorHex": "#0284c7",
+      "labelPt": "Código QR"
     }
   }
 }

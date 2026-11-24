@@ -504,6 +504,14 @@ export interface ICommunityRepository {
     submissionId: number;
     status: "pending";
   }>;
+  publishDirectPin?(input: {
+    titlePt: string;
+    categorySlug: string;
+    regionSlug?: string | null;
+    descriptionPt?: string | null;
+    x: number;
+    y: number;
+  }): Promise<{ pinId: number; pinSlug: string }>;
   incrementVideoVotes(videoId: number): Promise<{
     videoId: number;
     pinSlug: string;

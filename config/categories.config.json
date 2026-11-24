@@ -803,6 +803,28 @@
       "colorHex": "#94a3b8",
       "defaultVisible": true,
       "sortOrder": 730
+    },
+    {
+      "slug": "shopping-malls",
+      "groupKey": "shops",
+      "groupLabelPt": "Lojas",
+      "namePt": "Shoppings",
+      "nameEn": "Shopping Malls",
+      "iconKey": "shopping-mall",
+      "colorHex": "#7c3aed",
+      "defaultVisible": true,
+      "sortOrder": 165
+    },
+    {
+      "slug": "qr-codes",
+      "groupKey": "collectibles",
+      "groupLabelPt": "Colecionáveis",
+      "namePt": "Códigos QR",
+      "nameEn": "QR Codes",
+      "iconKey": "qr-code",
+      "colorHex": "#0284c7",
+      "defaultVisible": true,
+      "sortOrder": 705
     }
   ]
 }

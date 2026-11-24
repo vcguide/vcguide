@@ -196,6 +196,72 @@ export class CommunityRepository implements ICommunityRepository {
     };
   }
 
+  public async publishDirectPin(input: {
+    titlePt: string;
+    categorySlug: string;
+    regionSlug?: string | null;
+    descriptionPt?: string | null;
+    x: number;
+    y: number;
+  }): Promise<{ pinId: number; pinSlug: string }> {
+    const now = Date.now();
+    const db = this.database.getDb();
+
+    const [catRow] = await db
+      .select({ id: categories.id })
+      .from(categories)
+      .where(eq(categories.slug, input.categorySlug))
+      .limit(1);
+    const resolvedCat =
+      catRow ?? (await db.select({ id: categories.id }).from(categories).limit(1))[0];
+    if (!resolvedCat) {
+      throw new Error("Nenhuma categoria configurada no banco.");
+    }
+
+    let regionId: number | null = null;
+    if (input.regionSlug) {
+      const [regRow] = await db
+        .select({ id: regions.id })
+        .from(regions)
+        .where(eq(regions.slug, input.regionSlug))
+        .limit(1);
+      regionId = regRow?.id ?? null;
+    }
+
+    const baseSlug = input.titlePt
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 72);
+    const uniqueSlug = `custom-${baseSlug || "local"}-${now}`;
+
+    const [created] = await db
+      .insert(pins)
+      .values({
+        slug: uniqueSlug,
+        categoryId: resolvedCat.id,
+        regionId,
+        titlePt: input.titlePt,
+        descriptionPt: input.descriptionPt ?? null,
+        x: input.x,
+        y: input.y,
+        status: "published",
+        verified: true,
+        createdByUserId: null,
+        updatedByUserId: null,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning({ id: pins.id, slug: pins.slug });
+
+    return {
+      pinId: created?.id ?? 0,
+      pinSlug: created?.slug ?? uniqueSlug,
+    };
+  }
+
   public async incrementVideoVotes(videoId: number): Promise<{
     videoId: number;
     pinSlug: string;

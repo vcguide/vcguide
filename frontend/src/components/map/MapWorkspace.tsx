@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
@@ -79,6 +79,7 @@ export function MapWorkspace({
   initialSelectedPinSlug = null,
 }: MapWorkspaceProps) {
   const { setLanguage, t } = useTranslation();
+  const queryClient = useQueryClient();
   const mapApi = useMemo(() => new MapApiService(), []);
   const checklistApi = useMemo(() => new ChecklistApiService(), []);
   const authApi = useMemo(() => new AuthApiService(), []);
@@ -104,6 +105,13 @@ export function MapWorkspace({
 
   const token = useAuthStore((s) => s.token);
   const user = useAuthStore((s) => s.user);
+  const storedRole = useAuthStore((s) => s.role);
+  const effectiveRole = storedRole ?? user?.role ?? null;
+  const isAdminDirect = Boolean(
+    token &&
+      effectiveRole &&
+      (effectiveRole.code === "admin" || effectiveRole.code === "owner")
+  );
   const setSyncMode = useAuthStore((s) => s.setSyncMode);
   const clearSession = useAuthStore((s) => s.clearSession);
 
@@ -563,7 +571,7 @@ export function MapWorkspace({
     }
     setIsSubmittingPin(true);
     try {
-      await mapApi.submitNewPin(
+      const res = await mapApi.submitNewPin(
         {
           titlePt: noteTitleInput.trim(),
           categorySlug: newPinCategory,
@@ -584,7 +592,12 @@ export function MapWorkspace({
       setPendingNoteCoords(null);
       setNoteTitleInput("");
       setNoteBodyInput("");
-      showToast("success", "Novo pino enviado para análise.");
+      if (res.status === "published") {
+        await queryClient.invalidateQueries({ queryKey: ["public-pins"] });
+        showToast("success", "Novo pino publicado diretamente no mapa!");
+      } else {
+        showToast("success", "Novo pino enviado para análise.");
+      }
     } catch (err) {
       const normalized = ErrorMapper.normalize(err, t);
       showToast("error", normalized.message);
@@ -715,6 +728,8 @@ export function MapWorkspace({
           removeCustomNote(id);
           showToast("info", "Marcador pessoal removido.");
         }}
+        draftPinCoords={pendingNoteCoords}
+        onChangeDraftPinCoords={setPendingNoteCoords}
       />
 
       {/* Left Floating Navigation & Filters Sidebar */}
@@ -770,7 +785,6 @@ export function MapWorkspace({
           })
         }
         onOpenAuthModal={() => setAuthModalOpen(true)}
-        onOpenSyncDialog={() => setSyncDialogOpen(true)}
         onLogout={() => void handleLogout()}
         onOpenNewMarkerModal={() => {
           setPendingNoteCoords({
@@ -876,17 +890,17 @@ export function MapWorkspace({
         }}
       />
 
-      {/* Unified GTA 6 Marker Modal (Personal Marker + Suggest Public Pin for Review) */}
+      {/* Floating Non-Blocking New Marker Panel (Map stays 100% interactive to drag/click pin) */}
       {pendingNoteCoords && (
-        <div
+        <aside
           role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          aria-label="Novo Marcador"
+          className="fixed right-3 bottom-3 z-40 max-h-[85dvh] w-[calc(100vw-1.5rem)] max-w-[368px] overflow-y-auto rounded-lg border border-sky-400/40 bg-[#141026]/96 text-white shadow-2xl backdrop-blur-xl md:top-16 md:bottom-auto"
         >
-          <div className="w-full max-w-md overflow-hidden rounded-lg border border-white/20 bg-[#141026] text-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/15 bg-gradient-to-br from-[#1b1533] via-[#31235c] to-[#4d358c] px-5 py-3.5">
+          <div className="w-full overflow-hidden">
+            <div className="flex items-center justify-between border-b border-white/15 bg-gradient-to-br from-[#1b1533] via-[#31235c] to-[#4d358c] px-4 py-3">
               <div>
-                <h2 className="font-gta text-xl font-extrabold tracking-wider text-white uppercase">
+                <h2 className="font-gta text-lg font-extrabold tracking-wider text-white uppercase">
                   Novo Marcador
                 </h2>
                 <p className="font-mono text-[11px] text-sky-300">
@@ -904,8 +918,12 @@ export function MapWorkspace({
               </button>
             </div>
 
-            <div className="p-5">
-              <div className="mb-4 grid grid-cols-2 rounded border border-white/15 bg-black/30 p-0.5">
+            <div className="p-4">
+              <div className="mb-3 rounded border border-sky-400/30 bg-sky-400/10 px-3 py-2 text-[11px] text-sky-200">
+                Arraste o <strong>pino azul</strong> no mapa ou clique no local exato para posicionar.
+              </div>
+
+              <div className="mb-3 grid grid-cols-2 rounded border border-white/15 bg-black/30 p-0.5">
                 <button
                   type="button"
                   onClick={() => setMarkerModalTab("personal")}
@@ -924,7 +942,7 @@ export function MapWorkspace({
                     : "text-white/65 hover:text-white"
                     }`}
                 >
-                  Sugerir Novo Pino
+                  {isAdminDirect ? "Publicar Pino" : "Sugerir Novo Pino"}
                 </button>
               </div>
 
@@ -1050,8 +1068,10 @@ export function MapWorkspace({
 
                 <p className="text-[11px] text-white/55">
                   {markerModalTab === "personal"
-                    ? "Salvo apenas no seu navegador. Dica: clique com o botão direito em qualquer ponto do mapa para marcar direto."
-                    : "O pino será enviado para a fila de moderação antes de aparecer para todos."}
+                    ? "Salvo apenas no seu navegador."
+                    : isAdminDirect
+                      ? "Modo Administrador: entra direto no mapa agora, sem moderação e sem @usuário."
+                      : "O pino será enviado para a fila de moderação antes de aparecer para todos."}
                 </p>
 
                 <button
@@ -1060,15 +1080,17 @@ export function MapWorkspace({
                   className="font-gta h-10 cursor-pointer rounded bg-white text-sm font-extrabold tracking-wider text-[#141026] uppercase shadow transition hover:bg-sky-200 disabled:opacity-60"
                 >
                   {isSubmittingPin
-                    ? "Enviando..."
+                    ? "Publicando..."
                     : markerModalTab === "personal"
                       ? "Salvar Marcador Pessoal"
-                      : "Enviar para Análise"}
+                      : isAdminDirect
+                        ? "Publicar no Mapa"
+                        : "Enviar para Análise"}
                 </button>
               </form>
             </div>
           </div>
-        </div>
+        </aside>
       )}
 
       {/* Pin Detail & Lazy Video Drawer / Mobile Bottom Sheet */}

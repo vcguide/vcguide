@@ -21,7 +21,6 @@ interface MapControlsProps {
   onResetView: () => void;
   onOpenAuthModal: () => void;
   onOpenNewMarkerModal?: () => void;
-  onOpenSyncDialog?: () => void;
   onLogout?: () => void;
 }
 
@@ -32,7 +31,6 @@ export function MapControls({
   onResetView,
   onOpenAuthModal,
   onOpenNewMarkerModal,
-  onOpenSyncDialog,
   onLogout,
 }: MapControlsProps) {
   const { t } = useTranslation();
@@ -62,24 +60,20 @@ export function MapControls({
 
         {authHydrated && user ? (
           <div className="flex h-9 items-center overflow-hidden rounded border border-white/20 bg-[#141026]/92 shadow-lg backdrop-blur-xl">
-            {onOpenSyncDialog && (
-              <button
-                type="button"
-                onClick={onOpenSyncDialog}
-                title={
-                  syncMode === "synced"
-                    ? "Progresso sincronizado na nuvem"
-                    : "Sincronizar progresso"
-                }
-                className="flex h-full cursor-pointer items-center justify-center border-r border-white/10 px-2.5 transition hover:bg-white/10"
-              >
-                {syncMode === "synced" ? (
-                  <Cloud className="size-3.5 text-emerald-400" />
-                ) : (
-                  <CloudOff className="size-3.5 text-white/55" />
-                )}
-              </button>
-            )}
+            <span
+              title={
+                syncMode === "synced"
+                  ? "Progresso sincronizado na nuvem"
+                  : "Progresso salvo neste navegador"
+              }
+              className="flex h-full items-center justify-center border-r border-white/10 px-2.5"
+            >
+              {syncMode === "synced" ? (
+                <Cloud className="size-3.5 text-emerald-400" />
+              ) : (
+                <CloudOff className="size-3.5 text-white/55" />
+              )}
+            </span>
 
             <Link
               href={`/perfil/${encodeURIComponent(user.username)}`}

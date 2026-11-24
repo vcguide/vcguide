@@ -18,7 +18,7 @@
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "options": {
         "view": { "id": "coords", "lat": -14.2, "lon": -51.9, "zoom": 3 },
-        "basemap": { "type": "default" },
+        "basemap": { "type": "osm-standard" },
         "layers": [
           {
             "type": "markers",

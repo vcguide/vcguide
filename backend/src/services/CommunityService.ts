@@ -259,7 +259,36 @@ export class CommunityService {
     x: number;
     y: number;
     actor: AuthenticatedUser;
-  }): Promise<{ submissionId: number; status: "pending" }> {
+  }): Promise<{
+    submissionId: number;
+    status: "pending" | "published";
+    pinId?: number;
+    pinSlug?: string;
+  }> {
+    const isAdminDirect =
+      input.actor.roleCode === "admin" || input.actor.roleCode === "owner";
+
+    if (isAdminDirect && this.communityRepo.publishDirectPin) {
+      const created = await this.communityRepo.publishDirectPin({
+        titlePt: input.titlePt.trim(),
+        categorySlug: input.categorySlug.trim(),
+        regionSlug: input.regionSlug?.trim() || null,
+        descriptionPt: input.descriptionPt?.trim() || null,
+        x: Math.round(input.x),
+        y: Math.round(input.y),
+      });
+      await Promise.all([
+        this.cache.del(this.cache.key("pins", "published", PINS_CACHE_KEY_VERSION)),
+        this.cache.del(this.cache.key("catalog", "summary", PINS_CACHE_KEY_VERSION)),
+      ]);
+      return {
+        submissionId: 0,
+        status: "published",
+        pinId: created.pinId,
+        pinSlug: created.pinSlug,
+      };
+    }
+
     const limits = this.configProvider.getAppConfig().rateLimits;
     const rate = await this.cache.checkRateLimit(
       "new_pin_submit",

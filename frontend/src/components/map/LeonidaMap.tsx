@@ -3,6 +3,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
   Map as MapLibreMap,
+  Marker,
   Popup,
   setWorkerUrl,
   type GeoJSONSource,
@@ -47,6 +48,8 @@ interface LeonidaMapProps {
   onSelectPin: (slug: string) => void;
   onAddPersonalNoteAt?: (coords: { x: number; y: number }) => void;
   onRemovePersonalNote?: (id: string) => void;
+  draftPinCoords?: { x: number; y: number } | null;
+  onChangeDraftPinCoords?: (coords: { x: number; y: number }) => void;
 }
 
 function rasterizeRegionLabelBadge(text: string): ImageData {
@@ -98,6 +101,8 @@ export default function LeonidaMap({
   onSelectPin,
   onAddPersonalNoteAt,
   onRemovePersonalNote,
+  draftPinCoords = null,
+  onChangeDraftPinCoords,
 }: LeonidaMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -692,6 +697,95 @@ export default function LeonidaMap({
     }));
     src.setData({ type: "FeatureCollection", features });
   }, [customNotes, mapConfig]);
+
+  /* 10. Interactive Draggable & Click-to-Place Draft Pin (for + Marcador) */
+  const draftMarkerRef = useRef<Marker | null>(null);
+  const onChangeDraftRef = useRef(onChangeDraftPinCoords);
+  useEffect(() => {
+    onChangeDraftRef.current = onChangeDraftPinCoords;
+  }, [onChangeDraftPinCoords]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (!draftPinCoords) {
+      if (draftMarkerRef.current) {
+        draftMarkerRef.current.remove();
+        draftMarkerRef.current = null;
+      }
+      return;
+    }
+
+    const projected = projectPointToPlanarIdentity(
+      draftPinCoords.x,
+      draftPinCoords.y,
+      mapConfig.bounds,
+      mapConfig.planarExtent
+    );
+
+    if (!draftMarkerRef.current) {
+      const el = document.createElement("div");
+      el.style.width = "36px";
+      el.style.height = "36px";
+      el.style.cursor = "grab";
+      el.style.display = "flex";
+      el.style.alignItems = "center";
+      el.style.justifyContent = "center";
+      el.innerHTML = `<div style="position:relative;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9999px;background:#38bdf8;border:3px solid #ffffff;box-shadow:0 0 0 6px rgba(56,189,248,0.32),0 6px 18px rgba(0,0,0,0.65);"><div style="width:10px;height:10px;border-radius:9999px;background:#141026;"></div></div>`;
+
+      const marker = new Marker({ element: el, draggable: true })
+        .setLngLat(projected)
+        .addTo(map);
+
+      const syncFromMarker = () => {
+        const ll = marker.getLngLat();
+        const pt = unprojectPlanarIdentityToPoint(
+          ll.lng,
+          ll.lat,
+          mapConfig.bounds,
+          mapConfig.planarExtent
+        );
+        onChangeDraftRef.current?.({
+          x: Math.round(pt.x),
+          y: Math.round(pt.y),
+        });
+      };
+
+      marker.on("drag", syncFromMarker);
+      marker.on("dragend", syncFromMarker);
+      draftMarkerRef.current = marker;
+    } else {
+      draftMarkerRef.current.setLngLat(projected);
+    }
+
+    const handleMapClickMove = (ev: { lngLat: { lng: number; lat: number } }) => {
+      const pt = unprojectPlanarIdentityToPoint(
+        ev.lngLat.lng,
+        ev.lngLat.lat,
+        mapConfig.bounds,
+        mapConfig.planarExtent
+      );
+      onChangeDraftRef.current?.({
+        x: Math.round(pt.x),
+        y: Math.round(pt.y),
+      });
+    };
+
+    map.on("click", handleMapClickMove);
+    return () => {
+      map.off("click", handleMapClickMove);
+    };
+  }, [draftPinCoords, mapConfig]);
+
+  useEffect(() => {
+    return () => {
+      if (draftMarkerRef.current) {
+        draftMarkerRef.current.remove();
+        draftMarkerRef.current = null;
+      }
+    };
+  }, []);
 
   return (
     <div

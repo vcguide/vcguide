@@ -219,9 +219,19 @@ export class MapApiService {
       y: number;
     },
     token: string
-  ): Promise<{ submissionId: number; status: "pending" }> {
+  ): Promise<{
+    submissionId: number;
+    status: "pending" | "published";
+    pinId?: number;
+    pinSlug?: string;
+  }> {
     const response = await this.httpClient.post<
-      ApiEnvelopeDto<{ submissionId: number; status: "pending" }>
+      ApiEnvelopeDto<{
+        submissionId: number;
+        status: "pending" | "published";
+        pinId?: number;
+        pinSlug?: string;
+      }>
     >("/v1/pins/submissions", payload, { bearerToken: token });
     return response.data;
   }
