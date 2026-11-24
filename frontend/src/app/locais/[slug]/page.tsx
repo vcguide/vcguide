@@ -5,17 +5,66 @@ import { notFound } from "next/navigation";
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
+import { MapApiService } from "@/services/api/MapApiService";
 
 interface PinPageProps {
   params: Promise<{ slug: string }>;
+}
+
+interface ResolvedLocalPin {
+  slug: string;
+  titlePt: string;
+  descriptionPt: string;
+  howToReachPt: string | null;
+  categorySlug: string;
+  categoryNamePt: string | null;
+  regionSlug: string | null;
+  regionNamePt: string | null;
+  x: number;
+  y: number;
+}
+
+async function resolveLocalPin(slug: string): Promise<ResolvedLocalPin | null> {
+  const decodedSlug = decodeURIComponent(slug);
+  try {
+    const mapApi = new MapApiService();
+    const live = await mapApi.getPinDetail(decodedSlug);
+    return {
+      slug: live.slug,
+      titlePt: live.titlePt,
+      descriptionPt: live.descriptionPt ?? "",
+      howToReachPt: live.howToReachPt,
+      categorySlug: live.categorySlug,
+      categoryNamePt: live.categoryNamePt,
+      regionSlug: live.regionSlug,
+      regionNamePt: live.regionNamePt,
+      x: live.x,
+      y: live.y,
+    };
+  } catch {
+    const seed = LocalConfigLoader.getPinsSeedConfig();
+    const fallback = seed.pins.find((p) => p.slug === decodedSlug);
+    if (!fallback) return null;
+    return {
+      slug: fallback.slug,
+      titlePt: fallback.titlePt,
+      descriptionPt: fallback.descriptionPt,
+      howToReachPt: fallback.howToReachPt ?? null,
+      categorySlug: fallback.categorySlug,
+      categoryNamePt: null,
+      regionSlug: fallback.regionSlug,
+      regionNamePt: null,
+      x: fallback.x,
+      y: fallback.y,
+    };
+  }
 }
 
 export async function generateMetadata({
   params,
 }: PinPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const seed = LocalConfigLoader.getPinsSeedConfig();
-  const pin = seed.pins.find((p) => p.slug === slug);
+  const pin = await resolveLocalPin(slug);
   if (!pin) {
     return { title: "Local não encontrado" };
   }
@@ -27,15 +76,16 @@ export async function generateMetadata({
 
 export default async function LocalDetailPage({ params }: PinPageProps) {
   const { slug } = await params;
-  const seed = LocalConfigLoader.getPinsSeedConfig();
   const categories = LocalConfigLoader.getCategoriesConfig().categories;
   const regions = LocalConfigLoader.getRegionsConfig().regions;
 
-  const pin = seed.pins.find((p) => p.slug === slug);
+  const pin = await resolveLocalPin(slug);
   if (!pin) notFound();
 
   const cat = categories.find((c) => c.slug === pin.categorySlug);
   const reg = regions.find((r) => r.slug === pin.regionSlug);
+  const regionLabel = pin.regionNamePt ?? reg?.namePt ?? "Leonida";
+  const categoryLabel = pin.categoryNamePt ?? cat?.namePt ?? pin.categorySlug;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -44,7 +94,7 @@ export default async function LocalDetailPage({ params }: PinPageProps) {
     description: pin.descriptionPt,
     containedInPlace: {
       "@type": "Place",
-      name: reg?.namePt ?? "Leonida",
+      name: regionLabel,
     },
   };
 
@@ -65,11 +115,11 @@ export default async function LocalDetailPage({ params }: PinPageProps) {
         <div className="rounded border border-white/15 bg-[#141026]/90 p-6 shadow-2xl backdrop-blur-md">
           <div className="flex flex-wrap items-center gap-2 text-xs text-sky-300">
             <span className="font-gta rounded bg-white/10 px-2.5 py-0.5 font-bold tracking-wider uppercase">
-              {cat?.namePt ?? pin.categorySlug}
+              {categoryLabel}
             </span>
             <span className="inline-flex items-center gap-1 text-white/65">
               <MapPin className="size-3.5" />
-              {reg?.namePt ?? "Leonida"} • X:{pin.x} Y:{pin.y}
+              {regionLabel} • X:{pin.x} Y:{pin.y}
             </span>
           </div>
 
@@ -91,7 +141,7 @@ export default async function LocalDetailPage({ params }: PinPageProps) {
 
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
-              href={`/?pin=${encodeURIComponent(pin.slug)}`}
+              href={`/mapa/${encodeURIComponent(pin.regionSlug ?? "leonida")}/${encodeURIComponent(pin.categorySlug)}/${encodeURIComponent(pin.slug)}`}
               className="font-gta inline-flex items-center gap-2 rounded bg-white px-5 py-2.5 text-sm font-extrabold tracking-wider text-[#141026] uppercase shadow-lg transition hover:bg-sky-200"
             >
               Abrir este local no Mapa

@@ -358,6 +358,8 @@ export function MapWorkspace({
 
     return allPins.filter((feature) => {
       const p = feature.properties;
+      if (selectedPinSlug && p.slug === selectedPinSlug) return true;
+
       const isCategoryEnabled =
         visibleCategories[p.categorySlug] ??
         defaultBySlug.get(p.categorySlug) ??
@@ -385,6 +387,7 @@ export function MapWorkspace({
     hideFound,
     onlyVideos,
     searchQuery,
+    selectedPinSlug,
     visibleCategories,
   ]);
 
@@ -403,10 +406,10 @@ export function MapWorkspace({
       if (window.location.pathname !== nextUrl) {
         window.history.replaceState(null, "", nextUrl);
       }
-    } else if (window.location.pathname.startsWith("/mapa/")) {
+    } else if (!selectedPinSlug && window.location.pathname.startsWith("/mapa/")) {
       window.history.replaceState(null, "", "/");
     }
-  }, [selectedFeature]);
+  }, [selectedFeature, selectedPinSlug]);
 
   const replanRouteByPinIds = async (
     nextPinIds: number[],

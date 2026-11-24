@@ -42,7 +42,10 @@ export class MapApiService {
   public async getPinDetail(slug: string): Promise<PinDetailDto> {
     const response = await this.httpClient.get<
       ApiEnvelopeDto<{ pin: PinDetailDto }>
-    >(`/v1/public/pins/${encodeURIComponent(slug)}`);
+    >(
+      `/v1/public/pins/${encodeURIComponent(slug)}`,
+      typeof window === "undefined" ? { cache: "no-store" } : undefined
+    );
     return response.data.pin;
   }
 
