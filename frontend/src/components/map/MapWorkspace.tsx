@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { SyncProgressDialog } from "@/components/auth/SyncProgressDialog";
+import { WelcomeGuestModal } from "@/components/auth/WelcomeGuestModal";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { CommandPalette } from "@/components/map/CommandPalette";
 import { MapControls } from "@/components/map/MapControls";
@@ -116,6 +117,10 @@ export function MapWorkspace({
   const clearSession = useAuthStore((s) => s.clearSession);
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalTab, setAuthModalTab] = useState<"login" | "register">(
+    "login"
+  );
+  const [welcomeModalOpen, setWelcomeModalOpen] = useState(false);
   const [syncDialogOpen, setSyncDialogOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [cloudCountSnapshot, setCloudCountSnapshot] = useState(0);
@@ -281,6 +286,36 @@ export function MapWorkspace({
     return () => window.clearTimeout(timer);
   }, [toast, clearToast]);
 
+  /* Show first-visit welcome modal asking whether to create an account or browse anonymously */
+  useEffect(() => {
+    if (typeof window === "undefined" || token) return;
+    const timer = window.setTimeout(() => {
+      try {
+        const dismissed = window.localStorage.getItem(
+          "gta6maps-welcome-dismissed-v1"
+        );
+        if (!dismissed && !useAuthStore.getState().token) {
+          setWelcomeModalOpen(true);
+        }
+      } catch {
+        /* Storage blocked (e.g. strict privacy mode) — show once per page load */
+        if (!useAuthStore.getState().token) {
+          setWelcomeModalOpen(true);
+        }
+      }
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [token]);
+
+  const dismissWelcomeModal = () => {
+    setWelcomeModalOpen(false);
+    try {
+      window.localStorage.setItem("gta6maps-welcome-dismissed-v1", "1");
+    } catch {
+      /* Ignore storage quota/privacy errors */
+    }
+  };
+
   /* Global keyboard shortcuts: Cmd/Ctrl+K (Quick Search) and ESC (Close modals/drawers) */
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -291,6 +326,10 @@ export function MapWorkspace({
       }
 
       if (event.key !== "Escape") return;
+      if (welcomeModalOpen) {
+        dismissWelcomeModal();
+        return;
+      }
       if (paletteOpen) {
         setPaletteOpen(false);
         return;
@@ -323,6 +362,7 @@ export function MapWorkspace({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
+    welcomeModalOpen,
     paletteOpen,
     pendingNoteCoords,
     syncDialogOpen,
@@ -339,6 +379,11 @@ export function MapWorkspace({
       queryKey: ["public-pins"],
       queryFn: () => mapApi.getPins(),
       initialData: initialPins,
+      initialDataUpdatedAt: 0,
+      staleTime: 10_000,
+      refetchInterval: 15_000,
+      refetchIntervalInBackground: false,
+      refetchOnWindowFocus: true,
       retry: 1,
     });
 
@@ -1118,9 +1163,27 @@ export function MapWorkspace({
         onNotify={showToast}
       />
 
+      {/* First-Visit Welcome Modal (Create Account vs Anonymous) */}
+      <WelcomeGuestModal
+        open={welcomeModalOpen && !token}
+        onCreateAccount={() => {
+          dismissWelcomeModal();
+          setAuthModalTab("register");
+          setAuthModalOpen(true);
+        }}
+        onLogin={() => {
+          dismissWelcomeModal();
+          setAuthModalTab("login");
+          setAuthModalOpen(true);
+        }}
+        onContinueAnonymous={dismissWelcomeModal}
+      />
+
       {/* Optional Login / Register Modal */}
       <AuthModal
+        key={authModalTab}
         open={authModalOpen}
+        initialTab={authModalTab}
         onClose={() => setAuthModalOpen(false)}
         onAuthenticated={handleAuthenticated}
       />

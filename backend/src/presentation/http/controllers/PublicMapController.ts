@@ -123,15 +123,17 @@ export class PublicMapController {
       };
     }
 
+    const lastFeature = collection.features[collection.features.length - 1];
+    const firstFeature = collection.features[0];
     const etagHash = createHash("sha1")
       .update(
-        `${collection.totalCount}:${collection.features.length}:${parsed.data.category ?? ""}:${parsed.data.region ?? ""}:${parsed.data.q ?? ""}:${parsed.data.bbox ?? ""}:${parsed.data.page ?? ""}:${parsed.data.limit ?? ""}`
+        `${collection.totalCount}:${collection.features.length}:${firstFeature?.id ?? 0}:${lastFeature?.id ?? 0}:${lastFeature?.properties.slug ?? ""}:${parsed.data.category ?? ""}:${parsed.data.region ?? ""}:${parsed.data.q ?? ""}:${parsed.data.bbox ?? ""}:${parsed.data.page ?? ""}:${parsed.data.limit ?? ""}`
       )
       .digest("hex")
       .slice(0, 16);
     const etag = `W/"pins-${etagHash}"`;
     reply
-      .header("Cache-Control", "public, max-age=60, stale-while-revalidate=600")
+      .header("Cache-Control", "public, no-cache")
       .header("ETag", etag);
 
     if (request.headers["if-none-match"] === etag) {

@@ -16,12 +16,14 @@ import type { LoginResponseDto } from "@/types/config";
 
 interface AuthModalProps {
   open: boolean;
+  initialTab?: "login" | "register";
   onClose: () => void;
   onAuthenticated: (loginData: LoginResponseDto, cloudPinIds: number[]) => void;
 }
 
 export function AuthModal({
   open,
+  initialTab = "login",
   onClose,
   onAuthenticated,
 }: AuthModalProps) {
@@ -30,7 +32,7 @@ export function AuthModal({
   const checklistApi = useMemo(() => new ChecklistApiService(), []);
   const setSession = useAuthStore((s) => s.setSession);
 
-  const [tab, setTab] = useState<"login" | "register">("login");
+  const [tab, setTab] = useState<"login" | "register">(initialTab);
   const [loginInput, setLoginInput] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
