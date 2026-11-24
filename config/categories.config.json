@@ -825,6 +825,17 @@
       "colorHex": "#0284c7",
       "defaultVisible": true,
       "sortOrder": 705
+    },
+    {
+      "slug": "parking-lots",
+      "groupKey": "transport",
+      "groupLabelPt": "Transporte",
+      "namePt": "Estacionamentos",
+      "nameEn": "Parking Lots",
+      "iconKey": "parking",
+      "colorHex": "#2563eb",
+      "defaultVisible": true,
+      "sortOrder": 345
     }
   ]
 }

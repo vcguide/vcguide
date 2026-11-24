@@ -537,7 +537,12 @@ export default function LeonidaMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /* 2. Update filtered GeoJSON source when filters/search change */
+  /* 2. Update filtered GeoJSON source when filters/search change (never re-run on foundPinIds toggle!) */
+  const foundPinIdsRef = useRef(foundPinIds);
+  useEffect(() => {
+    foundPinIdsRef.current = foundPinIds;
+  }, [foundPinIds]);
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReadyRef.current) return;
@@ -545,10 +550,10 @@ export default function LeonidaMap({
     if (!source) return;
     source.setData(pinsFeatureCollection);
 
-    for (const id of foundPinIds) {
+    for (const id of foundPinIdsRef.current) {
       map.setFeatureState({ source: "pins", id }, { found: true });
     }
-  }, [pinsFeatureCollection, foundPinIds]);
+  }, [pinsFeatureCollection]);
 
   /* 3. Fast <1ms feature-state sync for found checklist without rebuilding GeoJSON */
   useEffect(() => {

@@ -516,6 +516,11 @@
       "path": "/assets/icons/official/qr-code.svg",
       "colorHex": "#0284c7",
       "labelPt": "Código QR"
+    },
+    "parking": {
+      "path": "/assets/icons/official/parking.svg",
+      "colorHex": "#2563eb",
+      "labelPt": "Estacionamento"
     }
   }
 }

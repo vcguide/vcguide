@@ -201,7 +201,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
 
     const pinsRes = await app.inject({ method: "GET", url: "/v1/public/pins" });
     expect(pinsRes.statusCode).toBe(200);
-    expect(pinsRes.json().data.totalCount).toBe(2864);
+    expect(pinsRes.json().data.totalCount).toBe(2836);
 
     const detailRes = await app.inject({
       method: "GET",

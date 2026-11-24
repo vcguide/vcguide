@@ -222,7 +222,7 @@ export function buildLeonidaMapStyle(options: {
             3.2,
             0,
           ],
-          "circle-stroke-color": "#f97316",
+          "circle-stroke-color": "#38bdf8",
         },
       },
       {

@@ -150,8 +150,12 @@ export class DatabaseInitializer {
 
       const pinsSeed = this.configProvider.getPinsSeedConfig().pins;
       if (pinsSeed.length > 0 && pinsSeed[0]?.slug.startsWith("gps-")) {
+        const activeSeedSlugs = pinsSeed.map((p) => p.slug);
         await tx.execute(
-          sql`DELETE FROM pins WHERE slug NOT LIKE 'gps-%' AND slug NOT LIKE 'community-%' AND slug NOT LIKE 'custom-%'`
+          sql`DELETE FROM pins WHERE slug NOT LIKE 'community-%' AND slug NOT LIKE 'custom-%' AND slug NOT IN (${sql.join(
+            activeSeedSlugs.map((s) => sql`${s}`),
+            sql`, `
+          )})`
         );
         const activeCategorySlugs = categoriesCfg.map((c) => c.slug);
         if (activeCategorySlugs.length > 0) {
