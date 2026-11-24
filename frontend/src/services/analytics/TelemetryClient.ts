@@ -2,6 +2,7 @@
 
 export interface TelemetryEventPayload {
   eventType:
+    | "heartbeat"
     | "page_view"
     | "pin_view"
     | "pin_found"
@@ -59,11 +60,44 @@ function getOrCreateSessionKey(): string {
 export class TelemetryClient {
   private queue: TelemetryEventPayload[] = [];
   private flushTimer: number | null = null;
+  private heartbeatTimer: number | null = null;
   private bearerToken: string | null = null;
   private initialized = false;
 
   public setBearerToken(token: string | null): void {
     this.bearerToken = token;
+  }
+
+  private async sendHeartbeat(): Promise<void> {
+    if (typeof window === "undefined") return;
+    if (document.visibilityState !== "visible") return;
+
+    let pingMs: number | null = null;
+    try {
+      const start = performance.now();
+      const res = await fetch("/v1/public/health", {
+        method: "GET",
+        cache: "no-store",
+      });
+      if (res.ok) {
+        pingMs = Math.max(1, Math.round(performance.now() - start));
+      }
+    } catch {
+      /* Ignore transient network hiccups */
+    }
+
+    this.queue.push({
+      eventType: "heartbeat",
+      durationMs: pingMs,
+      language: typeof navigator !== "undefined" ? navigator.language : null,
+      pagePath: window.location.pathname,
+      metadata: {
+        pingMs,
+        viewport: `${window.innerWidth}x${window.innerHeight}`,
+      },
+      createdAt: Date.now(),
+    });
+    this.flush(false);
   }
 
   public initLifecycleHooks(): void {
@@ -74,6 +108,8 @@ export class TelemetryClient {
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") {
         this.flush(true);
+      } else if (document.visibilityState === "visible") {
+        void this.sendHeartbeat();
       }
     });
     window.addEventListener("error", (ev) => {
@@ -85,6 +121,16 @@ export class TelemetryClient {
         },
       });
     });
+
+    /* Initial presence + RTT ping shortly after mount, then every 30s while tab is visible */
+    window.setTimeout(() => {
+      void this.sendHeartbeat();
+    }, 1500);
+    if (this.heartbeatTimer === null) {
+      this.heartbeatTimer = window.setInterval(() => {
+        void this.sendHeartbeat();
+      }, 30_000);
+    }
   }
 
   public track(event: TelemetryEventPayload): void {

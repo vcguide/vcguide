@@ -91,7 +91,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT CASE event_type WHEN 'page_view' THEN '1. Abriu o Mapa' WHEN 'pin_view' THEN '2. Clicou em um Local' WHEN 'pin_found' THEN '3. Marcou Local como Encontrado' WHEN 'route_started' THEN '4. Traçou Rota pelas Ruas' WHEN 'route_reordered' THEN '5. Reordenou Paradas da Rota' WHEN 'route_stop_added' THEN '6. Adicionou Parada na Rota' WHEN 'route_completed' THEN '7. Concluiu a Rota' WHEN 'route_abandoned' THEN '⚠ Abandonou a Rota' WHEN 'command_palette_open' THEN 'Usou Busca Rápida (⌘K)' WHEN 'auth_modal_open' THEN 'Abriu Tela de Login/Cadastro' WHEN 'auth_register' THEN 'Criou Nova Conta' WHEN 'auth_login' THEN 'Fez Login' WHEN 'marker_personal_created' THEN 'Criou Marcador Pessoal' WHEN 'marker_public_submitted' THEN 'Sugeriu Novo Pino Público' ELSE event_type END AS \"Ação do Jogador\", COUNT(*) AS \"Total de Ações\", COUNT(DISTINCT session_key) AS \"Sessões Únicas\", COUNT(DISTINCT user_id) AS \"Usuários Logados\" FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY event_type ORDER BY \"Sessões Únicas\" DESC;"
+          "rawSql": "SELECT CASE event_type WHEN 'page_view' THEN '1. Abriu o Mapa' WHEN 'pin_view' THEN '2. Clicou em um Local' WHEN 'pin_found' THEN '3. Marcou Local como Encontrado' WHEN 'route_started' THEN '4. Traçou Rota pelas Ruas' WHEN 'route_reordered' THEN '5. Reordenou Paradas da Rota' WHEN 'route_stop_added' THEN '6. Adicionou Parada na Rota' WHEN 'route_completed' THEN '7. Concluiu a Rota' WHEN 'route_abandoned' THEN '⚠ Abandonou a Rota' WHEN 'command_palette_open' THEN 'Usou Busca Rápida (⌘K)' WHEN 'auth_modal_open' THEN 'Abriu Tela de Login/Cadastro' WHEN 'auth_register' THEN 'Criou Nova Conta' WHEN 'auth_login' THEN 'Fez Login' WHEN 'marker_personal_created' THEN 'Criou Marcador Pessoal' WHEN 'marker_public_submitted' THEN 'Sugeriu Novo Pino Público' ELSE event_type END AS \"Ação do Jogador\", COUNT(*) AS \"Total de Ações\", COUNT(DISTINCT session_key) AS \"Sessões Únicas\", COUNT(DISTINCT user_id) AS \"Usuários Logados\" FROM analytics_events WHERE event_type <> 'heartbeat' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY event_type ORDER BY \"Sessões Únicas\" DESC;"
         }
       ]
     },
@@ -119,7 +119,7 @@
       "targets": [
         {
           "format": "time_series",
-          "rawSql": "SELECT date_trunc('hour', to_timestamp(created_at / 1000.0)) AS time, CASE event_type WHEN 'page_view' THEN 'Acessos ao Mapa' WHEN 'pin_view' THEN 'Cliques em Locais' WHEN 'route_started' THEN 'Rotas Iniciadas' WHEN 'route_completed' THEN 'Rotas Concluídas' WHEN 'auth_login' THEN 'Logins' WHEN 'auth_register' THEN 'Novos Cadastros' ELSE event_type END AS metric, COUNT(*) AS value FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint GROUP BY 1, 2 ORDER BY 1;"
+          "rawSql": "SELECT date_trunc('hour', to_timestamp(created_at / 1000.0)) AS time, CASE event_type WHEN 'page_view' THEN 'Acessos ao Mapa' WHEN 'pin_view' THEN 'Cliques em Locais' WHEN 'route_started' THEN 'Rotas Iniciadas' WHEN 'route_completed' THEN 'Rotas Concluídas' WHEN 'auth_login' THEN 'Logins' WHEN 'auth_register' THEN 'Novos Cadastros' ELSE event_type END AS metric, COUNT(*) AS value FROM analytics_events WHERE event_type <> 'heartbeat' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint GROUP BY 1, 2 ORDER BY 1;"
         }
       ]
     }

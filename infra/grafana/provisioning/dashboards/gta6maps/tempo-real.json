@@ -1,0 +1,294 @@
+{
+  "uid": "gta6maps-tempo-real",
+  "title": "5. Usuários Online em Tempo Real",
+  "description": "Monitoramento ao vivo de usuários utilizando o site agora: localização, ping (RTT), página atual, feed de ações recentes e contas logadas.",
+  "tags": ["gta6maps", "realtime", "ao-vivo", "usuarios", "ping"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-30m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Online Agora (2 min)",
+      "description": "Sessões únicas ativas nos últimos 2 minutos.",
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "text", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        }
+      },
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(DISTINCT session_key) AS online_agora FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '2 minutes') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Contas Logadas Online",
+      "description": "Usuários autenticados ativos nos últimos 2 minutos.",
+      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "text", "value": null },
+              { "color": "light-blue", "value": 1 }
+            ]
+          }
+        }
+      },
+      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(DISTINCT user_id) AS contas_online FROM analytics_events WHERE user_id IS NOT NULL AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '2 minutes') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Sessões Autenticadas Ativas",
+      "description": "Tokens JWT válidos ativos na tabela users_sessions.",
+      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "fixed", "fixedColor": "purple" }
+        }
+      },
+      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS sessoes_ativas FROM users_sessions WHERE status = 'active' AND expires_at > (EXTRACT(EPOCH FROM NOW()) * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Ping Médio dos Usuários",
+      "description": "Latência RTT real (navegador ↔ servidor) medida nos últimos 5 minutos.",
+      "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 150 },
+              { "color": "red", "value": 300 }
+            ]
+          }
+        }
+      },
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(ROUND(AVG(duration_ms))::int, 0) AS ping_medio_ms FROM analytics_events WHERE event_type = 'heartbeat' AND duration_ms IS NOT NULL AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '5 minutes') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Latência API (5 min)",
+      "description": "Tempo médio de resposta interno do backend Fastify.",
+      "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 100 },
+              { "color": "red", "value": 250 }
+            ]
+          }
+        }
+      },
+      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(ROUND(AVG(latency_ms))::int, 0) AS api_ms FROM api_request_logs WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '5 minutes') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Ações (últimos 5 min)",
+      "description": "Interações reais de usuários (cliques, buscas, rotas, logins, marcações) excluindo heartbeats.",
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "fixed", "fixedColor": "light-blue" }
+        }
+      },
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS acoes_5m FROM analytics_events WHERE event_type <> 'heartbeat' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '5 minutes') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "geomap",
+      "title": "Mapa Ao Vivo — Onde os Usuários Online Estão Agora (últimos 5 min)",
+      "description": "Localização em tempo real das sessões conectadas ao GTA6 Maps nos últimos 5 minutos.",
+      "gridPos": { "x": 0, "y": 4, "w": 14, "h": 10 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "options": {
+        "view": { "id": "coords", "lat": -14.2, "lon": -51.9, "zoom": 3 },
+        "basemap": { "type": "osm-standard" },
+        "layers": [
+          {
+            "type": "markers",
+            "name": "Usuários Online",
+            "location": { "mode": "coords", "latitude": "lat", "longitude": "lon" },
+            "config": {
+              "size": { "fixed": 11, "min": 8, "max": 24, "field": "sessoes" },
+              "color": { "fixed": "#22c55e" },
+              "fillOpacity": 0.85
+            }
+          }
+        ]
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT geo_lat AS lat, geo_lon AS lon, COALESCE(city, 'Cidade desconhecida') || ' (' || COALESCE(country_code, '?') || ')' AS local, COUNT(DISTINCT session_key) AS sessoes, COUNT(DISTINCT user_id) AS contas_logadas, COALESCE(ROUND(AVG(duration_ms) FILTER (WHERE event_type = 'heartbeat'))::int, 0) AS ping_ms FROM analytics_events WHERE geo_lat IS NOT NULL AND geo_lon IS NOT NULL AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '5 minutes') * 1000)::bigint GROUP BY geo_lat, geo_lon, city, country_code ORDER BY sessoes DESC LIMIT 100;"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Usuários Online & Ping Médio por Minuto (últimos 30 min)",
+      "description": "Evolução minuto a minuto de sessões ativas e latência RTT média dos usuários.",
+      "gridPos": { "x": 14, "y": 4, "w": 10, "h": 10 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "drawStyle": "line", "lineInterpolation": "smooth", "fillOpacity": 15, "lineWidth": 2 }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Ping Médio (ms)" },
+            "properties": [
+              { "id": "unit", "value": "ms" },
+              { "id": "custom.axisPlacement", "value": "right" },
+              { "id": "color", "value": { "mode": "fixed", "fixedColor": "orange" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Sessões Ativas" },
+            "properties": [
+              { "id": "color", "value": { "mode": "fixed", "fixedColor": "green" } }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "format": "time_series",
+          "rawSql": "SELECT date_trunc('minute', to_timestamp(created_at / 1000.0)) AS time, COUNT(DISTINCT session_key) AS \"Sessões Ativas\", COALESCE(ROUND(AVG(duration_ms) FILTER (WHERE event_type = 'heartbeat'))::int, 0) AS \"Ping Médio (ms)\" FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 minutes') * 1000)::bigint GROUP BY 1 ORDER BY 1;"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Usuários Ativos Agora — Localização, Ping, Página & Última Ação (últimos 5 min)",
+      "description": "Cada linha representa uma sessão ativa neste momento com localização GeoIP, ping RTT, página aberta e última interação.",
+      "gridPos": { "x": 0, "y": 14, "w": 24, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": {
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Ping (ms)" },
+            "properties": [
+              { "id": "unit", "value": "ms" },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    { "color": "green", "value": null },
+                    { "color": "yellow", "value": 150 },
+                    { "color": "red", "value": 300 }
+                  ]
+                }
+              },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "WITH recent AS (SELECT * FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '5 minutes') * 1000)::bigint), latest_seen AS (SELECT DISTINCT ON (session_key) session_key, user_id, country_code, city, device_type, language, page_path, created_at FROM recent ORDER BY session_key, created_at DESC), latest_ping AS (SELECT DISTINCT ON (session_key) session_key, duration_ms AS ping_ms FROM recent WHERE event_type = 'heartbeat' AND duration_ms IS NOT NULL ORDER BY session_key, created_at DESC), latest_action AS (SELECT DISTINCT ON (session_key) session_key, event_type, pin_slug, category_slug, region_slug, metadata FROM recent WHERE event_type <> 'heartbeat' ORDER BY session_key, created_at DESC) SELECT CASE WHEN u.username IS NOT NULL THEN '@' || u.username || ' (' || COALESCE(r.name_pt, 'Membro') || ')' ELSE 'Visitante #' || RIGHT(ls.session_key, 6) END AS \"Usuário\", CASE WHEN (EXTRACT(EPOCH FROM NOW()) * 1000 - ls.created_at) <= 90000 THEN 'Online' ELSE 'Recente' END AS \"Status\", COALESCE(ls.city, 'Local') || ' (' || COALESCE(ls.country_code, '-') || ')' AS \"Localização\", lp.ping_ms AS \"Ping (ms)\", COALESCE(ls.page_path, '/') AS \"Página Atual\", COALESCE(CASE la.event_type WHEN 'page_view' THEN 'Abriu página' WHEN 'pin_view' THEN 'Abriu local' WHEN 'pin_found' THEN 'Marcou encontrado' WHEN 'pin_unfound' THEN 'Desmarcou local' WHEN 'route_started' THEN 'Traçou rota' WHEN 'route_completed' THEN 'Concluiu rota' WHEN 'search_query' THEN 'Pesquisou' WHEN 'auth_login' THEN 'Fez login' WHEN 'auth_register' THEN 'Criou conta' WHEN 'marker_public_submitted' THEN 'Adicionou pino' WHEN 'marker_personal_created' THEN 'Criou nota' ELSE la.event_type END, 'Navegando') || COALESCE(' · ' || COALESCE(la.pin_slug, la.category_slug, la.region_slug, la.metadata->>'query'), '') AS \"Última Ação\", ls.device_type AS \"Dispositivo\", COALESCE(ls.language, '-') AS \"Idioma\", GREATEST(0, ROUND((EXTRACT(EPOCH FROM NOW()) * 1000 - ls.created_at) / 1000.0))::int || 's atrás' AS \"Visto há\" FROM latest_seen ls LEFT JOIN users u ON u.id = ls.user_id LEFT JOIN roles r ON r.id = u.role_id LEFT JOIN latest_ping lp ON lp.session_key = ls.session_key LEFT JOIN latest_action la ON la.session_key = ls.session_key ORDER BY ls.created_at DESC LIMIT 100;"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Feed de Atividades Recentes (Tempo Real)",
+      "description": "Últimas 60 ações feitas pelos usuários no site (cliques em locais, buscas, rotas, logins, cadastros e envios).",
+      "gridPos": { "x": 0, "y": 23, "w": 14, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT to_timestamp(ae.created_at / 1000.0) AS \"Horário\", CASE WHEN u.username IS NOT NULL THEN '@' || u.username ELSE 'Visitante #' || RIGHT(ae.session_key, 6) END AS \"Usuário\", CASE ae.event_type WHEN 'page_view' THEN 'Abriu página' WHEN 'pin_view' THEN 'Visualizou local' WHEN 'pin_found' THEN 'Marcou encontrado' WHEN 'pin_unfound' THEN 'Desmarcou local' WHEN 'route_started' THEN 'Traçou rota' WHEN 'route_stop_added' THEN 'Adicionou parada' WHEN 'route_completed' THEN 'Concluiu rota' WHEN 'search_query' THEN 'Buscou' WHEN 'command_palette_open' THEN 'Abriu busca rápida' WHEN 'region_jump' THEN 'Foi para região' WHEN 'auth_login' THEN 'Fez login' WHEN 'auth_register' THEN 'Criou conta' WHEN 'marker_public_submitted' THEN 'Publicou pino' WHEN 'marker_personal_created' THEN 'Criou nota pessoal' WHEN 'js_error' THEN 'Erro JS' ELSE ae.event_type END AS \"Ação\", COALESCE(ae.pin_slug, ae.category_slug, ae.region_slug, ae.metadata->>'query', ae.page_path, '-') AS \"Detalhe\", COALESCE(ae.city, 'Local') || ' (' || COALESCE(ae.country_code, '-') || ')' AS \"Localização\", ae.device_type AS \"Dispositivo\" FROM analytics_events ae LEFT JOIN users u ON u.id = ae.user_id WHERE ae.event_type <> 'heartbeat' ORDER BY ae.created_at DESC LIMIT 60;"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Contas Logadas & Sessões Ativas",
+      "description": "Sessões autenticadas atualmente ativas no sistema (JWT + PostgreSQL/Redis).",
+      "gridPos": { "x": 14, "y": 23, "w": 10, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT '@' || u.username AS \"Conta\", r.name_pt AS \"Cargo\", us.ip AS \"IP\", us.platform AS \"Plataforma\", to_timestamp(us.login_time / 1000.0) AS \"Login em\", to_timestamp(us.expires_at / 1000.0) AS \"Expira em\" FROM users_sessions us JOIN users u ON u.id = us.user_id LEFT JOIN roles r ON r.id = u.role_id WHERE us.status = 'active' AND us.expires_at > (EXTRACT(EPOCH FROM NOW()) * 1000)::bigint ORDER BY us.login_time DESC LIMIT 50;"
+        }
+      ]
+    }
+  ]
+}
