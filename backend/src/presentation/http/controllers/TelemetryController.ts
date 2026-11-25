@@ -80,11 +80,11 @@ export class TelemetryController {
 
     const geo = headerCountry
       ? {
-          countryCode: headerCountry.slice(0, 8).toUpperCase(),
-          city: headerCity ? headerCity.slice(0, 100) : null,
-          lat: Number.isFinite(headerLat) ? headerLat : null,
-          lon: Number.isFinite(headerLon) ? headerLon : null,
-        }
+        countryCode: headerCountry.slice(0, 8).toUpperCase(),
+        city: headerCity ? headerCity.slice(0, 100) : null,
+        lat: Number.isFinite(headerLat) ? headerLat : null,
+        lon: Number.isFinite(headerLon) ? headerLon : null,
+      }
       : await this.geoIpResolver.resolve(request.ip);
 
     const result = await this.telemetryService.ingestEvents({
