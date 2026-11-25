@@ -13,6 +13,7 @@ import type {
   ThemeConfig,
   VideoProvidersConfig,
 } from "../../config/ConfigSchemas.js";
+export type { RoadNetworkConfig };
 
 export interface HealthProbeResult {
   ok: boolean;
@@ -78,6 +79,112 @@ export interface ICacheService {
   ): Promise<RateLimitResult>;
   ping(): Promise<HealthProbeResult>;
   close(): Promise<void>;
+}
+
+export interface IRedisInspector {
+  getAdminStats(): Promise<{
+    connected: boolean;
+    circuitOpen: boolean;
+    latencyMs: number;
+    version: string;
+    uptimeSeconds: number;
+    usedMemoryHuman: string;
+    usedMemoryPeakHuman: string;
+    connectedClients: number;
+    totalKeys: number;
+    keyspaceHits: number;
+    keyspaceMisses: number;
+    hitRatePercent: number;
+  }>;
+  scanKeys(
+    pattern?: string,
+    limit?: number
+  ): Promise<Array<{ key: string; ttlSeconds: number; type: string }>>;
+}
+
+export interface ErrorLogInsertInput {
+  incidentId: string;
+  userId: number | null;
+  message: string;
+  code: string;
+  statusCode: number;
+  errorTrace: string | null;
+  contextData: Record<string, unknown>;
+  timestamp: number;
+}
+
+export interface IErrorLogRepository {
+  insertErrorLog(input: ErrorLogInsertInput): Promise<void>;
+}
+
+export interface AdminOverviewCounts {
+  usersCount: number;
+  activeSessionsCount: number;
+  publishedPinsCount: number;
+  pendingSubmissionsCount: number;
+  openErrorsCount: number;
+  tipsCount: number;
+  analyticsEvents24h: number;
+}
+
+export interface AdminDbTableStat {
+  tableName: string;
+  liveRows: number;
+  deadRows: number;
+  totalBytes: number;
+  totalPretty: string;
+}
+
+export interface AdminDatabaseDiagnostics {
+  databaseName: string;
+  databaseSizeBytes: number;
+  databaseSizePretty: string;
+  postgresVersion: string;
+  activeConnections: number;
+  idleConnections: number;
+  pool: {
+    totalCount: number;
+    idleCount: number;
+    waitingCount: number;
+  };
+  tables: AdminDbTableStat[];
+}
+
+export interface AdminErrorLogItem {
+  id: number;
+  incidentId: string;
+  userId: number | null;
+  username: string | null;
+  message: string;
+  code: string;
+  statusCode: number;
+  errorTrace: string | null;
+  contextData: Record<string, unknown> | null;
+  timestamp: number;
+  status: string;
+}
+
+export interface AdminUserItem {
+  id: number;
+  username: string;
+  displayName: string | null;
+  email: string;
+  status: string;
+  plan: string;
+  roleCode: string;
+  roleNamePt: string;
+  roleColorHex: string;
+  lastIp: string;
+  lastLogin: number | null;
+  registeredAt: number;
+}
+
+export interface IAdminOpsRepository {
+  getOverviewCounts(): Promise<AdminOverviewCounts>;
+  getDatabaseDiagnostics(): Promise<AdminDatabaseDiagnostics>;
+  listErrorLogs(status?: string, limit?: number): Promise<AdminErrorLogItem[]>;
+  resolveErrorLog(id: number): Promise<boolean>;
+  listUsers(query?: string, limit?: number): Promise<AdminUserItem[]>;
 }
 
 export interface IHealthRepository {
@@ -174,6 +281,7 @@ export interface AuthenticatedUser {
   plan: string;
   roleId: number;
   roleCode: string;
+  roleWeight?: number;
   permissions: string[];
   sessionId: number;
   sessionUuid: string;
@@ -285,6 +393,12 @@ export interface ISessionRepository {
     userId: number,
     logoutTime: number
   ): Promise<string | null>;
+  listActiveUuidsByUserId?(userId: number): Promise<string[]>;
+  revokeAllForUser?(
+    userId: number,
+    logoutTime: number,
+    excludeSessionUuid?: string
+  ): Promise<string[]>;
   extendExpiration(
     sessionUuid: string,
     newExpiresAt: number,
@@ -511,8 +625,12 @@ export interface ICommunityRepository {
     descriptionPt?: string | null;
     x: number;
     y: number;
+    createdByUserId?: number | null;
   }): Promise<{ pinId: number; pinSlug: string }>;
-  incrementVideoVotes(videoId: number): Promise<{
+  incrementVideoVotes(
+    videoId: number,
+    userId?: number
+  ): Promise<{
     videoId: number;
     pinSlug: string;
     votesCount: number;
@@ -535,7 +653,10 @@ export interface ICommunityRepository {
     userId: number;
     content: string;
   }): Promise<PinTipRecord>;
-  incrementTipVotes?(tipId: number): Promise<{
+  incrementTipVotes?(
+    tipId: number,
+    userId?: number
+  ): Promise<{
     tipId: number;
     votesCount: number;
   } | null>;
@@ -577,6 +698,7 @@ export interface ApiRequestLogInput {
 export interface ITelemetryRepository {
   insertEventsBatch(events: AnalyticsEventInput[]): Promise<number>;
   insertApiRequestLog(log: ApiRequestLogInput): Promise<void>;
+  insertApiRequestLogsBatch?(logs: ApiRequestLogInput[]): Promise<void>;
   pruneOldLogs?(input: {
     analyticsCutoffMs: number;
     apiLogsCutoffMs: number;

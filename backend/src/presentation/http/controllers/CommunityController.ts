@@ -4,6 +4,11 @@ import { ValidationError } from "../../../domain/errors/AppError.js";
 import type { ITranslationService } from "../../../domain/interfaces/index.js";
 import type { CommunityService } from "../../../services/CommunityService.js";
 import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
+import { resolveRequestLang } from "../helpers/resolveRequestLang.js";
+
+const SubmissionsQuerySchema = z.object({
+  status: z.enum(["pending", "approved", "rejected"]).optional(),
+});
 
 const SubmitVideoBodySchema = z.object({
   url: z.string().trim().url().max(500),
@@ -121,8 +126,13 @@ export class CommunityController {
     request: FastifyRequest<{ Querystring: { status?: string } }>,
     reply: FastifyReply
   ) => {
-    const status = request.query?.status;
-    const submissions = await this.communityService.listSubmissions(status);
+    const parsed = SubmissionsQuerySchema.safeParse(request.query ?? {});
+    if (!parsed.success) {
+      throw new ValidationError();
+    }
+    const submissions = await this.communityService.listSubmissions(
+      parsed.data.status
+    );
     return reply.code(200).send(
       this.messages.build({
         code: "SUBMISSIONS_LIST",
@@ -251,7 +261,10 @@ export class CommunityController {
       .send(
         this.messages.build({
           code: "NEW_PIN_SUBMITTED",
-          messageKey: "submission.list.success",
+          messageKey:
+            result.status === "published"
+              ? "pin.submitted.published"
+              : "pin.submitted.pending",
           lang: this.resolveLang(request),
           data: result,
         })
@@ -283,7 +296,7 @@ export class CommunityController {
     return reply.code(200).send(
       this.messages.build({
         code: "PIN_TIPS_LIST",
-        messageKey: "map.pin.loaded",
+        messageKey: "pin.tip.listed",
         lang: this.resolveLang(request),
         data: { tips, totalCount: tips.length },
       })
@@ -317,7 +330,7 @@ export class CommunityController {
       .send(
         this.messages.build({
           code: "PIN_TIP_CREATED",
-          messageKey: "map.pin.loaded",
+          messageKey: "pin.tip.created",
           lang: this.resolveLang(request),
           data: { tip },
         })
@@ -339,7 +352,7 @@ export class CommunityController {
     return reply.code(200).send(
       this.messages.build({
         code: "PIN_TIP_VOTED",
-        messageKey: "video.voted.success",
+        messageKey: "pin.tip.voted",
         lang: this.resolveLang(request),
         data: result,
       })
@@ -347,9 +360,6 @@ export class CommunityController {
   };
 
   private resolveLang(request: FastifyRequest): string {
-    const header =
-      (request.headers["x-language"] as string | undefined) ??
-      request.headers["accept-language"];
-    return this.translator.resolveLanguage(header);
+    return resolveRequestLang(request, this.translator);
   }
 }

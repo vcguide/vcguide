@@ -389,7 +389,10 @@ export const logErrors = pgTable(
     timestamp: bigint("timestamp", { mode: "number" }).notNull(),
     status: varchar("status", { length: 20 }).notNull().default("OPEN"),
   },
-  (table) => [index("idx_log_errors_status_ts").on(table.status, table.timestamp)]
+  (table) => [
+    index("idx_log_errors_status_ts").on(table.status, table.timestamp),
+    index("idx_log_errors_timestamp").on(table.timestamp),
+  ]
 );
 
 export const analyticsEvents = pgTable(
@@ -419,8 +422,13 @@ export const analyticsEvents = pgTable(
     createdAt: bigint("created_at", { mode: "number" }).notNull(),
   },
   (table) => [
+    index("idx_analytics_events_created_at").on(table.createdAt),
+    index("idx_analytics_events_pin_ts").on(table.pinSlug, table.createdAt),
     index("idx_analytics_events_type_ts").on(table.eventType, table.createdAt),
     index("idx_analytics_events_session_ts").on(table.sessionKey, table.createdAt),
+    index("idx_analytics_events_category_ts").on(table.categorySlug, table.createdAt),
+    index("idx_analytics_events_region_ts").on(table.regionSlug, table.createdAt),
+    index("idx_analytics_events_route").on(table.routeId, table.eventType),
   ]
 );
 
@@ -460,5 +468,47 @@ export const pinTips = pgTable(
     status: varchar("status", { length: 20 }).notNull().default("approved"),
     createdAt: bigint("created_at", { mode: "number" }).notNull(),
   },
-  (table) => [index("idx_pin_tips_pin_votes").on(table.pinId, table.votesCount)]
+  (table) => [
+    index("idx_pin_tips_pin_votes").on(table.pinId, table.votesCount, table.createdAt),
+    index("idx_pin_tips_pin_status_votes").on(
+      table.pinId,
+      table.status,
+      table.votesCount,
+      table.createdAt
+    ),
+  ]
+);
+
+export const userVideoVotes = pgTable(
+  "user_video_votes",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    videoId: bigint("video_id", { mode: "number" })
+      .notNull()
+      .references(() => pinVideos.id, { onDelete: "cascade" }),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("uq_user_video_votes_user_video").on(table.userId, table.videoId),
+  ]
+);
+
+export const userTipVotes = pgTable(
+  "user_tip_votes",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tipId: bigint("tip_id", { mode: "number" })
+      .notNull()
+      .references(() => pinTips.id, { onDelete: "cascade" }),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("uq_user_tip_votes_user_tip").on(table.userId, table.tipId),
+  ]
 );

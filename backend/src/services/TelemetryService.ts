@@ -19,8 +19,14 @@ export interface IncomingTelemetryEvent {
   createdAt?: number;
 }
 
+const API_LOG_FLUSH_INTERVAL_MS = 3_000;
+const API_LOG_BATCH_SIZE = 100;
+const API_LOG_MAX_BUFFER = 2_000;
+
 export class TelemetryService {
   private readonly repo: ITelemetryRepository;
+  private apiLogBuffer: ApiRequestLogInput[] = [];
+  private flushTimer: NodeJS.Timeout | null = null;
 
   constructor(repo: ITelemetryRepository) {
     this.repo = repo;
@@ -80,9 +86,44 @@ export class TelemetryService {
   }
 
   public recordApiRequestNonBlocking(log: ApiRequestLogInput): void {
-    void this.repo.insertApiRequestLog(log).catch(() => {
+    if (this.apiLogBuffer.length >= API_LOG_MAX_BUFFER) {
+      this.apiLogBuffer.shift();
+    }
+    this.apiLogBuffer.push(log);
+
+    if (this.apiLogBuffer.length >= API_LOG_BATCH_SIZE) {
+      void this.flushApiRequestLogs();
+      return;
+    }
+
+    if (!this.flushTimer) {
+      this.flushTimer = setTimeout(() => {
+        this.flushTimer = null;
+        void this.flushApiRequestLogs();
+      }, API_LOG_FLUSH_INTERVAL_MS);
+      this.flushTimer.unref();
+    }
+  }
+
+  public async flushApiRequestLogs(): Promise<void> {
+    if (this.flushTimer) {
+      clearTimeout(this.flushTimer);
+      this.flushTimer = null;
+    }
+    if (this.apiLogBuffer.length === 0) return;
+
+    const batch = this.apiLogBuffer.splice(0, API_LOG_BATCH_SIZE * 5);
+    try {
+      if (this.repo.insertApiRequestLogsBatch) {
+        await this.repo.insertApiRequestLogsBatch(batch);
+      } else {
+        for (const item of batch) {
+          await this.repo.insertApiRequestLog(item);
+        }
+      }
+    } catch {
       /* Never block or fail API responses due to telemetry storage issues */
-    });
+    }
   }
 
   public async pruneExpiredTelemetry(): Promise<{

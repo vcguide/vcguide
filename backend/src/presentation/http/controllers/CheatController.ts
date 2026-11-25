@@ -4,6 +4,7 @@ import { ValidationError } from "../../../domain/errors/AppError.js";
 import type { ITranslationService } from "../../../domain/interfaces/index.js";
 import type { CheatService } from "../../../services/CheatService.js";
 import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
+import { resolveRequestLang } from "../helpers/resolveRequestLang.js";
 
 const CheatsQuerySchema = z.object({
   category: z.string().trim().max(48).optional(),
@@ -32,16 +33,9 @@ export class CheatController {
       this.messages.build({
         code: "CHEATS_LIST",
         messageKey: "cheats.list.success",
-        lang: this.resolveLang(request),
+        lang: resolveRequestLang(request, this.translator),
         data: { cheats, totalCount: cheats.length },
       })
     );
   };
-
-  private resolveLang(request: FastifyRequest): string {
-    const header =
-      (request.headers["x-language"] as string | undefined) ??
-      request.headers["accept-language"];
-    return this.translator.resolveLanguage(header);
-  }
 }

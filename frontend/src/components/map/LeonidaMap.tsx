@@ -11,7 +11,7 @@ import {
 import { useEffect, useMemo, useRef } from "react";
 import { useAssets } from "@/context/AssetContext";
 import { useTranslation } from "@/context/TranslationContext";
-import { buildRegionLabelsGeoJson } from "@/data/leonidaBasemap";
+import { buildRegionLabelsGeoJson } from "@/data/leonidaRegionLabels";
 import {
   BASEMAP_PALETTES,
   buildLeonidaMapStyle,
@@ -190,6 +190,8 @@ export default function LeonidaMap({
       pitchWithRotate: false,
     });
 
+    let destroyed = false;
+
     const hoverPopup = new Popup({
       closeButton: false,
       closeOnClick: false,
@@ -220,7 +222,9 @@ export default function LeonidaMap({
     });
 
     map.on("load", async () => {
+      if (destroyed) return;
       await assets.registerMapBadgeImages(map);
+      if (destroyed) return;
       for (const reg of regions) {
         const imgId = `region-label-${reg.slug}`;
         if (!map.hasImage(imgId)) {
@@ -230,6 +234,7 @@ export default function LeonidaMap({
         }
       }
 
+      if (destroyed) return;
       mapReadyRef.current = true;
 
       const regionSrc = map.getSource("regionLabels") as GeoJSONSource | undefined;
@@ -415,30 +420,41 @@ export default function LeonidaMap({
         number,
       ];
       const isFound = prevFoundRef.current.has(Number(props.id));
-      const videoBadge =
-        props.hasVideo === true || props.hasVideo === "true"
-          ? `<span style="color:#f472b6;font-size:11px;font-weight:600">• Guia em Vídeo</span>`
-          : "";
-      const foundText = isFound
-        ? `<span style="color:#34d399;font-size:11px;font-weight:600">• ${t(
-          "ui.map.found_badge",
-          "Encontrado"
-        )}</span>`
-        : "";
 
-      const html = `
-        <div style="font-family:ui-sans-serif,system-ui,sans-serif;padding:2px 4px;max-width:230px;">
-          <div style="font-size:13px;font-weight:700;color:#fafafa;line-height:1.25;">${String(
-        props.titlePt ?? ""
-      )}</div>
-          <div style="font-size:11px;color:#d4d4d8;margin-top:3px;display:flex;flex-wrap:wrap;gap:4px;">
-            <span>${String(props.categoryNamePt ?? "")}</span>
-            ${foundText}
-            ${videoBadge}
-          </div>
-        </div>
-      `;
-      hoverPopup.setLngLat(coords).setHTML(html).addTo(map);
+      const wrapper = document.createElement("div");
+      wrapper.style.cssText =
+        "font-family:ui-sans-serif,system-ui,sans-serif;padding:2px 4px;max-width:230px;";
+
+      const titleEl = document.createElement("div");
+      titleEl.style.cssText =
+        "font-size:13px;font-weight:700;color:#fafafa;line-height:1.25;";
+      titleEl.textContent = String(props.titlePt ?? "");
+      wrapper.appendChild(titleEl);
+
+      const metaEl = document.createElement("div");
+      metaEl.style.cssText =
+        "font-size:11px;color:#d4d4d8;margin-top:3px;display:flex;flex-wrap:wrap;gap:4px;";
+
+      const catSpan = document.createElement("span");
+      catSpan.textContent = String(props.categoryNamePt ?? "");
+      metaEl.appendChild(catSpan);
+
+      if (isFound) {
+        const foundSpan = document.createElement("span");
+        foundSpan.style.cssText = "color:#34d399;font-size:11px;font-weight:600";
+        foundSpan.textContent = `• ${t("ui.map.found_badge", "Encontrado")}`;
+        metaEl.appendChild(foundSpan);
+      }
+
+      if (props.hasVideo === true || props.hasVideo === "true") {
+        const videoSpan = document.createElement("span");
+        videoSpan.style.cssText = "color:#f472b6;font-size:11px;font-weight:600";
+        videoSpan.textContent = "• Guia em Vídeo";
+        metaEl.appendChild(videoSpan);
+      }
+
+      wrapper.appendChild(metaEl);
+      hoverPopup.setLngLat(coords).setDOMContent(wrapper).addTo(map);
     });
 
     map.on("mouseleave", "pins-symbol", () => {
@@ -451,11 +467,12 @@ export default function LeonidaMap({
       const feature = e.features?.[0];
       if (!feature || feature.geometry.type !== "Point") return;
       const count = Number(feature.properties?.point_count ?? 0);
+      const clusterEl = document.createElement("div");
+      clusterEl.style.cssText = "font-size:12px;font-weight:600;color:#fafafa;";
+      clusterEl.textContent = `${count} locais nesta área — clique para aproximar`;
       hoverPopup
         .setLngLat(feature.geometry.coordinates as [number, number])
-        .setHTML(
-          `<div style="font-size:12px;font-weight:600;color:#fafafa;">${count} locais nesta área — clique para aproximar</div>`
-        )
+        .setDOMContent(clusterEl)
         .addTo(map);
     });
 
@@ -527,6 +544,7 @@ export default function LeonidaMap({
     mapRef.current = map;
 
     return () => {
+      destroyed = true;
       hoverPopup.remove();
       pickPopup.remove();
       map.remove();

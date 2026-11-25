@@ -286,7 +286,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT '@' || u.username AS \"Conta\", r.name_pt AS \"Cargo\", us.ip AS \"IP\", us.platform AS \"Plataforma\", to_timestamp(us.login_time / 1000.0) AS \"Login em\", to_timestamp(us.expires_at / 1000.0) AS \"Expira em\" FROM users_sessions us JOIN users u ON u.id = us.user_id LEFT JOIN roles r ON r.id = u.role_id WHERE us.status = 'active' AND us.expires_at > (EXTRACT(EPOCH FROM NOW()) * 1000)::bigint ORDER BY us.login_time DESC LIMIT 50;"
+          "rawSql": "SELECT '@' || u.username AS \"Conta\", r.name_pt AS \"Cargo\", regexp_replace(us.ip, '([0-9]+\\.[0-9]+)\\.[0-9]+\\.[0-9]+', '\\1.*.*') AS \"IP (Parcial)\", us.platform AS \"Plataforma\", to_timestamp(us.login_time / 1000.0) AS \"Login em\", to_timestamp(us.expires_at / 1000.0) AS \"Expira em\" FROM users_sessions us JOIN users u ON u.id = us.user_id LEFT JOIN roles r ON r.id = u.role_id WHERE us.status = 'active' AND us.expires_at > (EXTRACT(EPOCH FROM NOW()) * 1000)::bigint ORDER BY us.login_time DESC LIMIT 50;"
         }
       ]
     }

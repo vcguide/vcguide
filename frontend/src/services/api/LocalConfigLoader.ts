@@ -21,14 +21,30 @@ import type {
  * and translations stay 100% config-driven without hardcoding or database lookups.
  */
 export class LocalConfigLoader {
+  private static readonly jsonCache = new Map<
+    string,
+    { mtimeMs: number; data: unknown }
+  >();
+
   private static resolveConfigDir(): string {
     return process.env.CONFIG_DIR ?? path.resolve(process.cwd(), "../config");
   }
 
   private static readJson<T>(relativePath: string): T {
     const filePath = path.join(LocalConfigLoader.resolveConfigDir(), relativePath);
+    const stat = fs.statSync(filePath);
+    const cached = LocalConfigLoader.jsonCache.get(filePath);
+    if (cached && cached.mtimeMs === stat.mtimeMs) {
+      return cached.data as T;
+    }
+
     const raw = fs.readFileSync(filePath, "utf-8");
-    return JSON.parse(raw) as T;
+    const parsed = JSON.parse(raw) as T;
+    LocalConfigLoader.jsonCache.set(filePath, {
+      mtimeMs: stat.mtimeMs,
+      data: parsed,
+    });
+    return parsed;
   }
 
   public static getAppConfig(): AppConfigDto {

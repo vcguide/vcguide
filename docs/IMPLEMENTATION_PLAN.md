@@ -1,10 +1,10 @@
 # Plano de Implementação & Arquitetura Viva — GTA6Maps Brasil
 
-> **Status Atual:** Em produção na VPS Ryzen (`http://198.89.99.42:3400` Front-End Web / `http://198.89.99.42:3401` Back-End REST & `/docs` Swagger) com os **2.546 pinos in-game oficiais em 71 categorias**, fotos HD editáveis (`GTA VI` vs `Flórida Real`), barra fixa minimizável, suporte a tecla `ESC` e desambiguação inteligente em *zoom-out*.
+> **Status Atual:** Em produção na VPS Ryzen (`https://gta6maps.198.89.99.42.sslip.io` Nginx + Front-End Web + Back-End REST & `https://grafana.gta6maps.198.89.99.42.sslip.io` Observabilidade) com catálogo completo em `config/pins.seed.json` e `config/categories.config.json`, Sprite Atlas 2x (`leonida-v1@2x.png`), fotos HD editáveis (`GTA VI` vs `Flórida Real`), barra fixa minimizável, suporte a tecla `ESC` e desambiguação inteligente em *zoom-out*.
 
 ---
 
-## 1. Catálogo 100% In-Game (`2.546` Pinos & `71` Categorias em `8` Grupos)
+## 1. Catálogo In-Game (`config/pins.seed.json` & `config/categories.config.json`)
 
 Seguindo rigorosamente a curadoria in-game do `gta6gps.com` (sem pontos especulativos fora do jogo):
 - **8 Grupos em `config/categories.config.json`**:

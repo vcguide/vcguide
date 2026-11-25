@@ -20,6 +20,9 @@ export async function generateMetadata({
   return {
     title: `${cat.namePt} no GTA 6 — Todas as Localizações em Leonida`,
     description: `Encontre todos os pontos de ${cat.namePt} no mapa interativo brasileiro do GTA 6 em Leonida e Vice City.`,
+    alternates: {
+      canonical: `/categorias/${encodeURIComponent(cat.slug)}`,
+    },
   };
 }
 

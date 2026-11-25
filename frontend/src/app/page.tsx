@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MapWorkspace } from "@/components/map/MapWorkspace";
 import { MapShellSkeleton } from "@/components/skeletons/MapShellSkeleton";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default function HomePage() {
   const appConfig = LocalConfigLoader.getAppConfig();

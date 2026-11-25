@@ -1,4 +1,4 @@
-import fs from "node:fs";
+import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -18,13 +18,18 @@ export async function GET(
   const vpsAssetsRoot =
     process.env.GTADB_ASSETS_DIR ?? "/app/gtadb-assets";
   const candidates = [
-    path.join(vpsAssetsRoot, "map", "photos", "6", file),
-    path.join("/tmp/gtadb-sparse", "map", "photos", "6", file),
+    path.join(/*turbopackIgnore: true*/ vpsAssetsRoot, "map", "photos", "6", file),
+    path.join(
+      /*turbopackIgnore: true*/ process.cwd(),
+      "public",
+      "photos-gtadb",
+      file
+    ),
   ];
 
   for (const candidate of candidates) {
-    if (fs.existsSync(/*turbopackIgnore: true*/ candidate)) {
-      const buf = fs.readFileSync(/*turbopackIgnore: true*/ candidate);
+    try {
+      const buf = await fs.readFile(/*turbopackIgnore: true*/ candidate);
       return new NextResponse(buf, {
         status: 200,
         headers: {
@@ -32,6 +37,8 @@ export async function GET(
           "Cache-Control": "public, max-age=604800, immutable",
         },
       });
+    } catch {
+      /* Try next candidate */
     }
   }
 
@@ -42,8 +49,8 @@ export async function GET(
     "placeholders",
     "pin-preview.svg"
   );
-  if (fs.existsSync(fallbackSvg)) {
-    const svg = fs.readFileSync(fallbackSvg);
+  try {
+    const svg = await fs.readFile(fallbackSvg);
     return new NextResponse(svg, {
       status: 200,
       headers: {
@@ -51,7 +58,7 @@ export async function GET(
         "Cache-Control": "public, max-age=3600",
       },
     });
+  } catch {
+    return new NextResponse(null, { status: 404 });
   }
-
-  return new NextResponse(null, { status: 404 });
 }

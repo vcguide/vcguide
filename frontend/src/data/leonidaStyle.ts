@@ -24,6 +24,17 @@ export function buildLeonidaMapStyle(options: {
   pins: GeoJSON.FeatureCollection;
 }): StyleSpecification {
   const palette = BASEMAP_PALETTES[options.mode] ?? BASEMAP_PALETTES.satellite;
+  const activeLayer =
+    options.mapConfig.tileLayers.find(
+      (layer) => layer.enabled && layer.id === options.mode
+    ) ??
+    options.mapConfig.tileLayers.find((layer) => layer.enabled && layer.default) ??
+    options.mapConfig.tileLayers.find((layer) => layer.enabled);
+
+  const tileUrl = activeLayer?.tileUrlTemplate ?? "/api/tiles/satellite/{z}/{x}/{y}";
+  const tileSize = activeLayer?.tileSize ?? 128;
+  const minZoom = activeLayer?.minZoom ?? 2;
+  const maxZoom = activeLayer?.maxZoom ?? 8;
 
   return {
     version: 8,
@@ -31,10 +42,10 @@ export function buildLeonidaMapStyle(options: {
     sources: {
       "tiles-satellite": {
         type: "raster",
-        tiles: ["/api/tiles/satellite/{z}/{x}/{y}"],
-        tileSize: 128,
-        minzoom: 2,
-        maxzoom: 8,
+        tiles: [tileUrl],
+        tileSize,
+        minzoom: minZoom,
+        maxzoom: maxZoom,
       },
       regionLabels: {
         type: "geojson",

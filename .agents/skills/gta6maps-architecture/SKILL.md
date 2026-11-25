@@ -19,13 +19,13 @@ backend/src/
 │   └── messages/    # MessageResponseBuilder (respostas de sucesso padronizadas)
 ├── domain/
 │   ├── interfaces/  # Contratos SOLID (IDatabaseClient, ICacheService, *Repository, ITranslationService)
-│   ├── errors/      # Hierarquia POO AppError (RFC 9457 + i18n) + ErrorAuditor (anti-recursão + 23503)
-│   └── algorithms/  # Algoritmos puros determinísticos (CoordinateUtils, 2-opt, mergeChecklists)
+│   ├── errors/      # Hierarquia POO AppError (RFC 9457 + i18n) + ErrorAuditor (IErrorLogRepository + AsyncLocalStorage + 23503)
+│   └── algorithms/  # Algoritmos puros determinísticos (CoordinateUtils, SafeUrlValidator, RoadGraphRouter, mergeChecklists)
 ├── infrastructure/
 │   ├── database/    # PostgresDatabase + schema.ts + schema.sql + DatabaseInitializer
-│   └── cache/       # RedisCacheService (ioredis v6 + circuit breaker + SCAN/PIPELINE)
-├── repositories/    # Acesso exclusivo a Postgres (User, Session, Role, Health)
-├── services/        # Lógica de negócios pura + DI (AuthService, RoleService, PublicCatalogService, HealthService)
+│   └── cache/       # RedisCacheService (ioredis v6 + circuit breaker + Lua rate limit + SCAN/PIPELINE)
+├── repositories/    # Acesso exclusivo a Postgres (User, Session, Role, ErrorLog, Telemetry, AdminOps, Pin, Checklist, Community)
+├── services/        # Lógica de negócios pura + DI (Auth, Role, Pin, Checklist, Community, Telemetry, GeoIp, AdminOps, Health)
 └── presentation/
     └── http/
         ├── middlewares/  # AuthGuard (JWT + sessão Redis/PG + RBAC roles/permissions)

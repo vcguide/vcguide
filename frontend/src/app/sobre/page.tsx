@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPageShell } from "@/components/common/LegalPageShell";
+import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
 
 export const metadata: Metadata = {
   title: "Sobre o GTA6 Maps e Contato Comercial",
@@ -10,6 +11,9 @@ export const metadata: Metadata = {
 };
 
 export default function AboutPage() {
+  const pinsCount = LocalConfigLoader.getPinsSeedConfig().pins.length;
+  const categoriesCount = LocalConfigLoader.getCategoriesConfig().categories.length;
+
   return (
     <LegalPageShell
       activeHref="/sobre"
@@ -24,9 +28,10 @@ export default function AboutPage() {
           O <strong>GTA6 Maps</strong> nasceu para resolver um problema simples:
           oferecer um mapa rápido em português que funcione tão bem no celular
           ao lado do console (modo segunda tela) quanto no monitor do PC.
-          Catalogamos mais de <strong>2.870 locais</strong> divididos em{" "}
-          <strong>73 categorias</strong> por Vice City, Vice Beach, Ilhas de
-          Leonida, Grassrivers, Port Gellhorn, Ambrosia e Mount Kalaga.
+          Catalogamos <strong>{pinsCount.toLocaleString("pt-BR")} locais</strong>{" "}
+          divididos em <strong>{categoriesCount} categorias</strong> por Vice
+          City, Vice Beach, Ilhas de Leonida, Grassrivers, Port Gellhorn,
+          Ambrosia e Mount Kalaga.
         </p>
       </section>
 

@@ -64,8 +64,10 @@ export class CoordinateUtils {
       throw new RangeError("Map bounds must have strictly positive width and height.");
     }
 
-    const clampedX = Math.min(Math.max(point.x, bounds.minX), bounds.maxX);
-    const clampedY = Math.min(Math.max(point.y, bounds.minY), bounds.maxY);
+    const safeX = Number.isFinite(point.x) ? point.x : bounds.minX;
+    const safeY = Number.isFinite(point.y) ? point.y : bounds.minY;
+    const clampedX = Math.min(Math.max(safeX, bounds.minX), bounds.maxX);
+    const clampedY = Math.min(Math.max(safeY, bounds.minY), bounds.maxY);
 
     const ratioX = (clampedX - bounds.minX) / spanX;
     const ratioY = (clampedY - bounds.minY) / spanY;
@@ -163,8 +165,7 @@ export class CoordinateUtils {
       for (let i = 0; i < tour.length - 1; i++) {
         const prev: Point2D | undefined = i === 0 ? start : tour[i - 1];
         const a = tour[i];
-        const b = tour[i + 1];
-        if (!prev || !a || !b) continue;
+        if (!prev || !a || !tour[i + 1]) continue;
 
         for (let j = i + 1; j < tour.length; j++) {
           const c = tour[j];

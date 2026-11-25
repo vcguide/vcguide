@@ -4,6 +4,7 @@ import { UnauthorizedError, ValidationError } from "../../../domain/errors/AppEr
 import type { ITranslationService } from "../../../domain/interfaces/index.js";
 import type { RoleService } from "../../../services/RoleService.js";
 import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
+import { resolveRequestLang } from "../helpers/resolveRequestLang.js";
 
 const CreateRoleSchema = z.object({
   code: z
@@ -37,7 +38,7 @@ export class RoleController {
   }
 
   public list = async (request: FastifyRequest, reply: FastifyReply) => {
-    const lang = this.resolveLang(request);
+    const lang = resolveRequestLang(request, this.translator);
     const roles = await this.roleService.listRoles();
 
     return reply.code(200).send(
@@ -62,8 +63,20 @@ export class RoleController {
       );
     }
 
-    const lang = this.resolveLang(request);
-    const role = await this.roleService.createRole(parsed.data);
+    if (!request.authUser) {
+      throw new UnauthorizedError();
+    }
+
+    const lang = resolveRequestLang(request, this.translator);
+    const role = await this.roleService.createRole({
+      ...parsed.data,
+      actor: {
+        id: request.authUser.id,
+        roleCode: request.authUser.roleCode,
+        roleWeight: request.authUser.roleWeight ?? 0,
+        permissions: request.authUser.permissions,
+      },
+    });
 
     return reply.code(201).send(
       this.messages.build({
@@ -100,11 +113,17 @@ export class RoleController {
       );
     }
 
-    const lang = this.resolveLang(request);
+    const lang = resolveRequestLang(request, this.translator);
     const result = await this.roleService.assignRoleToUser({
       userId,
       roleCode: parsed.data.roleCode,
       actorUserId: request.authUser.id,
+      actor: {
+        id: request.authUser.id,
+        roleCode: request.authUser.roleCode,
+        roleWeight: request.authUser.roleWeight ?? 0,
+        permissions: request.authUser.permissions,
+      },
       reason: parsed.data.reason,
       expiresAt: parsed.data.expiresAt,
       makePrimary: parsed.data.makePrimary,
@@ -123,11 +142,4 @@ export class RoleController {
       })
     );
   };
-
-  private resolveLang(request: FastifyRequest): string {
-    const header =
-      (request.headers["x-language"] as string | undefined) ??
-      request.headers["accept-language"];
-    return this.translator.resolveLanguage(header);
-  }
 }

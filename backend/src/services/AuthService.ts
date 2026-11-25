@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { extractPgErrorCode } from "../domain/algorithms/SafeUrlValidator.js";
 import {
   ConflictError,
   ForbiddenError,
@@ -70,6 +71,7 @@ export interface CachedSessionPayload {
   plan: string;
   roleId: number;
   roleCode: string;
+  roleWeight?: number;
   permissions: string[];
   sessionId: number;
   sessionUuid: string;
@@ -153,21 +155,32 @@ export class AuthService {
     }
 
     const passwordHash = await bcrypt.hash(input.password, 12);
-    const created = await this.userRepo.createWithDefaults({
-      username: cleanUsername,
-      displayName: input.displayName?.trim() || cleanUsername,
-      email: cleanEmail,
-      passwordHash,
-      roleId: defaultRole.id,
-      plan: "free",
-      status: "active",
-      ip: meta.ip,
-      proxy: meta.proxy,
-      version: meta.version || this.defaultVersion,
-      platform: meta.platform,
-      preferredLanguage: input.preferredLanguage ?? "pt-BR",
-      fastLogin: input.fastLogin ?? true,
-    });
+    let created: UserRecord;
+    try {
+      created = await this.userRepo.createWithDefaults({
+        username: cleanUsername,
+        displayName: input.displayName?.trim() || cleanUsername,
+        email: cleanEmail,
+        passwordHash,
+        roleId: defaultRole.id,
+        plan: "free",
+        status: "active",
+        ip: meta.ip,
+        proxy: meta.proxy,
+        version: meta.version || this.defaultVersion,
+        platform: meta.platform,
+        preferredLanguage: input.preferredLanguage ?? "pt-BR",
+        fastLogin: input.fastLogin ?? true,
+      });
+    } catch (err) {
+      if (extractPgErrorCode(err) === "23505") {
+        throw new ConflictError(
+          "auth.error.username_taken",
+          "Este @usuário ou e-mail já está em uso."
+        );
+      }
+      throw err;
+    }
 
     return this.toSafeUserDto(created, defaultRole);
   }
@@ -249,21 +262,28 @@ export class AuthService {
     });
 
     const nextHistory = this.mergeIpHistory(user.ipHistory, meta.ip, now);
-    const updatedUser = await this.userRepo.recordLoginActivity({
-      userId: user.id,
-      sessionId: session.id,
-      ip: meta.ip,
-      proxy: meta.proxy,
-      version: effectiveVersion,
-      platform: meta.platform,
-      ipHistory: nextHistory,
-      loginAt: now,
-      fastLogin,
-    });
+    let updatedUser: UserRecord;
+    try {
+      updatedUser = await this.userRepo.recordLoginActivity({
+        userId: user.id,
+        sessionId: session.id,
+        ip: meta.ip,
+        proxy: meta.proxy,
+        version: effectiveVersion,
+        platform: meta.platform,
+        ipHistory: nextHistory,
+        loginAt: now,
+        fastLogin,
+      });
+    } catch (err) {
+      await this.sessionRepo.revokeByUuid(session.sessionUuid, Date.now()).catch(() => {});
+      throw err;
+    }
 
     const effective = await this.roleRepo.getUserEffectivePermissions(user.id);
     const primaryRole = effective.primaryRole;
     const roleCode = primaryRole?.code ?? "member";
+    const roleWeight = primaryRole?.weight ?? 10;
 
     await this.cacheSession(
       {
@@ -273,6 +293,7 @@ export class AuthService {
         plan: updatedUser.plan,
         roleId: updatedUser.roleId,
         roleCode,
+        roleWeight,
         permissions: effective.permissions,
         sessionId: session.id,
         sessionUuid: session.sessionUuid,
@@ -355,6 +376,7 @@ export class AuthService {
         plan: authUser.plan,
         roleId: authUser.roleId,
         roleCode: authUser.roleCode,
+        roleWeight: authUser.roleWeight,
         permissions: authUser.permissions,
         sessionId: authUser.sessionId,
         sessionUuid: authUser.sessionUuid,
@@ -392,6 +414,7 @@ export class AuthService {
           plan: cached.plan,
           roleId: cached.roleId,
           roleCode: cached.roleCode,
+          roleWeight: cached.roleWeight,
           permissions: cached.permissions,
           sessionId: cached.sessionId,
           sessionUuid: cached.sessionUuid,
@@ -413,6 +436,7 @@ export class AuthService {
 
     const effective = await this.roleRepo.getUserEffectivePermissions(user.id);
     const roleCode = effective.primaryRole?.code ?? "member";
+    const roleWeight = effective.primaryRole?.weight ?? 10;
     const remainingTtl = Math.max(
       1,
       Math.floor((session.expiresAt - Date.now()) / 1000)
@@ -426,6 +450,7 @@ export class AuthService {
         plan: user.plan,
         roleId: user.roleId,
         roleCode,
+        roleWeight,
         permissions: effective.permissions,
         sessionId: session.id,
         sessionUuid: session.sessionUuid,
@@ -442,6 +467,7 @@ export class AuthService {
       plan: user.plan,
       roleId: user.roleId,
       roleCode,
+      roleWeight,
       permissions: effective.permissions,
       sessionId: session.id,
       sessionUuid: session.sessionUuid,
@@ -461,14 +487,34 @@ export class AuthService {
       throw new NotFoundError("user.error.not_found");
     }
 
+    if (user.status !== "active") {
+      if (sessionUuid) {
+        await this.cache.del(this.cache.key("session", sessionUuid));
+      }
+      throw new ForbiddenError(
+        "auth.error.account_inactive",
+        "Sua conta está bloqueada, suspensa ou inativa."
+      );
+    }
+
     const effective = await this.roleRepo.getUserEffectivePermissions(user.id);
 
-    /* Self-heal cached Redis session if user's role or permissions changed in PostgreSQL */
+    /* Self-heal cached Redis session if user's role, weight, or permissions changed in PostgreSQL */
     if (sessionUuid) {
       const cacheKey = this.cache.key("session", sessionUuid);
       const cached = await this.cache.getJson<CachedSessionPayload>(cacheKey);
       const freshRoleCode = effective.primaryRole?.code ?? "member";
-      if (cached && cached.roleCode !== freshRoleCode) {
+      const freshRoleWeight = effective.primaryRole?.weight ?? 10;
+      const permsChanged =
+        cached &&
+        (cached.permissions.length !== effective.permissions.length ||
+          cached.permissions.some((p, i) => p !== effective.permissions[i]));
+      if (
+        cached &&
+        (cached.roleCode !== freshRoleCode ||
+          cached.roleWeight !== freshRoleWeight ||
+          permsChanged)
+      ) {
         const remainingTtl = Math.max(
           60,
           Math.floor((cached.expiresAt - Date.now()) / 1000)
@@ -478,6 +524,7 @@ export class AuthService {
             ...cached,
             roleId: user.roleId,
             roleCode: freshRoleCode,
+            roleWeight: freshRoleWeight,
             permissions: effective.permissions,
           },
           remainingTtl
@@ -549,13 +596,22 @@ export class AuthService {
         "Senha atual incorreta."
       );
     }
+    const now = Date.now();
     const newHash = await bcrypt.hash(input.newPassword, 12);
     if (this.userRepo.updatePasswordHash) {
       await this.userRepo.updatePasswordHash({
         userId,
         passwordHash: newHash,
-        updatedAt: Date.now(),
+        updatedAt: now,
       });
+    }
+    if (this.sessionRepo.revokeAllForUser) {
+      const revokedUuids = await this.sessionRepo.revokeAllForUser(userId, now);
+      await Promise.all(
+        revokedUuids.map((uuid) =>
+          this.cache.del(this.cache.key("session", uuid))
+        )
+      );
     }
   }
 

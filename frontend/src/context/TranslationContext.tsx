@@ -1,7 +1,14 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useState } from "react";
-import { HttpClient } from "@/services/api/HttpClient";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { httpClient } from "@/services/api/clients";
 
 interface TranslationContextValue {
   language: string;
@@ -46,27 +53,34 @@ export function TranslationProvider({
   const [dictionaries, setDictionaries] =
     useState<Record<string, Record<string, string>>>(initialDictionaries);
 
-  const [language, setLanguageState] = useState<string>(() => {
-    if (typeof window !== "undefined") {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved && availableLanguages.includes(saved)) {
-        return saved;
+  const [language, setLanguageState] = useState<string>(initialLanguage);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = window.localStorage.getItem(STORAGE_KEY);
+        if (saved && availableLanguages.includes(saved) && saved !== initialLanguage) {
+          setLanguageState(saved);
+        }
+      } catch {
+        /* Ignore storage restrictions */
       }
-    }
-    return initialLanguage;
-  });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [availableLanguages, initialLanguage]);
 
   const setLanguage = useCallback(
     (nextLang: string) => {
       if (!availableLanguages.includes(nextLang)) return;
       setLanguageState(nextLang);
-      if (typeof window !== "undefined") {
+      try {
         window.localStorage.setItem(STORAGE_KEY, nextLang);
+      } catch {
+        /* Ignore storage restrictions */
       }
 
       /* Optionally refresh live JSON dictionary from backend without blocking UI. */
-      const client = new HttpClient();
-      void client
+      void httpClient
         .get<{ language: string; messages: Record<string, string> }>(
           `/v1/public/translations/${encodeURIComponent(nextLang)}`
         )
@@ -96,10 +110,18 @@ export function TranslationProvider({
     [dictionaries, language, initialLanguage]
   );
 
+  const contextValue = useMemo<TranslationContextValue>(
+    () => ({
+      language,
+      availableLanguages,
+      setLanguage,
+      t,
+    }),
+    [language, availableLanguages, setLanguage, t]
+  );
+
   return (
-    <TranslationContext.Provider
-      value={{ language, availableLanguages, setLanguage, t }}
-    >
+    <TranslationContext.Provider value={contextValue}>
       {children}
     </TranslationContext.Provider>
   );

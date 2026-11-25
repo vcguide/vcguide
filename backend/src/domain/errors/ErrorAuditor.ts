@@ -1,26 +1,34 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
-import type { ErrorAuditContext, IErrorAuditor } from "../interfaces/index.js";
-import type { PostgresDatabase } from "../../infrastructure/database/PostgresDatabase.js";
-import { logErrors } from "../../infrastructure/database/schema.js";
+import { extractPgErrorCode } from "../algorithms/SafeUrlValidator.js";
+import type {
+  ErrorAuditContext,
+  IErrorAuditor,
+  IErrorLogRepository,
+} from "../interfaces/index.js";
 import { AppError } from "./AppError.js";
 
 /**
- * Persists critical failures into `log_errors` with anti-recursion guard
- * and PostgreSQL FK `23503` fallback (`userId = null`) matching KowaMC/Cofrinho.
+ * Persists critical failures into `log_errors` via `IErrorLogRepository` with
+ * per-execution-context anti-recursion guard (`AsyncLocalStorage`) and
+ * PostgreSQL FK `23503` fallback (`userId = null`).
  */
 export class ErrorAuditor implements IErrorAuditor {
-  private readonly database?: PostgresDatabase;
-  private isLogging = false;
+  private readonly repo?: IErrorLogRepository;
+  private readonly auditScope = new AsyncLocalStorage<boolean>();
 
-  constructor(database?: PostgresDatabase) {
-    this.database = database;
+  constructor(repo?: IErrorLogRepository) {
+    this.repo = repo;
   }
 
-  public async logError(error: unknown, context: ErrorAuditContext = {}): Promise<string> {
+  public async logError(
+    error: unknown,
+    context: ErrorAuditContext = {}
+  ): Promise<string> {
     const incidentId =
       error instanceof AppError ? error.incidentId : randomUUID();
 
-    if (this.isLogging) {
+    if (this.auditScope.getStore() === true) {
       return incidentId;
     }
 
@@ -28,52 +36,58 @@ export class ErrorAuditor implements IErrorAuditor {
     const errorTrace = error instanceof Error ? error.stack ?? null : null;
     const now = Date.now();
 
-    if (!this.database) {
-      console.error("[ErrorAuditor]", { incidentId, message, context, timestamp: now });
+    if (!this.repo) {
+      console.error("[ErrorAuditor]", {
+        incidentId,
+        message,
+        context,
+        timestamp: now,
+      });
       return incidentId;
     }
 
-    this.isLogging = true;
-    try {
-      const targetUserId =
-        typeof context.userId === "number" && context.userId > 0
-          ? context.userId
-          : null;
-
+    await this.auditScope.run(true, async () => {
       try {
-        await this.insertErrorRow(
-          incidentId,
-          targetUserId,
-          message,
-          errorTrace,
-          now,
-          context
-        );
-      } catch (persistErr: unknown) {
-        const pgCode = (persistErr as { code?: string })?.code;
-        if (targetUserId !== null && pgCode === "23503") {
+        const targetUserId =
+          typeof context.userId === "number" && context.userId > 0
+            ? context.userId
+            : null;
+
+        try {
           await this.insertErrorRow(
             incidentId,
-            null,
+            targetUserId,
             message,
             errorTrace,
             now,
             context
           );
-        } else {
-          throw persistErr;
+        } catch (persistErr: unknown) {
+          const pgCode = extractPgErrorCode(persistErr);
+          if (targetUserId !== null && pgCode === "23503") {
+            await this.insertErrorRow(
+              incidentId,
+              null,
+              message,
+              errorTrace,
+              now,
+              context
+            );
+          } else {
+            throw persistErr;
+          }
         }
+      } catch (fallbackErr) {
+        console.error("[ErrorAuditor:Fallback]", {
+          incidentId,
+          originalMessage: message,
+          persistError:
+            fallbackErr instanceof Error
+              ? fallbackErr.message
+              : String(fallbackErr),
+        });
       }
-    } catch (fallbackErr) {
-      console.error("[ErrorAuditor:Fallback]", {
-        incidentId,
-        originalMessage: message,
-        persistError:
-          fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr),
-      });
-    } finally {
-      this.isLogging = false;
-    }
+    });
 
     return incidentId;
   }
@@ -86,7 +100,7 @@ export class ErrorAuditor implements IErrorAuditor {
     timestamp: number,
     context: ErrorAuditContext
   ): Promise<void> {
-    await this.database!.getDb().insert(logErrors).values({
+    await this.repo!.insertErrorLog({
       incidentId,
       userId,
       message,
@@ -99,7 +113,6 @@ export class ErrorAuditor implements IErrorAuditor {
         ...(context.extra ?? {}),
       },
       timestamp,
-      status: "OPEN",
     });
   }
 }

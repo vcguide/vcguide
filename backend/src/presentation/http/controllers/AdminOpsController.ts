@@ -4,6 +4,7 @@ import { ValidationError } from "../../../domain/errors/AppError.js";
 import type { ITranslationService } from "../../../domain/interfaces/index.js";
 import type { AdminOpsService } from "../../../services/AdminOpsService.js";
 import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
+import { resolveRequestLang } from "../helpers/resolveRequestLang.js";
 
 const DeleteRedisKeySchema = z.object({
   key: z.string().trim().min(9).max(240),
@@ -11,6 +12,10 @@ const DeleteRedisKeySchema = z.object({
 
 const FlushRedisPrefixSchema = z.object({
   prefix: z.string().trim().min(9).max(160),
+});
+
+const ErrorLogStatusQuerySchema = z.object({
+  status: z.enum(["ALL", "OPEN", "RESOLVED", "IGNORED"]).optional(),
 });
 
 export class AdminOpsController {
@@ -29,8 +34,8 @@ export class AdminOpsController {
     return reply.code(200).send(
       this.messages.build({
         code: "ADMIN_OVERVIEW",
-        messageKey: "auth.me.success",
-        lang: this.resolveLang(request),
+        messageKey: "admin.overview.success",
+        lang: resolveRequestLang(request, this.translator),
         data,
       })
     );
@@ -44,8 +49,8 @@ export class AdminOpsController {
     return reply.code(200).send(
       this.messages.build({
         code: "ADMIN_REDIS_INSPECT",
-        messageKey: "auth.me.success",
-        lang: this.resolveLang(request),
+        messageKey: "admin.redis.loaded",
+        lang: resolveRequestLang(request, this.translator),
         data,
       })
     );
@@ -63,8 +68,8 @@ export class AdminOpsController {
     return reply.code(200).send(
       this.messages.build({
         code: "ADMIN_REDIS_KEY_DELETED",
-        messageKey: "auth.me.success",
-        lang: this.resolveLang(request),
+        messageKey: "admin.redis.key_deleted",
+        lang: resolveRequestLang(request, this.translator),
         data: { deleted: true, key: parsed.data.key },
       })
     );
@@ -82,8 +87,8 @@ export class AdminOpsController {
     return reply.code(200).send(
       this.messages.build({
         code: "ADMIN_REDIS_PREFIX_FLUSHED",
-        messageKey: "auth.me.success",
-        lang: this.resolveLang(request),
+        messageKey: "admin.redis.prefix_flushed",
+        lang: resolveRequestLang(request, this.translator),
         data: result,
       })
     );
@@ -94,8 +99,8 @@ export class AdminOpsController {
     return reply.code(200).send(
       this.messages.build({
         code: "ADMIN_DATABASE_DIAGNOSTICS",
-        messageKey: "auth.me.success",
-        lang: this.resolveLang(request),
+        messageKey: "admin.database.loaded",
+        lang: resolveRequestLang(request, this.translator),
         data,
       })
     );
@@ -105,12 +110,16 @@ export class AdminOpsController {
     request: FastifyRequest<{ Querystring: { status?: string } }>,
     reply: FastifyReply
   ) => {
-    const errors = await this.service.listErrorLogs(request.query?.status);
+    const parsed = ErrorLogStatusQuerySchema.safeParse(request.query ?? {});
+    if (!parsed.success) {
+      throw new ValidationError();
+    }
+    const errors = await this.service.listErrorLogs(parsed.data.status);
     return reply.code(200).send(
       this.messages.build({
         code: "ADMIN_ERROR_LOGS",
-        messageKey: "auth.me.success",
-        lang: this.resolveLang(request),
+        messageKey: "admin.errors.loaded",
+        lang: resolveRequestLang(request, this.translator),
         data: { errors, totalCount: errors.length },
       })
     );
@@ -128,8 +137,8 @@ export class AdminOpsController {
     return reply.code(200).send(
       this.messages.build({
         code: "ADMIN_ERROR_RESOLVED",
-        messageKey: "auth.me.success",
-        lang: this.resolveLang(request),
+        messageKey: "admin.errors.resolved",
+        lang: resolveRequestLang(request, this.translator),
         data: { id, status: "RESOLVED" },
       })
     );
@@ -143,17 +152,10 @@ export class AdminOpsController {
     return reply.code(200).send(
       this.messages.build({
         code: "ADMIN_USERS_LIST",
-        messageKey: "auth.me.success",
-        lang: this.resolveLang(request),
+        messageKey: "admin.users.loaded",
+        lang: resolveRequestLang(request, this.translator),
         data: { users, totalCount: users.length },
       })
     );
   };
-
-  private resolveLang(request: FastifyRequest): string {
-    const header =
-      (request.headers["x-language"] as string | undefined) ??
-      request.headers["accept-language"];
-    return this.translator.resolveLanguage(header);
-  }
 }

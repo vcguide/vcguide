@@ -18,8 +18,8 @@ Nenhuma regra visual, catálogo de assets, texto institucional, cargo padrão, r
 | `config/assets.config.json` | Sprites, logos, OG fallback, placeholders e catálogo de ícones (`frontend/scripts/validate-assets.mjs` valida existência física) |
 | `config/theme.config.json` | Gradientes Vice City, cores semânticas e tokens de UI |
 | `config/regions.config.json` | Regiões de Leonida (também semeadas em `regions` no boot) |
-| `config/categories.config.json` | 71 categorias oficiais in-game agrupadas em 8 grupos em PT-BR (também semeadas em `categories` no boot) |
-| `config/pins.seed.json` | 2.546 pinos verificados in-game (com `gamePhotoUrl`, `realPhotoUrl`, coordenadas e vídeos) semeados em `pins` |
+| `config/categories.config.json` | Categorias oficiais in-game agrupadas por temas em PT-BR e EN-US (semeadas em `categories` no boot) |
+| `config/pins.seed.json` | Catálogo seed de pinos verificados in-game (com `gamePhotoUrl`, `realPhotoUrl`, coordenadas e vídeos) semeados em `pins` |
 | `config/roles.config.json` | Cargos iniciais extensíveis (`member`, `vip`, `creator`, `cartographer`, `moderator`, `admin`, `owner`) semeados em `roles` |
 | `config/video-providers.config.json` | Provedores de vídeo permitidos, whitelist de hosts e templates seguros |
 | `config/enums.config.json` | ENUMs canônicos públicos de domínio (`user_plan`, `user_status`, `session_status`, `platform`, etc.) |

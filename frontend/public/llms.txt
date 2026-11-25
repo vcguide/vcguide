@@ -1,9 +1,9 @@
 # GTA6 Maps
 
-> Mapa interativo em português para Grand Theft Auto VI (GTA 6), cobrindo todo o estado de Leonida e Vice City com mais de 2.870 locais verificados, rotas GPS pelas ruas, checklist de colecionáveis e códigos de trapaça para PlayStation 5 e Xbox Series X|S.
+> Mapa interativo em português para Grand Theft Auto VI (GTA 6), cobrindo todo o estado de Leonida e Vice City com mais de 2.830 locais verificados, rotas GPS pelas ruas, checklist de colecionáveis e códigos de trapaça para PlayStation 5 e Xbox Series X|S.
 
 ## Principais Páginas
-- [Mapa Interativo de Leonida e Vice City](/): Mapa WebGL em alta nitidez com 73 categorias (lojas de armas, roupas, cofres, saltos únicos, colecionáveis, bares, oficinas, atividades e eventos), rotas GPS pelas ruas com reordenação, busca rápida e modo segunda tela para celular.
+- [Mapa Interativo de Leonida e Vice City](/): Mapa WebGL em alta nitidez com 76 categorias (lojas de armas, roupas, cofres, saltos únicos, colecionáveis, bares, oficinas, atividades e eventos), rotas GPS pelas ruas com reordenação, busca rápida e modo segunda tela para celular.
 - [Códigos de Trapaça — PS5 e Xbox Series X|S](/codigos): Sequências verificadas de botões direcionais do controle no Modo História.
 - [Sobre o Projeto e Contato Comercial](/sobre): Informações sobre o GTA6 Maps, parcerias e contato.
 - [Política de Privacidade (LGPD)](/privacidade): Uso de dados, retenção, segurança e publicidade.
@@ -23,7 +23,7 @@
 ## Categorias Populares
 - [Cofres](/categorias/safes)
 - [Lojas de Armas (Ammu-Nation)](/categorias/ammu-nation)
-- [Lojas de Roupas](/categorias/clothing-stores)
+- [Lojas de Roupas](/categorias/clothing)
 - [Bares e Vida Noturna](/categorias/bars)
 - [Oficinas Mecânicas](/categorias/pay-n-spray)
 - [Saltos Únicos](/categorias/stunt-jumps)

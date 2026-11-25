@@ -1,0 +1,197 @@
+"use client";
+
+import { Check, X } from "lucide-react";
+import type { PinSubmissionDto } from "@/types/config";
+
+function isSafeExternalUrl(raw: unknown): raw is string {
+  return typeof raw === "string" && /^https?:\/\//i.test(raw.trim());
+}
+
+function isSafeImageSrc(raw: unknown): raw is string {
+  if (typeof raw !== "string") return false;
+  const trimmed = raw.trim();
+  return (
+    /^https?:\/\//i.test(trimmed) ||
+    trimmed.startsWith("/") ||
+    /^data:image\/(png|jpeg|jpg|webp);base64,/i.test(trimmed)
+  );
+}
+
+interface AdminModerationTabProps {
+  statusFilter: string;
+  submissions: PinSubmissionDto[];
+  isLoading: boolean;
+  busyKey: string | null;
+  modNotes: Record<number, string>;
+  onChangeStatusFilter: (status: string) => void;
+  onChangeModNote: (id: number, note: string) => void;
+  onReview: (id: number, decision: "approved" | "rejected") => void;
+}
+
+export function AdminModerationTab({
+  statusFilter,
+  submissions,
+  isLoading,
+  busyKey,
+  modNotes,
+  onChangeStatusFilter,
+  onChangeModNote,
+  onReview,
+}: AdminModerationTabProps) {
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-gta text-lg font-extrabold tracking-wider uppercase">
+          Fila de Envios da Comunidade
+        </h2>
+        <div className="flex gap-1.5">
+          {(["pending", "approved", "rejected"] as const).map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => onChangeStatusFilter(st)}
+              className={`font-gta cursor-pointer rounded px-3.5 py-1.5 text-xs font-extrabold tracking-wider uppercase transition ${
+                statusFilter === st
+                  ? "bg-white text-[#141026]"
+                  : "border border-white/20 bg-[#141026]/65 text-white/75 hover:text-white"
+              }`}
+            >
+              {st === "pending"
+                ? "Pendentes"
+                : st === "approved"
+                  ? "Aprovados"
+                  : "Rejeitados"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="rounded-lg border border-white/15 bg-[#141026]/65 p-8 text-center text-xs text-white/60">
+          Carregando envios...
+        </div>
+      ) : submissions.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-white/20 bg-[#141026]/55 p-8 text-center text-xs text-white/60">
+          Nenhuma submissão com status &ldquo;{statusFilter}&rdquo;.
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {submissions.map((item) => (
+            <article
+              key={item.id}
+              className="flex flex-col justify-between gap-4 rounded-lg border border-white/15 bg-[#141026]/80 p-4 backdrop-blur-md md:flex-row md:items-center"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="font-gta text-[11px] font-bold tracking-wider text-sky-300 uppercase">
+                  #{item.id} •{" "}
+                  {item.submissionType === "pin_photo"
+                    ? `Nova Foto (${item.payload.kind === "real" ? "Flórida Real" : "GTA VI"})`
+                    : item.submissionType === "new_pin"
+                      ? "Novo Local Sugerido"
+                      : "Guia em Vídeo"}{" "}
+                  •{" "}
+                  {item.targetPinTitlePt ??
+                    item.targetPinSlug ??
+                    String(item.payload.titlePt ?? "Pino")}
+                  {item.submittedByUsername
+                    ? ` • por @${item.submittedByUsername}`
+                    : ""}
+                </div>
+
+                {item.submissionType === "pin_photo" ? (
+                  <div className="mt-2 flex items-center gap-3">
+                    {isSafeImageSrc(item.payload.photoUrl) && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={item.payload.photoUrl}
+                        alt="Prévia"
+                        className="h-16 w-28 rounded border border-white/15 object-cover"
+                      />
+                    )}
+                    <span className="truncate text-xs text-white/65">
+                      {String(item.payload.photoUrl ?? "").slice(0, 75)}
+                    </span>
+                  </div>
+                ) : item.submissionType === "new_pin" ? (
+                  <div className="mt-1.5 space-y-1">
+                    <div className="text-sm font-bold text-white">
+                      {String(item.payload.titlePt ?? "Sem título")}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="rounded bg-white/10 px-2 py-0.5 font-mono text-[11px] text-sky-300">
+                        {String(item.payload.categorySlug ?? "categoria")}
+                      </span>
+                      <span className="font-mono text-[11px] text-white/65">
+                        X:{String(item.payload.x ?? 0)} Y:{String(item.payload.y ?? 0)}
+                      </span>
+                    </div>
+                    {typeof item.payload.descriptionPt === "string" &&
+                      item.payload.descriptionPt.trim() && (
+                        <p className="text-xs text-white/70">
+                          {item.payload.descriptionPt}
+                        </p>
+                      )}
+                  </div>
+                ) : (
+                  <div className="mt-1">
+                    <div className="text-sm font-bold text-white">
+                      {String(item.payload.titlePt ?? "Sem título")}
+                    </div>
+                    <div className="mt-0.5 text-xs text-white/65">
+                      Criador: {String(item.payload.creatorName ?? "—")} •{" "}
+                      {isSafeExternalUrl(item.payload.originalUrl) ? (
+                        <a
+                          href={item.payload.originalUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-sky-300 underline hover:text-white"
+                        >
+                          {item.payload.originalUrl}
+                        </a>
+                      ) : (
+                        <span className="text-red-300">URL inválida</span>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {item.status === "pending" && (
+                <div className="flex shrink-0 flex-col gap-2 sm:w-64">
+                  <input
+                    type="text"
+                    aria-label={`Nota de moderação para submissão ${item.id}`}
+                    value={modNotes[item.id] ?? ""}
+                    onChange={(e) => onChangeModNote(item.id, e.target.value)}
+                    placeholder="Nota opcional ao usuário..."
+                    className="h-8 rounded border border-white/15 bg-black/40 px-2.5 text-xs text-white placeholder:text-white/40 focus:border-sky-300 focus:outline-none"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={busyKey === `sub-${item.id}`}
+                      onClick={() => onReview(item.id, "approved")}
+                      className="font-gta inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded bg-white text-xs font-extrabold tracking-wider text-[#141026] uppercase hover:bg-emerald-300 disabled:opacity-50"
+                    >
+                      <Check className="size-3.5" />
+                      Aprovar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyKey === `sub-${item.id}`}
+                      onClick={() => onReview(item.id, "rejected")}
+                      className="font-gta inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded border border-red-400/40 bg-red-500/20 text-xs font-extrabold tracking-wider text-red-200 uppercase hover:bg-red-500 hover:text-white disabled:opacity-50"
+                    >
+                      <X className="size-3.5" />
+                      Rejeitar
+                    </button>
+                  </div>
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

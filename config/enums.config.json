@@ -52,6 +52,8 @@
     ],
     "submission_type": [
       { "value": "new_pin", "labelPt": "Novo Ponto no Mapa" },
+      { "value": "pin_photo", "labelPt": "Nova Foto no Pino" },
+      { "value": "video_guide", "labelPt": "Guia em Vídeo no Pino" },
       { "value": "add_video", "labelPt": "Adicionar Vídeo Tutorial" },
       { "value": "correction", "labelPt": "Corrigir Coordenada ou Nome" },
       { "value": "report_error", "labelPt": "Reportar Ponto Inválido" }

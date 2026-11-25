@@ -596,7 +596,8 @@ export function MapSidebar({
                                         )
                                       }
                                       title={`Traçar rota para ${cat.namePt}`}
-                                      className="pointer-events-none inline-flex size-6 cursor-pointer items-center justify-center rounded border border-sky-300/40 bg-sky-400/15 text-sky-300 opacity-0 transition group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-white hover:text-[#141026]"
+                                      aria-label={`Traçar rota para ${cat.namePt}`}
+                                      className="inline-flex size-6 cursor-pointer items-center justify-center rounded border border-sky-300/40 bg-sky-400/15 text-sky-300 opacity-100 transition hover:bg-white hover:text-[#141026] focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 md:pointer-events-none md:opacity-0"
                                     >
                                       <Route className="size-3" />
                                     </button>

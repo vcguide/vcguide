@@ -13,11 +13,10 @@ import {
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
-import { AuthApiService } from "@/services/api/AuthApiService";
-import { MapApiService } from "@/services/api/MapApiService";
+import { authApi, mapApi } from "@/services/api/clients";
 import { useAuthStore } from "@/store/useAuthStore";
 import type { PinSubmissionDto, PublicUserProfileDto } from "@/types/config";
 
@@ -28,8 +27,6 @@ interface UserProfileClientProps {
 type ProfileTab = "sheet" | "submissions" | "settings";
 
 export function UserProfileClient({ username }: UserProfileClientProps) {
-  const mapApi = useMemo(() => new MapApiService(), []);
-  const authApi = useMemo(() => new AuthApiService(), []);
   const queryClient = useQueryClient();
 
   const authUser = useAuthStore((s) => s.user);

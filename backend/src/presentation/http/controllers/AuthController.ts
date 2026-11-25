@@ -4,6 +4,15 @@ import { UnauthorizedError, ValidationError } from "../../../domain/errors/AppEr
 import type { ITranslationService } from "../../../domain/interfaces/index.js";
 import type { AuthService, RequestClientMeta } from "../../../services/AuthService.js";
 import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
+import { resolveRequestLang } from "../helpers/resolveRequestLang.js";
+
+const ALLOWED_PLATFORMS = new Set([
+  "web_desktop",
+  "web_mobile",
+  "ios",
+  "android",
+  "api",
+]);
 
 const RegisterBodySchema = z.object({
   username: z
@@ -209,10 +218,7 @@ export class AuthController {
   };
 
   private resolveLang(request: FastifyRequest): string {
-    const header =
-      (request.headers["x-language"] as string | undefined) ??
-      request.headers["accept-language"];
-    return this.translator.resolveLanguage(header);
+    return resolveRequestLang(request, this.translator);
   }
 
   private extractClientMeta(
@@ -231,18 +237,26 @@ export class AuthController {
         ? request.headers["user-agent"].slice(0, 250)
         : null;
 
-    const detectedPlatform =
+    const rawPlatform =
       bodyPlatform ??
       platformHeader ??
       (userAgent && /Mobile|Android|iPhone/i.test(userAgent)
         ? "web_mobile"
         : "web_desktop");
+    const safePlatform = ALLOWED_PLATFORMS.has(rawPlatform)
+      ? rawPlatform
+      : "web_desktop";
+
+    const safeProxy = proxyHeader ? proxyHeader.trim().slice(0, 120) : null;
+    const safeVersion = (bodyVersion ?? versionHeader ?? this.defaultVersion)
+      .trim()
+      .slice(0, 32) || this.defaultVersion;
 
     return {
-      ip: request.ip || "127.0.0.1",
-      proxy: proxyHeader,
-      version: bodyVersion ?? versionHeader ?? this.defaultVersion,
-      platform: detectedPlatform,
+      ip: (request.ip || "127.0.0.1").slice(0, 45),
+      proxy: safeProxy,
+      version: safeVersion,
+      platform: safePlatform,
       userAgent,
     };
   }

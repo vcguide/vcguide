@@ -2,6 +2,7 @@ import { Redis } from "ioredis";
 import type {
   HealthProbeResult,
   ICacheService,
+  IRedisInspector,
   RateLimitResult,
 } from "../../domain/interfaces/index.js";
 
@@ -9,12 +10,27 @@ const REDIS_PREFIX = "gta6maps:";
 const CIRCUIT_BREAKER_THRESHOLD = 3;
 const CIRCUIT_BREAKER_COOLDOWN_MS = 15_000;
 
+const RATE_LIMIT_LUA = `
+local current = redis.call("INCR", KEYS[1])
+if current == 1 then
+  redis.call("EXPIRE", KEYS[1], tonumber(ARGV[1]))
+  return { current, tonumber(ARGV[1]) }
+end
+local ttl = redis.call("TTL", KEYS[1])
+if ttl < 0 then
+  redis.call("EXPIRE", KEYS[1], tonumber(ARGV[1]))
+  ttl = tonumber(ARGV[1])
+end
+return { current, ttl }
+`;
+
 /**
  * POO Redis cache & rate-limit adapter implementing non-blocking circuit breaker,
  * strict `gta6maps:*` namespacing, and `SCAN + PIPELINE DEL` prefix invalidation.
  */
-export class RedisCacheService implements ICacheService {
+export class RedisCacheService implements ICacheService, IRedisInspector {
   private readonly client: Redis;
+  private connectingPromise: Promise<void> | null = null;
   private failures = 0;
   private openUntil = 0;
 
@@ -25,10 +41,7 @@ export class RedisCacheService implements ICacheService {
       enableOfflineQueue: false,
       connectTimeout: 2_000,
       retryStrategy(times) {
-        if (times > 3) {
-          return null;
-        }
-        return Math.min(times * 150, 1_000);
+        return Math.min(times * 500, 10_000);
       },
     });
 
@@ -139,19 +152,15 @@ export class RedisCacheService implements ICacheService {
     const fullKey = this.key("ratelimit", identifier, scope);
     try {
       await this.ensureConnected();
-      const multi = this.client.multi();
-      multi.incr(fullKey);
-      multi.ttl(fullKey);
-      const results = await multi.exec();
-      const countRaw = results?.[0]?.[1];
-      const ttlRaw = results?.[1]?.[1];
-      const count = typeof countRaw === "number" ? countRaw : Number(countRaw ?? 1);
-      const ttl = typeof ttlRaw === "number" ? ttlRaw : Number(ttlRaw ?? -1);
+      const rawResult = (await this.client.eval(
+        RATE_LIMIT_LUA,
+        1,
+        fullKey,
+        String(windowSeconds)
+      )) as [number | string, number | string];
 
-      if (ttl < 0 || count === 1) {
-        await this.client.expire(fullKey, windowSeconds);
-      }
-
+      const count = Number(rawResult?.[0] ?? 1);
+      const ttl = Number(rawResult?.[1] ?? windowSeconds);
       const effectiveTtl = ttl > 0 ? ttl : windowSeconds;
       this.resetBreaker();
       return {
@@ -337,8 +346,22 @@ export class RedisCacheService implements ICacheService {
   }
 
   private async ensureConnected(): Promise<void> {
-    if (this.client.status === "wait") {
-      await this.client.connect();
+    const st = this.client.status;
+    if (st === "ready" || st === "connect") return;
+
+    if (!this.connectingPromise && (st === "wait" || st === "close" || st === "end")) {
+      this.connectingPromise = this.client
+        .connect()
+        .catch((err) => {
+          throw err;
+        })
+        .finally(() => {
+          this.connectingPromise = null;
+        });
+    }
+
+    if (this.connectingPromise) {
+      await this.connectingPromise;
     }
   }
 

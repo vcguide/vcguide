@@ -41,7 +41,8 @@
         "checklist:own",
         "pins:submit",
         "videos:submit",
-        "videos:featured"
+        "videos:featured",
+        "submissions:auto_approve"
       ],
       "isSystem": true,
       "isDefault": false
@@ -58,7 +59,8 @@
         "checklist:own",
         "pins:submit",
         "videos:submit",
-        "pins:verify"
+        "pins:verify",
+        "submissions:auto_approve"
       ],
       "isSystem": true,
       "isDefault": false
@@ -76,8 +78,10 @@
         "pins:submit",
         "videos:submit",
         "moderation:review",
+        "pins:verify",
         "pins:manage",
-        "videos:manage"
+        "videos:manage",
+        "admin:ops"
       ],
       "isSystem": true,
       "isDefault": false

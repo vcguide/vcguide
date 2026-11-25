@@ -26,7 +26,9 @@ Este guia define as regras de renderização WebGL2 para **2.500 a 10.000+ pinos
 
 ## 3. Performance WebGL2 (60fps Mobile & Desktop)
 
-- **Nunca use `new Marker()` (DOM)** para a camada principal de pinos. Use 1 fonte **GeoJSON** + camada **`symbol`** + **Sprite Atlas 2x** gerado a partir de `assets.config.json`.
+- **Nunca use `new Marker()` (DOM)** para a camada principal de pinos. Use 1 fonte **GeoJSON** + camada **`symbol`** + **Sprite Atlas 2x** gerado em `frontend/public/assets/sprites/leonida-v1@2x.png`/`.json` via `frontend/scripts/build-sprite-atlas.mjs` (carregado em 1 roundtrip por `AssetRegistry.registerMapBadgeImages` com fallback SVG/canvas).
+- Use exclusivamente `Popup.setDOMContent(...)` com nós criados via `document.createElement` + `textContent` (proibido `setHTML` em dados de pinos).
+- Proteja callbacks assíncronos de `map.on("load")` com `destroyed` flag no cleanup para evitar erros após unmount.
 - Todo pino no GeoJSON possui **`id` numérico (`BIGSERIAL`)** no nível raiz para `map.setFeatureState({ source: 'pins', id }, { found: true })` (<1ms ao marcar encontrado sem recriar o GeoJSON).
 - **Desambiguação em Zoom-Out**: em zoom afastado (`zoom < 4.4`), cliques em áreas densas usam `map.queryRenderedFeatures` em raio de `14px`, aproximam suavemente a câmera e abrem popup de escolha rápida quando há múltiplos ícones próximos.
 - **UX Responsiva & Tecla `ESC`**: Barra superior esquerda fixa com botão de seta (`Minimizar` / `Filtros`) mantendo a busca sempre visível; tecla `ESC` fecha modais, fecha o `PinDetailDrawer` ou minimiza a sidebar.

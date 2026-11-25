@@ -167,6 +167,17 @@ export class AdminApiService {
     return res.data.users;
   }
 
+  public async listRoles(
+    token: string
+  ): Promise<Array<{ code: string; namePt: string; weight: number }>> {
+    const res = await this.httpClient.get<
+      ApiEnvelopeDto<{
+        roles: Array<{ code: string; namePt: string; weight: number }>;
+      }>
+    >("/v1/admin/roles", { bearerToken: token });
+    return res.data.roles;
+  }
+
   public async assignRole(
     token: string,
     userId: number,

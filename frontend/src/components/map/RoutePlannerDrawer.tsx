@@ -246,6 +246,7 @@ export function RoutePlannerDrawer({
             type="button"
             onClick={() => void handleShareRoute()}
             title="Copiar link da rota"
+            aria-label="Copiar link da rota"
             className="cursor-pointer rounded border border-white/20 bg-white/5 p-1.5 text-white/80 transition hover:bg-white hover:text-[#141026]"
           >
             {copiedRouteLink ? (
@@ -259,6 +260,7 @@ export function RoutePlannerDrawer({
             type="button"
             onClick={() => setSecondScreen(true)}
             title="Segunda Tela"
+            aria-label="Abrir modo segunda tela"
             className="cursor-pointer rounded border border-white/20 bg-white/5 p-1.5 text-white/80 transition hover:bg-white hover:text-[#141026]"
           >
             <Smartphone className="size-3.5" />
@@ -268,6 +270,7 @@ export function RoutePlannerDrawer({
             type="button"
             onClick={() => setMinimized((prev) => !prev)}
             title={minimized ? "Expandir" : "Minimizar"}
+            aria-label={minimized ? "Expandir rota" : "Minimizar rota"}
             className="cursor-pointer rounded border border-white/20 bg-white/5 p-1.5 text-white/80 transition hover:bg-white hover:text-[#141026]"
           >
             {minimized ? (
@@ -281,6 +284,7 @@ export function RoutePlannerDrawer({
             type="button"
             onClick={onClose}
             title="Finalizar rota"
+            aria-label="Finalizar rota"
             className="cursor-pointer rounded border border-white/20 bg-white/5 p-1.5 text-white/80 transition hover:bg-red-500/30 hover:text-red-200"
           >
             <X className="size-4" />
@@ -444,6 +448,7 @@ export function RoutePlannerDrawer({
                       disabled={idx === 0 || isUpdating}
                       onClick={() => onMoveStop(idx, idx - 1)}
                       title="Subir"
+                      aria-label={`Mover ${stop.titlePt} para cima`}
                       className="cursor-pointer rounded p-1 text-white/50 hover:bg-white/15 hover:text-white disabled:opacity-25"
                     >
                       <ArrowUp className="size-3" />
@@ -453,6 +458,7 @@ export function RoutePlannerDrawer({
                       disabled={idx === route.stops.length - 1 || isUpdating}
                       onClick={() => onMoveStop(idx, idx + 1)}
                       title="Descer"
+                      aria-label={`Mover ${stop.titlePt} para baixo`}
                       className="cursor-pointer rounded p-1 text-white/50 hover:bg-white/15 hover:text-white disabled:opacity-25"
                     >
                       <ArrowDown className="size-3" />
@@ -462,6 +468,7 @@ export function RoutePlannerDrawer({
                       disabled={isUpdating}
                       onClick={() => onRemoveStop(stop.id)}
                       title="Remover"
+                      aria-label={`Remover ${stop.titlePt} da rota`}
                       className="cursor-pointer rounded p-1 text-white/40 hover:bg-red-500/20 hover:text-red-300"
                     >
                       <Trash2 className="size-3" />

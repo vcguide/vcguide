@@ -58,6 +58,7 @@ const AVG_DRIVE_SPEED_UNITS_PER_SEC = 34;
 export class RoadGraphRouter {
   private readonly nodesById = new Map<string, PlanarPoint>();
   private readonly adjacency = new Map<string, GraphEdge[]>();
+  private readonly minWeightFactor: number;
   private readonly edges: Array<{
     from: string;
     to: string;
@@ -68,6 +69,7 @@ export class RoadGraphRouter {
   }> = [];
 
   constructor(network: RoadNetworkConfig) {
+    let minW = 1;
     for (const node of network.nodes) {
       this.nodesById.set(node.id, { x: node.x, y: node.y });
       this.adjacency.set(node.id, []);
@@ -77,6 +79,9 @@ export class RoadGraphRouter {
       const a = this.nodesById.get(edge.from);
       const b = this.nodesById.get(edge.to);
       if (!a || !b) continue;
+      if (edge.weightFactor < minW) {
+        minW = edge.weightFactor;
+      }
 
       const length = CoordinateUtils.euclideanDistance(a, b);
       const cost = length * edge.weightFactor;
@@ -102,6 +107,7 @@ export class RoadGraphRouter {
         length,
       });
     }
+    this.minWeightFactor = Math.max(0.1, minW);
   }
 
   public snapToRoad(point: PlanarPoint): SnappedPoint | null {
@@ -168,7 +174,7 @@ export class RoadGraphRouter {
     const closed = new Set<string>();
 
     const heap: Array<{ id: string; f: number }> = [
-      { id: START_ID, f: directDist * 0.7 },
+      { id: START_ID, f: directDist * this.minWeightFactor },
     ];
 
     const getPoint = (id: string): PlanarPoint => {
@@ -233,7 +239,8 @@ export class RoadGraphRouter {
           gScore.set(edge.to, tentativeG);
           distScore.set(edge.to, currentD + edge.distance);
           const h =
-            CoordinateUtils.euclideanDistance(getPoint(edge.to), endSnap) * 0.7;
+            CoordinateUtils.euclideanDistance(getPoint(edge.to), endSnap) *
+            this.minWeightFactor;
           heapPush(heap, { id: edge.to, f: tentativeG + h });
         }
       }
@@ -283,6 +290,18 @@ export class RoadGraphRouter {
 
     if (stops.length === 1) {
       const only = stops[0]!;
+      if (startPoint) {
+        const leg = this.findShortestPath(startPoint, { x: only.x, y: only.y });
+        return {
+          orderedIds: [only.id],
+          roadPoints: leg.points,
+          totalRoadDistance: leg.roadDistance,
+          estimatedDriveSeconds: Math.max(
+            5,
+            Math.round(leg.roadDistance / AVG_DRIVE_SPEED_UNITS_PER_SEC)
+          ),
+        };
+      }
       return {
         orderedIds: [only.id],
         roadPoints: [{ x: only.x, y: only.y }],
@@ -346,8 +365,31 @@ export class RoadGraphRouter {
       return [];
     }
 
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const pt of polyline) {
+      if (pt.x < minX) minX = pt.x;
+      if (pt.x > maxX) maxX = pt.x;
+      if (pt.y < minY) minY = pt.y;
+      if (pt.y > maxY) maxY = pt.y;
+    }
+    minX -= corridorRadius;
+    maxX += corridorRadius;
+    minY -= corridorRadius;
+    maxY += corridorRadius;
+
     const matches: CorridorSuggestion[] = [];
     for (const candidate of candidates) {
+      if (
+        candidate.x < minX ||
+        candidate.x > maxX ||
+        candidate.y < minY ||
+        candidate.y > maxY
+      ) {
+        continue;
+      }
       let minDist = Infinity;
       for (let i = 0; i < polyline.length - 1; i++) {
         const proj = projectPointOnSegment(

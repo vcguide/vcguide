@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto";
 import { CoordinateUtils, type MapBounds } from "../domain/algorithms/CoordinateUtils.js";
 import { RoadGraphRouter } from "../domain/algorithms/RoadGraphRouter.js";
-import { NotFoundError } from "../domain/errors/AppError.js";
+import { SafeUrlValidator } from "../domain/algorithms/SafeUrlValidator.js";
+import { NotFoundError, ValidationError } from "../domain/errors/AppError.js";
 import type {
   CategoryCountRecord,
   ICacheService,
@@ -8,6 +10,7 @@ import type {
   IPinRepository,
   PinDetailRecord,
   RegionCountRecord,
+  RoadNetworkConfig,
 } from "../domain/interfaces/index.js";
 
 const PINS_CACHE_TTL_SECONDS = 300;
@@ -47,6 +50,7 @@ export interface GeoJsonPinCollection {
   type: "FeatureCollection";
   totalCount: number;
   features: GeoJsonPinFeature[];
+  contentHash?: string;
 }
 
 export interface PinQueryFilter {
@@ -72,6 +76,8 @@ export class PinService {
   private readonly pinRepo: IPinRepository;
   private readonly configProvider: IConfigProvider;
   private readonly cache: ICacheService;
+  private cachedRoadConfigRef: RoadNetworkConfig | null = null;
+  private cachedRoadRouter: RoadGraphRouter | null = null;
 
   constructor(
     pinRepo: IPinRepository,
@@ -81,6 +87,15 @@ export class PinService {
     this.pinRepo = pinRepo;
     this.configProvider = configProvider;
     this.cache = cache;
+  }
+
+  private getRoadRouter(): RoadGraphRouter {
+    const roadConfig = this.configProvider.getRoadNetworkConfig();
+    if (!this.cachedRoadRouter || this.cachedRoadConfigRef !== roadConfig) {
+      this.cachedRoadConfigRef = roadConfig;
+      this.cachedRoadRouter = new RoadGraphRouter(roadConfig);
+    }
+    return this.cachedRoadRouter;
   }
 
   public async getPublishedPinsGeoJson(
@@ -156,20 +171,30 @@ export class PinService {
   public async getCatalogSummary(): Promise<{
     categories: CategoryCountRecord[];
     regions: RegionCountRecord[];
+    totalPins: number;
+    pinsHash: string;
   }> {
     const cacheKey = this.cache.key("catalog", "summary", PINS_CACHE_KEY_VERSION);
     const cached = await this.cache.getJson<{
       categories: CategoryCountRecord[];
       regions: RegionCountRecord[];
+      totalPins: number;
+      pinsHash: string;
     }>(cacheKey);
-    if (cached) return cached;
+    if (cached && cached.pinsHash) return cached;
 
-    const [categories, regions] = await Promise.all([
+    const [categories, regions, base] = await Promise.all([
       this.pinRepo.listCategoryCounts(),
       this.pinRepo.listRegionCounts(),
+      this.getCachedPublishedGeoJson(),
     ]);
 
-    const result = { categories, regions };
+    const result = {
+      categories,
+      regions,
+      totalPins: base.totalCount,
+      pinsHash: base.contentHash ?? String(base.totalCount),
+    };
     await this.cache.setJson(cacheKey, result, PINS_CACHE_TTL_SECONDS);
     return result;
   }
@@ -181,6 +206,27 @@ export class PinService {
     screenshotUrl?: string | null;
     updatedByUserId?: number | null;
   }): Promise<PinDetailRecord & { coordinates: [number, number] }> {
+    const urlFields: Array<[string, string | null | undefined]> = [
+      ["gamePhotoUrl", input.gamePhotoUrl],
+      ["realPhotoUrl", input.realPhotoUrl],
+      ["screenshotUrl", input.screenshotUrl],
+    ];
+    for (const [field, val] of urlFields) {
+      if (
+        typeof val === "string" &&
+        val.trim().length > 0 &&
+        !SafeUrlValidator.isSafeImageSource(val, { allowHttp: true })
+      ) {
+        throw new ValidationError(undefined, [
+          {
+            name: field,
+            reason:
+              "Informe uma URL HTTPS válida ou uma imagem PNG/JPG/WebP válida.",
+          },
+        ]);
+      }
+    }
+
     if (this.pinRepo.updatePinMedia) {
       await this.pinRepo.updatePinMedia(input);
     }
@@ -290,7 +336,7 @@ export class PinService {
         .slice(0, maxStops);
     }
 
-    const router = new RoadGraphRouter(this.configProvider.getRoadNetworkConfig());
+    const router = this.getRoadRouter();
     const planned = router.planRoute({
       stops: selectedFeatures.map((f) => ({
         id: f.id,
@@ -421,10 +467,20 @@ export class PinService {
       };
     });
 
+    const hashBuilder = createHash("sha1");
+    for (const feat of features) {
+      const p = feat.properties;
+      hashBuilder.update(
+        `${feat.id}:${p.slug}:${p.titlePt}:${p.categorySlug}:${p.x}:${p.y}:${p.videoCount};`
+      );
+    }
+    const contentHash = hashBuilder.digest("hex").slice(0, 16);
+
     const collection: GeoJsonPinCollection = {
       type: "FeatureCollection",
       totalCount: features.length,
       features,
+      contentHash,
     };
 
     await this.cache.setJson(cacheKey, collection, PINS_CACHE_TTL_SECONDS);

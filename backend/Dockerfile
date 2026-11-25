@@ -27,7 +27,6 @@ ENV CONFIG_DIR=/app/config
 COPY --from=builder --chown=node:node /app/package*.json ./
 COPY --from=builder --chown=node:node /app/node_modules ./node_modules
 COPY --from=builder --chown=node:node /app/dist ./dist
-COPY --from=builder --chown=node:node /app/drizzle.config.ts ./drizzle.config.ts
 COPY --chown=node:node config ./config
 
 USER node

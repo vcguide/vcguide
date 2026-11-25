@@ -1,9 +1,8 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { X } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { SyncProgressDialog } from "@/components/auth/SyncProgressDialog";
 import { WelcomeGuestModal } from "@/components/auth/WelcomeGuestModal";
@@ -11,6 +10,7 @@ import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { CommandPalette } from "@/components/map/CommandPalette";
 import { MapControls } from "@/components/map/MapControls";
 import { MapSidebar } from "@/components/map/MapSidebar";
+import { NewMarkerDrawer } from "@/components/map/NewMarkerDrawer";
 import {
   buildPinCanonicalPath,
   PinDetailDrawer,
@@ -26,10 +26,10 @@ import {
   type SearchBehaviorProfile,
 } from "@/data/searchRecommender";
 import { useChecklistController } from "@/hooks/useChecklistController";
+import { useMapKeyboardShortcuts } from "@/hooks/useMapKeyboardShortcuts";
+import { useRouteController } from "@/hooks/useRouteController";
 import { telemetry } from "@/services/analytics/TelemetryClient";
-import { AuthApiService } from "@/services/api/AuthApiService";
-import { ChecklistApiService } from "@/services/api/ChecklistApiService";
-import { MapApiService } from "@/services/api/MapApiService";
+import { authApi, checklistApi, mapApi } from "@/services/api/clients";
 import { ErrorMapper } from "@/services/errors/ErrorMapper";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useMapStore } from "@/store/useMapStore";
@@ -38,7 +38,6 @@ import type {
   CategoryConfigItemDto,
   LoginResponseDto,
   MapConfigDto,
-  OptimizedRouteResponseDto,
   PinFeatureCollectionDto,
   RegionConfigItemDto,
   ThemeConfigDto,
@@ -49,6 +48,8 @@ const LeonidaMap = dynamic(() => import("@/components/map/LeonidaMap"), {
   ssr: false,
   loading: () => <MapShellSkeleton />,
 });
+
+const EMPTY_FOUND_IDS: number[] = [];
 
 interface MapWorkspaceProps {
   appConfig: AppConfigDto;
@@ -81,9 +82,6 @@ export function MapWorkspace({
 }: MapWorkspaceProps) {
   const { setLanguage, t } = useTranslation();
   const queryClient = useQueryClient();
-  const mapApi = useMemo(() => new MapApiService(), []);
-  const checklistApi = useMemo(() => new ChecklistApiService(), []);
-  const authApi = useMemo(() => new AuthApiService(), []);
 
   const { togglePin, toast, showToast, clearToast } = useChecklistController();
 
@@ -128,26 +126,21 @@ export function MapWorkspace({
     () => loadBehaviorProfile()
   );
 
-  const trackBehavior = (input: {
-    query?: string;
-    categorySlug?: string | null;
-    regionSlug?: string | null;
-    pinSlug?: string | null;
-  }) => {
-    setBehaviorProfile((prev) => {
-      const next = recordAffinityInteraction(prev, input);
-      saveBehaviorProfile(next);
-      return next;
-    });
-  };
-
-  const [activeRoute, setActiveRoute] = useState<{
-    id: string;
-    label: string;
-    data: OptimizedRouteResponseDto;
-  } | null>(null);
-  const [onlyRoutePins, setOnlyRoutePins] = useState(false);
-  const [isUpdatingRoute, setIsUpdatingRoute] = useState(false);
+  const trackBehavior = useCallback(
+    (input: {
+      query?: string;
+      categorySlug?: string | null;
+      regionSlug?: string | null;
+      pinSlug?: string | null;
+    }) => {
+      setBehaviorProfile((prev) => {
+        const next = recordAffinityInteraction(prev, input);
+        saveBehaviorProfile(next);
+        return next;
+      });
+    },
+    []
+  );
 
   const [pendingNoteCoords, setPendingNoteCoords] = useState<{
     x: number;
@@ -177,7 +170,12 @@ export function MapWorkspace({
         (item) => item.properties.slug === initialSelectedPinSlug
       );
       if (match) {
-        return { x: match.properties.x, y: match.properties.y, zoom: 5.0, nonce: 1 };
+        return {
+          x: match.properties.x,
+          y: match.properties.y,
+          zoom: 5.0,
+          nonce: 1,
+        };
       }
     }
     if (typeof window !== "undefined") {
@@ -201,17 +199,43 @@ export function MapWorkspace({
     nonce: number;
   } | null>(null);
 
+  const focusCoords = useCallback((x: number, y: number, zoom = 5.2) => {
+    setFlyTarget({ x, y, zoom, nonce: Date.now() });
+  }, []);
+
+  const clearSelectedPin = useCallback(
+    () => setSelectedPinSlug(null),
+    [setSelectedPinSlug]
+  );
+
+  const {
+    activeRoute,
+    onlyRoutePins,
+    setOnlyRoutePins,
+    isUpdatingRoute,
+    handleTraceRouteForCategory,
+    handleAddStopToRoute,
+    handleMoveRouteStop,
+    handleRemoveRouteStop,
+    handleOptimizeActiveRoute,
+    clearRoute,
+    hydrateSharedRoute,
+  } = useRouteController({
+    foundPinIds,
+    onClearSelectedPin: clearSelectedPin,
+    onFocusCoords: focusCoords,
+    onNotify: showToast,
+  });
+
   const allCategorySlugs = useMemo(
     () => categories.map((c) => c.slug),
     [categories]
   );
 
-  /* Ensure category filter visibility defaults from config/categories.config.json */
   useEffect(() => {
     ensureCategoryDefaults(categories);
   }, [categories, ensureCategoryDefaults]);
 
-  /* Sync telemetry auth token & record initial page_view */
   useEffect(() => {
     telemetry.setBearerToken(token);
   }, [token]);
@@ -220,15 +244,41 @@ export function MapWorkspace({
     telemetry.track({ eventType: "page_view" });
   }, []);
 
-  /* Collapse sidebar automatically on narrow viewports & hydrate URL params (?pin=, ?c=, ?at=) */
+  /* Prevent WelcomeGuestModal and CookieConsentBanner from overlapping */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.dispatchEvent(
+      new CustomEvent("gta6maps:welcome-visibility", {
+        detail: { open: welcomeModalOpen && !token },
+      })
+    );
+  }, [welcomeModalOpen, token]);
+
+  /* Hydrate URL params (?pin=, ?c=, ?route=, ?auth=login|register) and mobile sidebar state */
   useEffect(() => {
     if (typeof window !== "undefined" && window.innerWidth < 768) {
       setSidebarOpen(false);
     }
-    const params = new URLSearchParams(window.location.search);
+    const url = new URL(window.location.href);
+    const params = url.searchParams;
     const pinParam = initialSelectedPinSlug ?? params.get("pin");
     if (pinParam) {
       setSelectedPinSlug(pinParam);
+    }
+
+    let authTimer: number | undefined;
+    const authParam = params.get("auth");
+    if ((authParam === "login" || authParam === "register") && !useAuthStore.getState().token) {
+      params.delete("auth");
+      window.history.replaceState(
+        null,
+        "",
+        `${url.pathname}${params.toString() ? `?${params.toString()}` : ""}`
+      );
+      authTimer = window.setTimeout(() => {
+        setAuthModalTab(authParam);
+        setAuthModalOpen(true);
+      }, 0);
     }
 
     const catsParam = params.get("c");
@@ -245,48 +295,29 @@ export function MapWorkspace({
 
     const routeParam = params.get("route");
     if (routeParam) {
-      const routeIds = routeParam
-        .split(",")
-        .map((s) => Number(s.trim()))
-        .filter((n) => Number.isInteger(n) && n > 0)
-        .slice(0, 60);
-      if (routeIds.length > 0) {
-        void mapApi
-          .planStreetRoute({
-            pinIds: routeIds,
-            optimizeOrder: false,
-          })
-          .then((result) => {
-            if (result.stops.length > 0) {
-              setActiveRoute({
-                id: `shared-${Date.now()}`,
-                label: "Rota Compartilhada",
-                data: result,
-              });
-            }
-          })
-          .catch(() => {
-            /* Ignore invalid shared route IDs */
-          });
-      }
+      hydrateSharedRoute(routeParam);
     }
+
+    return () => {
+      if (authTimer !== undefined) {
+        window.clearTimeout(authTimer);
+      }
+    };
   }, [
     initialSelectedPinSlug,
     allCategorySlugs,
-    mapApi,
+    hydrateSharedRoute,
     setAllCategoriesVisible,
     setSelectedPinSlug,
     setSidebarOpen,
   ]);
 
-  /* Auto-dismiss notification toast */
   useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => clearToast(), 4200);
     return () => window.clearTimeout(timer);
   }, [toast, clearToast]);
 
-  /* Show first-visit welcome modal asking whether to create an account or browse anonymously */
   useEffect(() => {
     if (typeof window === "undefined" || token) return;
     const timer = window.setTimeout(() => {
@@ -298,7 +329,6 @@ export function MapWorkspace({
           setWelcomeModalOpen(true);
         }
       } catch {
-        /* Storage blocked (e.g. strict privacy mode) — show once per page load */
         if (!useAuthStore.getState().token) {
           setWelcomeModalOpen(true);
         }
@@ -307,72 +337,36 @@ export function MapWorkspace({
     return () => window.clearTimeout(timer);
   }, [token]);
 
-  const dismissWelcomeModal = () => {
+  const dismissWelcomeModal = useCallback(() => {
     setWelcomeModalOpen(false);
     try {
       window.localStorage.setItem("gta6maps-welcome-dismissed-v1", "1");
     } catch {
       /* Ignore storage quota/privacy errors */
     }
-  };
+  }, []);
 
-  /* Global keyboard shortcuts: Cmd/Ctrl+K (Quick Search) and ESC (Close modals/drawers) */
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setPaletteOpen((prev) => !prev);
-        return;
-      }
-
-      if (event.key !== "Escape") return;
-      if (welcomeModalOpen) {
-        dismissWelcomeModal();
-        return;
-      }
-      if (paletteOpen) {
-        setPaletteOpen(false);
-        return;
-      }
-      if (pendingNoteCoords) {
-        setPendingNoteCoords(null);
-        return;
-      }
-      if (syncDialogOpen) {
-        setSyncDialogOpen(false);
-        return;
-      }
-      if (authModalOpen) {
-        setAuthModalOpen(false);
-        return;
-      }
-      if (selectedPinSlug) {
-        setSelectedPinSlug(null);
-        return;
-      }
-      if (activeRoute) {
-        setActiveRoute(null);
-        setOnlyRoutePins(false);
-        return;
-      }
-      if (sidebarOpen) {
-        setSidebarOpen(false);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [
+  useMapKeyboardShortcuts({
     welcomeModalOpen,
     paletteOpen,
-    pendingNoteCoords,
+    hasDraftMarker: Boolean(pendingNoteCoords),
     syncDialogOpen,
     authModalOpen,
     selectedPinSlug,
-    activeRoute,
+    hasActiveRoute: Boolean(activeRoute),
     sidebarOpen,
-    setSelectedPinSlug,
-    setSidebarOpen,
-  ]);
+    onDismissWelcome: dismissWelcomeModal,
+    onTogglePalette: () => setPaletteOpen((prev) => !prev),
+    onClosePalette: () => setPaletteOpen(false),
+    onCancelDraftMarker: () => setPendingNoteCoords(null),
+    onCloseSyncDialog: () => setSyncDialogOpen(false),
+    onCloseAuthModal: () => setAuthModalOpen(false),
+    onClearSelectedPin: clearSelectedPin,
+    onClearActiveRoute: clearRoute,
+    onCloseSidebar: () => setSidebarOpen(false),
+  });
+
+  const lastPinsHashRef = useRef<string | null>(null);
 
   const { data: liveCollection, isFetching } =
     useQuery<PinFeatureCollectionDto>({
@@ -380,14 +374,39 @@ export function MapWorkspace({
       queryFn: () => mapApi.getPins(),
       initialData: initialPins,
       initialDataUpdatedAt: 0,
-      staleTime: 10_000,
-      refetchInterval: 15_000,
-      refetchIntervalInBackground: false,
-      refetchOnWindowFocus: true,
+      staleTime: 20_000,
+      refetchOnWindowFocus: false,
       retry: 1,
     });
 
+  const { data: catalogSummary } = useQuery({
+    queryKey: ["catalog-summary"],
+    queryFn: () => mapApi.getCatalogSummary(),
+    staleTime: 15_000,
+    refetchInterval: 20_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+    retry: 1,
+  });
+
+  useEffect(() => {
+    if (!catalogSummary?.pinsHash) return;
+    if (lastPinsHashRef.current === null) {
+      lastPinsHashRef.current = catalogSummary.pinsHash;
+      if (catalogSummary.totalPins !== liveCollection.totalCount) {
+        void queryClient.invalidateQueries({ queryKey: ["public-pins"] });
+      }
+      return;
+    }
+    if (lastPinsHashRef.current !== catalogSummary.pinsHash) {
+      lastPinsHashRef.current = catalogSummary.pinsHash;
+      void queryClient.invalidateQueries({ queryKey: ["public-pins"] });
+    }
+  }, [catalogSummary, liveCollection.totalCount, queryClient]);
+
   const allPins = liveCollection.features;
+
+  const activeFoundIdsForFilter = hideFound ? foundPinIds : EMPTY_FOUND_IDS;
 
   const filteredPins = useMemo(() => {
     if (activeRoute && onlyRoutePins) {
@@ -395,7 +414,7 @@ export function MapWorkspace({
       return allPins.filter((feature) => routeIdSet.has(feature.id));
     }
 
-    const foundSet = new Set(foundPinIds);
+    const foundSet = new Set(activeFoundIdsForFilter);
     const qNorm = normalizeSearch(searchQuery);
     const defaultBySlug = new Map(
       categories.map((c) => [c.slug, c.defaultVisible])
@@ -428,7 +447,7 @@ export function MapWorkspace({
     onlyRoutePins,
     allPins,
     categories,
-    foundPinIds,
+    activeFoundIdsForFilter,
     hideFound,
     onlyVideos,
     searchQuery,
@@ -443,7 +462,6 @@ export function MapWorkspace({
     );
   }, [allPins, selectedPinSlug]);
 
-  /* Sync unique canonical URL (/mapa/<region>/<category>/<slug>) when opening/closing a pin */
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (selectedFeature) {
@@ -455,137 +473,6 @@ export function MapWorkspace({
       window.history.replaceState(null, "", "/");
     }
   }, [selectedFeature, selectedPinSlug]);
-
-  const replanRouteByPinIds = async (
-    nextPinIds: number[],
-    label: string,
-    optimizeOrder: boolean
-  ) => {
-    if (nextPinIds.length === 0) {
-      setActiveRoute(null);
-      setOnlyRoutePins(false);
-      return;
-    }
-    setIsUpdatingRoute(true);
-    try {
-      const result = await mapApi.planStreetRoute({
-        pinIds: nextPinIds,
-        excludePinIds: foundPinIds,
-        optimizeOrder,
-      });
-      const routeId = activeRoute?.id ?? `rt-${Date.now()}`;
-      setActiveRoute({ id: routeId, label, data: result });
-    } catch {
-      showToast("error", "Não foi possível atualizar a rota pelas ruas.");
-    } finally {
-      setIsUpdatingRoute(false);
-    }
-  };
-
-  const handleTraceRouteForCategory = async (
-    categorySlug: string,
-    categoryNamePt: string
-  ) => {
-    setIsUpdatingRoute(true);
-    try {
-      const result = await mapApi.planStreetRoute({
-        categorySlug,
-        excludePinIds: foundPinIds,
-        maxStops: 25,
-        optimizeOrder: true,
-      });
-      if (result.stopsCount === 0) {
-        showToast(
-          "info",
-          `Todos os pontos de ${categoryNamePt} já foram concluídos!`
-        );
-        return;
-      }
-      const routeId = `rt-${Date.now()}`;
-      setSelectedPinSlug(null);
-      setActiveRoute({ id: routeId, label: categoryNamePt, data: result });
-      telemetry.track({
-        eventType: "route_started",
-        categorySlug,
-        routeId,
-        metadata: { stopsCount: result.stopsCount },
-      });
-      const firstStop = result.stops[0];
-      if (firstStop) {
-        setFlyTarget({
-          x: firstStop.x,
-          y: firstStop.y,
-          zoom: 4.5,
-          nonce: Date.now(),
-        });
-      }
-      showToast(
-        "success",
-        `Rota pelas ruas traçada: ${result.stopsCount} paradas em ${categoryNamePt}.`
-      );
-    } catch {
-      showToast("error", "Não foi possível calcular a rota agora.");
-    } finally {
-      setIsUpdatingRoute(false);
-    }
-  };
-
-  const handleAddStopToRoute = async (pinId: number) => {
-    const currentIds = activeRoute?.data.stops.map((s) => s.id) ?? [];
-    if (currentIds.includes(pinId)) {
-      showToast("info", "Este local já está na rota ativa.");
-      return;
-    }
-    const nextIds = [...currentIds, pinId];
-    const nextLabel = activeRoute?.label ?? "Rota Personalizada";
-    setSelectedPinSlug(null);
-    telemetry.track({
-      eventType: "route_stop_added",
-      routeId: activeRoute?.id ?? null,
-      metadata: { pinId },
-    });
-    await replanRouteByPinIds(nextIds, nextLabel, false);
-    showToast("success", "Parada adicionada à rota.");
-  };
-
-  const handleMoveRouteStop = async (fromIndex: number, toIndex: number) => {
-    if (!activeRoute) return;
-    const ids = activeRoute.data.stops.map((s) => s.id);
-    if (
-      fromIndex < 0 ||
-      fromIndex >= ids.length ||
-      toIndex < 0 ||
-      toIndex >= ids.length ||
-      fromIndex === toIndex
-    ) {
-      return;
-    }
-    const copy = [...ids];
-    const [moved] = copy.splice(fromIndex, 1);
-    if (moved === undefined) return;
-    copy.splice(toIndex, 0, moved);
-    telemetry.track({
-      eventType: "route_reordered",
-      routeId: activeRoute.id,
-      metadata: { fromIndex, toIndex },
-    });
-    await replanRouteByPinIds(copy, activeRoute.label, false);
-  };
-
-  const handleRemoveRouteStop = async (pinId: number) => {
-    if (!activeRoute) return;
-    const remaining = activeRoute.data.stops
-      .map((s) => s.id)
-      .filter((id) => id !== pinId);
-    await replanRouteByPinIds(remaining, activeRoute.label, false);
-  };
-
-  const handleOptimizeActiveRoute = async () => {
-    if (!activeRoute) return;
-    const ids = activeRoute.data.stops.map((s) => s.id);
-    await replanRouteByPinIds(ids, activeRoute.label, true);
-    showToast("success", "Ordem otimizada pelo menor trajeto nas ruas!");
-  };
 
   const handleSavePersonalNote = (e: React.FormEvent) => {
     e.preventDefault();
@@ -613,7 +500,10 @@ export function MapWorkspace({
     if (!token) {
       setPendingNoteCoords(null);
       setAuthModalOpen(true);
-      telemetry.track({ eventType: "auth_modal_open", metadata: { source: "new_pin" } });
+      telemetry.track({
+        eventType: "auth_modal_open",
+        metadata: { source: "new_pin" },
+      });
       showToast("info", "Entre na sua conta para sugerir um novo pino.");
       return;
     }
@@ -735,7 +625,6 @@ export function MapWorkspace({
       className="relative h-[100dvh] w-screen overflow-hidden overscroll-none select-none transition-colors duration-300"
       style={{ backgroundColor: BASEMAP_PALETTES[activeBasemap].ocean }}
     >
-      {/* Full-viewport Interactive MapLibre Leonida Engine */}
       <LeonidaMap
         mapConfig={mapConfig}
         regions={regions}
@@ -780,7 +669,6 @@ export function MapWorkspace({
         onChangeDraftPinCoords={setPendingNoteCoords}
       />
 
-      {/* Left Floating Navigation & Filters Sidebar */}
       <MapSidebar
         appConfig={appConfig}
         themeConfig={themeConfig}
@@ -791,12 +679,7 @@ export function MapWorkspace({
         isLoadingPins={isFetching}
         onJumpRegion={(region) => {
           trackBehavior({ regionSlug: region.slug });
-          setFlyTarget({
-            x: region.centerX,
-            y: region.centerY,
-            zoom: region.defaultZoom,
-            nonce: Date.now(),
-          });
+          focusCoords(region.centerX, region.centerY, region.defaultZoom);
         }}
         onTraceRouteForCategory={(slug, label) => {
           trackBehavior({ categorySlug: slug });
@@ -809,7 +692,6 @@ export function MapWorkspace({
         onNotify={showToast}
       />
 
-      {/* Map Toolbar & Camera Controls */}
       <MapControls
         visiblePinsCount={filteredPins.length}
         onZoomIn={() =>
@@ -825,12 +707,11 @@ export function MapWorkspace({
           }))
         }
         onResetView={() =>
-          setFlyTarget({
-            x: mapConfig.initialView.centerX,
-            y: mapConfig.initialView.centerY,
-            zoom: mapConfig.initialView.zoom,
-            nonce: Date.now(),
-          })
+          focusCoords(
+            mapConfig.initialView.centerX,
+            mapConfig.initialView.centerY,
+            mapConfig.initialView.zoom
+          )
         }
         onOpenAuthModal={() => setAuthModalOpen(true)}
         onLogout={() => void handleLogout()}
@@ -845,14 +726,12 @@ export function MapWorkspace({
         }}
       />
 
-      {/* GTA 6 Auto-Hide Top Bar (Hover top edge on desktop, clean pill on mobile) */}
       <GtaTopBar
         activeTab="map"
         autoHide
         onOpenAuthModal={() => setAuthModalOpen(true)}
       />
 
-      {/* Right-Side Dedicated Active Street Route Drawer (Hidden while inspecting a pin) */}
       {activeRoute && !selectedFeature && (
         <RoutePlannerDrawer
           label={activeRoute.label}
@@ -863,41 +742,15 @@ export function MapWorkspace({
           isUpdating={isUpdatingRoute}
           onToggleOnlyRoutePins={setOnlyRoutePins}
           onToggleFound={(pinId) => void togglePin(pinId)}
-          onFocusStop={(stop) => {
-            setFlyTarget({
-              x: stop.x,
-              y: stop.y,
-              zoom: 5.2,
-              nonce: Date.now(),
-            });
-          }}
+          onFocusStop={(stop) => focusCoords(stop.x, stop.y, 5.2)}
           onMoveStop={(fromIdx, toIdx) => void handleMoveRouteStop(fromIdx, toIdx)}
           onRemoveStop={(pinId) => void handleRemoveRouteStop(pinId)}
           onAddStop={(pinId) => void handleAddStopToRoute(pinId)}
           onOptimizeOrder={() => void handleOptimizeActiveRoute()}
-          onClose={() => {
-            const doneCount = activeRoute.data.stops.filter((s) =>
-              foundPinIds.includes(s.id)
-            ).length;
-            telemetry.track({
-              eventType:
-                doneCount >= activeRoute.data.stops.length &&
-                activeRoute.data.stops.length > 0
-                  ? "route_completed"
-                  : "route_abandoned",
-              routeId: activeRoute.id,
-              metadata: {
-                doneCount,
-                totalStops: activeRoute.data.stops.length,
-              },
-            });
-            setActiveRoute(null);
-            setOnlyRoutePins(false);
-          }}
+          onClose={clearRoute}
         />
       )}
 
-      {/* Global Quick Search Palette (Cmd/Ctrl+K) */}
       <CommandPalette
         open={paletteOpen}
         allPins={allPins}
@@ -914,22 +767,12 @@ export function MapWorkspace({
             regionSlug: pin.properties.regionSlug,
           });
           setSelectedPinSlug(pin.properties.slug);
-          setFlyTarget({
-            x: pin.properties.x,
-            y: pin.properties.y,
-            zoom: 5.2,
-            nonce: Date.now(),
-          });
+          focusCoords(pin.properties.x, pin.properties.y, 5.2);
         }}
         onAddPinToRoute={(pinId) => void handleAddStopToRoute(pinId)}
         onJumpRegion={(region, query) => {
           trackBehavior({ query, regionSlug: region.slug });
-          setFlyTarget({
-            x: region.centerX,
-            y: region.centerY,
-            zoom: region.defaultZoom,
-            nonce: Date.now(),
-          });
+          focusCoords(region.centerX, region.centerY, region.defaultZoom);
         }}
         onFocusCategory={(catSlug, query) => {
           trackBehavior({ query, categorySlug: catSlug });
@@ -938,232 +781,47 @@ export function MapWorkspace({
         }}
       />
 
-      {/* Floating Non-Blocking New Marker Panel (Map stays 100% interactive to drag/click pin) */}
       {pendingNoteCoords && (
-        <aside
-          role="dialog"
-          aria-label="Novo Marcador"
-          className="fixed right-3 bottom-3 z-40 max-h-[85dvh] w-[calc(100vw-1.5rem)] max-w-[368px] overflow-y-auto rounded-lg border border-sky-400/40 bg-[#141026]/96 text-white shadow-2xl backdrop-blur-xl md:top-16 md:bottom-auto"
-        >
-          <div className="w-full overflow-hidden">
-            <div className="flex items-center justify-between border-b border-white/15 bg-gradient-to-br from-[#1b1533] via-[#31235c] to-[#4d358c] px-4 py-3">
-              <div>
-                <h2 className="font-gta text-lg font-extrabold tracking-wider text-white uppercase">
-                  Novo Marcador
-                </h2>
-                <p className="font-mono text-[11px] text-sky-300">
-                  X: {Math.round(pendingNoteCoords.x)} • Y:{" "}
-                  {Math.round(pendingNoteCoords.y)}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPendingNoteCoords(null)}
-                aria-label="Fechar"
-                className="cursor-pointer rounded border border-white/20 bg-black/25 p-1.5 text-white/85 transition hover:bg-white hover:text-[#141026]"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-
-            <div className="p-4">
-              <div className="mb-3 rounded border border-sky-400/30 bg-sky-400/10 px-3 py-2 text-[11px] text-sky-200">
-                Arraste o <strong>pino azul</strong> no mapa ou clique no local exato para posicionar.
-              </div>
-
-              <div className="mb-3 grid grid-cols-2 rounded border border-white/15 bg-black/30 p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setMarkerModalTab("personal")}
-                  className={`font-gta cursor-pointer rounded-sm py-2 text-xs font-bold tracking-wider uppercase transition ${markerModalTab === "personal"
-                    ? "bg-white text-[#141026]"
-                    : "text-white/65 hover:text-white"
-                    }`}
-                >
-                  Marcador Pessoal
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMarkerModalTab("public")}
-                  className={`font-gta cursor-pointer rounded-sm py-2 text-xs font-bold tracking-wider uppercase transition ${markerModalTab === "public"
-                    ? "bg-white text-[#141026]"
-                    : "text-white/65 hover:text-white"
-                    }`}
-                >
-                  {isAdminDirect ? "Publicar Pino" : "Sugerir Novo Pino"}
-                </button>
-              </div>
-
-              <form
-                onSubmit={(e) => {
-                  if (markerModalTab === "personal") {
-                    handleSavePersonalNote(e);
-                  } else {
-                    void handleSubmitPublicPin(e);
-                  }
-                }}
-                className="flex flex-col gap-3"
-              >
-                <div>
-                  <label className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase">
-                    Nome do local
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    minLength={3}
-                    autoFocus
-                    value={noteTitleInput}
-                    onChange={(e) => setNoteTitleInput(e.target.value)}
-                    placeholder={
-                      markerModalTab === "personal"
-                        ? "Ex.: Carro raro / Voltar depois"
-                        : "Ex.: Bar Ocean View"
-                    }
-                    className="h-9 w-full rounded border border-white/20 bg-black/35 px-3 text-xs text-white placeholder:text-white/35 focus:border-white focus:outline-none"
-                  />
-                </div>
-
-                {markerModalTab === "public" && (
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase">
-                        Categoria
-                      </label>
-                      <select
-                        value={newPinCategory}
-                        onChange={(e) => setNewPinCategory(e.target.value)}
-                        className="h-9 w-full rounded border border-white/20 bg-[#1b1533] px-2.5 text-xs text-white focus:border-white focus:outline-none"
-                      >
-                        {categories.map((cat) => (
-                          <option key={cat.slug} value={cat.slug}>
-                            {cat.namePt}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase">
-                        Região
-                      </label>
-                      <select
-                        value={newPinRegion}
-                        onChange={(e) => setNewPinRegion(e.target.value)}
-                        className="h-9 w-full rounded border border-white/20 bg-[#1b1533] px-2.5 text-xs text-white focus:border-white focus:outline-none"
-                      >
-                        {regions.map((reg) => (
-                          <option key={reg.slug} value={reg.slug}>
-                            {reg.namePt}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase">
-                      Coordenada X
-                    </label>
-                    <input
-                      type="number"
-                      value={Math.round(pendingNoteCoords.x)}
-                      onChange={(e) =>
-                        setPendingNoteCoords({
-                          ...pendingNoteCoords,
-                          x: Number(e.target.value) || 0,
-                        })
-                      }
-                      className="h-8 w-full rounded border border-white/20 bg-black/35 px-2.5 font-mono text-xs text-white focus:border-white focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase">
-                      Coordenada Y
-                    </label>
-                    <input
-                      type="number"
-                      value={Math.round(pendingNoteCoords.y)}
-                      onChange={(e) =>
-                        setPendingNoteCoords({
-                          ...pendingNoteCoords,
-                          y: Number(e.target.value) || 0,
-                        })
-                      }
-                      className="h-8 w-full rounded border border-white/20 bg-black/35 px-2.5 font-mono text-xs text-white focus:border-white focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase">
-                    Descrição (opcional)
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={noteBodyInput}
-                    onChange={(e) => setNoteBodyInput(e.target.value)}
-                    placeholder={
-                      markerModalTab === "personal"
-                        ? "Anotação visível só para você..."
-                        : "Como achar, detalhes do local..."
-                    }
-                    className="w-full rounded border border-white/20 bg-black/35 p-2.5 text-xs text-white placeholder:text-white/35 focus:border-white focus:outline-none"
-                  />
-                </div>
-
-                <p className="text-[11px] text-white/55">
-                  {markerModalTab === "personal"
-                    ? "Salvo apenas no seu navegador."
-                    : isAdminDirect
-                      ? "Modo Administrador: entra direto no mapa agora, sem moderação e sem @usuário."
-                      : "O pino será enviado para a fila de moderação antes de aparecer para todos."}
-                </p>
-
-                <button
-                  type="submit"
-                  disabled={isSubmittingPin}
-                  className="font-gta h-10 cursor-pointer rounded bg-white text-sm font-extrabold tracking-wider text-[#141026] uppercase shadow transition hover:bg-sky-200 disabled:opacity-60"
-                >
-                  {isSubmittingPin
-                    ? "Publicando..."
-                    : markerModalTab === "personal"
-                      ? "Salvar Marcador Pessoal"
-                      : isAdminDirect
-                        ? "Publicar no Mapa"
-                        : "Enviar para Análise"}
-                </button>
-              </form>
-            </div>
-          </div>
-        </aside>
+        <NewMarkerDrawer
+          coords={pendingNoteCoords}
+          tab={markerModalTab}
+          titleInput={noteTitleInput}
+          bodyInput={noteBodyInput}
+          categorySlug={newPinCategory}
+          regionSlug={newPinRegion}
+          categories={categories}
+          regions={regions}
+          isAdminDirect={isAdminDirect}
+          isSubmitting={isSubmittingPin}
+          onChangeCoords={setPendingNoteCoords}
+          onChangeTab={setMarkerModalTab}
+          onChangeTitle={setNoteTitleInput}
+          onChangeBody={setNoteBodyInput}
+          onChangeCategory={setNewPinCategory}
+          onChangeRegion={setNewPinRegion}
+          onSavePersonal={handleSavePersonalNote}
+          onSubmitPublic={(e) => void handleSubmitPublicPin(e)}
+          onClose={() => setPendingNoteCoords(null)}
+        />
       )}
 
-      {/* Pin Detail & Lazy Video Drawer / Mobile Bottom Sheet */}
       <PinDetailDrawer
+        key={selectedFeature?.properties.slug ?? "none"}
         selectedFeature={selectedFeature}
         allPins={allPins}
         foundPinIds={foundPinIds}
         providersConfig={videoProviders}
-        onClose={() => setSelectedPinSlug(null)}
+        onClose={clearSelectedPin}
         onToggleFound={(pinId) => void togglePin(pinId)}
         onSelectPin={(pin) => {
           setSelectedPinSlug(pin.properties.slug);
-          setFlyTarget({
-            x: pin.properties.x,
-            y: pin.properties.y,
-            zoom: 5.2,
-            nonce: Date.now(),
-          });
+          focusCoords(pin.properties.x, pin.properties.y, 5.2);
         }}
         onAddToRoute={(pinId) => void handleAddStopToRoute(pinId)}
         onOpenAuthModal={() => setAuthModalOpen(true)}
         onNotify={showToast}
       />
 
-      {/* First-Visit Welcome Modal (Create Account vs Anonymous) */}
       <WelcomeGuestModal
         open={welcomeModalOpen && !token}
         onCreateAccount={() => {
@@ -1179,7 +837,6 @@ export function MapWorkspace({
         onContinueAnonymous={dismissWelcomeModal}
       />
 
-      {/* Optional Login / Register Modal */}
       <AuthModal
         key={authModalTab}
         open={authModalOpen}
@@ -1188,7 +845,6 @@ export function MapWorkspace({
         onAuthenticated={handleAuthenticated}
       />
 
-      {/* Explicit Cloud Sync Confirmation Modal */}
       <SyncProgressDialog
         open={syncDialogOpen}
         username={user?.username ?? "jogador"}
@@ -1197,16 +853,16 @@ export function MapWorkspace({
         onConfirmChoice={handleConfirmSyncChoice}
       />
 
-      {/* Floating Toast Feedback */}
       {toast && (
         <div
           role="status"
-          className={`fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full border px-4 py-2 text-xs font-semibold shadow-2xl backdrop-blur-xl ${toast.kind === "error"
-            ? "border-red-500/40 bg-red-950/90 text-red-100"
-            : toast.kind === "success"
-              ? "border-emerald-500/40 bg-emerald-950/90 text-emerald-100"
-              : "border-white/20 bg-zinc-900/95 text-white"
-            }`}
+          className={`fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full border px-4 py-2 text-xs font-semibold shadow-2xl backdrop-blur-xl ${
+            toast.kind === "error"
+              ? "border-red-500/40 bg-red-950/90 text-red-100"
+              : toast.kind === "success"
+                ? "border-emerald-500/40 bg-emerald-950/90 text-emerald-100"
+                : "border-white/20 bg-zinc-900/95 text-white"
+          }`}
         >
           {toast.text}
         </div>

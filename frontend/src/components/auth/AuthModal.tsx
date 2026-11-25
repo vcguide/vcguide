@@ -1,12 +1,11 @@
 "use client";
 
 import { AlertCircle, Cloud, Lock, Mail, User, X } from "lucide-react";
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/context/TranslationContext";
 import { telemetry } from "@/services/analytics/TelemetryClient";
-import { AuthApiService } from "@/services/api/AuthApiService";
-import { ChecklistApiService } from "@/services/api/ChecklistApiService";
+import { authApi, checklistApi } from "@/services/api/clients";
 import {
   ErrorMapper,
   type NormalizedUiError,
@@ -28,8 +27,6 @@ export function AuthModal({
   onAuthenticated,
 }: AuthModalProps) {
   const { language, t } = useTranslation();
-  const authApi = useMemo(() => new AuthApiService(), []);
-  const checklistApi = useMemo(() => new ChecklistApiService(), []);
   const setSession = useAuthStore((s) => s.setSession);
 
   const [tab, setTab] = useState<"login" | "register">(initialTab);
@@ -135,10 +132,15 @@ export function AuthModal({
             id="auth-modal-title"
             className="font-gta mt-0.5 text-2xl font-extrabold tracking-wider text-white uppercase"
           >
-            {tab === "login" ? "Entrar" : "Criar Conta"}
+            {tab === "login"
+              ? t("ui.auth.tab_login", "Entrar")
+              : t("ui.auth.tab_register", "Criar Conta")}
           </h2>
           <p className="mt-0.5 text-xs text-white/75">
-            Salve seu progresso, envie fotos, vídeos e novos marcadores.
+            {t(
+              "ui.auth.modal_subtitle",
+              "Salve seu progresso, envie fotos, vídeos e novos marcadores."
+            )}
           </p>
         </div>
 
@@ -156,7 +158,7 @@ export function AuthModal({
                 : "text-white/65 hover:text-white"
                 }`}
             >
-              Entrar
+              {t("ui.auth.tab_login", "Entrar")}
             </button>
             <button
               type="button"
@@ -169,7 +171,7 @@ export function AuthModal({
                 : "text-white/65 hover:text-white"
                 }`}
             >
-              Criar Conta
+              {t("ui.auth.tab_register", "Criar Conta")}
             </button>
           </div>
 

@@ -1,2 +1,0 @@
--r requirements-base.txt
-dagster==1.13.25

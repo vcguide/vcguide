@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import type {
   ISessionRepository,
   SessionRecord,
@@ -118,6 +118,47 @@ export class SessionRepository implements ISessionRepository {
       .returning({ sessionUuid: usersSessions.sessionUuid });
 
     return updated[0]?.sessionUuid ?? null;
+  }
+
+  public async listActiveUuidsByUserId(userId: number): Promise<string[]> {
+    const rows = await this.database
+      .getDb()
+      .select({ sessionUuid: usersSessions.sessionUuid })
+      .from(usersSessions)
+      .where(
+        and(
+          eq(usersSessions.userId, userId),
+          eq(usersSessions.status, "active")
+        )
+      );
+    return rows.map((r) => r.sessionUuid);
+  }
+
+  public async revokeAllForUser(
+    userId: number,
+    logoutTime: number,
+    excludeSessionUuid?: string
+  ): Promise<string[]> {
+    const conditions = [
+      eq(usersSessions.userId, userId),
+      eq(usersSessions.status, "active"),
+    ];
+    if (excludeSessionUuid) {
+      conditions.push(ne(usersSessions.sessionUuid, excludeSessionUuid));
+    }
+    const updated = await this.database
+      .getDb()
+      .update(usersSessions)
+      .set({
+        logoutTime,
+        duration: sql`${logoutTime} - ${usersSessions.loginTime}`,
+        status: "revoked",
+        updatedAt: logoutTime,
+      })
+      .where(and(...conditions))
+      .returning({ sessionUuid: usersSessions.sessionUuid });
+
+    return updated.map((r) => r.sessionUuid);
   }
 
   public async extendExpiration(

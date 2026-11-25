@@ -1,4 +1,4 @@
-import { lt } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import type {
   AnalyticsEventInput,
   ApiRequestLogInput,
@@ -9,6 +9,8 @@ import {
   analyticsEvents,
   apiRequestLogs,
 } from "../infrastructure/database/schema.js";
+
+const PRUNE_BATCH_SIZE = 10_000;
 
 /**
  * Bulk-insert PostgreSQL telemetry repository (zero N+1 queries).
@@ -50,17 +52,24 @@ export class TelemetryRepository implements ITelemetryRepository {
   }
 
   public async insertApiRequestLog(log: ApiRequestLogInput): Promise<void> {
+    await this.insertApiRequestLogsBatch([log]);
+  }
+
+  public async insertApiRequestLogsBatch(logs: ApiRequestLogInput[]): Promise<void> {
+    if (logs.length === 0) return;
     const db = this.database.getDb();
-    await db.insert(apiRequestLogs).values({
-      method: log.method,
-      route: log.route,
-      statusCode: log.statusCode,
-      latencyMs: log.latencyMs,
-      userId: log.userId ?? null,
-      ip: log.ip ?? null,
-      countryCode: log.countryCode ?? null,
-      createdAt: log.createdAt,
-    });
+    await db.insert(apiRequestLogs).values(
+      logs.map((log) => ({
+        method: log.method,
+        route: log.route,
+        statusCode: log.statusCode,
+        latencyMs: log.latencyMs,
+        userId: log.userId ?? null,
+        ip: log.ip ?? null,
+        countryCode: log.countryCode ?? null,
+        createdAt: log.createdAt,
+      }))
+    );
   }
 
   public async pruneOldLogs(input: {
@@ -68,17 +77,31 @@ export class TelemetryRepository implements ITelemetryRepository {
     apiLogsCutoffMs: number;
   }): Promise<{ deletedAnalytics: number; deletedApiLogs: number }> {
     const db = this.database.getDb();
-    const deletedAnalytics = await db
-      .delete(analyticsEvents)
-      .where(lt(analyticsEvents.createdAt, input.analyticsCutoffMs))
-      .returning({ id: analyticsEvents.id });
-    const deletedApiLogs = await db
-      .delete(apiRequestLogs)
-      .where(lt(apiRequestLogs.createdAt, input.apiLogsCutoffMs))
-      .returning({ id: apiRequestLogs.id });
-    return {
-      deletedAnalytics: deletedAnalytics.length,
-      deletedApiLogs: deletedApiLogs.length,
-    };
+    let deletedAnalytics = 0;
+    let deletedApiLogs = 0;
+
+    while (true) {
+      const res = await db.execute(
+        sql`DELETE FROM analytics_events WHERE id IN (
+          SELECT id FROM analytics_events WHERE created_at < ${input.analyticsCutoffMs} LIMIT ${PRUNE_BATCH_SIZE}
+        )`
+      );
+      const count = Number((res as { rowCount?: number }).rowCount ?? 0);
+      deletedAnalytics += count;
+      if (count < PRUNE_BATCH_SIZE) break;
+    }
+
+    while (true) {
+      const res = await db.execute(
+        sql`DELETE FROM api_request_logs WHERE id IN (
+          SELECT id FROM api_request_logs WHERE created_at < ${input.apiLogsCutoffMs} LIMIT ${PRUNE_BATCH_SIZE}
+        )`
+      );
+      const count = Number((res as { rowCount?: number }).rowCount ?? 0);
+      deletedApiLogs += count;
+      if (count < PRUNE_BATCH_SIZE) break;
+    }
+
+    return { deletedAnalytics, deletedApiLogs };
   }
 }

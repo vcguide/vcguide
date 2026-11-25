@@ -1,4 +1,11 @@
 import { desc, eq, ilike, or, sql } from "drizzle-orm";
+import type {
+  AdminDatabaseDiagnostics,
+  AdminErrorLogItem,
+  AdminOverviewCounts,
+  AdminUserItem,
+  IAdminOpsRepository,
+} from "../domain/interfaces/index.js";
 import type { PostgresDatabase } from "../infrastructure/database/PostgresDatabase.js";
 import {
   analyticsEvents,
@@ -11,69 +18,7 @@ import {
   usersSessions,
 } from "../infrastructure/database/schema.js";
 
-export interface AdminOverviewCounts {
-  usersCount: number;
-  activeSessionsCount: number;
-  publishedPinsCount: number;
-  pendingSubmissionsCount: number;
-  openErrorsCount: number;
-  tipsCount: number;
-  analyticsEvents24h: number;
-}
-
-export interface AdminDbTableStat {
-  tableName: string;
-  liveRows: number;
-  deadRows: number;
-  totalBytes: number;
-  totalPretty: string;
-}
-
-export interface AdminDatabaseDiagnostics {
-  databaseName: string;
-  databaseSizeBytes: number;
-  databaseSizePretty: string;
-  postgresVersion: string;
-  activeConnections: number;
-  idleConnections: number;
-  pool: {
-    totalCount: number;
-    idleCount: number;
-    waitingCount: number;
-  };
-  tables: AdminDbTableStat[];
-}
-
-export interface AdminErrorLogItem {
-  id: number;
-  incidentId: string;
-  userId: number | null;
-  username: string | null;
-  message: string;
-  code: string;
-  statusCode: number;
-  errorTrace: string | null;
-  contextData: Record<string, unknown> | null;
-  timestamp: number;
-  status: string;
-}
-
-export interface AdminUserItem {
-  id: number;
-  username: string;
-  displayName: string | null;
-  email: string;
-  status: string;
-  plan: string;
-  roleCode: string;
-  roleNamePt: string;
-  roleColorHex: string;
-  lastIp: string;
-  lastLogin: number | null;
-  registeredAt: number;
-}
-
-export class AdminOpsRepository {
+export class AdminOpsRepository implements IAdminOpsRepository {
   private readonly database: PostgresDatabase;
 
   constructor(database: PostgresDatabase) {

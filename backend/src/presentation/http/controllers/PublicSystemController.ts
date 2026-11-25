@@ -50,7 +50,7 @@ export class PublicSystemController {
   public getConfig = async (request: FastifyRequest, reply: FastifyReply) => {
     const snapshot = await this.catalogService.getConfigSnapshot();
     const etagHash = createHash("sha1")
-      .update(`${snapshot.app.version}:${snapshot.categories.categories.length}:${snapshot.regions.regions.length}`)
+      .update(JSON.stringify(snapshot))
       .digest("hex")
       .slice(0, 16);
     const etag = `W/"cfg-${etagHash}"`;
@@ -77,9 +77,10 @@ export class PublicSystemController {
     _request: FastifyRequest,
     reply: FastifyReply
   ) => {
+    const snapshot = await this.catalogService.getConfigSnapshot();
     const languages = this.translator.getAvailableLanguages();
     return reply.code(200).send({
-      defaultLanguage: "pt-BR",
+      defaultLanguage: snapshot.app.locale || "pt-BR",
       languages,
       timestamp: Date.now(),
     });

@@ -29,6 +29,7 @@ const themeConfig = LocalConfigLoader.getThemeConfig();
 const assetsConfig = LocalConfigLoader.getAssetsConfig();
 const availableLanguages = LocalConfigLoader.getAvailableLocales();
 const initialDictionaries = LocalConfigLoader.getAllLocaleDictionaries();
+const initialPinsCount = LocalConfigLoader.getPinsSeedConfig().pins.length;
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
@@ -43,13 +44,6 @@ export const metadata: Metadata = {
   creator: "GTA6 Maps",
   publisher: "GTA6 Maps",
   category: "games",
-  alternates: {
-    canonical: "/",
-    languages: {
-      "pt-BR": "/",
-      "en-US": "/",
-    },
-  },
   robots: {
     index: true,
     follow: true,
@@ -65,7 +59,7 @@ export const metadata: Metadata = {
     icon: [
       { url: assetsConfig.branding.favicon, type: "image/svg+xml" },
     ],
-    apple: assetsConfig.branding.favicon,
+    apple: "/assets/brand/apple-touch-icon.png",
   },
   manifest: "/manifest.webmanifest",
   appleWebApp: {
@@ -147,7 +141,7 @@ export default function RootLayout({
         isAccessibleForFree: true,
         description: appConfig.seo.description,
         featureList: [
-          "Mapa interativo de Leonida e Vice City com mais de 2.870 locais",
+          `Mapa interativo de Leonida e Vice City com ${initialPinsCount.toLocaleString("pt-BR")} locais`,
           "Rotas GPS calculadas pelas ruas da cidade",
           "Checklist de colecionáveis com sincronização na nuvem",
           "Códigos de trapaça verificados para PS5 e Xbox Series X|S",
@@ -170,7 +164,7 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(structuredData),
+            __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
           }}
         />
         <QueryProvider>

@@ -22,7 +22,7 @@
     {
       "id": "tiktok",
       "labelPt": "TikTok",
-      "allowedHosts": ["tiktok.com", "www.tiktok.com", "vm.tiktok.com"],
+      "allowedHosts": ["tiktok.com", "www.tiktok.com"],
       "aspectRatio": "9:16",
       "embedUrlTemplate": "https://www.tiktok.com/player/v1/{videoId}?autoplay=1",
       "thumbnailUrlTemplate": null,

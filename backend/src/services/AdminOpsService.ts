@@ -1,27 +1,31 @@
 import { NotFoundError, ValidationError } from "../domain/errors/AppError.js";
-import type { ICacheService, IDatabaseClient } from "../domain/interfaces/index.js";
-import { RedisCacheService } from "../infrastructure/cache/RedisCacheService.js";
 import type {
   AdminDatabaseDiagnostics,
   AdminErrorLogItem,
-  AdminOpsRepository,
   AdminOverviewCounts,
   AdminUserItem,
-} from "../repositories/AdminOpsRepository.js";
+  IAdminOpsRepository,
+  ICacheService,
+  IDatabaseClient,
+  IRedisInspector,
+} from "../domain/interfaces/index.js";
 
 export class AdminOpsService {
-  private readonly repo: AdminOpsRepository | null;
+  private readonly repo: IAdminOpsRepository | null;
   private readonly database: IDatabaseClient;
   private readonly cache: ICacheService;
+  private readonly redisInspector: IRedisInspector | null;
 
   constructor(
-    repo: AdminOpsRepository | null,
+    repo: IAdminOpsRepository | null,
     database: IDatabaseClient,
-    cache: ICacheService
+    cache: ICacheService,
+    redisInspector: IRedisInspector | null = null
   ) {
     this.repo = repo;
     this.database = database;
     this.cache = cache;
+    this.redisInspector = redisInspector;
   }
 
   public async getOverview(): Promise<{
@@ -65,10 +69,10 @@ export class AdminOpsService {
   }
 
   public async getRedisInspector(pattern?: string) {
-    if (this.cache instanceof RedisCacheService) {
+    if (this.redisInspector) {
       const [stats, keys] = await Promise.all([
-        this.cache.getAdminStats(),
-        this.cache.scanKeys(pattern || "gta6maps:*", 80),
+        this.redisInspector.getAdminStats(),
+        this.redisInspector.scanKeys(pattern || "gta6maps:*", 80),
       ]);
       return { stats, keys };
     }

@@ -1,6 +1,22 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("GTA6 Maps — Smoke E2E", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("gta6maps-welcome-dismissed-v1", "1");
+      window.localStorage.setItem(
+        "gta6maps-consent-v1",
+        JSON.stringify({
+          essential: true,
+          analytics: false,
+          ads: false,
+          termsAccepted: true,
+          updatedAt: Date.now(),
+        })
+      );
+    });
+  });
+
   test("carrega o mapa principal, barra lateral e abre busca rápida", async ({
     page,
   }) => {
@@ -22,7 +38,9 @@ test.describe("GTA6 Maps — Smoke E2E", () => {
     await page.goto("/");
     const loginBtn = page.getByRole("button", { name: /Entrar/i }).first();
     await loginBtn.click();
-    await expect(page.getByText(/Entrar na conta/i)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /Entrar/i })
+    ).toBeVisible();
     await expect(page.getByText(/Manter conectado/i)).toBeVisible();
     await page.keyboard.press("Escape");
   });

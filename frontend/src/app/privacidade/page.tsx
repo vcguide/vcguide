@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LegalPageShell } from "@/components/common/LegalPageShell";
 
 export const metadata: Metadata = {
@@ -133,9 +134,9 @@ export default function PrivacyPolicyPage() {
           desatualizadas, revogação do consentimento de cookies ou exclusão
           definitiva da sua conta e dados associados. Para solicitações, acesse
           nossa página{" "}
-          <a href="/sobre" className="text-sky-300 underline hover:text-white">
+          <Link href="/sobre" className="text-sky-300 underline hover:text-white">
             Sobre &amp; Contato
-          </a>{" "}
+          </Link>{" "}
           ou escreva para{" "}
           <span className="font-mono text-sky-300">contato@gta6maps.com.br</span>.
         </p>

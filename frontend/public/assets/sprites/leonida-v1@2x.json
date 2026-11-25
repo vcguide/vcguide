@@ -1,19 +1,709 @@
 {
-  "bar": { "x": 0, "y": 0, "width": 48, "height": 48, "pixelRatio": 2 },
-  "food": { "x": 48, "y": 0, "width": 48, "height": 48, "pixelRatio": 2 },
-  "coffee": { "x": 96, "y": 0, "width": 48, "height": 48, "pixelRatio": 2 },
-  "clothes": { "x": 144, "y": 0, "width": 48, "height": 48, "pixelRatio": 2 },
-  "weapon-shop": { "x": 192, "y": 0, "width": 48, "height": 48, "pixelRatio": 2 },
-  "tattoo": { "x": 240, "y": 0, "width": 48, "height": 48, "pixelRatio": 2 },
-  "garage": { "x": 288, "y": 0, "width": 48, "height": 48, "pixelRatio": 2 },
-  "mod-shop": { "x": 336, "y": 0, "width": 48, "height": 48, "pixelRatio": 2 },
-  "gas-station": { "x": 384, "y": 0, "width": 48, "height": 48, "pixelRatio": 2 },
-  "ev-charger": { "x": 432, "y": 0, "width": 48, "height": 48, "pixelRatio": 2 },
-  "safehouse": { "x": 480, "y": 0, "width": 48, "height": 48, "pixelRatio": 2 },
-  "stunt-jump": { "x": 528, "y": 0, "width": 48, "height": 48, "pixelRatio": 2 },
-  "collectible": { "x": 576, "y": 0, "width": 48, "height": 48, "pixelRatio": 2 },
-  "rare-vehicle": { "x": 624, "y": 0, "width": 48, "height": 48, "pixelRatio": 2 },
-  "mission": { "x": 672, "y": 0, "width": 48, "height": 48, "pixelRatio": 2 },
-  "random-event": { "x": 720, "y": 0, "width": 48, "height": 48, "pixelRatio": 2 },
-  "landmark": { "x": 768, "y": 0, "width": 48, "height": 48, "pixelRatio": 2 }
+  "pin-bar": {
+    "x": 0,
+    "y": 0,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-food": {
+    "x": 56,
+    "y": 0,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-food-vendor": {
+    "x": 112,
+    "y": 0,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-coffee": {
+    "x": 168,
+    "y": 0,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-liquor-store": {
+    "x": 224,
+    "y": 0,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-convenience": {
+    "x": 280,
+    "y": 0,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-clothes": {
+    "x": 336,
+    "y": 0,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-shoe-store": {
+    "x": 392,
+    "y": 0,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-electronics": {
+    "x": 448,
+    "y": 0,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-barber": {
+    "x": 504,
+    "y": 0,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-weapon-shop": {
+    "x": 560,
+    "y": 0,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-tattoo": {
+    "x": 616,
+    "y": 0,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-garage": {
+    "x": 0,
+    "y": 56,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-mod-shop": {
+    "x": 56,
+    "y": 56,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-gas-station": {
+    "x": 112,
+    "y": 56,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-ev-charger": {
+    "x": 168,
+    "y": 56,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-safehouse": {
+    "x": 224,
+    "y": 56,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-marina-airport": {
+    "x": 280,
+    "y": 56,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-police-hospital": {
+    "x": 336,
+    "y": 56,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-stunt-jump": {
+    "x": 392,
+    "y": 56,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-collectible": {
+    "x": 448,
+    "y": 56,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-rare-vehicle": {
+    "x": 504,
+    "y": 56,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-mission": {
+    "x": 560,
+    "y": 56,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-random-event": {
+    "x": 616,
+    "y": 56,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-landmark": {
+    "x": 0,
+    "y": 112,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-beach-park": {
+    "x": 56,
+    "y": 112,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-bars": {
+    "x": 112,
+    "y": 112,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-street-food": {
+    "x": 168,
+    "y": 112,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-cafes": {
+    "x": 224,
+    "y": 112,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-fast-food": {
+    "x": 280,
+    "y": 112,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-liquor-stores": {
+    "x": 336,
+    "y": 112,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-convenience-stores": {
+    "x": 392,
+    "y": 112,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-clothing": {
+    "x": 448,
+    "y": 112,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-footwear": {
+    "x": 504,
+    "y": 112,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-salons": {
+    "x": 560,
+    "y": 112,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-tattoos": {
+    "x": 616,
+    "y": 112,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-ammu-nation": {
+    "x": 0,
+    "y": 168,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-gas-stations": {
+    "x": 56,
+    "y": 168,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-pay-n-spray": {
+    "x": 112,
+    "y": 168,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-mod-shops": {
+    "x": 168,
+    "y": 168,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-car-washes": {
+    "x": 224,
+    "y": 168,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-ev-chargers": {
+    "x": 280,
+    "y": 168,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-garages": {
+    "x": 336,
+    "y": 168,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-vehicle-rentals": {
+    "x": 392,
+    "y": 168,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-atms": {
+    "x": 448,
+    "y": 168,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-train-stations": {
+    "x": 504,
+    "y": 168,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-bus-stops": {
+    "x": 560,
+    "y": 168,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-ferry-terminals": {
+    "x": 616,
+    "y": 168,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-smash-n-grabs": {
+    "x": 0,
+    "y": 224,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-gang-operations": {
+    "x": 56,
+    "y": 224,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-bank-jobs": {
+    "x": 112,
+    "y": 224,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-payday-loans": {
+    "x": 168,
+    "y": 224,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-kitty-litter-labs": {
+    "x": 224,
+    "y": 224,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-vehicle-thefts": {
+    "x": 280,
+    "y": 224,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-safes": {
+    "x": 336,
+    "y": 224,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-delivery-points": {
+    "x": 392,
+    "y": 224,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-randys-wish-list": {
+    "x": 448,
+    "y": 224,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-robbery-tips": {
+    "x": 504,
+    "y": 224,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-main-missions": {
+    "x": 560,
+    "y": 224,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-optional-missions": {
+    "x": 616,
+    "y": 224,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-side-missions": {
+    "x": 0,
+    "y": 280,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-random-events": {
+    "x": 56,
+    "y": 280,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-safehouses": {
+    "x": 112,
+    "y": 280,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-races": {
+    "x": 168,
+    "y": 280,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-stunt-jumps": {
+    "x": 224,
+    "y": 280,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-aerial-stunts": {
+    "x": 280,
+    "y": 280,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-base-jumps": {
+    "x": 336,
+    "y": 280,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-shooting-ranges": {
+    "x": 392,
+    "y": 280,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-drone-trials": {
+    "x": 448,
+    "y": 280,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-gyms": {
+    "x": 504,
+    "y": 280,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-golf": {
+    "x": 560,
+    "y": 280,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-hunting": {
+    "x": 616,
+    "y": 280,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-fishing": {
+    "x": 0,
+    "y": 336,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-strip-clubs": {
+    "x": 56,
+    "y": 336,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-arcade-games": {
+    "x": 112,
+    "y": 336,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-pool-tables": {
+    "x": 168,
+    "y": 336,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-basketball-hoops": {
+    "x": 224,
+    "y": 336,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-collectible-cards": {
+    "x": 280,
+    "y": 336,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-unique-vehicles": {
+    "x": 336,
+    "y": 336,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-weapon-variants": {
+    "x": 392,
+    "y": 336,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-kenton-sets": {
+    "x": 448,
+    "y": 336,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-oddities": {
+    "x": 504,
+    "y": 336,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-landmarks": {
+    "x": 560,
+    "y": 336,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-magazines": {
+    "x": 616,
+    "y": 336,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-sculptures": {
+    "x": 0,
+    "y": 392,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-books": {
+    "x": 56,
+    "y": 392,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-playlists": {
+    "x": 112,
+    "y": 392,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-murals": {
+    "x": 168,
+    "y": 392,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-missing-tourists": {
+    "x": 224,
+    "y": 392,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-meteorites": {
+    "x": 280,
+    "y": 392,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-flamingos": {
+    "x": 336,
+    "y": 392,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-underwater-discoveries": {
+    "x": 392,
+    "y": 392,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-easter-eggs": {
+    "x": 448,
+    "y": 392,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-real-world-references": {
+    "x": 504,
+    "y": 392,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-map-notes": {
+    "x": 560,
+    "y": 392,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-misc-map-pins": {
+    "x": 616,
+    "y": 392,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-meditation-spots": {
+    "x": 0,
+    "y": 448,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-style-unlocks": {
+    "x": 56,
+    "y": 448,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-shopping-mall": {
+    "x": 112,
+    "y": 448,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-qr-code": {
+    "x": 168,
+    "y": 448,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-parking": {
+    "x": 224,
+    "y": 448,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  }
 }

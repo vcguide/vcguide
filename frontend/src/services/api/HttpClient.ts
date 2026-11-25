@@ -115,9 +115,11 @@ export class HttpClient {
           status: parsed.status ?? response.status,
           detail: parsed.detail ?? `HTTP ${response.status}`,
           code: parsed.code ?? "HTTP_ERROR",
+          messageKey: parsed.messageKey,
           instance: parsed.instance ?? normalizedPath,
           incidentId: parsed.incidentId ?? "unknown",
           timestamp: parsed.timestamp ?? Date.now(),
+          invalidParams: parsed.invalidParams,
           errors: parsed.errors,
         });
       }
@@ -133,6 +135,18 @@ export class HttpClient {
       });
     }
 
-    return (await response.json()) as T;
+    if (
+      response.status === 204 ||
+      response.headers.get("content-length") === "0"
+    ) {
+      return undefined as T;
+    }
+
+    const text = await response.text();
+    if (!text) {
+      return undefined as T;
+    }
+
+    return JSON.parse(text) as T;
   }
 }

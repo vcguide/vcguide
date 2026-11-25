@@ -30,6 +30,16 @@ export class PinRepository implements IPinRepository {
   public async listPublishedPins(): Promise<PinSummaryRecord[]> {
     const db = this.database.getDb();
 
+    const approvedVideoCounts = db
+      .select({
+        pinId: pinVideos.pinId,
+        videoCount: sql<number>`COUNT(*)::int`.as("video_count"),
+      })
+      .from(pinVideos)
+      .where(eq(pinVideos.status, "approved"))
+      .groupBy(pinVideos.pinId)
+      .as("approved_video_counts");
+
     const rows = await db
       .select({
         id: pins.id,
@@ -47,14 +57,12 @@ export class PinRepository implements IPinRepository {
         y: pins.y,
         elevationHint: pins.elevationHint,
         verified: pins.verified,
-        videoCount: sql<number>`COALESCE((
-          SELECT COUNT(*)::int FROM pin_videos pv
-          WHERE pv.pin_id = ${pins.id} AND pv.status = 'approved'
-        ), 0)`,
+        videoCount: sql<number>`COALESCE(${approvedVideoCounts.videoCount}, 0)`,
       })
       .from(pins)
       .innerJoin(categories, eq(pins.categoryId, categories.id))
       .leftJoin(regions, eq(pins.regionId, regions.id))
+      .leftJoin(approvedVideoCounts, eq(approvedVideoCounts.pinId, pins.id))
       .where(eq(pins.status, "published"))
       .orderBy(pins.id);
 

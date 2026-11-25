@@ -409,6 +409,26 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     expect(profileRes.statusCode).toBe(200);
     expect(profileRes.json().data.profile.username).toBe("MapperBR");
 
+    /* Catalog summary returns pinsHash for lightweight realtime polling */
+    const summaryRes = await app.inject({
+      method: "GET",
+      url: "/v1/public/catalog/summary",
+    });
+    expect(summaryRes.statusCode).toBe(200);
+    expect(typeof summaryRes.json().data.pinsHash).toBe("string");
+    expect(summaryRes.json().data.pinsHash.length).toBeGreaterThan(8);
+    expect(summaryRes.json().data.totalPins).toBeGreaterThan(0);
+
+    /* Unknown route returns RFC 9457 application/problem+json 404 */
+    const notFoundRes = await app.inject({
+      method: "GET",
+      url: "/v1/public/unknown-endpoint-xyz",
+    });
+    expect(notFoundRes.statusCode).toBe(404);
+    expect(notFoundRes.headers["content-type"]).toContain("application/problem+json");
+    expect(notFoundRes.json().code).toBe("NOT_FOUND");
+    expect(notFoundRes.json().incidentId).toBeDefined();
+
     await app.close();
   });
 });

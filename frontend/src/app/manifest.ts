@@ -1,27 +1,36 @@
 import type { MetadataRoute } from "next";
+import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
 
 export default function manifest(): MetadataRoute.Manifest {
+  const appConfig = LocalConfigLoader.getAppConfig();
+  const themeConfig = LocalConfigLoader.getThemeConfig();
+  const assetsConfig = LocalConfigLoader.getAssetsConfig();
+
   return {
-    name: "GTA6 Maps — Mapa de Exploração de Leonida",
-    short_name: "GTA6 Maps",
-    description:
-      "Mapa interativo de Leonida e Vice City para GTA 6 com rotas pelas ruas, colecionáveis, códigos de trapaça e modo segunda tela.",
+    name: `${appConfig.brand.name} — ${appConfig.brand.tagline}`,
+    short_name: appConfig.brand.shortName,
+    description: appConfig.seo.description,
     start_url: "/",
     display: "standalone",
     orientation: "any",
-    background_color: "#141026",
-    theme_color: "#141026",
-    lang: "pt-BR",
+    background_color: themeConfig.tokens.backgroundDark,
+    theme_color: themeConfig.tokens.backgroundDark,
+    lang: appConfig.locale,
     categories: ["games", "navigation", "entertainment"],
     icons: [
       {
-        src: "/assets/brand/favicon.svg",
+        src: assetsConfig.branding.favicon,
         sizes: "any",
         type: "image/svg+xml",
         purpose: "any",
       },
       {
-        src: "/assets/brand/logo-dark.svg",
+        src: "/assets/brand/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+      {
+        src: assetsConfig.branding.logoDark,
         sizes: "512x512",
         type: "image/svg+xml",
       },

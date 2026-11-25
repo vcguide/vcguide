@@ -7,9 +7,10 @@ import {
 import type { ITranslationService } from "../../../domain/interfaces/index.js";
 import type { AuthService } from "../../../services/AuthService.js";
 import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
+import { resolveRequestLang } from "../helpers/resolveRequestLang.js";
 
 const UpdatePreferencesBodySchema = z.object({
-  preferredLanguage: z.enum(["pt-BR", "en-US"]).optional(),
+  preferredLanguage: z.string().trim().min(2).max(16).optional(),
   hideFoundPins: z.boolean().optional(),
 });
 
@@ -38,10 +39,7 @@ export class PrivateSystemController {
       throw new UnauthorizedError("auth.error.unauthorized");
     }
 
-    const lang = this.translator.resolveLanguage(
-      (request.headers["x-language"] as string | undefined) ??
-        request.headers["accept-language"]
-    );
+    const lang = resolveRequestLang(request, this.translator);
     const profile = await this.authService.getProfile(
       request.authUser.id,
       request.authUser.sessionUuid
@@ -82,10 +80,18 @@ export class PrivateSystemController {
       );
     }
 
+    const available = this.translator.getAvailableLanguages();
+    if (
+      parsed.data.preferredLanguage &&
+      !available.includes(parsed.data.preferredLanguage)
+    ) {
+      throw new ValidationError(undefined, [
+        { name: "preferredLanguage", reason: "Idioma não suportado." },
+      ]);
+    }
+
     const lang = this.translator.resolveLanguage(
-      parsed.data.preferredLanguage ??
-        (request.headers["x-language"] as string | undefined) ??
-        request.headers["accept-language"]
+      parsed.data.preferredLanguage ?? resolveRequestLang(request, this.translator)
     );
     const user = await this.authService.updateUserPreferences(
       request.authUser.id,
@@ -95,7 +101,7 @@ export class PrivateSystemController {
     return reply.code(200).send(
       this.messages.build({
         code: "USER_PREFERENCES_UPDATED",
-        messageKey: "auth.me.success",
+        messageKey: "preferences.updated",
         lang,
         data: { user },
       })
@@ -119,10 +125,7 @@ export class PrivateSystemController {
         }))
       );
     }
-    const lang = this.translator.resolveLanguage(
-      (request.headers["x-language"] as string | undefined) ??
-        request.headers["accept-language"]
-    );
+    const lang = resolveRequestLang(request, this.translator);
     const user = await this.authService.updateProfile(
       request.authUser.id,
       parsed.data
@@ -130,7 +133,7 @@ export class PrivateSystemController {
     return reply.code(200).send(
       this.messages.build({
         code: "USER_PROFILE_UPDATED",
-        messageKey: "auth.me.success",
+        messageKey: "profile.updated",
         lang,
         data: { user },
       })
@@ -154,15 +157,12 @@ export class PrivateSystemController {
         }))
       );
     }
-    const lang = this.translator.resolveLanguage(
-      (request.headers["x-language"] as string | undefined) ??
-        request.headers["accept-language"]
-    );
+    const lang = resolveRequestLang(request, this.translator);
     await this.authService.changePassword(request.authUser.id, parsed.data);
     return reply.code(200).send(
       this.messages.build({
         code: "USER_PASSWORD_UPDATED",
-        messageKey: "auth.me.success",
+        messageKey: "password.updated",
         lang,
         data: { updated: true },
       })

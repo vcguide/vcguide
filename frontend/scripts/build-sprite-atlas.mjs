@@ -1,0 +1,112 @@
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const rootDir = path.resolve(import.meta.dirname, "..");
+const repoDir = path.resolve(rootDir, "..");
+const assetsConfigPath = path.join(repoDir, "config", "assets.config.json");
+const publicDir = path.join(rootDir, "public");
+const spritesDir = path.join(publicDir, "assets", "sprites");
+
+const assetsConfig = JSON.parse(fs.readFileSync(assetsConfigPath, "utf-8"));
+const iconEntries = Object.entries(assetsConfig.icons);
+
+const TILE_SIZE = 56;
+const INNER_PADDING = 4;
+const ICON_BOX = TILE_SIZE - INNER_PADDING * 2;
+const COLUMNS = 12;
+const PIXEL_RATIO = Number(assetsConfig.sprites?.pixelRatio || 2);
+
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "gta6maps-atlas-"));
+
+try {
+  const resolvedIcons = [];
+
+  for (const [key, icon] of iconEntries) {
+    const srcRel = String(icon.path).replace(/^\/+/, "");
+    const srcPath = path.join(publicDir, srcRel);
+    if (!fs.existsSync(srcPath)) {
+      throw new Error(`Missing icon file: ${srcPath}`);
+    }
+
+    let pngPath = srcPath;
+    if (srcPath.toLowerCase().endsWith(".svg")) {
+      const svgOutDir = path.join(tmpDir, "svgs");
+      fs.mkdirSync(svgOutDir, { recursive: true });
+      execFileSync("qlmanage", ["-t", "-s", String(ICON_BOX * 2), "-o", svgOutDir, srcPath], {
+        stdio: "ignore",
+      });
+      const candidate = path.join(svgOutDir, `${path.basename(srcPath)}.png`);
+      if (!fs.existsSync(candidate)) {
+        throw new Error(`Failed to rasterize SVG with qlmanage: ${srcPath}`);
+      }
+      pngPath = candidate;
+    }
+
+    resolvedIcons.push({ key, pngPath });
+  }
+
+  const manifestInputPath = path.join(tmpDir, "icons.json");
+  const outPngPath = path.join(spritesDir, "leonida-v1@2x.png");
+  const outJsonPath = path.join(spritesDir, "leonida-v1@2x.json");
+  fs.writeFileSync(manifestInputPath, JSON.stringify(resolvedIcons));
+
+  const pythonScript = `
+import json, math
+from PIL import Image, ImageFilter
+
+items = json.load(open(${JSON.stringify(manifestInputPath)}))
+tile = ${TILE_SIZE}
+pad = ${INNER_PADDING}
+box = ${ICON_BOX}
+cols = ${COLUMNS}
+ratio = ${PIXEL_RATIO}
+rows = math.ceil(len(items) / cols)
+
+atlas = Image.new("RGBA", (cols * tile, rows * tile), (0, 0, 0, 0))
+metadata = {}
+
+for idx, item in enumerate(items):
+    col = idx % cols
+    row = idx // cols
+    x0 = col * tile
+    y0 = row * tile
+
+    src = Image.open(item["pngPath"]).convert("RGBA")
+    src.thumbnail((box, box), Image.Resampling.LANCZOS)
+
+    tile_img = Image.new("RGBA", (tile, tile), (0, 0, 0, 0))
+    px = pad + (box - src.width) // 2
+    py = pad + (box - src.height) // 2
+
+    # Crisp dark drop shadow matching AssetRegistry canvas styling
+    alpha = src.getchannel("A")
+    shadow = Image.new("RGBA", src.size, (0, 0, 0, 128))
+    shadow.putalpha(alpha.point(lambda a: int(a * 0.5)))
+    shadow_layer = Image.new("RGBA", (tile, tile), (0, 0, 0, 0))
+    shadow_layer.paste(shadow, (px, min(tile - src.height, py + 2)))
+    shadow_layer = shadow_layer.filter(ImageFilter.GaussianBlur(radius=1.6))
+
+    tile_img = Image.alpha_composite(tile_img, shadow_layer)
+    tile_img.paste(src, (px, py), src)
+
+    atlas.paste(tile_img, (x0, y0), tile_img)
+    metadata[f"pin-{item['key']}"] = {
+        "x": x0,
+        "y": y0,
+        "width": tile,
+        "height": tile,
+        "pixelRatio": ratio
+    }
+
+atlas.save(${JSON.stringify(outPngPath)}, "PNG", optimize=True)
+with open(${JSON.stringify(outJsonPath)}, "w", encoding="utf-8") as f:
+    json.dump(metadata, f, indent=2)
+print(f"Built sprite atlas: {len(items)} icons -> {cols*tile}x{rows*tile}")
+`;
+
+  execFileSync("python3", ["-c", pythonScript], { stdio: "inherit" });
+} finally {
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+}

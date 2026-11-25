@@ -282,6 +282,12 @@ CREATE TABLE IF NOT EXISTS log_errors (
         CHECK (status IN ('OPEN', 'RESOLVED', 'IGNORED'))
 );
 CREATE INDEX IF NOT EXISTS idx_log_errors_status_ts ON log_errors(status, timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_log_errors_timestamp ON log_errors(timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_users_sessions_status_expires ON users_sessions(status, expires_at);
+CREATE INDEX IF NOT EXISTS idx_pin_submissions_user_created ON pin_submissions(submitted_by_user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_pins_game_photo_author ON pins(game_photo_author_id);
+CREATE INDEX IF NOT EXISTS idx_pins_real_photo_author ON pins(real_photo_author_id);
+CREATE INDEX IF NOT EXISTS idx_pin_videos_submitter_status ON pin_videos(submitted_by_user_id, status);
 
 -- 9. ANALYTICS_EVENTS (Telemetria Completa de Uso, Rotas, Buscas, Geo e Erros de UI)
 CREATE TABLE IF NOT EXISTS analytics_events (
@@ -308,6 +314,8 @@ CREATE TABLE IF NOT EXISTS analytics_events (
 );
 ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS geo_lat DOUBLE PRECISION;
 ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS geo_lon DOUBLE PRECISION;
+CREATE INDEX IF NOT EXISTS idx_analytics_events_created_at ON analytics_events(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_analytics_events_pin_ts ON analytics_events(pin_slug, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_analytics_events_type_ts ON analytics_events(event_type, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_analytics_events_session_ts ON analytics_events(session_key, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_analytics_events_category_ts ON analytics_events(category_slug, created_at DESC);
@@ -336,7 +344,26 @@ CREATE TABLE IF NOT EXISTS pin_tips (
     user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
     content TEXT NOT NULL,
     votes_count INTEGER NOT NULL DEFAULT 1,
-    status VARCHAR(20) NOT NULL DEFAULT 'approved',
+    status VARCHAR(20) NOT NULL DEFAULT 'approved'
+        CHECK (status IN ('pending', 'approved', 'rejected')),
     created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
 );
 CREATE INDEX IF NOT EXISTS idx_pin_tips_pin_votes ON pin_tips(pin_id, votes_count DESC, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_pin_tips_pin_status_votes ON pin_tips(pin_id, status, votes_count DESC, created_at DESC);
+
+-- 12. USER_VIDEO_VOTES & USER_TIP_VOTES (Unicidade de voto por usuário)
+CREATE TABLE IF NOT EXISTS user_video_votes (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    video_id BIGINT NOT NULL REFERENCES pin_videos(id) ON DELETE CASCADE,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    CONSTRAINT uq_user_video_votes_user_video UNIQUE (user_id, video_id)
+);
+
+CREATE TABLE IF NOT EXISTS user_tip_votes (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    tip_id BIGINT NOT NULL REFERENCES pin_tips(id) ON DELETE CASCADE,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    CONSTRAINT uq_user_tip_votes_user_tip UNIQUE (user_id, tip_id)
+);

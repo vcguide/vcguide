@@ -9,23 +9,39 @@ import {
   pins,
   pinVideos,
   regions,
+  roleHistory,
   roles,
   userRoles,
   users,
 } from "./schema.js";
 
+export interface DatabaseInitOptions {
+  ownerUsernames?: string[];
+  pruneRemovedSeeds?: boolean;
+}
+
 /**
  * Applies idempotent DDL (`schema.sql`) and seeds initial catalog data
  * (`roles`, `regions`, `categories`, `pins`, `pin_videos`) directly from
- * `config/*.config.json` and `config/pins.seed.json` (3,754 GTADB landmarks).
+ * `config/*.config.json` and `config/pins.seed.json`.
  */
 export class DatabaseInitializer {
   private readonly database: PostgresDatabase;
   private readonly configProvider: IConfigProvider;
+  private readonly ownerUsernames: string[];
+  private readonly pruneRemovedSeeds: boolean;
 
-  constructor(database: PostgresDatabase, configProvider: IConfigProvider) {
+  constructor(
+    database: PostgresDatabase,
+    configProvider: IConfigProvider,
+    options: DatabaseInitOptions = {}
+  ) {
     this.database = database;
     this.configProvider = configProvider;
+    this.ownerUsernames = (options.ownerUsernames ?? [])
+      .map((s) => s.trim().replace(/^@+/, "").toLowerCase())
+      .filter(Boolean);
+    this.pruneRemovedSeeds = options.pruneRemovedSeeds ?? false;
   }
 
   public async initialize(): Promise<void> {
@@ -73,7 +89,21 @@ export class DatabaseInitializer {
             createdAt: now,
             updatedAt: now,
           })
-          .onConflictDoNothing({ target: roles.code });
+          .onConflictDoUpdate({
+            target: roles.code,
+            set: {
+              namePt: role.namePt,
+              nameEn: role.nameEn,
+              prefix: role.prefix,
+              colorHex: role.colorHex,
+              weight: role.weight,
+              permissions: role.permissions,
+              isSystem: role.isSystem,
+              isDefault: role.isDefault,
+              updatedAt: now,
+            },
+            where: eq(roles.isSystem, true),
+          });
       }
 
       for (const region of regionsCfg) {
@@ -149,7 +179,7 @@ export class DatabaseInitializer {
       const regionIdBySlug = new Map(regionRows.map((r) => [r.slug, r.id]));
 
       const pinsSeed = this.configProvider.getPinsSeedConfig().pins;
-      if (pinsSeed.length > 0 && pinsSeed[0]?.slug.startsWith("gps-")) {
+      if (this.pruneRemovedSeeds && pinsSeed.length > 0 && pinsSeed[0]?.slug.startsWith("gps-")) {
         const activeSeedSlugs = pinsSeed.map((p) => p.slug);
         await tx.execute(
           sql`DELETE FROM pins WHERE slug NOT LIKE 'community-%' AND slug NOT LIKE 'custom-%' AND slug NOT IN (${sql.join(
@@ -308,11 +338,8 @@ export class DatabaseInitializer {
           });
       }
 
-      /* Ensure configured owner usernames (OWNER_USERNAMES env, default "lucas") hold the owner role */
-      const ownerHandles = (process.env.OWNER_USERNAMES ?? "lucas")
-        .split(",")
-        .map((s) => s.trim().replace(/^@+/, "").toLowerCase())
-        .filter(Boolean);
+      /* Ensure configured owner usernames (from EnvConfig OWNER_USERNAMES) hold the owner role */
+      const ownerHandles = this.ownerUsernames;
 
       if (ownerHandles.length > 0) {
         const [ownerRole] = await tx
@@ -350,6 +377,15 @@ export class DatabaseInitializer {
                   target: [userRoles.userId, userRoles.roleId],
                   set: { status: "active", updatedAt: now },
                 });
+
+              await tx.insert(roleHistory).values({
+                userId: targetUser.id,
+                roleId: ownerRole.id,
+                action: "granted",
+                actorUserId: null,
+                reason: "OWNER_USERNAMES bootstrap promotion",
+                createdAt: now,
+              });
             }
           }
         }

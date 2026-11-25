@@ -66,13 +66,60 @@ export class AssetRegistry {
   }
 
   /**
-   * Loads configured SVG icons once into crisp 2x RGBA canvases and registers
-   * them inside MapLibre WebGL textures (`pin-<key>`) with fallback circles.
+   * Loads prebuilt 2x Sprite Atlas (`leonida-v1@2x.json` + `.png`) in a single
+   * HTTP roundtrip and registers every icon inside MapLibre WebGL textures,
+   * falling back to per-icon canvas rasterization if any icon is missing.
    */
   public async registerMapBadgeImages(map: MapLibreMap): Promise<void> {
     if (typeof window === "undefined") return;
 
     const entries = Object.entries(this.config.icons);
+    const atlasMap = await this.loadAtlasMetadata();
+
+    if (atlasMap) {
+      const spriteImg = await this.loadHtmlImage(this.config.sprites.atlasImage);
+      if (spriteImg) {
+        const scratch = document.createElement("canvas");
+        const ctx = scratch.getContext("2d", { willReadFrequently: true });
+        if (ctx) {
+          let loadedAll = true;
+          for (const [key] of entries) {
+            const imageId = this.getMapIconId(key);
+            if (map.hasImage(imageId)) continue;
+            const rect = atlasMap[imageId];
+            if (!rect || rect.width <= 0 || rect.height <= 0) {
+              loadedAll = false;
+              continue;
+            }
+            if (scratch.width !== rect.width || scratch.height !== rect.height) {
+              scratch.width = rect.width;
+              scratch.height = rect.height;
+            } else {
+              ctx.clearRect(0, 0, rect.width, rect.height);
+            }
+            ctx.drawImage(
+              spriteImg,
+              rect.x,
+              rect.y,
+              rect.width,
+              rect.height,
+              0,
+              0,
+              rect.width,
+              rect.height
+            );
+            const data = ctx.getImageData(0, 0, rect.width, rect.height);
+            if (!map.hasImage(imageId)) {
+              map.addImage(imageId, data, {
+                pixelRatio: rect.pixelRatio || this.config.sprites.pixelRatio || 2,
+              });
+            }
+          }
+          if (loadedAll) return;
+        }
+      }
+    }
+
     await Promise.all(
       entries.map(async ([key, icon]) => {
         const imageId = this.getMapIconId(key);
@@ -90,6 +137,34 @@ export class AssetRegistry {
         }
       })
     );
+  }
+
+  private async loadAtlasMetadata(): Promise<Record<
+    string,
+    { x: number; y: number; width: number; height: number; pixelRatio?: number }
+  > | null> {
+    try {
+      const res = await fetch(this.config.sprites.atlasJson, {
+        cache: "force-cache",
+      });
+      if (!res.ok) return null;
+      return (await res.json()) as Record<
+        string,
+        { x: number; y: number; width: number; height: number; pixelRatio?: number }
+      >;
+    } catch {
+      return null;
+    }
+  }
+
+  private loadHtmlImage(url: string): Promise<HTMLImageElement | null> {
+    return new Promise((resolve) => {
+      const img = new window.Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
   }
 
   private rasterizeSvgBadge(

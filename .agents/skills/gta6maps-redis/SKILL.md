@@ -37,6 +37,6 @@ Este guia define as regras de chaves, TTLs, serialização, circuit breaker e pr
 | `gta6maps:public:config` | String (JSON) | 1 h | Payload consolidado de `config/*.config.json` |
 | `gta6maps:public:enums` | String (JSON) | 1 h | Contratos públicos de ENUMs |
 | `gta6maps:public:assets` | String (JSON) | 1 h | Catálogo dinâmico de sprites, logos e ícones |
-| `gta6maps:pins:published:v1` | String (JSON) | 10 min | Índice compacto GeoJSON de pinos publicados |
+| `gta6maps:pins:published:v4` | String (JSON) | 10 min | Índice compacto GeoJSON de pinos publicados |
 | `gta6maps:pin:<slug>` | String (JSON) | 30 min | Detalhes completos + vídeos de um pino |
-| `gta6maps:ratelimit:<ip>:<route>` | Integer (`INCR` + `EXPIRE`) | 60 s | Janela deslizante anti-spam em submissões e reports |
+| `gta6maps:ratelimit:<ip>:<route>` | Integer (Lua `INCR` + `EXPIRE`) | 60 s | Janela deslizante atômica anti-spam em submissões e reports |

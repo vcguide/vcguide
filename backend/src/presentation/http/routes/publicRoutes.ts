@@ -133,6 +133,8 @@ export function registerPublicRoutes(
             region: { type: "string" },
             q: { type: "string" },
             bbox: { type: "string" },
+            page: { type: "integer", minimum: 1 },
+            limit: { type: "integer", minimum: 1, maximum: 200 },
           },
         },
       },
@@ -165,6 +167,7 @@ export function registerPublicRoutes(
   app.post(
     "/v1/public/routes/optimize",
     {
+      config: { rateLimit: { max: 30, timeWindow: 60_000 } },
       schema: {
         tags: ["Mapa Público"],
         summary:
@@ -177,6 +180,7 @@ export function registerPublicRoutes(
   app.post(
     "/v1/public/routes/plan",
     {
+      config: { rateLimit: { max: 30, timeWindow: 60_000 } },
       schema: {
         tags: ["Mapa Público"],
         summary:
@@ -236,6 +240,7 @@ export function registerPublicRoutes(
     app.post(
       "/v1/public/telemetry/events",
       {
+        config: { rateLimit: { max: 60, timeWindow: 60_000 } },
         schema: {
           tags: ["Observabilidade"],
           summary:

@@ -4,12 +4,12 @@
     "baseUrl": "/assets/sprites/leonida-v1",
     "pixelRatio": 2,
     "atlasJson": "/assets/sprites/leonida-v1@2x.json",
-    "atlasImage": "/assets/sprites/leonida-v1@2x.svg"
+    "atlasImage": "/assets/sprites/leonida-v1@2x.png"
   },
   "branding": {
     "logoLight": "/assets/brand/logo-light.svg",
     "logoDark": "/assets/brand/logo-dark.svg",
-    "ogFallbackImage": "/assets/brand/og-default.svg",
+    "ogFallbackImage": "/assets/brand/og-default.png",
     "favicon": "/assets/brand/favicon.svg"
   },
   "placeholders": {

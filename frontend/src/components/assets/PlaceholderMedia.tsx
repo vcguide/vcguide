@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { useAssets } from "@/context/AssetContext";
 
 export function PlaceholderMedia({

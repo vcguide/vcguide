@@ -8,9 +8,16 @@ import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import type { EnvConfig } from "./config/EnvConfig.js";
 import { ConfigRegistry } from "./config/ConfigRegistry.js";
-import { AppError, InternalServerError } from "./domain/errors/AppError.js";
+import {
+  AppError,
+  InternalServerError,
+  NotFoundError,
+  RateLimitError,
+  ValidationError,
+} from "./domain/errors/AppError.js";
 import { ErrorAuditor } from "./domain/errors/ErrorAuditor.js";
 import type {
+  IAdminOpsRepository,
   ICacheService,
   ICheatRepository,
   IChecklistRepository,
@@ -18,6 +25,7 @@ import type {
   IConfigProvider,
   IDatabaseClient,
   IErrorAuditor,
+  IErrorLogRepository,
   IPinRepository,
   IRoleRepository,
   ISessionRepository,
@@ -33,6 +41,7 @@ import { AdminOpsRepository } from "./repositories/AdminOpsRepository.js";
 import { CheatRepository } from "./repositories/CheatRepository.js";
 import { ChecklistRepository } from "./repositories/ChecklistRepository.js";
 import { CommunityRepository } from "./repositories/CommunityRepository.js";
+import { ErrorLogRepository } from "./repositories/ErrorLogRepository.js";
 import { HealthRepository } from "./repositories/HealthRepository.js";
 import { PinRepository } from "./repositories/PinRepository.js";
 import { RoleRepository } from "./repositories/RoleRepository.js";
@@ -72,6 +81,8 @@ export interface AppBuilderDependencies {
   database?: IDatabaseClient;
   cache?: ICacheService;
   errorAuditor?: IErrorAuditor;
+  errorLogRepo?: IErrorLogRepository;
+  adminOpsRepo?: IAdminOpsRepository;
   userRepo?: IUserRepository;
   sessionRepo?: ISessionRepository;
   roleRepo?: IRoleRepository;
@@ -121,11 +132,14 @@ export class FastifyAppBuilder {
     const cache = this.deps.cache ?? new RedisCacheService(env.values.REDIS_URL);
 
     const pgDb = database instanceof PostgresDatabase ? database : undefined;
-    const errorAuditor = this.deps.errorAuditor ?? new ErrorAuditor(pgDb);
+    const errorLogRepo =
+      this.deps.errorLogRepo ?? (pgDb ? new ErrorLogRepository(pgDb) : undefined);
+    const errorAuditor = this.deps.errorAuditor ?? new ErrorAuditor(errorLogRepo);
 
     const app = Fastify({
       logger: env.values.NODE_ENV !== "test",
       trustProxy: true,
+      bodyLimit: 2 * 1024 * 1024,
     });
 
     await app.register(compress, { global: true });
@@ -142,26 +156,40 @@ export class FastifyAppBuilder {
       secret: env.values.JWT_SECRET,
     });
 
-    await app.register(swagger, {
-      openapi: {
-        info: {
-          title: `${appConfig.brand.name} — REST API`,
-          description: appConfig.brand.tagline,
-          version: appConfig.version,
-        },
-        components: {
-          securitySchemes: {
-            bearerAuth: {
-              type: "http",
-              scheme: "bearer",
-              bearerFormat: "JWT",
+    if (env.values.ENABLE_SWAGGER) {
+      await app.register(swagger, {
+        openapi: {
+          info: {
+            title: `${appConfig.brand.name} — REST API`,
+            description: appConfig.brand.tagline,
+            version: appConfig.version,
+          },
+          components: {
+            securitySchemes: {
+              bearerAuth: {
+                type: "http",
+                scheme: "bearer",
+                bearerFormat: "JWT",
+              },
             },
           },
         },
-      },
-    });
-    await app.register(swaggerUi, {
-      routePrefix: "/docs",
+      });
+      await app.register(swaggerUi, {
+        routePrefix: "/docs",
+      });
+    }
+
+    app.setNotFoundHandler(async (request, reply) => {
+      const langHeader =
+        (request.headers["x-language"] as string | undefined) ??
+        request.headers["accept-language"];
+      const lang = translator.resolveLanguage(langHeader);
+      const notFound = new NotFoundError();
+      return reply
+        .code(404)
+        .type("application/problem+json")
+        .send(notFound.toProblemDetails(request.url, translator, lang));
     });
 
     app.setErrorHandler(async (error, request, reply) => {
@@ -171,9 +199,52 @@ export class FastifyAppBuilder {
       const lang = translator.resolveLanguage(langHeader);
 
       if (error instanceof AppError) {
-        const problem = error.toProblemDetails(request.url, translator, lang);
+        let auditedIncidentId: string | undefined;
+        if (error.statusCode >= 500) {
+          auditedIncidentId = await errorAuditor.logError(error, {
+            userId: request.authUser?.id ?? null,
+            requestUrl: request.url,
+            method: request.method,
+            statusCode: error.statusCode,
+            code: error.code,
+          });
+        }
+        const problem = error.toProblemDetails(
+          request.url,
+          translator,
+          lang,
+          auditedIncidentId
+        );
         return reply
           .code(error.statusCode)
+          .type("application/problem+json")
+          .send(problem);
+      }
+
+      const fastifyStatus =
+        typeof (error as { statusCode?: unknown }).statusCode === "number"
+          ? ((error as { statusCode: number }).statusCode)
+          : undefined;
+
+      if (fastifyStatus !== undefined && fastifyStatus >= 400 && fastifyStatus < 500) {
+        if (fastifyStatus === 429) {
+          const rl = new RateLimitError();
+          return reply
+            .code(429)
+            .type("application/problem+json")
+            .send(rl.toProblemDetails(request.url, translator, lang));
+        }
+
+        const errMessage =
+          error instanceof Error ? error.message : "Requisição inválida.";
+        const validation = new ValidationError(errMessage);
+        const problem = {
+          ...validation.toProblemDetails(request.url, translator, lang),
+          status: fastifyStatus,
+          detail: errMessage,
+        };
+        return reply
+          .code(fastifyStatus)
           .type("application/problem+json")
           .send(problem);
       }
@@ -286,7 +357,7 @@ export class FastifyAppBuilder {
             },
             stats: {
               foundPinsCount: 3,
-              totalPinsCount: 2546,
+              totalPinsCount: 2836,
               completionPercent: 0.1,
               approvedPhotosCount: 1,
               approvedVideosCount: 1,
@@ -366,7 +437,7 @@ export class FastifyAppBuilder {
     const healthRepo = new HealthRepository(database, cache);
     const healthService = new HealthService(healthRepo);
     const publicCatalogService = new PublicCatalogService(configProvider, cache);
-    const roleService = new RoleService(roleRepo, userRepo);
+    const roleService = new RoleService(roleRepo, userRepo, sessionRepo, cache);
     const pinService = new PinService(pinRepo, configProvider, cache);
     const checklistService = new ChecklistService(checklistRepo, pinRepo, cache);
     const cheatService = new CheatService(cheatRepo, cache);
@@ -400,19 +471,31 @@ export class FastifyAppBuilder {
       checklistService,
       translator
     );
-    const geoIpResolver = new GeoIpResolver(cache);
+    const geoIpResolver = new GeoIpResolver(cache, env.values.NODE_ENV === "test");
     const telemetryController = new TelemetryController(
       telemetryService,
       geoIpResolver,
       tokenVerifier,
       translator
     );
-    const adminOpsRepo = pgDb ? new AdminOpsRepository(pgDb) : null;
-    const adminOpsService = new AdminOpsService(adminOpsRepo, database, cache);
+    const adminOpsRepo =
+      this.deps.adminOpsRepo ?? (pgDb ? new AdminOpsRepository(pgDb) : null);
+    const redisInspector =
+      cache instanceof RedisCacheService ? cache : null;
+    const adminOpsService = new AdminOpsService(
+      adminOpsRepo,
+      database,
+      cache,
+      redisInspector
+    );
     const adminOpsController = new AdminOpsController(
       adminOpsService,
       translator
     );
+
+    app.addHook("onClose", async () => {
+      await telemetryService.flushApiRequestLogs();
+    });
 
     registerPublicRoutes(
       app,
@@ -437,12 +520,18 @@ export class FastifyAppBuilder {
 
     const initializeDatabase = async () => {
       if (!pgDb) return;
-      const initializer = new DatabaseInitializer(pgDb, configProvider);
+      const initializer = new DatabaseInitializer(pgDb, configProvider, {
+        ownerUsernames: env.ownerUsernames,
+        pruneRemovedSeeds: env.values.PRUNE_REMOVED_SEEDS,
+      });
       await initializer.initialize();
       await Promise.all([
         cache.deleteByPrefix(cache.key("session", "")),
         cache.deleteByPrefix(cache.key("pins", "")),
+        cache.deleteByPrefix(cache.key("pin", "")),
         cache.deleteByPrefix(cache.key("catalog", "")),
+        cache.deleteByPrefix(cache.key("public", "")),
+        cache.deleteByPrefix(cache.key("cheats", "")),
       ]);
     };
 

@@ -11,6 +11,21 @@ import type {
 } from "@/types/config";
 import { HttpClient } from "./HttpClient";
 
+export interface CatalogSummaryDto {
+  totalPins: number;
+  pinsHash: string;
+  categories: Array<{
+    slug: string;
+    namePt: string;
+    count: number;
+  }>;
+  regions: Array<{
+    slug: string;
+    namePt: string;
+    count: number;
+  }>;
+}
+
 /**
  * POO REST API service for public map pins, route optimization, cheats,
  * community video guides, voting, and moderation.
@@ -20,6 +35,13 @@ export class MapApiService {
 
   constructor(httpClient: HttpClient = new HttpClient()) {
     this.httpClient = httpClient;
+  }
+
+  public async getCatalogSummary(): Promise<CatalogSummaryDto> {
+    const response = await this.httpClient.get<ApiEnvelopeDto<CatalogSummaryDto>>(
+      "/v1/public/catalog/summary"
+    );
+    return response.data;
   }
 
   public async getPins(filters?: {

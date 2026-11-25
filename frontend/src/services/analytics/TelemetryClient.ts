@@ -1,5 +1,7 @@
 "use client";
 
+import { HttpClient } from "@/services/api/HttpClient";
+
 export interface TelemetryEventPayload {
   eventType:
     | "heartbeat"
@@ -35,6 +37,20 @@ export interface TelemetryEventPayload {
 }
 
 const SESSION_KEY_STORAGE = "gta6maps-telemetry-session-v1";
+const CONSENT_STORAGE_KEY = "gta6maps-consent-v1";
+
+export function hasAnalyticsConsent(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = window.localStorage.getItem(CONSENT_STORAGE_KEY);
+    if (!raw) return false;
+    if (raw === "accepted") return true;
+    const parsed = JSON.parse(raw) as { analytics?: unknown } | null;
+    return parsed?.analytics === true;
+  } catch {
+    return false;
+  }
+}
 
 function getOrCreateSessionKey(): string {
   if (typeof window === "undefined") return "ssr";
@@ -61,8 +77,18 @@ export class TelemetryClient {
   private queue: TelemetryEventPayload[] = [];
   private flushTimer: number | null = null;
   private heartbeatTimer: number | null = null;
+  private initialHeartbeatTimer: number | null = null;
   private bearerToken: string | null = null;
   private initialized = false;
+  private consentListenerAttached = false;
+  private readonly apiBaseUrl: string;
+
+  constructor(apiBaseUrl?: string) {
+    this.apiBaseUrl = (apiBaseUrl ?? new HttpClient().getBaseUrl()).replace(
+      /\/+$/,
+      ""
+    );
+  }
 
   public setBearerToken(token: string | null): void {
     this.bearerToken = token;
@@ -70,12 +96,13 @@ export class TelemetryClient {
 
   private async sendHeartbeat(): Promise<void> {
     if (typeof window === "undefined") return;
+    if (!hasAnalyticsConsent()) return;
     if (document.visibilityState !== "visible") return;
 
     let pingMs: number | null = null;
     try {
       const start = performance.now();
-      const res = await fetch("/v1/public/health", {
+      const res = await fetch(`${this.apiBaseUrl}/v1/public/health`, {
         method: "GET",
         cache: "no-store",
       });
@@ -85,6 +112,8 @@ export class TelemetryClient {
     } catch {
       /* Ignore transient network hiccups */
     }
+
+    if (!hasAnalyticsConsent()) return;
 
     this.queue.push({
       eventType: "heartbeat",
@@ -100,12 +129,44 @@ export class TelemetryClient {
     this.flush(false);
   }
 
+  private stopTimersAndClear(): void {
+    if (this.initialHeartbeatTimer !== null) {
+      window.clearTimeout(this.initialHeartbeatTimer);
+      this.initialHeartbeatTimer = null;
+    }
+    if (this.heartbeatTimer !== null) {
+      window.clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
+    if (this.flushTimer !== null) {
+      window.clearTimeout(this.flushTimer);
+      this.flushTimer = null;
+    }
+    this.queue = [];
+    this.initialized = false;
+  }
+
   public initLifecycleHooks(): void {
-    if (typeof window === "undefined" || this.initialized) return;
+    if (typeof window === "undefined") return;
+
+    if (!this.consentListenerAttached) {
+      this.consentListenerAttached = true;
+      window.addEventListener("gta6maps:consent-updated", () => {
+        if (hasAnalyticsConsent()) {
+          this.initLifecycleHooks();
+          void this.sendHeartbeat();
+        } else {
+          this.stopTimersAndClear();
+        }
+      });
+    }
+
+    if (!hasAnalyticsConsent() || this.initialized) return;
     this.initialized = true;
 
     window.addEventListener("pagehide", () => this.flush(true));
     document.addEventListener("visibilitychange", () => {
+      if (!hasAnalyticsConsent()) return;
       if (document.visibilityState === "hidden") {
         this.flush(true);
       } else if (document.visibilityState === "visible") {
@@ -123,7 +184,8 @@ export class TelemetryClient {
     });
 
     /* Initial presence + RTT ping shortly after mount, then every 30s while tab is visible */
-    window.setTimeout(() => {
+    this.initialHeartbeatTimer = window.setTimeout(() => {
+      this.initialHeartbeatTimer = null;
       void this.sendHeartbeat();
     }, 1500);
     if (this.heartbeatTimer === null) {
@@ -135,6 +197,10 @@ export class TelemetryClient {
 
   public track(event: TelemetryEventPayload): void {
     if (typeof window === "undefined") return;
+    if (!hasAnalyticsConsent()) {
+      this.initLifecycleHooks();
+      return;
+    }
     this.initLifecycleHooks();
 
     this.queue.push({
@@ -157,7 +223,13 @@ export class TelemetryClient {
   }
 
   public flush(useBeacon = false): void {
-    if (typeof window === "undefined" || this.queue.length === 0) return;
+    if (
+      typeof window === "undefined" ||
+      this.queue.length === 0 ||
+      !hasAnalyticsConsent()
+    ) {
+      return;
+    }
 
     const batch = this.queue.splice(0, 50);
     const body = JSON.stringify({
@@ -165,7 +237,7 @@ export class TelemetryClient {
       events: batch,
     });
 
-    const endpoint = "/v1/public/telemetry/events";
+    const endpoint = `${this.apiBaseUrl}/v1/public/telemetry/events`;
 
     if (useBeacon && typeof navigator !== "undefined" && navigator.sendBeacon) {
       try {

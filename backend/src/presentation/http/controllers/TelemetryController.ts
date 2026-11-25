@@ -8,6 +8,7 @@ import type {
 import type { GeoIpResolver } from "../../../services/GeoIpResolver.js";
 import type { TelemetryService } from "../../../services/TelemetryService.js";
 import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
+import { resolveRequestLang } from "../helpers/resolveRequestLang.js";
 
 const TelemetryEventSchema = z.object({
   eventType: z.string().trim().min(2).max(64),
@@ -64,8 +65,7 @@ export class TelemetryController {
     const authUser = await this.tokenVerifier.verifyRequest(
       request.headers.authorization
     );
-    const clientIp =
-      (request.headers["x-forwarded-for"] as string | undefined) ?? request.ip;
+    const clientIp = request.ip;
     const geo = await this.geoIpResolver.resolve(clientIp);
     const countryCode =
       (request.headers["cf-ipcountry"] as string | undefined) ??
@@ -90,11 +90,8 @@ export class TelemetryController {
     return reply.code(202).send(
       this.messages.build({
         code: "TELEMETRY_ACCEPTED",
-        messageKey: "system.health.ok",
-        lang: this.translator.resolveLanguage(
-          (request.headers["x-language"] as string | undefined) ??
-          request.headers["accept-language"]
-        ),
+        messageKey: "telemetry.accepted",
+        lang: resolveRequestLang(request, this.translator),
         data: result,
       })
     );

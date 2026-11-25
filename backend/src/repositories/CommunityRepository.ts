@@ -1,4 +1,5 @@
 import { and, desc, eq, or, sql } from "drizzle-orm";
+import { ConflictError, ValidationError } from "../domain/errors/AppError.js";
 import type {
   CreateNewPinSubmissionInput,
   CreatePinPhotoSubmissionInput,
@@ -20,6 +21,8 @@ import {
   roles,
   userChecklists,
   users,
+  userTipVotes,
+  userVideoVotes,
 } from "../infrastructure/database/schema.js";
 
 /**
@@ -203,6 +206,7 @@ export class CommunityRepository implements ICommunityRepository {
     descriptionPt?: string | null;
     x: number;
     y: number;
+    createdByUserId?: number | null;
   }): Promise<{ pinId: number; pinSlug: string }> {
     const now = Date.now();
     const db = this.database.getDb();
@@ -212,10 +216,10 @@ export class CommunityRepository implements ICommunityRepository {
       .from(categories)
       .where(eq(categories.slug, input.categorySlug))
       .limit(1);
-    const resolvedCat =
-      catRow ?? (await db.select({ id: categories.id }).from(categories).limit(1))[0];
-    if (!resolvedCat) {
-      throw new Error("Nenhuma categoria configurada no banco.");
+    if (!catRow) {
+      throw new ValidationError(undefined, [
+        { name: "categorySlug", reason: "Categoria não encontrada no catálogo." },
+      ]);
     }
 
     let regionId: number | null = null;
@@ -241,7 +245,7 @@ export class CommunityRepository implements ICommunityRepository {
       .insert(pins)
       .values({
         slug: uniqueSlug,
-        categoryId: resolvedCat.id,
+        categoryId: catRow.id,
         regionId,
         titlePt: input.titlePt,
         descriptionPt: input.descriptionPt ?? null,
@@ -249,8 +253,8 @@ export class CommunityRepository implements ICommunityRepository {
         y: input.y,
         status: "published",
         verified: true,
-        createdByUserId: null,
-        updatedByUserId: null,
+        createdByUserId: input.createdByUserId ?? null,
+        updatedByUserId: input.createdByUserId ?? null,
         createdAt: now,
         updatedAt: now,
       })
@@ -262,40 +266,72 @@ export class CommunityRepository implements ICommunityRepository {
     };
   }
 
-  public async incrementVideoVotes(videoId: number): Promise<{
+  public async incrementVideoVotes(
+    videoId: number,
+    userId?: number
+  ): Promise<{
     videoId: number;
     pinSlug: string;
     votesCount: number;
   } | null> {
-    const db = this.database.getDb();
     const now = Date.now();
-    const updated = await db
-      .update(pinVideos)
-      .set({
-        votesCount: sql`${pinVideos.votesCount} + 1`,
-        updatedAt: now,
-      })
-      .where(eq(pinVideos.id, videoId))
-      .returning({
-        id: pinVideos.id,
-        pinId: pinVideos.pinId,
-        votesCount: pinVideos.votesCount,
-      });
+    return this.database.withTransaction(async (tx) => {
+      const [existingVideo] = await tx
+        .select({
+          id: pinVideos.id,
+          pinId: pinVideos.pinId,
+          votesCount: pinVideos.votesCount,
+        })
+        .from(pinVideos)
+        .where(eq(pinVideos.id, videoId))
+        .limit(1);
 
-    const row = updated[0];
-    if (!row) return null;
+      if (!existingVideo) return null;
 
-    const pinRows = await db
-      .select({ slug: pins.slug })
-      .from(pins)
-      .where(eq(pins.id, row.pinId))
-      .limit(1);
+      let votesCount = existingVideo.votesCount;
+      let shouldIncrement = true;
 
-    return {
-      videoId: row.id,
-      pinSlug: pinRows[0]?.slug ?? "",
-      votesCount: row.votesCount,
-    };
+      if (userId) {
+        const insertedVote = await tx
+          .insert(userVideoVotes)
+          .values({
+            userId,
+            videoId,
+            createdAt: now,
+          })
+          .onConflictDoNothing({
+            target: [userVideoVotes.userId, userVideoVotes.videoId],
+          })
+          .returning({ id: userVideoVotes.id });
+        shouldIncrement = insertedVote.length > 0;
+      }
+
+      if (shouldIncrement) {
+        const [updated] = await tx
+          .update(pinVideos)
+          .set({
+            votesCount: sql`${pinVideos.votesCount} + 1`,
+            updatedAt: now,
+          })
+          .where(eq(pinVideos.id, videoId))
+          .returning({ votesCount: pinVideos.votesCount });
+        if (updated) {
+          votesCount = updated.votesCount;
+        }
+      }
+
+      const [pinRow] = await tx
+        .select({ slug: pins.slug })
+        .from(pins)
+        .where(eq(pins.id, existingVideo.pinId))
+        .limit(1);
+
+      return {
+        videoId: existingVideo.id,
+        pinSlug: pinRow?.slug ?? "",
+        votesCount,
+      };
+    });
   }
 
   public async listSubmissions(status?: string): Promise<PinSubmissionRecord[]> {
@@ -385,6 +421,12 @@ export class CommunityRepository implements ICommunityRepository {
 
       const existing = existingRows[0];
       if (!existing) return null;
+      if (existing.status !== "pending") {
+        throw new ConflictError(
+          "submission.error.already_reviewed",
+          "Esta submissão já foi revisada anteriormente."
+        );
+      }
 
       await tx
         .update(pinSubmissions)
@@ -467,11 +509,13 @@ export class CommunityRepository implements ICommunityRepository {
               .where(eq(categories.slug, categorySlug))
               .limit(1)
           : [];
-        const fallbackCat = catRow
-          ? catRow
-          : (await tx.select({ id: categories.id }).from(categories).limit(1))[0];
+        if (!catRow) {
+          throw new ValidationError(undefined, [
+            { name: "categorySlug", reason: "Categoria da submissão inválida." },
+          ]);
+        }
 
-        if (fallbackCat && titlePt) {
+        if (titlePt) {
           let regionId: number | null = null;
           if (regionSlug) {
             const [regRow] = await tx
@@ -495,7 +539,7 @@ export class CommunityRepository implements ICommunityRepository {
             .insert(pins)
             .values({
               slug: uniqueSlug,
-              categoryId: fallbackCat.id,
+              categoryId: catRow.id,
               regionId,
               titlePt,
               descriptionPt,
@@ -581,80 +625,84 @@ export class CommunityRepository implements ICommunityRepository {
     const userRow = userRows[0];
     if (!userRow) return null;
 
-    const [foundCountRow] = await db
-      .select({ count: sql<number>`COUNT(*)::int` })
-      .from(userChecklists)
-      .where(eq(userChecklists.userId, userRow.id));
-
-    const [totalPinsRow] = await db
-      .select({ count: sql<number>`COUNT(*)::int` })
-      .from(pins)
-      .where(eq(pins.status, "published"));
-
-    const [photosCountRow] = await db
-      .select({ count: sql<number>`COUNT(*)::int` })
-      .from(pins)
-      .where(
-        or(
-          eq(pins.gamePhotoAuthorId, userRow.id),
-          eq(pins.realPhotoAuthorId, userRow.id)
+    const [
+      [foundCountRow],
+      [totalPinsRow],
+      [photosCountRow],
+      [videosCountRow],
+      recentPhotoPins,
+      recentVideos,
+    ] = await Promise.all([
+      db
+        .select({ count: sql<number>`COUNT(*)::int` })
+        .from(userChecklists)
+        .where(eq(userChecklists.userId, userRow.id)),
+      db
+        .select({ count: sql<number>`COUNT(*)::int` })
+        .from(pins)
+        .where(eq(pins.status, "published")),
+      db
+        .select({ count: sql<number>`COUNT(*)::int` })
+        .from(pins)
+        .where(
+          or(
+            eq(pins.gamePhotoAuthorId, userRow.id),
+            eq(pins.realPhotoAuthorId, userRow.id)
+          )
+        ),
+      db
+        .select({ count: sql<number>`COUNT(*)::int` })
+        .from(pinVideos)
+        .where(
+          and(
+            eq(pinVideos.submittedByUserId, userRow.id),
+            eq(pinVideos.status, "approved")
+          )
+        ),
+      db
+        .select({
+          pinSlug: pins.slug,
+          pinTitlePt: pins.titlePt,
+          categorySlug: categories.slug,
+          regionSlug: regions.slug,
+          updatedAt: pins.updatedAt,
+        })
+        .from(pins)
+        .innerJoin(categories, eq(pins.categoryId, categories.id))
+        .leftJoin(regions, eq(pins.regionId, regions.id))
+        .where(
+          or(
+            eq(pins.gamePhotoAuthorId, userRow.id),
+            eq(pins.realPhotoAuthorId, userRow.id)
+          )
         )
-      );
-
-    const [videosCountRow] = await db
-      .select({ count: sql<number>`COUNT(*)::int` })
-      .from(pinVideos)
-      .where(
-        and(
-          eq(pinVideos.submittedByUserId, userRow.id),
-          eq(pinVideos.status, "approved")
+        .orderBy(desc(pins.updatedAt))
+        .limit(10),
+      db
+        .select({
+          pinSlug: pins.slug,
+          pinTitlePt: pins.titlePt,
+          categorySlug: categories.slug,
+          regionSlug: regions.slug,
+          titlePt: pinVideos.titlePt,
+          createdAt: pinVideos.createdAt,
+        })
+        .from(pinVideos)
+        .innerJoin(pins, eq(pinVideos.pinId, pins.id))
+        .innerJoin(categories, eq(pins.categoryId, categories.id))
+        .leftJoin(regions, eq(pins.regionId, regions.id))
+        .where(
+          and(
+            eq(pinVideos.submittedByUserId, userRow.id),
+            eq(pinVideos.status, "approved")
+          )
         )
-      );
-
-    const recentPhotoPins = await db
-      .select({
-        pinSlug: pins.slug,
-        pinTitlePt: pins.titlePt,
-        categorySlug: categories.slug,
-        regionSlug: regions.slug,
-        updatedAt: pins.updatedAt,
-      })
-      .from(pins)
-      .innerJoin(categories, eq(pins.categoryId, categories.id))
-      .leftJoin(regions, eq(pins.regionId, regions.id))
-      .where(
-        or(
-          eq(pins.gamePhotoAuthorId, userRow.id),
-          eq(pins.realPhotoAuthorId, userRow.id)
-        )
-      )
-      .orderBy(desc(pins.updatedAt))
-      .limit(10);
-
-    const recentVideos = await db
-      .select({
-        pinSlug: pins.slug,
-        pinTitlePt: pins.titlePt,
-        categorySlug: categories.slug,
-        regionSlug: regions.slug,
-        titlePt: pinVideos.titlePt,
-        createdAt: pinVideos.createdAt,
-      })
-      .from(pinVideos)
-      .innerJoin(pins, eq(pinVideos.pinId, pins.id))
-      .innerJoin(categories, eq(pins.categoryId, categories.id))
-      .leftJoin(regions, eq(pins.regionId, regions.id))
-      .where(
-        and(
-          eq(pinVideos.submittedByUserId, userRow.id),
-          eq(pinVideos.status, "approved")
-        )
-      )
-      .orderBy(desc(pinVideos.createdAt))
-      .limit(10);
+        .orderBy(desc(pinVideos.createdAt))
+        .limit(10),
+    ]);
 
     const foundPinsCount = Number(foundCountRow?.count ?? 0);
-    const totalPinsCount = Number(totalPinsRow?.count ?? 2546);
+    const totalPinsCount = Number(totalPinsRow?.count ?? 0);
     const completionPercent =
       totalPinsCount > 0
         ? Math.min(100, Math.round((foundPinsCount / totalPinsCount) * 1000) / 10)
@@ -764,22 +812,51 @@ export class CommunityRepository implements ICommunityRepository {
   }
 
   public async incrementTipVotes(
-    tipId: number
+    tipId: number,
+    userId?: number
   ): Promise<{ tipId: number; votesCount: number } | null> {
-    const db = this.database.getDb();
-    const updated = await db
-      .update(pinTips)
-      .set({
-        votesCount: sql`${pinTips.votesCount} + 1`,
-      })
-      .where(eq(pinTips.id, tipId))
-      .returning({
-        id: pinTips.id,
-        votesCount: pinTips.votesCount,
-      });
+    const now = Date.now();
+    return this.database.withTransaction(async (tx) => {
+      const [existingTip] = await tx
+        .select({ id: pinTips.id, votesCount: pinTips.votesCount })
+        .from(pinTips)
+        .where(eq(pinTips.id, tipId))
+        .limit(1);
 
-    const row = updated[0];
-    if (!row) return null;
-    return { tipId: row.id, votesCount: row.votesCount };
+      if (!existingTip) return null;
+
+      let votesCount = existingTip.votesCount;
+      let shouldIncrement = true;
+
+      if (userId) {
+        const insertedVote = await tx
+          .insert(userTipVotes)
+          .values({
+            userId,
+            tipId,
+            createdAt: now,
+          })
+          .onConflictDoNothing({
+            target: [userTipVotes.userId, userTipVotes.tipId],
+          })
+          .returning({ id: userTipVotes.id });
+        shouldIncrement = insertedVote.length > 0;
+      }
+
+      if (shouldIncrement) {
+        const [updated] = await tx
+          .update(pinTips)
+          .set({
+            votesCount: sql`${pinTips.votesCount} + 1`,
+          })
+          .where(eq(pinTips.id, tipId))
+          .returning({ votesCount: pinTips.votesCount });
+        if (updated) {
+          votesCount = updated.votesCount;
+        }
+      }
+
+      return { tipId: existingTip.id, votesCount };
+    });
   }
 }

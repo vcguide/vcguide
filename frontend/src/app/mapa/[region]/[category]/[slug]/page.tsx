@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { notFound, permanentRedirect } from "next/navigation";
+import { cache, Suspense } from "react";
 import { MapWorkspace } from "@/components/map/MapWorkspace";
 import { MapShellSkeleton } from "@/components/skeletons/MapShellSkeleton";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
@@ -11,14 +11,16 @@ interface MapPinPageProps {
   params: Promise<{ region: string; category: string; slug: string }>;
 }
 
-async function resolveLivePin(slug: string): Promise<PinDetailDto | null> {
-  try {
-    const mapApi = new MapApiService();
-    return await mapApi.getPinDetail(slug);
-  } catch {
-    return null;
+const resolveLivePin = cache(
+  async (slug: string): Promise<PinDetailDto | null> => {
+    try {
+      const mapApi = new MapApiService();
+      return await mapApi.getPinDetail(slug);
+    } catch {
+      return null;
+    }
   }
-}
+);
 
 function pinDetailToFeature(pin: PinDetailDto): PinFeatureDto {
   return {
@@ -53,7 +55,7 @@ function pinDetailToFeature(pin: PinDetailDto): PinFeatureDto {
 export async function generateMetadata({
   params,
 }: MapPinPageProps): Promise<Metadata> {
-  const { slug } = await params;
+  const { region, category, slug } = await params;
   const decodedSlug = decodeURIComponent(slug);
   const livePin = await resolveLivePin(decodedSlug);
   if (livePin) {
@@ -61,9 +63,14 @@ export async function generateMetadata({
     const description =
       livePin.descriptionPt ??
       `Localização de ${livePin.titlePt} em ${livePin.regionNamePt ?? "Leonida"} no mapa interativo do GTA 6.`;
+    const canonicalRegion = livePin.regionSlug ?? decodeURIComponent(region);
+    const canonicalCategory = livePin.categorySlug || decodeURIComponent(category);
     return {
       title,
       description,
+      alternates: {
+        canonical: `/mapa/${encodeURIComponent(canonicalRegion)}/${encodeURIComponent(canonicalCategory)}/${encodeURIComponent(livePin.slug)}`,
+      },
       openGraph: {
         title,
         description,
@@ -80,11 +87,16 @@ export async function generateMetadata({
   return {
     title: `${pin.titlePt} — Mapa Interativo do GTA 6`,
     description: pin.descriptionPt,
+    alternates: {
+      canonical: `/mapa/${encodeURIComponent(pin.regionSlug)}/${encodeURIComponent(pin.categorySlug)}/${encodeURIComponent(pin.slug)}`,
+    },
   };
 }
 
 export default async function MapPinCanonicalPage({ params }: MapPinPageProps) {
-  const { slug } = await params;
+  const { region, category, slug } = await params;
+  const decodedRegion = decodeURIComponent(region);
+  const decodedCategory = decodeURIComponent(category);
   const decodedSlug = decodeURIComponent(slug);
   const appConfig = LocalConfigLoader.getAppConfig();
   const themeConfig = LocalConfigLoader.getThemeConfig();
@@ -94,20 +106,33 @@ export default async function MapPinCanonicalPage({ params }: MapPinPageProps) {
   const videoProvidersConfig = LocalConfigLoader.getVideoProvidersConfig();
   const initialPins = LocalConfigLoader.buildFallbackPinCollection();
 
-  let exists = initialPins.features.some(
+  const existingFeature = initialPins.features.find(
     (f) => f.properties.slug === decodedSlug
   );
+  const livePin = await resolveLivePin(decodedSlug);
 
-  if (!exists) {
-    const livePin = await resolveLivePin(decodedSlug);
-    if (livePin) {
-      initialPins.features.push(pinDetailToFeature(livePin));
-      initialPins.totalCount = initialPins.features.length;
-      exists = true;
-    }
+  if (!existingFeature && !livePin) notFound();
+
+  const canonicalRegion =
+    livePin?.regionSlug ?? existingFeature?.properties.regionSlug ?? decodedRegion;
+  const canonicalCategory =
+    livePin?.categorySlug ??
+    existingFeature?.properties.categorySlug ??
+    decodedCategory;
+
+  if (
+    canonicalRegion !== decodedRegion ||
+    canonicalCategory !== decodedCategory
+  ) {
+    permanentRedirect(
+      `/mapa/${encodeURIComponent(canonicalRegion)}/${encodeURIComponent(canonicalCategory)}/${encodeURIComponent(decodedSlug)}`
+    );
   }
 
-  if (!exists) notFound();
+  if (!existingFeature && livePin) {
+    initialPins.features.push(pinDetailToFeature(livePin));
+    initialPins.totalCount = initialPins.features.length;
+  }
 
   return (
     <Suspense fallback={<MapShellSkeleton />}>

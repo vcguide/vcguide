@@ -5,6 +5,7 @@ import { ValidationError } from "../../../domain/errors/AppError.js";
 import type { ITranslationService } from "../../../domain/interfaces/index.js";
 import type { PinService } from "../../../services/PinService.js";
 import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
+import { resolveRequestLang } from "../helpers/resolveRequestLang.js";
 
 const PinsQuerySchema = z.object({
   category: z.string().trim().max(120).optional(),
@@ -123,17 +124,20 @@ export class PublicMapController {
       };
     }
 
-    const lastFeature = collection.features[collection.features.length - 1];
-    const firstFeature = collection.features[0];
+    const lang = resolveRequestLang(request, this.translator);
+    const contentDigest =
+      collection.contentHash ??
+      `${collection.totalCount}:${collection.features.length}:${collection.features[0]?.id ?? 0}:${collection.features[collection.features.length - 1]?.id ?? 0}`;
     const etagHash = createHash("sha1")
       .update(
-        `${collection.totalCount}:${collection.features.length}:${firstFeature?.id ?? 0}:${lastFeature?.id ?? 0}:${lastFeature?.properties.slug ?? ""}:${parsed.data.category ?? ""}:${parsed.data.region ?? ""}:${parsed.data.q ?? ""}:${parsed.data.bbox ?? ""}:${parsed.data.page ?? ""}:${parsed.data.limit ?? ""}`
+        `${contentDigest}:${lang}:${parsed.data.category ?? ""}:${parsed.data.region ?? ""}:${parsed.data.q ?? ""}:${parsed.data.bbox ?? ""}:${parsed.data.page ?? ""}:${parsed.data.limit ?? ""}`
       )
       .digest("hex")
       .slice(0, 16);
     const etag = `W/"pins-${etagHash}"`;
     reply
       .header("Cache-Control", "public, no-cache")
+      .header("Vary", "Accept-Language, X-Language")
       .header("ETag", etag);
 
     if (request.headers["if-none-match"] === etag) {
@@ -144,7 +148,7 @@ export class PublicMapController {
       this.messages.build({
         code: "MAP_PINS_LIST",
         messageKey: "map.pins.loaded",
-        lang: this.resolveLang(request),
+        lang,
         data: responseData,
       })
     );
@@ -268,9 +272,6 @@ export class PublicMapController {
   };
 
   private resolveLang(request: FastifyRequest): string {
-    const header =
-      (request.headers["x-language"] as string | undefined) ??
-      request.headers["accept-language"];
-    return this.translator.resolveLanguage(header);
+    return resolveRequestLang(request, this.translator);
   }
 }

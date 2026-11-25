@@ -2,6 +2,7 @@ import { MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
@@ -24,41 +25,43 @@ interface ResolvedLocalPin {
   y: number;
 }
 
-async function resolveLocalPin(slug: string): Promise<ResolvedLocalPin | null> {
-  const decodedSlug = decodeURIComponent(slug);
-  try {
-    const mapApi = new MapApiService();
-    const live = await mapApi.getPinDetail(decodedSlug);
-    return {
-      slug: live.slug,
-      titlePt: live.titlePt,
-      descriptionPt: live.descriptionPt ?? "",
-      howToReachPt: live.howToReachPt,
-      categorySlug: live.categorySlug,
-      categoryNamePt: live.categoryNamePt,
-      regionSlug: live.regionSlug,
-      regionNamePt: live.regionNamePt,
-      x: live.x,
-      y: live.y,
-    };
-  } catch {
-    const seed = LocalConfigLoader.getPinsSeedConfig();
-    const fallback = seed.pins.find((p) => p.slug === decodedSlug);
-    if (!fallback) return null;
-    return {
-      slug: fallback.slug,
-      titlePt: fallback.titlePt,
-      descriptionPt: fallback.descriptionPt,
-      howToReachPt: fallback.howToReachPt ?? null,
-      categorySlug: fallback.categorySlug,
-      categoryNamePt: null,
-      regionSlug: fallback.regionSlug,
-      regionNamePt: null,
-      x: fallback.x,
-      y: fallback.y,
-    };
+const resolveLocalPin = cache(
+  async (slug: string): Promise<ResolvedLocalPin | null> => {
+    const decodedSlug = decodeURIComponent(slug);
+    try {
+      const mapApi = new MapApiService();
+      const live = await mapApi.getPinDetail(decodedSlug);
+      return {
+        slug: live.slug,
+        titlePt: live.titlePt,
+        descriptionPt: live.descriptionPt ?? "",
+        howToReachPt: live.howToReachPt,
+        categorySlug: live.categorySlug,
+        categoryNamePt: live.categoryNamePt,
+        regionSlug: live.regionSlug,
+        regionNamePt: live.regionNamePt,
+        x: live.x,
+        y: live.y,
+      };
+    } catch {
+      const seed = LocalConfigLoader.getPinsSeedConfig();
+      const fallback = seed.pins.find((p) => p.slug === decodedSlug);
+      if (!fallback) return null;
+      return {
+        slug: fallback.slug,
+        titlePt: fallback.titlePt,
+        descriptionPt: fallback.descriptionPt,
+        howToReachPt: fallback.howToReachPt ?? null,
+        categorySlug: fallback.categorySlug,
+        categoryNamePt: null,
+        regionSlug: fallback.regionSlug,
+        regionNamePt: null,
+        x: fallback.x,
+        y: fallback.y,
+      };
+    }
   }
-}
+);
 
 export async function generateMetadata({
   params,
@@ -71,6 +74,9 @@ export async function generateMetadata({
   return {
     title: `${pin.titlePt} — Onde Encontrar no GTA 6`,
     description: pin.descriptionPt,
+    alternates: {
+      canonical: `/locais/${encodeURIComponent(pin.slug)}`,
+    },
   };
 }
 
@@ -108,7 +114,9 @@ export default async function LocalDetailPage({ params }: PinPageProps) {
     >
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
       />
       <GtaTopBar activeTab="map" />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">

@@ -20,7 +20,7 @@ Antes de escrever qualquer código ou propor mudanças, leia obrigatoriamente:
    - `.agents/skills/gta6maps-maplibre/SKILL.md`
 
 ### O que estamos construindo e onde queremos chegar
-- **Produto**: A versão brasileira definitiva e aprimorada do mapa interativo do GTA 6 (inspirada na curadoria in-game limpa do `gta6gps.com`), focada exclusivamente no que está **realmente dentro do jogo** (**2.546 pinos verificados em 71 categorias oficiais**: lojas, comida e bebida, carros e dinheiro, transporte, crimes e trabalhos, missões, atividades e colecionáveis terrestres e no mar), enriquecida com:
+- **Produto**: A versão brasileira definitiva e aprimorada do mapa interativo do GTA 6 (inspirada na curadoria in-game limpa do `gta6gps.com`), focada no conteúdo completo de Leonida e Vice City (catálogo carregado dinamicamente de `config/pins.seed.json` e `config/categories.config.json`: lojas, comida e bebida, carros e dinheiro, transporte, crimes e trabalhos, missões, atividades e colecionáveis terrestres e no mar), enriquecida com:
   1. **Guias curtos em vídeo (Lazy Facade)** ensinando exatamente como chegar a cada local, com crédito aos criadores brasileiros.
   2. **Sistema Editável de Fotos HD (`GTA VI` vs `Flórida Real`)**: cada pino permite alternar e atualizar imagens em alta resolução tanto no navegador (`localStorage`), quanto no banco (`PATCH /v1/pins/:slug/media` -> PostgreSQL + invalidação Redis) ou via `config/pins.seed.json` (`gamePhotoUrl` e `realPhotoUrl`).
   3. **UX Sem Atrito (Login 100% Opcional)**: o jogador usa o mapa, filtra categorias, minimiza/maximiza a barra fixa com seta ou tecla `ESC` e marca seu progresso salvo automaticamente no navegador (`Zustand` + `localStorage`). Se desejar criar conta ou entrar (`@username` único ou `email`), o modal `SyncProgressDialog` pergunta explicitamente se deseja **mesclar** (`merge`), **usar apenas a nuvem** (`cloud_only`) ou **manter apenas local** (`keep_local_only`).
@@ -33,7 +33,7 @@ Antes de escrever qualquer código ou propor mudanças, leia obrigatoriamente:
    - Erros em **RFC 9457 Problem Details** (`application/problem+json`) com `incidentId` gravado em `log_errors` pelo `ErrorAuditor` (anti-recursão + fallback FK `23503`).
    - **Translates 100% em JSON (`config/locales/*.json`)**: lookup `O(1)` em memória (`TranslationService`), **sem tabela de traduções no banco de dados**.
 3. **PostgreSQL 16 (`127.0.0.1:5434:5432`) 100% Numérico**:
-   - Todas as 15 tabelas usam `BIGSERIAL PRIMARY KEY` (`1, 2, 3...`), timestamps `BIGINT` epoch ms (`Date.now()`) e FKs explícitas (`ON DELETE CASCADE | RESTRICT | SET NULL`).
+   - Todas as tabelas do schema relacional (catálogo, comunidade, votos únicos, auditoria `log_errors` e telemetria `api_request_logs`/`analytics_events`) usam `BIGSERIAL PRIMARY KEY` (`1, 2, 3...`), timestamps `BIGINT` epoch ms (`Date.now()`) e FKs explícitas (`ON DELETE CASCADE | RESTRICT | SET NULL`).
 4. **Redis 7 (`127.0.0.1:6381:6379`) com Circuit Breaker**:
    - Namespace `gta6maps:*`, TTL obrigatório, sessões `<1ms`, rate limiting e invalidação via `SCAN + PIPELINE DEL` (proibido `KEYS *`).
 5. **Zero Hardcoding (`config/*.config.json`)**:
@@ -52,6 +52,6 @@ Confirme que leu as regras, as 5 skills customizadas e aguarde minha próxima in
 | :--- | :--- |
 | [AGENTS.md](file:///Users/lucas/Documents/Develop/gtamaps/gta6maps/AGENTS.md) | Diretrizes mestras do repositório, topologia de portas na VPS e catálogo das 33 skills instaladas. |
 | [.agents/rules/engineering-standards.md](file:///Users/lucas/Documents/Develop/gtamaps/gta6maps/.agents/rules/engineering-standards.md) | Regra `always_on` com todos os contratos POO, SOLID, REST, Postgres, Redis e Zero Hardcoding. |
-| [config/](file:///Users/lucas/Documents/Develop/gtamaps/gta6maps/config) | Fonte única de verdade JSON (`categories.config.json` com 71 categorias, `pins.seed.json` com 2.546 pinos in-game, `assets.config.json`, `locales/*.json`). |
+| [config/](file:///Users/lucas/Documents/Develop/gtamaps/gta6maps/config) | Fonte única de verdade JSON (`categories.config.json`, `pins.seed.json`, `assets.config.json`, `roles.config.json`, `locales/*.json`). |
 | [backend/src/](file:///Users/lucas/Documents/Develop/gtamaps/gta6maps/backend/src) | API REST Fastify 5 em camadas POO/SOLID (`app.ts`, `DatabaseInitializer.ts`, `PinService.ts`, `ChecklistService.ts`, `AuthService.ts`). |
 | [frontend/src/](file:///Users/lucas/Documents/Develop/gtamaps/gta6maps/frontend/src) | Aplicação Web Next.js 16 + MapLibre GL JS v6 (`LeonidaMap.tsx`, `MapSidebar.tsx`, `PinDetailDrawer.tsx`, `MapWorkspace.tsx`, `AssetRegistry.ts`). |

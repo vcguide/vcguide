@@ -82,7 +82,12 @@ export const useAuthStore = create<AuthStoreState>()(
         lastSyncedAt: state.lastSyncedAt,
       }),
       onRehydrateStorage: () => (state) => {
-        state?.setHasHydrated(true);
+        if (state) {
+          if (state.expiresAt && state.expiresAt <= Date.now()) {
+            state.clearSession();
+          }
+          state.setHasHydrated(true);
+        }
       },
     }
   )

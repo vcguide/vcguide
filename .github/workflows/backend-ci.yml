@@ -1,14 +1,16 @@
 name: CI Back-End (GTA6Maps)
 
 on:
-  push:
-    branches: ["backend"]
   pull_request:
     branches: ["main", "backend"]
     paths:
       - "backend/**"
       - "config/**"
       - ".github/workflows/backend-*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-backend-${{ github.ref }}

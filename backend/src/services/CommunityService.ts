@@ -1,3 +1,4 @@
+import { SafeUrlValidator } from "../domain/algorithms/SafeUrlValidator.js";
 import { VideoUrlParser } from "../domain/algorithms/VideoUrlParser.js";
 import {
   NotFoundError,
@@ -17,13 +18,22 @@ import type {
   PublicUserProfileRecord,
 } from "../domain/interfaces/index.js";
 
-const AUTO_APPROVE_ROLES = new Set([
-  "creator",
-  "cartographer",
-  "moderator",
-  "admin",
-  "owner",
-]);
+function canAutoApproveSubmissions(actor: AuthenticatedUser): boolean {
+  const perms = actor.permissions;
+  return (
+    perms.includes("*") ||
+    perms.includes("submissions:auto_approve") ||
+    perms.includes("moderation:review") ||
+    perms.includes("pins:verify")
+  );
+}
+
+function canPublishDirectPins(actor: AuthenticatedUser): boolean {
+  return (
+    actor.permissions.includes("*") ||
+    actor.permissions.includes("pins:publish_direct")
+  );
+}
 
 /**
  * POO service orchestrating community video guide submissions, voting,
@@ -83,11 +93,28 @@ export class CommunityService {
       input.startSeconds
     );
     if (!parsed) {
-      throw new ValidationError("video.provider.unsupported", [
+      throw new ValidationError(
+        "Provedor de vídeo não permitido na configuração atual.",
+        [
+          {
+            name: "url",
+            reason:
+              "Use um link válido do YouTube, YouTube Shorts, TikTok ou Instagram Reels.",
+          },
+        ],
+        "video.provider.unsupported"
+      );
+    }
+
+    const cleanChannelUrl = input.creatorChannelUrl?.trim() || null;
+    if (
+      cleanChannelUrl &&
+      !SafeUrlValidator.isSafeHttpUrl(cleanChannelUrl, { allowHttp: false })
+    ) {
+      throw new ValidationError(undefined, [
         {
-          name: "url",
-          reason:
-            "Use um link válido do YouTube, YouTube Shorts, TikTok ou Instagram Reels.",
+          name: "creatorChannelUrl",
+          reason: "A URL do canal do criador deve iniciar com https://.",
         },
       ]);
     }
@@ -99,9 +126,7 @@ export class CommunityService {
       ? providerMeta.thumbnailUrlTemplate.replace("{videoId}", parsed.videoId)
       : null;
 
-    const status: "approved" | "pending" = AUTO_APPROVE_ROLES.has(
-      input.actor.roleCode
-    )
+    const status: "approved" | "pending" = canAutoApproveSubmissions(input.actor)
       ? "approved"
       : "pending";
 
@@ -113,7 +138,7 @@ export class CommunityService {
       startSeconds: parsed.startSeconds,
       titlePt: input.titlePt.trim(),
       creatorName: input.creatorName.trim(),
-      creatorChannelUrl: input.creatorChannelUrl?.trim() || null,
+      creatorChannelUrl: cleanChannelUrl,
       thumbnailUrl,
       status,
       submittedByUserId: input.actor.id,
@@ -144,7 +169,10 @@ export class CommunityService {
       throw new RateLimitError();
     }
 
-    const updated = await this.communityRepo.incrementVideoVotes(videoId);
+    const updated = await this.communityRepo.incrementVideoVotes(
+      videoId,
+      actorId
+    );
     if (!updated) {
       throw new NotFoundError("video.error.not_found");
     }
@@ -220,19 +248,17 @@ export class CommunityService {
     }
 
     const trimmed = input.photoUrl.trim();
-    const isValidUrl =
-      trimmed.startsWith("https://") ||
-      trimmed.startsWith("http://") ||
-      trimmed.startsWith("data:image/");
-    if (!isValidUrl) {
+    if (!SafeUrlValidator.isSafeImageSource(trimmed, { allowHttp: true })) {
       throw new ValidationError(undefined, [
-        { name: "photoUrl", reason: "Informe uma URL de imagem válida ou envie um arquivo." },
+        {
+          name: "photoUrl",
+          reason:
+            "Informe uma URL de imagem HTTPS válida ou envie uma imagem PNG/JPG/WebP.",
+        },
       ]);
     }
 
-    const status: "approved" | "pending" = AUTO_APPROVE_ROLES.has(
-      input.actor.roleCode
-    )
+    const status: "approved" | "pending" = canAutoApproveSubmissions(input.actor)
       ? "approved"
       : "pending";
 
@@ -265,17 +291,27 @@ export class CommunityService {
     pinId?: number;
     pinSlug?: string;
   }> {
-    const isAdminDirect =
-      input.actor.roleCode === "admin" || input.actor.roleCode === "owner";
+    const cleanCategory = input.categorySlug.trim();
+    const validCategory = this.configProvider
+      .getCategoriesConfig()
+      .categories.some((c) => c.slug === cleanCategory);
+    if (!validCategory) {
+      throw new ValidationError(undefined, [
+        { name: "categorySlug", reason: "Categoria informada não existe no catálogo." },
+      ]);
+    }
+
+    const isAdminDirect = canPublishDirectPins(input.actor);
 
     if (isAdminDirect && this.communityRepo.publishDirectPin) {
       const created = await this.communityRepo.publishDirectPin({
         titlePt: input.titlePt.trim(),
-        categorySlug: input.categorySlug.trim(),
+        categorySlug: cleanCategory,
         regionSlug: input.regionSlug?.trim() || null,
         descriptionPt: input.descriptionPt?.trim() || null,
         x: Math.round(input.x),
         y: Math.round(input.y),
+        createdByUserId: input.actor.id,
       });
       await Promise.all([
         this.cache.del(this.cache.key("pins", "published", PINS_CACHE_KEY_VERSION)),
@@ -375,7 +411,7 @@ export class CommunityService {
     if (!this.communityRepo.incrementTipVotes) {
       throw new NotFoundError("map.pin.not_found");
     }
-    const updated = await this.communityRepo.incrementTipVotes(tipId);
+    const updated = await this.communityRepo.incrementTipVotes(tipId, actorId);
     if (!updated) {
       throw new NotFoundError("map.pin.not_found");
     }

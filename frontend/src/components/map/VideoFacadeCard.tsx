@@ -30,18 +30,21 @@ export function VideoFacadeCard({
   const { t } = useTranslation();
   const [activated, setActivated] = useState(false);
   const [voting, setVoting] = useState(false);
-  const [localVotes, setLocalVotes] = useState(video.votesCount);
+  const [votedDelta, setVotedDelta] = useState(0);
+  const [thumbFailed, setThumbFailed] = useState(false);
 
   const handleVote = async () => {
     if (!onVoteVideo || voting) return;
     setVoting(true);
     try {
       await onVoteVideo(video.id);
-      setLocalVotes((v) => v + 1);
+      setVotedDelta((d) => (d === 0 ? 1 : d));
     } finally {
       setVoting(false);
     }
   };
+
+  const localVotes = video.votesCount + votedDelta;
 
   const providerSpec = providersConfig.providers.find(
     (p) => p.id === video.provider
@@ -79,12 +82,13 @@ export function VideoFacadeCard({
             className="group relative flex h-full w-full cursor-pointer items-center justify-center overflow-hidden"
             aria-label={`${t("ui.map.play_video", "Assistir guia no player")}: ${video.titlePt}`}
           >
-            {thumbnailUrl ? (
+            {thumbnailUrl && !thumbFailed ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={thumbnailUrl}
                 alt={video.titlePt}
                 loading="lazy"
+                onError={() => setThumbFailed(true)}
                 className="h-full w-full object-cover opacity-80 transition duration-300 group-hover:scale-105 group-hover:opacity-95"
               />
             ) : (

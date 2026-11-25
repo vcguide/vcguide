@@ -21,19 +21,20 @@ Estes requisitos são **inegociáveis** em todo código novo ou alterado no repo
 
 3. **PostgreSQL 100% Numérico (`BIGSERIAL` + `BIGINT` Epoch ms), PK/FK & Isolamento**:
    - **Lógica de Banco isolada em `Repositories`**: nenhuma query SQL ou operação Drizzle pode existir em `Controllers`, `Services` ou no `frontend/`.
-   - **IDs Crescentes (`1, 2, 3...`) & Timestamps Epoch ms**: todas as tabelas (`users`, `users_sessions`, `roles`, `user_roles`, `role_history`, `regions`, `categories`, `pins`, `pin_videos`, `pin_submissions`, `user_checklists`, `cheat_codes`, `log_errors`) usam `BIGSERIAL PRIMARY KEY` (`mode: 'number'`) e timestamps numéricos `BIGINT` (`Date.now()`).
+   - **IDs Crescentes (`1, 2, 3...`) & Timestamps Epoch ms**: todas as tabelas (`users`, `users_sessions`, `users_preferences`, `user_oauth_accounts`, `roles`, `user_roles`, `role_history`, `regions`, `categories`, `pins`, `pin_videos`, `pin_tips`, `pin_submissions`, `user_checklists`, `user_video_votes`, `user_tip_votes`, `cheat_codes`, `log_errors`, `api_request_logs`, `analytics_events`) usam `BIGSERIAL PRIMARY KEY` (`mode: 'number'`) e timestamps numéricos `BIGINT` (`Date.now()`).
    - **Integridade Referencial (PK/FK) Obrigatória**: toda relação declara explicitamente `REFERENCES ... ON DELETE CASCADE | RESTRICT | SET NULL`. `@username` e `email` possuem unicidade case-insensitive (`LOWER(...)`).
-   - **Transações Atômicas & ErrorAuditor**: mutações multi-tabela executam em `BEGIN/COMMIT/ROLLBACK`. Falhas 500 gravam incidente em `log_errors` via `ErrorAuditor` (com trava anti-recursão e fallback FK `23503`).
+   - **Transações Atômicas & ErrorAuditor**: mutações multi-tabela executam em `BEGIN/COMMIT/ROLLBACK`. Falhas 500 gravam incidente em `log_errors` via `ErrorAuditor` (com `IErrorLogRepository`, trava `AsyncLocalStorage` anti-recursão e fallback FK `23503`).
 
 4. **Redis (`gta6maps:*`)**:
-   - Prefixo obrigatório `gta6maps:*`, TTL obrigatório, timestamps numéricos (`Date.now()`), **circuit breaker não-bloqueante** (queda do Redis cai em fallback gracioso para PostgreSQL/`ConfigRegistry`), invalidação via `SCAN + PIPELINE DEL` (**nunca `KEYS *`**) e rate limiting por janela deslizante.
+   - Prefixo obrigatório `gta6maps:*`, TTL obrigatório, timestamps numéricos (`Date.now()`), **circuit breaker não-bloqueante** com auto-recuperação (queda do Redis cai em fallback gracioso para PostgreSQL/`ConfigRegistry`), invalidação via `SCAN + PIPELINE DEL` (**nunca `KEYS *`**) e rate limiting atômico via Lua.
 
 5. **Algoritmos Precisos & Testados**:
-   - Matemática espacial 2D (`CoordinateUtils`), filtragem bounding box, otimizador de rota (*Nearest-Neighbor + 2-opt*), união idempotente de checklists e parsing determinístico vivem em `domain/algorithms/` com testes unitários.
+   - Matemática espacial 2D (`CoordinateUtils`), validação segura de URL/imagem (`SafeUrlValidator`), filtragem bounding box, otimizador de rota (*Nearest-Neighbor + 2-opt*), união idempotente de checklists e parsing determinístico vivem em `domain/algorithms/` com testes unitários.
 
-6. **Escalabilidade, Segurança, Performance & Responsividade (Mobile + Desktop)**:
-   - `bcryptjs` (salt 12), Helmet, CORS configurado, `@fastify/rate-limit`, sanitização/whitelist e bind loopback (`127.0.0.1`) para Postgres e Redis na VPS.
-   - Frontend 100% responsivo (mobile-first "segunda tela" + desktop), WebGL2 MapLibre (`symbol` layer + Sprite Atlas, nunca DOM `Marker`) e vídeos em Lazy Facade.
+6. **Escalabilidade, Segurança, LGPD, Performance & Responsividade (Mobile + Desktop)**:
+   - `bcryptjs` (salt 12), Helmet, CORS configurado, `@fastify/rate-limit`, sanitização/whitelist e bind loopback (`127.0.0.1`) para Postgres, Redis e Grafana na VPS.
+   - Telemetria analítica no front-end (`TelemetryClient`) condicionada a consentimento LGPD (`gta6maps-consent-v1`), flush em lote em `api_request_logs` e papel `gta6maps_grafana_ro` sem acesso a `password_hash`.
+   - Frontend 100% responsivo (mobile-first "segunda tela" + desktop), WebGL2 MapLibre (`symbol` layer + Sprite Atlas 2x, nunca DOM `Marker`), popups XSS-safe (`setDOMContent`) e vídeos em Lazy Facade.
 
 7. **Zero Hardcoding (100% Configurável via `config/*.config.json`)**:
    - Textos/SEO, assets/ícones/sprites, camadas de mapa, regiões, categorias, cargos (`roles.config.json`), provedores de vídeo, ENUMs e traduções (`config/locales/*.json`) são externos e validados via Zod.

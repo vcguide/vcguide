@@ -41,6 +41,48 @@ describe("HttpClient", () => {
     });
   });
 
+  it("preserves messageKey and invalidParams from Problem Details and supports 204 responses", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              type: "https://gta6maps.com.br/errors/validation",
+              title: "Erro de Validação",
+              status: 422,
+              detail: "Dados inválidos",
+              code: "VALIDATION_ERROR",
+              messageKey: "error.validation.detail",
+              invalidParams: [{ name: "password", reason: "Min 8 chars" }],
+              instance: "/v1/public/auth/register",
+              incidentId: "inc-val",
+              timestamp: 1795278000000,
+            }),
+            {
+              status: 422,
+              headers: { "content-type": "application/problem+json" },
+            }
+          )
+        )
+        .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    );
+
+    const client = new HttpClient("http://localhost:3401");
+
+    await expect(client.post("/v1/public/auth/register", {})).rejects.toMatchObject({
+      name: "ApiProblemError",
+      problem: {
+        status: 422,
+        messageKey: "error.validation.detail",
+        invalidParams: [{ name: "password", reason: "Min 8 chars" }],
+      },
+    });
+
+    await expect(client.delete("/v1/admin/redis/key")).resolves.toBeUndefined();
+  });
+
   it("sends Bearer authorization header and parses JSON payloads", async () => {
     const mockFetch = vi.fn(async () =>
       new Response(JSON.stringify({ status: "ok" }), {

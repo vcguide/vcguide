@@ -2,8 +2,10 @@
 
 import { ChevronDown, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { AuthApiService } from "@/services/api/AuthApiService";
+import { ApiProblemError } from "@/services/api/HttpClient";
+import { authApi } from "@/services/api/clients";
 import { useAuthStore } from "@/store/useAuthStore";
 
 export type GtaTopBarTab = "map" | "profile" | "cheats" | "admin";
@@ -25,10 +27,12 @@ export function GtaTopBar({
   autoHide = false,
   onOpenAuthModal,
 }: GtaTopBarProps) {
+  const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const role = useAuthStore((s) => s.role);
   const token = useAuthStore((s) => s.token);
   const setUser = useAuthStore((s) => s.setUser);
+  const clearSession = useAuthStore((s) => s.clearSession);
 
   const [hovered, setHovered] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -44,7 +48,6 @@ export function GtaTopBar({
   useEffect(() => {
     if (!token) return;
     let cancelled = false;
-    const authApi = new AuthApiService();
     void authApi
       .getMe(token)
       .then((freshUser) => {
@@ -52,13 +55,24 @@ export function GtaTopBar({
           setUser(freshUser);
         }
       })
-      .catch(() => {
-        /* Keep existing session state on transient network error */
+      .catch((err) => {
+        if (!cancelled && err instanceof ApiProblemError && err.problem.status === 401) {
+          clearSession();
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [token, setUser]);
+  }, [token, setUser, clearSession]);
+
+  const handleOpenProfileOrAuth = () => {
+    setMobileOpen(false);
+    if (onOpenAuthModal) {
+      onOpenAuthModal();
+      return;
+    }
+    router.push("/?auth=login");
+  };
 
   const openHover = () => {
     if (hideTimerRef.current) {
@@ -106,10 +120,7 @@ export function GtaTopBar({
       ) : (
         <button
           type="button"
-          onClick={() => {
-            setMobileOpen(false);
-            onOpenAuthModal?.();
-          }}
+          onClick={handleOpenProfileOrAuth}
           className={`font-gta cursor-pointer text-sm tracking-wider uppercase transition ${
             activeTab === "profile"
               ? "border-b-2 border-white pb-0.5 font-extrabold text-white"
@@ -178,10 +189,14 @@ export function GtaTopBar({
   /* Auto-Hide Mode (Map Page): Hover top edge on desktop, clean pill toggle on mobile */
   return (
     <>
-      {/* Desktop Notch-Only Hover Trigger (Does not intercept top-left/top-right HUD) */}
-      <div
+      {/* Desktop Notch-Only Hover/Focus Trigger (Does not intercept top-left/top-right HUD) */}
+      <button
+        type="button"
+        onClick={openHover}
         onMouseEnter={openHover}
         onMouseLeave={closeHoverDelayed}
+        onFocus={openHover}
+        aria-label="Mostrar barra de navegação superior"
         className={`fixed top-0 left-1/2 z-40 hidden -translate-x-1/2 cursor-pointer px-6 pt-1.5 pb-2 transition-opacity duration-200 md:block ${
           hovered ? "pointer-events-none opacity-0" : "opacity-100"
         }`}
@@ -189,13 +204,19 @@ export function GtaTopBar({
         <div className="flex items-center gap-1.5 rounded-full border border-white/20 bg-[#141026]/80 px-4 py-1 shadow-lg backdrop-blur-md transition hover:border-white/40 hover:bg-[#141026]">
           <span className="h-1 w-10 rounded-full bg-white/65" />
         </div>
-      </div>
+      </button>
 
-      {/* Desktop Full-Width Sliding Bar (Closes only when mouse leaves the bar itself) */}
+      {/* Desktop Full-Width Sliding Bar (Closes only when mouse and focus leave the bar) */}
       <header
         onMouseEnter={openHover}
         onMouseLeave={closeHoverDelayed}
-        className={`fixed inset-x-0 top-0 z-40 hidden border-b border-white/15 bg-[#141026]/94 shadow-2xl backdrop-blur-xl transition-all duration-200 md:block ${
+        onFocusCapture={openHover}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            closeHoverDelayed();
+          }
+        }}
+        className={`fixed inset-x-0 top-0 z-40 hidden border-b border-white/15 bg-[#141026]/94 shadow-2xl backdrop-blur-xl transition-all duration-200 focus-within:pointer-events-auto focus-within:translate-y-0 focus-within:opacity-100 md:block ${
           hovered
             ? "translate-y-0 opacity-100"
             : "pointer-events-none -translate-y-full opacity-0"

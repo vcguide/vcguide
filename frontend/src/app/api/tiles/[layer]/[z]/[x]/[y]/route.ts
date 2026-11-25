@@ -1,4 +1,4 @@
-import fs from "node:fs";
+import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -65,8 +65,8 @@ export async function GET(
   ];
 
   for (const candidate of candidates) {
-    if (fs.existsSync(/*turbopackIgnore: true*/ candidate)) {
-      const buf = fs.readFileSync(/*turbopackIgnore: true*/ candidate);
+    try {
+      const buf = await fs.readFile(/*turbopackIgnore: true*/ candidate);
       return new NextResponse(buf, {
         status: 200,
         headers: {
@@ -74,6 +74,8 @@ export async function GET(
           "Cache-Control": "public, max-age=604800, immutable",
         },
       });
+    } catch {
+      /* Try next candidate */
     }
   }
 

@@ -5,6 +5,9 @@ on:
     branches: ["backend"]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: build-backend-${{ github.ref }}
   cancel-in-progress: true
@@ -100,7 +103,7 @@ jobs:
             set -e
             exec 9>/tmp/gta6maps-vps-deploy.lock
             flock -w 300 9
-            mkdir -p /opt/gta6maps
+            mkdir -p /opt/gta6maps /opt/gta6maps/backups
             tar -xzf /tmp/gta6maps-backend.tar.gz -C /opt/gta6maps
             rm -f /tmp/gta6maps-backend.tar.gz
             cd /opt/gta6maps
@@ -109,7 +112,65 @@ jobs:
               cp .env.example .env
             fi
 
+            upsert_env() {
+              KEY="$1"
+              VAL="$2"
+              if grep -qE "^${KEY}=" .env; then
+                sed -i "s|^${KEY}=.*|${KEY}=${VAL}|" .env
+              else
+                printf '%s=%s\n' "$KEY" "$VAL" >> .env
+              fi
+            }
+
+            CUR_JWT=$(grep -E '^JWT_SECRET=' .env | head -n1 | cut -d= -f2- || true)
+            if [ -z "$CUR_JWT" ] || [ "$CUR_JWT" = "gta6maps_dev_secret_change_in_production_32chars_min" ] || [ "${#CUR_JWT}" -lt 32 ]; then
+              upsert_env "JWT_SECRET" "$(openssl rand -hex 32)"
+            fi
+            CUR_GF_DB_USER=$(grep -E '^GRAFANA_DB_USER=' .env | head -n1 | cut -d= -f2- || true)
+            if [ -z "$CUR_GF_DB_USER" ]; then
+              upsert_env "GRAFANA_DB_USER" "gta6maps_grafana_ro"
+            fi
+            CUR_GF_DB_PASS=$(grep -E '^GRAFANA_DB_PASSWORD=' .env | head -n1 | cut -d= -f2- || true)
+            if [ -z "$CUR_GF_DB_PASS" ] || [ "$CUR_GF_DB_PASS" = "gta6maps_change_this_grafana_ro_password" ]; then
+              upsert_env "GRAFANA_DB_PASSWORD" "$(openssl rand -hex 24)"
+            fi
+
+            set -a
+            . ./.env
+            set +a
+
+            if docker ps --format '{{.Names}}' | grep -qx 'gta6maps-postgres'; then
+              BACKUP_FILE="/opt/gta6maps/backups/pg_$(date +%Y%m%d_%H%M%S).sql.gz"
+              docker exec gta6maps-postgres pg_dump -U "${POSTGRES_USER:-gta6maps}" "${POSTGRES_DB:-gta6maps_db}" | gzip > "$BACKUP_FILE" || true
+              ls -1t /opt/gta6maps/backups/pg_*.sql.gz 2>/dev/null | tail -n +8 | xargs -r rm -f
+            fi
+
             docker compose up -d postgres redis
+            for i in $(seq 1 20); do
+              if docker exec gta6maps-postgres pg_isready -U "${POSTGRES_USER:-gta6maps}" -d "${POSTGRES_DB:-gta6maps_db}" >/dev/null 2>&1; then
+                break
+              fi
+              sleep 1
+            done
+
+            docker exec -i gta6maps-postgres psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-gta6maps}" -d "${POSTGRES_DB:-gta6maps_db}" << EOSQL
+              DO \$\$
+              BEGIN
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${GRAFANA_DB_USER}') THEN
+                  EXECUTE format('CREATE ROLE %I WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT', '${GRAFANA_DB_USER}', '${GRAFANA_DB_PASSWORD}');
+                ELSE
+                  EXECUTE format('ALTER ROLE %I WITH PASSWORD %L', '${GRAFANA_DB_USER}', '${GRAFANA_DB_PASSWORD}');
+                END IF;
+              END
+              \$\$;
+              GRANT CONNECT ON DATABASE ${POSTGRES_DB:-gta6maps_db} TO ${GRAFANA_DB_USER};
+              GRANT USAGE ON SCHEMA public TO ${GRAFANA_DB_USER};
+              GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${GRAFANA_DB_USER};
+              REVOKE SELECT ON TABLE users FROM ${GRAFANA_DB_USER};
+              GRANT SELECT (id, uuid, username, email, display_name, avatar_url, bio, status, preferred_lang, created_at, updated_at) ON TABLE users TO ${GRAFANA_DB_USER};
+              ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO ${GRAFANA_DB_USER};
+            EOSQL
+
             docker compose up -d --build --no-deps backend
 
             echo "Aguardando healthcheck estrito em http://127.0.0.1:3401/v1/public/health?strict=1..."

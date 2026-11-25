@@ -5,6 +5,9 @@ on:
     branches: ["frontend"]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: build-frontend-${{ github.ref }}
   cancel-in-progress: true

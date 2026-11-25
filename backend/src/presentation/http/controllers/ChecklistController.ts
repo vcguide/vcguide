@@ -4,6 +4,7 @@ import { UnauthorizedError, ValidationError } from "../../../domain/errors/AppEr
 import type { ITranslationService } from "../../../domain/interfaces/index.js";
 import type { ChecklistService } from "../../../services/ChecklistService.js";
 import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
+import { resolveRequestLang } from "../helpers/resolveRequestLang.js";
 
 const SyncBodySchema = z.object({
   localPinIds: z.array(z.number().int().positive()).max(10_000),
@@ -37,7 +38,7 @@ export class ChecklistController {
       this.messages.build({
         code: "CHECKLIST_FETCHED",
         messageKey: "checklist.loaded",
-        lang: this.resolveLang(request),
+        lang: resolveRequestLang(request, this.translator),
         data: result,
       })
     );
@@ -73,7 +74,7 @@ export class ChecklistController {
         code: "CHECKLIST_SYNCED",
         messageKey: "checklist.synced",
         messageParams: { totalCount: result.totalCount },
-        lang: this.resolveLang(request),
+        lang: resolveRequestLang(request, this.translator),
         data: result,
       })
     );
@@ -100,7 +101,7 @@ export class ChecklistController {
       this.messages.build({
         code: "CHECKLIST_MARKED",
         messageKey: "checklist.marked",
-        lang: this.resolveLang(request),
+        lang: resolveRequestLang(request, this.translator),
         data: result,
       })
     );
@@ -127,16 +128,9 @@ export class ChecklistController {
       this.messages.build({
         code: "CHECKLIST_UNMARKED",
         messageKey: "checklist.unmarked",
-        lang: this.resolveLang(request),
+        lang: resolveRequestLang(request, this.translator),
         data: result,
       })
     );
   };
-
-  private resolveLang(request: FastifyRequest): string {
-    const header =
-      (request.headers["x-language"] as string | undefined) ??
-      request.headers["accept-language"];
-    return this.translator.resolveLanguage(header);
-  }
 }

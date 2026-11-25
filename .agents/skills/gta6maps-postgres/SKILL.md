@@ -5,7 +5,7 @@ description: Guia canônico de modelagem relacional 100% numérica (BIGSERIAL 1,
 
 # PostgreSQL — Guia Canônico do GTA6Maps Brasil
 
-Este guia define as regras de modelagem relacional, integridade referencial (PK/FK), isolamento em `Repositories` e auditoria no **PostgreSQL 16+** (`postgres:16-alpine`) dentro de **`backend/`** (Fastify 5 + Drizzle ORM + `pg`).
+Este guia define as regras de modelagem relacional, integridade referencial (PK/FK), isolamento em `Repositories` e auditoria no **PostgreSQL 16+** (`postgres:16.8-alpine`) dentro de **`backend/`** (Fastify 5 + Drizzle ORM + `pg`).
 
 ---
 
@@ -20,7 +20,7 @@ Este guia define as regras de modelagem relacional, integridade referencial (PK/
 ## 2. Convenção 100% Numérica (`BIGSERIAL` + `BIGINT` Epoch ms) & PK/FK
 
 1. **IDs Numéricos Crescentes (`1, 2, 3...`) em TODAS as Tabelas**:
-   - `roles`, `users`, `users_sessions`, `user_oauth_accounts`, `user_roles`, `role_history`, `regions`, `categories`, `pins`, `pin_videos`, `pin_submissions`, `user_checklists`, `cheat_codes`, `log_errors` usam `bigserial('id', { mode: 'number' }).primaryKey()`.
+   - `roles`, `users`, `users_sessions`, `users_preferences`, `user_oauth_accounts`, `user_roles`, `role_history`, `regions`, `categories`, `pins`, `pin_videos`, `pin_tips`, `pin_submissions`, `user_checklists`, `user_video_votes`, `user_tip_votes`, `cheat_codes`, `log_errors`, `api_request_logs` e `analytics_events` usam `bigserial('id', { mode: 'number' }).primaryKey()`.
    - `users.username` (`@`) e `users.email` (obrigatório) possuem índices únicos case-insensitive (`LOWER(username)` e `LOWER(email)`).
 2. **Telemetria de Contas, Sessões & Cargos**:
    - `users` registra `first_login`, `last_login`, `first_ip`, `last_ip`, `registered_ip`, `ip_history` (JSONB), `first_proxy`, `last_proxy`, `first_version`, `last_version`, `first_platform`, `last_platform`, `plan` (`free`, `vip`, `administration`), `status`, `last_session_id` (FK circular `fk_users_last_session`).

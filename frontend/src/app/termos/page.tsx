@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LegalPageShell } from "@/components/common/LegalPageShell";
 
 export const metadata: Metadata = {
@@ -22,19 +23,19 @@ export default function TermsOfUsePage() {
         <p>
           Ao acessar ou utilizar o <strong>GTA6 Maps</strong>, você concorda com
           estes Termos de Uso, com nossa{" "}
-          <a
+          <Link
             href="/privacidade"
             className="text-sky-300 underline hover:text-white"
           >
             Política de Privacidade
-          </a>{" "}
+          </Link>{" "}
           e com as{" "}
-          <a
+          <Link
             href="/diretrizes"
             className="text-sky-300 underline hover:text-white"
           >
             Diretrizes da Comunidade
-          </a>
+          </Link>
           . Caso não concorde com qualquer condição, interrompa o uso do site.
         </p>
       </section>

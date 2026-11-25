@@ -1,6 +1,7 @@
 "use client";
 
 import { Cloud, Compass, ShieldCheck, UserPlus, X } from "lucide-react";
+import { useTranslation } from "@/context/TranslationContext";
 
 interface WelcomeGuestModalProps {
   open: boolean;
@@ -19,6 +20,7 @@ export function WelcomeGuestModal({
   onLogin,
   onContinueAnonymous,
 }: WelcomeGuestModalProps) {
+  const { t } = useTranslation();
   if (!open) return null;
 
   return (
@@ -53,11 +55,13 @@ export function WelcomeGuestModal({
             id="welcome-guest-title"
             className="font-gta mt-1.5 text-2xl font-extrabold tracking-wide text-white uppercase"
           >
-            Como você deseja explorar?
+            {t("ui.welcome.title", "Como você deseja explorar?")}
           </h2>
           <p className="mt-1.5 text-xs leading-relaxed text-white/75">
-            Você pode criar uma conta gratuita para salvar tudo na nuvem ou
-            navegar livremente de forma anônima.
+            {t(
+              "ui.welcome.subtitle",
+              "Você pode criar uma conta gratuita para salvar tudo na nuvem ou navegar livremente de forma anônima."
+            )}
           </p>
         </div>
 
@@ -102,18 +106,18 @@ export function WelcomeGuestModal({
             <button
               type="button"
               onClick={onCreateAccount}
-              className="font-gta inline-flex w-full items-center justify-center gap-2 rounded bg-white px-4 py-2.5 text-sm font-extrabold tracking-wider text-[#141026] uppercase shadow-lg transition hover:bg-sky-200"
+              className="font-gta inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded bg-white px-4 py-2.5 text-sm font-extrabold tracking-wider text-[#141026] uppercase shadow-lg transition hover:bg-sky-200"
             >
               <UserPlus className="size-4" />
-              Criar Conta Grátis
+              {t("ui.welcome.create_account", "Criar Conta Grátis")}
             </button>
 
             <button
               type="button"
               onClick={onContinueAnonymous}
-              className="font-gta inline-flex w-full items-center justify-center gap-2 rounded border border-white/20 bg-white/5 px-4 py-2.5 text-xs font-bold tracking-wider text-white/85 uppercase transition hover:bg-white/10 hover:text-white"
+              className="font-gta inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded border border-white/20 bg-white/5 px-4 py-2.5 text-xs font-bold tracking-wider text-white/85 uppercase transition hover:bg-white/10 hover:text-white"
             >
-              Continuar de Forma Anônima
+              {t("ui.welcome.anonymous", "Continuar de Forma Anônima")}
             </button>
           </div>
 

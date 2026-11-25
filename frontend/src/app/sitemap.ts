@@ -8,7 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const now = new Date();
   const categories = LocalConfigLoader.getCategoriesConfig().categories;
-  const pins = LocalConfigLoader.getPinsSeedConfig().pins.slice(0, 350);
+  const pins = LocalConfigLoader.getPinsSeedConfig().pins;
 
   return [
     {

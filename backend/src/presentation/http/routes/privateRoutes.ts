@@ -126,7 +126,7 @@ export function registerPrivateRoutes(
   app.get(
     "/v1/admin/roles",
     {
-      preHandler: [authGuard.requireRoles(["admin", "owner"])],
+      preHandler: [authGuard.requirePermission("roles:manage")],
       schema: {
         tags: ["Administração"],
         summary: "Lista todos os cargos cadastrados no sistema",
@@ -139,7 +139,7 @@ export function registerPrivateRoutes(
   app.post(
     "/v1/admin/roles",
     {
-      preHandler: [authGuard.requireRoles(["admin", "owner"])],
+      preHandler: [authGuard.requirePermission("roles:manage")],
       schema: {
         tags: ["Administração"],
         summary: "Cria um novo cargo customizado",
@@ -152,7 +152,7 @@ export function registerPrivateRoutes(
   app.post<{ Params: { id: string } }>(
     "/v1/admin/users/:id/roles",
     {
-      preHandler: [authGuard.requireRoles(["admin", "owner"])],
+      preHandler: [authGuard.requirePermission("roles:manage")],
       schema: {
         tags: ["Administração"],
         summary: "Atribui cargo a um usuário com trilha de auditoria",
@@ -218,18 +218,12 @@ export function registerPrivateRoutes(
     app.patch<{ Params: { slug: string } }>(
       "/v1/pins/:slug/media",
       {
-        preHandler: [
-          authGuard.requireRoles([
-            "cartographer",
-            "moderator",
-            "admin",
-            "owner",
-          ]),
-        ],
+        bodyLimit: 10 * 1024 * 1024,
+        preHandler: [authGuard.requirePermission("pins:verify")],
         schema: {
           tags: ["Mapa Privado"],
           summary:
-            "Atualiza as imagens de alta resolução (GTA VI e Flórida Real) de um pino no PostgreSQL (RBAC: cartographer+)",
+            "Atualiza as imagens de alta resolução (GTA VI e Flórida Real) de um pino no PostgreSQL (RBAC: pins:verify)",
           security: [{ bearerAuth: [] }],
         },
       },
@@ -255,6 +249,7 @@ export function registerPrivateRoutes(
     app.post<{ Params: { slug: string } }>(
       "/v1/pins/:slug/photos",
       {
+        bodyLimit: 10 * 1024 * 1024,
         preHandler: [authGuard.requireAuth],
         schema: {
           tags: ["Comunidade & Fotos"],
@@ -334,7 +329,7 @@ export function registerPrivateRoutes(
     app.get<{ Querystring: { status?: string } }>(
       "/v1/admin/submissions",
       {
-        preHandler: [authGuard.requireRoles(["moderator", "admin", "owner"])],
+        preHandler: [authGuard.requirePermission("moderation:review")],
         schema: {
           tags: ["Moderação"],
           summary: "Lista submissões da comunidade na fila de moderação",
@@ -347,7 +342,7 @@ export function registerPrivateRoutes(
     app.post<{ Params: { id: string } }>(
       "/v1/admin/submissions/:id/review",
       {
-        preHandler: [authGuard.requireRoles(["moderator", "admin", "owner"])],
+        preHandler: [authGuard.requirePermission("moderation:review")],
         schema: {
           tags: ["Moderação"],
           summary: "Aprova ou rejeita uma submissão pendente (atualiza pin_videos e limpa cache Redis)",
@@ -362,7 +357,7 @@ export function registerPrivateRoutes(
     app.get(
       "/v1/admin/overview",
       {
-        preHandler: [authGuard.requireRoles(["moderator", "admin", "owner"])],
+        preHandler: [authGuard.requirePermission("admin:ops")],
         schema: {
           tags: ["Administração"],
           summary: "Resumo operacional ao vivo (PostgreSQL, Redis, sessões, envios e erros)",
@@ -375,7 +370,7 @@ export function registerPrivateRoutes(
     app.get<{ Querystring: { pattern?: string } }>(
       "/v1/admin/redis",
       {
-        preHandler: [authGuard.requireRoles(["moderator", "admin", "owner"])],
+        preHandler: [authGuard.requirePermission("admin:ops")],
         schema: {
           tags: ["Administração"],
           summary: "Inspeciona métricas do Redis e chaves gta6maps:* via SCAN seguro",
@@ -388,7 +383,7 @@ export function registerPrivateRoutes(
     app.delete(
       "/v1/admin/redis/key",
       {
-        preHandler: [authGuard.requireRoles(["admin", "owner"])],
+        preHandler: [authGuard.requirePermission("redis:manage")],
         schema: {
           tags: ["Administração"],
           summary: "Remove uma chave específica do Redis (namespace gta6maps:*)",
@@ -401,7 +396,7 @@ export function registerPrivateRoutes(
     app.post(
       "/v1/admin/redis/flush-prefix",
       {
-        preHandler: [authGuard.requireRoles(["admin", "owner"])],
+        preHandler: [authGuard.requirePermission("redis:manage")],
         schema: {
           tags: ["Administração"],
           summary: "Limpa chaves Redis por prefixo via SCAN + PIPELINE DEL",
@@ -414,7 +409,7 @@ export function registerPrivateRoutes(
     app.get(
       "/v1/admin/database",
       {
-        preHandler: [authGuard.requireRoles(["moderator", "admin", "owner"])],
+        preHandler: [authGuard.requirePermission("admin:ops")],
         schema: {
           tags: ["Administração"],
           summary: "Diagnóstico do PostgreSQL (tamanho, conexões, pool e tabelas)",
@@ -427,7 +422,7 @@ export function registerPrivateRoutes(
     app.get<{ Querystring: { status?: string } }>(
       "/v1/admin/errors",
       {
-        preHandler: [authGuard.requireRoles(["moderator", "admin", "owner"])],
+        preHandler: [authGuard.requirePermission("admin:ops")],
         schema: {
           tags: ["Administração"],
           summary: "Lista incidentes registrados em log_errors pelo ErrorAuditor",
@@ -440,7 +435,7 @@ export function registerPrivateRoutes(
     app.patch<{ Params: { id: string } }>(
       "/v1/admin/errors/:id/resolve",
       {
-        preHandler: [authGuard.requireRoles(["moderator", "admin", "owner"])],
+        preHandler: [authGuard.requirePermission("admin:ops")],
         schema: {
           tags: ["Administração"],
           summary: "Marca um incidente de log_errors como RESOLVED",
@@ -453,7 +448,7 @@ export function registerPrivateRoutes(
     app.get<{ Querystring: { q?: string } }>(
       "/v1/admin/users",
       {
-        preHandler: [authGuard.requireRoles(["moderator", "admin", "owner"])],
+        preHandler: [authGuard.requirePermission("admin:ops")],
         schema: {
           tags: ["Administração"],
           summary: "Lista e busca usuários cadastrados e seus cargos",

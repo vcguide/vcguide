@@ -10,21 +10,30 @@ export interface GeoIpLocation {
 const GEO_TTL_SECONDS = 86_400; // 24h cache per IP
 
 function isPrivateIp(ip: string): boolean {
-  return (
-    !ip ||
+  if (!ip) return true;
+  if (
     ip === "::1" ||
     ip.startsWith("127.") ||
     ip.startsWith("10.") ||
     ip.startsWith("192.168.") ||
-    ip.startsWith("172.16.") ||
-    ip.startsWith("172.17.") ||
-    ip.startsWith("172.18.") ||
-    ip.startsWith("172.19.") ||
-    ip.startsWith("172.2") ||
-    ip.startsWith("172.3") ||
-    ip.startsWith("fc") ||
-    ip.startsWith("fd")
-  );
+    ip.startsWith("169.254.") ||
+    ip.startsWith("0.") ||
+    /^fe80:/i.test(ip) ||
+    /^fc/i.test(ip) ||
+    /^fd/i.test(ip)
+  ) {
+    return true;
+  }
+
+  const ipv4Parts = ip.split(".");
+  if (ipv4Parts.length === 4) {
+    const o1 = Number(ipv4Parts[0]);
+    const o2 = Number(ipv4Parts[1]);
+    if (o1 === 172 && o2 >= 16 && o2 <= 31) return true;
+    if (o1 === 100 && o2 >= 64 && o2 <= 127) return true;
+  }
+
+  return false;
 }
 
 /**
@@ -33,14 +42,21 @@ function isPrivateIp(ip: string): boolean {
  */
 export class GeoIpResolver {
   private readonly cache: ICacheService;
+  private readonly isTestEnv: boolean;
+  private readonly inflightLookups = new Set<string>();
 
-  constructor(cache: ICacheService) {
+  constructor(cache: ICacheService, isTestEnv = false) {
     this.cache = cache;
+    this.isTestEnv = isTestEnv;
   }
 
+  /**
+   * Returns cached location immediately and populates cache in the background on miss
+   * so telemetry endpoints respond in <5ms without blocking on external HTTP calls.
+   */
   public async resolve(rawIp?: string | null): Promise<GeoIpLocation> {
     const ip = (rawIp ?? "").split(",")[0]?.trim().replace(/^::ffff:/, "") ?? "";
-    if (!ip || isPrivateIp(ip) || process.env.NODE_ENV === "test") {
+    if (!ip || isPrivateIp(ip) || this.isTestEnv) {
       return { countryCode: null, city: null, lat: null, lon: null };
     }
 
@@ -48,18 +64,25 @@ export class GeoIpResolver {
     const cached = await this.cache.getJson<GeoIpLocation>(cacheKey);
     if (cached) return cached;
 
+    if (!this.inflightLookups.has(ip) && this.inflightLookups.size < 25) {
+      this.inflightLookups.add(ip);
+      void this.fetchAndCache(ip, cacheKey).finally(() => {
+        this.inflightLookups.delete(ip);
+      });
+    }
+
+    return { countryCode: null, city: null, lat: null, lon: null };
+  }
+
+  private async fetchAndCache(ip: string, cacheKey: string): Promise<void> {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 1400);
     try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 1400);
       const res = await fetch(
         `http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,countryCode,city,lat,lon`,
         { signal: controller.signal }
       );
-      clearTimeout(timeout);
-
-      if (!res.ok) {
-        return { countryCode: null, city: null, lat: null, lon: null };
-      }
+      if (!res.ok) return;
 
       const data = (await res.json()) as {
         status?: string;
@@ -68,10 +91,7 @@ export class GeoIpResolver {
         lat?: number;
         lon?: number;
       };
-
-      if (data.status !== "success") {
-        return { countryCode: null, city: null, lat: null, lon: null };
-      }
+      if (data.status !== "success") return;
 
       const resolved: GeoIpLocation = {
         countryCode: data.countryCode ? data.countryCode.slice(0, 8).toUpperCase() : null,
@@ -79,11 +99,11 @@ export class GeoIpResolver {
         lat: typeof data.lat === "number" && Number.isFinite(data.lat) ? data.lat : null,
         lon: typeof data.lon === "number" && Number.isFinite(data.lon) ? data.lon : null,
       };
-
       await this.cache.setJson(cacheKey, resolved, GEO_TTL_SECONDS);
-      return resolved;
     } catch {
-      return { countryCode: null, city: null, lat: null, lon: null };
+      /* Ignore transient GeoIP lookup failures */
+    } finally {
+      clearTimeout(timeout);
     }
   }
 }
