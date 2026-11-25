@@ -188,23 +188,16 @@ jobs:
               sleep 1
             done
 
-            docker exec -i gta6maps-postgres psql -v ON_ERROR_STOP=1 -U "\${POSTGRES_USER:-gta6maps}" -d "\${POSTGRES_DB:-gta6maps_db}" << EOSQL
-              DO \\\$\\\$
-              BEGIN
-                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '\${GRAFANA_DB_USER}') THEN
-                  EXECUTE format('CREATE ROLE %I WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT', '\${GRAFANA_DB_USER}', '\${GRAFANA_DB_PASSWORD}');
-                ELSE
-                  EXECUTE format('ALTER ROLE %I WITH PASSWORD %L', '\${GRAFANA_DB_USER}', '\${GRAFANA_DB_PASSWORD}');
-                END IF;
-              END
-              \\\$\\\$;
-              GRANT CONNECT ON DATABASE \${POSTGRES_DB:-gta6maps_db} TO \${GRAFANA_DB_USER};
-              GRANT USAGE ON SCHEMA public TO \${GRAFANA_DB_USER};
-              GRANT SELECT ON ALL TABLES IN SCHEMA public TO \${GRAFANA_DB_USER};
-              REVOKE SELECT ON TABLE users FROM \${GRAFANA_DB_USER};
-              GRANT SELECT (id, uuid, username, email, display_name, avatar_url, bio, status, preferred_lang, created_at, updated_at) ON TABLE users TO \${GRAFANA_DB_USER};
-              ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO \${GRAFANA_DB_USER};
-            EOSQL
+            printf '%s\n' \
+              "SELECT CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '\${GRAFANA_DB_USER}') THEN format('ALTER ROLE %I WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT', '\${GRAFANA_DB_USER}', '\${GRAFANA_DB_PASSWORD}') ELSE format('CREATE ROLE %I WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT', '\${GRAFANA_DB_USER}', '\${GRAFANA_DB_PASSWORD}') END;" \
+              '\gexec' \
+              "GRANT CONNECT ON DATABASE \"\${POSTGRES_DB:-gta6maps_db}\" TO \"\${GRAFANA_DB_USER}\";" \
+              "GRANT USAGE ON SCHEMA public TO \"\${GRAFANA_DB_USER}\";" \
+              "GRANT SELECT ON ALL TABLES IN SCHEMA public TO \"\${GRAFANA_DB_USER}\";" \
+              "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO \"\${GRAFANA_DB_USER}\";" \
+              "SELECT CASE WHEN to_regclass('public.users') IS NOT NULL THEN format('REVOKE SELECT ON TABLE public.users FROM %I; GRANT SELECT (id, username, display_name, email, role_id, plan, status, first_login, last_login, first_version, last_version, first_platform, last_platform, last_session_id, preferred_language, avatar_url, registered_at, created_at, updated_at) ON TABLE public.users TO %I;', '\${GRAFANA_DB_USER}', '\${GRAFANA_DB_USER}') END;" \
+              '\gexec' \
+              | docker exec -i gta6maps-postgres psql -v ON_ERROR_STOP=1 -U "\${POSTGRES_USER:-gta6maps}" -d "\${POSTGRES_DB:-gta6maps_db}"
 
             docker compose up -d --build --remove-orphans
             docker compose up -d --force-recreate grafana
