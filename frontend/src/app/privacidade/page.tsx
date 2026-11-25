@@ -113,32 +113,48 @@ export default function PrivacyPolicyPage() {
 
       <section className="space-y-2">
         <h2 className="font-gta text-lg font-bold tracking-wider text-sky-300 uppercase">
-          5. Retenção e segurança dos dados
+          5. Retenção, geolocalização e segurança dos dados
         </h2>
         <p>
           Utilizamos criptografia em trânsito (HTTPS/TLS), isolamento de banco
-          de dados e Redis em rede privada, senhas com hash forte e controle de
-          acesso por cargo (RBAC). Logs técnicos de requisição da API são
-          automaticamente descartados após <strong>30 dias</strong> e eventos de
-          telemetria agregada após <strong>90 dias</strong>.
+          de dados e Redis em rede privada, senhas com hash forte (bcrypt) e
+          controle de acesso por cargo (RBAC). A resolução geográfica aproximada
+          (país/cidade para métricas agregadas de acesso) ocorre via cabeçalhos
+          de borda ou consulta compatível com uso comercial sem armazenamento de
+          endereço residencial exato. O histórico de segurança de IPs na conta
+          mantém no máximo os <strong>10 registros mais recentes</strong>. Logs
+          técnicos de requisição da API são automaticamente descartados após{" "}
+          <strong>30 dias</strong> e eventos de telemetria agregada após{" "}
+          <strong>90 dias</strong>.
         </p>
       </section>
 
       <section className="space-y-2">
         <h2 className="font-gta text-lg font-bold tracking-wider text-sky-300 uppercase">
-          6. Seus direitos como titular (Art. 18 da LGPD)
+          6. Seus direitos como titular (Art. 18 da LGPD) &amp; Autoatendimento
         </h2>
         <p>
-          Você pode solicitar a qualquer momento: confirmação da existência de
-          tratamento, acesso aos seus dados, correção de informações
-          desatualizadas, revogação do consentimento de cookies ou exclusão
-          definitiva da sua conta e dados associados. Para solicitações, acesse
-          nossa página{" "}
+          Você pode exercer seus direitos a qualquer momento diretamente nas{" "}
+          <strong>Configurações do seu Perfil</strong> (quando conectado):
+          baixar uma cópia estruturada em JSON de todos os seus dados pessoais
+          (<em>Portabilidade</em>) ou executar a{" "}
+          <strong>exclusão definitiva da conta</strong> com revogação imediata
+          das sessões e remoção em cascata dos vínculos identificáveis. Para
+          solicitações adicionais, revogação de cookies ou dúvidas, acesse{" "}
           <Link href="/sobre" className="text-sky-300 underline hover:text-white">
             Sobre &amp; Contato
           </Link>{" "}
           ou escreva para{" "}
           <span className="font-mono text-sky-300">contato@gta6maps.com.br</span>.
+          Para reivindicações de direitos autorais, consulte nossa página de{" "}
+          <Link href="/dmca" className="text-sky-300 underline hover:text-white">
+            DMCA &amp; Remoção de Conteúdo
+          </Link>{" "}
+          e os{" "}
+          <Link href="/creditos" className="text-sky-300 underline hover:text-white">
+            Créditos &amp; Licenças
+          </Link>
+          .
         </p>
       </section>
     </LegalPageShell>

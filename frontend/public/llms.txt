@@ -10,6 +10,8 @@
 - [Termos e Condições de Uso](/termos): Regras de uso e aviso legal de fan-site independente.
 - [Diretrizes da Comunidade](/diretrizes): Padrões de envio de fotos, guias em vídeo, dicas e novos locais.
 - [Política de Cookies](/cookies): Cookies essenciais, análise e publicidade.
+- [Créditos e Atribuições (CC BY 4.0)](/creditos): Atribuição à comunidade gtadb.org, licenças de dados geográficos e bibliotecas abertas.
+- [Política de DMCA e Remoção de Conteúdo](/dmca): Canal oficial para solicitações de remoção de direitos autorais (Marco Civil Art. 19 e DMCA).
 
 ## Regiões Mapeadas em Leonida
 - Vice City (Centro, Midtown, Little Cuba, Aeroporto, Porto)

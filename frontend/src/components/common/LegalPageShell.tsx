@@ -8,6 +8,8 @@ const LEGAL_LINKS = [
   { href: "/termos", label: "Termos de Uso" },
   { href: "/diretrizes", label: "Diretrizes" },
   { href: "/cookies", label: "Cookies" },
+  { href: "/creditos", label: "Créditos" },
+  { href: "/dmca", label: "DMCA" },
   { href: "/sobre", label: "Sobre & Contato" },
 ];
 

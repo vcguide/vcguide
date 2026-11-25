@@ -23,6 +23,10 @@ const ChangePasswordBodySchema = z.object({
   newPassword: z.string().min(8).max(128),
 });
 
+const DeleteAccountBodySchema = z.object({
+  password: z.string().min(1).max(128),
+});
+
 export class PrivateSystemController {
   private readonly authService: AuthService;
   private readonly translator: ITranslationService;
@@ -165,6 +169,53 @@ export class PrivateSystemController {
         messageKey: "password.updated",
         lang,
         data: { updated: true },
+      })
+    );
+  };
+
+  public exportMe = async (request: FastifyRequest, reply: FastifyReply) => {
+    if (!request.authUser) {
+      throw new UnauthorizedError("auth.error.unauthorized");
+    }
+    const lang = resolveRequestLang(request, this.translator);
+    const exportData = await this.authService.exportPersonalData(
+      request.authUser.id
+    );
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ACCOUNT_EXPORTED",
+        messageKey: "account.exported.success",
+        lang,
+        data: { exportData },
+      })
+    );
+  };
+
+  public deleteMe = async (request: FastifyRequest, reply: FastifyReply) => {
+    if (!request.authUser) {
+      throw new UnauthorizedError("auth.error.unauthorized");
+    }
+    const parsed = DeleteAccountBodySchema.safeParse(request.body ?? {});
+    if (!parsed.success) {
+      throw new ValidationError(
+        undefined,
+        parsed.error.issues.map((issue) => ({
+          name: issue.path.join(".") || "body",
+          reason: issue.message,
+        }))
+      );
+    }
+    const lang = resolveRequestLang(request, this.translator);
+    await this.authService.deleteAccount(
+      request.authUser.id,
+      parsed.data.password
+    );
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ACCOUNT_DELETED",
+        messageKey: "account.deleted.success",
+        lang,
+        data: { deleted: true },
       })
     );
   };

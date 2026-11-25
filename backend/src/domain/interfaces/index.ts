@@ -338,6 +338,29 @@ export interface CreateUserRepoInput {
   fastLogin: boolean;
 }
 
+export interface UserPersonalDataExport {
+  exportedAt: number;
+  user: Omit<UserRecord, "passwordHash">;
+  preferences: {
+    fastLogin: boolean;
+    hideFoundPins: boolean;
+    defaultMapLayer: string;
+    updatedAt: number;
+  } | null;
+  sessions: Array<{
+    id: number;
+    status: string;
+    ip: string;
+    platform: string;
+    version: string;
+    loginTime: number;
+    logoutTime: number | null;
+    expiresAt: number;
+  }>;
+  checklistPinIds: number[];
+  submissionsCount: number;
+}
+
 export interface IUserRepository {
   findById(id: number): Promise<UserRecord | null>;
   findByUsernameOrEmail(identifier: string): Promise<UserRecord | null>;
@@ -372,6 +395,8 @@ export interface IUserRepository {
     passwordHash: string;
     updatedAt: number;
   }): Promise<void>;
+  exportUserData?(userId: number): Promise<UserPersonalDataExport | null>;
+  deleteUserById?(userId: number): Promise<boolean>;
 }
 
 export interface ISessionRepository {

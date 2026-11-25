@@ -106,12 +106,34 @@ export function GtaFooter() {
         </div>
 
         <div className="mt-8 border-t border-white/10 pt-5 text-[11px] leading-relaxed text-white/50">
+          <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1.5 font-mono text-[11px] text-white/65">
+            <Link href="/creditos" className="underline hover:text-white">
+              Créditos &amp; Licenças (CC BY 4.0)
+            </Link>
+            <Link href="/dmca" className="underline hover:text-white">
+              DMCA &amp; Remoção de Conteúdo
+            </Link>
+          </div>
           <p>
-            © {new Date().getFullYear()} GTA6 Maps. Projeto independente feito
-            por fãs para a comunidade de jogadores. Não somos afiliados,
-            patrocinados ou endossados pela Rockstar Games ou Take-Two
-            Interactive Software, Inc. Grand Theft Auto, GTA VI, Leonida e Vice
-            City são marcas registradas de seus respectivos proprietários.
+            © {new Date().getFullYear()} GTA6 Maps. Fan-site independente sem
+            vínculo, afiliação, patrocínio ou endosso da Rockstar Games ou
+            Take-Two Interactive Software, Inc. Grand Theft Auto, GTA VI,
+            Leonida e Vice City são marcas registradas de seus respectivos
+            proprietários. Dados cartográficos baseados em dados comunitários
+            sob{" "}
+            <Link href="/creditos" className="underline hover:text-white">
+              CC BY 4.0
+            </Link>{" "}
+            com atribuição a{" "}
+            <a
+              href="https://gtadb.org"
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:text-white"
+            >
+              gtadb.org and all contributors
+            </a>
+            .
           </p>
         </div>
       </div>

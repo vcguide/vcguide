@@ -71,6 +71,32 @@ export function registerPrivateRoutes(
     privateController.changePassword
   );
 
+  app.get(
+    "/v1/me/export",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Privado"],
+        summary: "Exporta os dados pessoais do titular autenticado em JSON (LGPD Art. 18)",
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    privateController.exportMe
+  );
+
+  app.delete(
+    "/v1/me",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Privado"],
+        summary: "Exclui permanentemente a conta autenticada mediante confirmação de senha (LGPD Art. 18)",
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    privateController.deleteMe
+  );
+
   app.post(
     "/v1/auth/logout",
     {

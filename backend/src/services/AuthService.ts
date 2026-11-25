@@ -16,6 +16,7 @@ import type {
   IUserRepository,
   RoleRecord,
   SessionRecord,
+  UserPersonalDataExport,
   UserRecord,
 } from "../domain/interfaces/index.js";
 
@@ -634,6 +635,78 @@ export class AuthService {
     await this.cache.del(this.cache.key("session", revokedUuid));
   }
 
+  public async exportPersonalData(
+    userId: number
+  ): Promise<UserPersonalDataExport> {
+    if (this.userRepo.exportUserData) {
+      const exported = await this.userRepo.exportUserData(userId);
+      if (!exported) {
+        throw new NotFoundError("user.error.not_found");
+      }
+      return exported;
+    }
+
+    const existing = await this.userRepo.findById(userId);
+    if (!existing) {
+      throw new NotFoundError("user.error.not_found");
+    }
+    const { passwordHash: _omitted, ...safeUser } = existing;
+    void _omitted;
+    const sessions = await this.sessionRepo.listByUserId(userId, 100);
+    return {
+      exportedAt: Date.now(),
+      user: safeUser,
+      preferences: null,
+      sessions: sessions.map((s) => ({
+        id: s.id,
+        status: s.status,
+        ip: s.ip,
+        platform: s.platform,
+        version: s.version,
+        loginTime: s.loginTime,
+        logoutTime: s.logoutTime,
+        expiresAt: s.expiresAt,
+      })),
+      checklistPinIds: [],
+      submissionsCount: 0,
+    };
+  }
+
+  public async deleteAccount(
+    userId: number,
+    currentPassword: string
+  ): Promise<void> {
+    const user = await this.userRepo.findById(userId);
+    if (!user) {
+      throw new NotFoundError("user.error.not_found");
+    }
+
+    const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!valid) {
+      throw new UnauthorizedError(
+        "auth.error.invalid_credentials",
+        "Senha atual incorreta."
+      );
+    }
+
+    const sessionUuids = this.sessionRepo.listActiveUuidsByUserId
+      ? await this.sessionRepo.listActiveUuidsByUserId(userId)
+      : (await this.sessionRepo.listByUserId(userId, 100))
+          .filter((s) => s.status === "active")
+          .map((s) => s.sessionUuid);
+
+    await Promise.all([
+      ...sessionUuids.map((uuid) =>
+        this.cache.del(this.cache.key("session", uuid))
+      ),
+      this.cache.del(this.cache.key("user", String(userId), "fast_login")),
+    ]);
+
+    if (this.userRepo.deleteUserById) {
+      await this.userRepo.deleteUserById(userId);
+    }
+  }
+
   private async cacheSession(
     payload: CachedSessionPayload,
     ttlSeconds: number
@@ -655,10 +728,13 @@ export class AuthService {
       map.set(item.ip, item.lastSeenAt);
     }
     map.set(ip, now);
-    return [...map.entries()].map(([entryIp, lastSeenAt]) => ({
-      ip: entryIp,
-      lastSeenAt,
-    }));
+    return [...map.entries()]
+      .map(([entryIp, lastSeenAt]) => ({
+        ip: entryIp,
+        lastSeenAt,
+      }))
+      .sort((a, b) => b.lastSeenAt - a.lastSeenAt)
+      .slice(0, 10);
   }
 
   private toSafeUserDto(user: UserRecord, role: RoleRecord | null): SafeUserDto {

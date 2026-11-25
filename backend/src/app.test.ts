@@ -409,6 +409,40 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     expect(profileRes.statusCode).toBe(200);
     expect(profileRes.json().data.profile.username).toBe("MapperBR");
 
+    /* LGPD Art. 18 Self-service export & permanent account deletion */
+    const exportRes = await app.inject({
+      method: "GET",
+      url: "/v1/me/export",
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(exportRes.statusCode).toBe(200);
+    expect(exportRes.json().data.exportData.user.username).toBe("MapperBR");
+    expect(exportRes.json().data.exportData.user.passwordHash).toBeUndefined();
+
+    const badDeleteRes = await app.inject({
+      method: "DELETE",
+      url: "/v1/me",
+      headers: { authorization: `Bearer ${token}` },
+      payload: { password: "WrongPassword!" },
+    });
+    expect(badDeleteRes.statusCode).toBe(401);
+
+    const deleteRes = await app.inject({
+      method: "DELETE",
+      url: "/v1/me",
+      headers: { authorization: `Bearer ${token}` },
+      payload: { password: "StrongPassword123!" },
+    });
+    expect(deleteRes.statusCode).toBe(200);
+    expect(deleteRes.json().data.deleted).toBe(true);
+
+    const afterDeleteMe = await app.inject({
+      method: "GET",
+      url: "/v1/me",
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(afterDeleteMe.statusCode).toBe(401);
+
     /* Catalog summary returns pinsHash for lightweight realtime polling */
     const summaryRes = await app.inject({
       method: "GET",

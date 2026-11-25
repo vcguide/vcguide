@@ -345,7 +345,8 @@ export function AuthModal({
                   className="mt-0.5 size-4 shrink-0 cursor-pointer rounded-sm border-white/30 accent-violet-400"
                 />
                 <span>
-                  Li e concordo com os{" "}
+                  Declaro ter 18 anos ou mais (ou autorização do responsável
+                  legal) e concordo com os{" "}
                   <a
                     href="/termos"
                     target="_blank"

@@ -1,16 +1,20 @@
-import { eq, or, sql } from "drizzle-orm";
+import { desc, eq, or, sql } from "drizzle-orm";
 import type {
   CreateUserRepoInput,
   IpHistoryEntry,
   IUserRepository,
+  UserPersonalDataExport,
   UserRecord,
 } from "../domain/interfaces/index.js";
 import type { PostgresDatabase } from "../infrastructure/database/PostgresDatabase.js";
 import {
+  pinSubmissions,
   roleHistory,
+  userChecklists,
   userRoles,
   users,
   usersPreferences,
+  usersSessions,
 } from "../infrastructure/database/schema.js";
 
 export class UserRepository implements IUserRepository {
@@ -271,5 +275,83 @@ export class UserRepository implements IUserRepository {
         updatedAt: input.updatedAt,
       })
       .where(eq(users.id, input.userId));
+  }
+
+  public async exportUserData(
+    userId: number
+  ): Promise<UserPersonalDataExport | null> {
+    const db = this.database.getDb();
+    const userRows = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    const user = userRows[0];
+    if (!user) return null;
+
+    const { passwordHash: _omitted, ...safeUser } = user;
+    void _omitted;
+
+    const [prefRows, sessionRows, checklistRows, submissionCountRows] =
+      await Promise.all([
+        db
+          .select({
+            fastLogin: usersPreferences.fastLogin,
+            hideFoundPins: usersPreferences.hideFoundPins,
+            defaultMapLayer: usersPreferences.defaultMapLayer,
+            updatedAt: usersPreferences.updatedAt,
+          })
+          .from(usersPreferences)
+          .where(eq(usersPreferences.userId, userId))
+          .limit(1),
+        db
+          .select({
+            id: usersSessions.id,
+            status: usersSessions.status,
+            ip: usersSessions.ip,
+            platform: usersSessions.platform,
+            version: usersSessions.version,
+            loginTime: usersSessions.loginTime,
+            logoutTime: usersSessions.logoutTime,
+            expiresAt: usersSessions.expiresAt,
+          })
+          .from(usersSessions)
+          .where(eq(usersSessions.userId, userId))
+          .orderBy(desc(usersSessions.loginTime))
+          .limit(100),
+        db
+          .select({ pinId: userChecklists.pinId })
+          .from(userChecklists)
+          .where(eq(userChecklists.userId, userId)),
+        db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(pinSubmissions)
+          .where(eq(pinSubmissions.submittedByUserId, userId)),
+      ]);
+
+    return {
+      exportedAt: Date.now(),
+      user: safeUser,
+      preferences: prefRows[0] ?? null,
+      sessions: sessionRows,
+      checklistPinIds: checklistRows.map((row) => row.pinId),
+      submissionsCount: submissionCountRows[0]?.count ?? 0,
+    };
+  }
+
+  public async deleteUserById(userId: number): Promise<boolean> {
+    return this.database.getDb().transaction(async (tx) => {
+      await tx
+        .update(users)
+        .set({ lastSessionId: null, updatedAt: Date.now() })
+        .where(eq(users.id, userId));
+
+      const deleted = await tx
+        .delete(users)
+        .where(eq(users.id, userId))
+        .returning({ id: users.id });
+
+      return deleted.length > 0;
+    });
   }
 }

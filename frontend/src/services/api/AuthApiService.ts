@@ -92,4 +92,23 @@ export class AuthApiService {
   ): Promise<void> {
     await this.httpClient.patch("/v1/me/password", payload, { bearerToken });
   }
+
+  public async exportMyData(
+    bearerToken: string
+  ): Promise<Record<string, unknown>> {
+    const res = await this.httpClient.get<
+      ApiEnvelopeDto<{ exportData: Record<string, unknown> }>
+    >("/v1/me/export", { bearerToken });
+    return res.data.exportData;
+  }
+
+  public async deleteMyAccount(
+    bearerToken: string,
+    password: string
+  ): Promise<void> {
+    await this.httpClient.delete("/v1/me", {
+      bearerToken,
+      body: { password },
+    });
+  }
 }

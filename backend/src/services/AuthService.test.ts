@@ -191,6 +191,47 @@ export function createInMemoryAuthDeps() {
       u.updatedAt = input.updatedAt;
       return u;
     },
+    exportUserData: async (userId) => {
+      const u = usersData.find((item) => item.id === userId);
+      if (!u) return null;
+      const { passwordHash: _omitted, ...safeUser } = u;
+      void _omitted;
+      return {
+        exportedAt: Date.now(),
+        user: safeUser,
+        preferences: {
+          fastLogin: fastLoginMap.get(userId) ?? true,
+          hideFoundPins: false,
+          defaultMapLayer: "satellite",
+          updatedAt: u.updatedAt,
+        },
+        sessions: sessionsData
+          .filter((s) => s.userId === userId)
+          .map((s) => ({
+            id: s.id,
+            status: s.status,
+            ip: s.ip,
+            platform: s.platform,
+            version: s.version,
+            loginTime: s.loginTime,
+            logoutTime: s.logoutTime,
+            expiresAt: s.expiresAt,
+          })),
+        checklistPinIds: [],
+        submissionsCount: 0,
+      };
+    },
+    deleteUserById: async (userId) => {
+      const idx = usersData.findIndex((item) => item.id === userId);
+      if (idx === -1) return false;
+      usersData.splice(idx, 1);
+      for (let i = sessionsData.length - 1; i >= 0; i--) {
+        if (sessionsData[i]?.userId === userId) {
+          sessionsData.splice(i, 1);
+        }
+      }
+      return true;
+    },
   };
 
   const sessionRepo: ISessionRepository = {
@@ -370,5 +411,36 @@ describe("AuthService", () => {
     expect(deps.sessionsData[0]?.status).toBe("revoked");
     expect(deps.sessionsData[0]?.duration).toBeGreaterThanOrEqual(0);
     expect(await authService.validateSession(loginByHandle.session.sessionUuid)).toBeNull();
+
+    /* LGPD Art. 18: ipHistory is capped at 10 entries, export strips passwordHash, deleteAccount removes user */
+    const storedUser = deps.usersData.find((u) => u.id === user1.id)!;
+    storedUser.ipHistory = Array.from({ length: 9 }, (_, i) => ({
+      ip: `187.10.20.${101 + i}`,
+      lastSeenAt: Date.now() - (20 - i) * 1000,
+    }));
+    for (let i = 10; i <= 11; i++) {
+      await authService.login(
+        { login: "@lucasplayer", password: "StrongPassword123!" },
+        {
+          ip: `187.10.20.${101 + i}`,
+          proxy: null,
+          version: "1.0.2",
+          platform: "web_desktop",
+          userAgent: "Vitest",
+        }
+      );
+    }
+    const exported = await authService.exportPersonalData(user1.id);
+    expect(exported.user.ipHistory.length).toBe(10);
+    expect(exported.user.ipHistory[0]?.ip).toBe("187.10.20.112");
+    expect("passwordHash" in exported.user).toBe(false);
+
+    await expect(
+      authService.deleteAccount(user1.id, "WrongPassword!")
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+
+    await authService.deleteAccount(user1.id, "StrongPassword123!");
+    expect(deps.usersData.length).toBe(0);
+    expect(deps.sessionsData.length).toBe(0);
   });
 });

@@ -65,22 +65,33 @@ export class TelemetryController {
     const authUser = await this.tokenVerifier.verifyRequest(
       request.headers.authorization
     );
-    const clientIp = request.ip;
-    const geo = await this.geoIpResolver.resolve(clientIp);
-    const countryCode =
+    const headerCountry =
       (request.headers["cf-ipcountry"] as string | undefined) ??
-      (request.headers["x-geo-country"] as string | undefined) ??
-      geo.countryCode;
-    const city =
+      (request.headers["x-geo-country"] as string | undefined);
+    const headerCity =
       (request.headers["cf-ipcity"] as string | undefined) ??
-      (request.headers["x-geo-city"] as string | undefined) ??
-      geo.city;
+      (request.headers["x-geo-city"] as string | undefined);
+    const headerLat = Number(
+      request.headers["cf-iplatitude"] ?? request.headers["x-geo-lat"]
+    );
+    const headerLon = Number(
+      request.headers["cf-iplongitude"] ?? request.headers["x-geo-lon"]
+    );
+
+    const geo = headerCountry
+      ? {
+          countryCode: headerCountry.slice(0, 8).toUpperCase(),
+          city: headerCity ? headerCity.slice(0, 100) : null,
+          lat: Number.isFinite(headerLat) ? headerLat : null,
+          lon: Number.isFinite(headerLon) ? headerLon : null,
+        }
+      : await this.geoIpResolver.resolve(request.ip);
 
     const result = await this.telemetryService.ingestEvents({
       sessionKey: parsed.data.sessionKey,
       userId: authUser?.id ?? null,
-      countryCode,
-      city,
+      countryCode: geo.countryCode,
+      city: geo.city,
       geoLat: geo.lat,
       geoLon: geo.lon,
       userAgent: request.headers["user-agent"],

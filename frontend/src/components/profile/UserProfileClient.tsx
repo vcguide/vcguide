@@ -5,14 +5,18 @@ import {
   Camera,
   Check,
   Clock,
+  Download,
   KeyRound,
   MapPin,
   Send,
+  ShieldCheck,
+  Trash2,
   UserCog,
   Video,
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
@@ -28,10 +32,12 @@ type ProfileTab = "sheet" | "submissions" | "settings";
 
 export function UserProfileClient({ username }: UserProfileClientProps) {
   const queryClient = useQueryClient();
+  const router = useRouter();
 
   const authUser = useAuthStore((s) => s.user);
   const token = useAuthStore((s) => s.token);
   const setUser = useAuthStore((s) => s.setUser);
+  const clearSession = useAuthStore((s) => s.clearSession);
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("sheet");
   const [displayNameInput, setDisplayNameInput] = useState("");
@@ -39,6 +45,9 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
   const [newPassword, setNewPassword] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
+  const [exportingData, setExportingData] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
   const [feedback, setFeedback] = useState<{
     kind: "ok" | "err";
     text: string;
@@ -64,6 +73,62 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
     queryFn: () => mapApi.listMySubmissions(token!),
     enabled: isOwnProfile && activeTab === "submissions",
   });
+
+  const handleExportMyData = async () => {
+    if (!token) return;
+    setExportingData(true);
+    setFeedback(null);
+    try {
+      const data = await authApi.exportMyData(token);
+      const blob = new Blob([JSON.stringify(data, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `gta6maps-${username}-dados-lgpd.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setFeedback({
+        kind: "ok",
+        text: "Exportação JSON gerada com sucesso (LGPD Art. 18).",
+      });
+    } catch (err) {
+      setFeedback({
+        kind: "err",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Erro ao exportar seus dados.",
+      });
+    } finally {
+      setExportingData(false);
+    }
+  };
+
+  const handleDeleteAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token || !deletePassword) return;
+    setDeletingAccount(true);
+    setFeedback(null);
+    try {
+      await authApi.deleteMyAccount(token, deletePassword);
+      clearSession();
+      router.push("/");
+    } catch (err) {
+      setFeedback({
+        kind: "err",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Não foi possível excluir a conta. Verifique sua senha.",
+      });
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
 
   const handleSaveDisplayName = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -337,6 +402,67 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                     {savingPassword ? "Atualizando..." : "Atualizar Senha"}
                   </button>
                 </form>
+
+                {/* LGPD Art. 18 Self-service: Data Portability & Account Deletion */}
+                <div className="grid gap-6 rounded-lg border border-white/15 bg-[#141026]/70 p-6 backdrop-blur-xl md:col-span-2 md:grid-cols-2">
+                  <div className="flex flex-col justify-between gap-4">
+                    <div>
+                      <h2 className="font-gta flex items-center gap-2 text-lg font-extrabold tracking-wider text-white uppercase">
+                        <ShieldCheck className="size-4 text-emerald-300" />
+                        Seus Dados &amp; Privacidade (LGPD Art. 18)
+                      </h2>
+                      <p className="mt-1.5 text-xs leading-relaxed text-white/70">
+                        Baixe a cópia completa dos seus dados cadastrais,
+                        preferências, histórico recente de sessões e checklist
+                        salvo em formato JSON estruturado.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={exportingData}
+                      onClick={() => void handleExportMyData()}
+                      className="font-gta inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded border border-emerald-400/40 bg-emerald-500/15 px-4 text-xs font-extrabold tracking-wider text-emerald-200 uppercase transition hover:bg-emerald-500/25 disabled:opacity-50"
+                    >
+                      <Download className="size-4" />
+                      {exportingData
+                        ? "Gerando arquivo..."
+                        : "Baixar Meus Dados (JSON)"}
+                    </button>
+                  </div>
+
+                  <form
+                    onSubmit={(e) => void handleDeleteAccount(e)}
+                    className="flex flex-col gap-3 rounded-lg border border-red-400/25 bg-red-950/20 p-4"
+                  >
+                    <h3 className="font-gta flex items-center gap-2 text-sm font-extrabold tracking-wider text-red-300 uppercase">
+                      <Trash2 className="size-4" />
+                      Excluir Conta Permanentemente
+                    </h3>
+                    <p className="text-[11px] leading-relaxed text-white/65">
+                      Esta ação revoga todas as sessões e remove definitivamente
+                      seus dados pessoais e checklist na nuvem.
+                    </p>
+                    <input
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                      value={deletePassword}
+                      onChange={(e) => setDeletePassword(e.target.value)}
+                      placeholder="Confirme sua senha atual para excluir"
+                      className="h-10 rounded border border-red-400/30 bg-black/40 px-3 text-sm text-white placeholder:text-white/40 focus:border-red-300 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={deletingAccount || !deletePassword}
+                      className="font-gta inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded bg-red-600 px-4 text-xs font-extrabold tracking-wider text-white uppercase transition hover:bg-red-500 disabled:opacity-50"
+                    >
+                      <Trash2 className="size-3.5" />
+                      {deletingAccount
+                        ? "Excluindo conta..."
+                        : "Excluir Conta Definitivamente"}
+                    </button>
+                  </form>
+                </div>
               </section>
             ) : (
           <div className="flex flex-col gap-8">

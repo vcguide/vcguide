@@ -79,27 +79,31 @@ export class GeoIpResolver {
     const timeout = setTimeout(() => controller.abort(), 1400);
     try {
       const res = await fetch(
-        `http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,countryCode,city,lat,lon`,
+        `https://get.geojs.io/v1/ip/geo/${encodeURIComponent(ip)}.json`,
         { signal: controller.signal }
       );
       if (!res.ok) return;
 
       const data = (await res.json()) as {
-        status?: string;
-        countryCode?: string;
+        country?: string;
         city?: string;
-        lat?: number;
-        lon?: number;
+        latitude?: string | number;
+        longitude?: string | number;
       };
-      if (data.status !== "success") return;
+      const latNum =
+        data.latitude !== undefined ? Number(data.latitude) : Number.NaN;
+      const lonNum =
+        data.longitude !== undefined ? Number(data.longitude) : Number.NaN;
 
       const resolved: GeoIpLocation = {
-        countryCode: data.countryCode ? data.countryCode.slice(0, 8).toUpperCase() : null,
+        countryCode: data.country ? data.country.slice(0, 8).toUpperCase() : null,
         city: data.city ? data.city.slice(0, 100) : null,
-        lat: typeof data.lat === "number" && Number.isFinite(data.lat) ? data.lat : null,
-        lon: typeof data.lon === "number" && Number.isFinite(data.lon) ? data.lon : null,
+        lat: Number.isFinite(latNum) ? latNum : null,
+        lon: Number.isFinite(lonNum) ? lonNum : null,
       };
-      await this.cache.setJson(cacheKey, resolved, GEO_TTL_SECONDS);
+      if (resolved.countryCode || resolved.city) {
+        await this.cache.setJson(cacheKey, resolved, GEO_TTL_SECONDS);
+      }
     } catch {
       /* Ignore transient GeoIP lookup failures */
     } finally {

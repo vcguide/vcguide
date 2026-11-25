@@ -6,6 +6,8 @@
   "auth.logout.success": "Session closed securely.",
   "auth.refresh.success": "Session renewed successfully.",
   "auth.me.success": "Authenticated profile loaded successfully.",
+  "account.exported.success": "Personal data portability export (LGPD Art. 18) generated successfully.",
+  "account.deleted.success": "Your account and linked personal data have been permanently deleted.",
   "auth.error.invalid_credentials": "Invalid username/email or password.",
   "auth.error.username_taken": "This @username handle is already in use.",
   "auth.error.email_taken": "This email address is already registered.",

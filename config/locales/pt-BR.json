@@ -6,6 +6,8 @@
   "auth.logout.success": "Sessão encerrada com segurança.",
   "auth.refresh.success": "Sessão renovada com sucesso.",
   "auth.me.success": "Perfil autenticado carregado com sucesso.",
+  "account.exported.success": "Portabilidade dos seus dados pessoais (LGPD Art. 18) gerada com sucesso.",
+  "account.deleted.success": "Sua conta e os dados pessoais vinculados foram excluídos permanentemente.",
   "auth.error.invalid_credentials": "Usuário/e-mail ou senha incorretos.",
   "auth.error.username_taken": "Este @usuário já está em uso por outra conta.",
   "auth.error.email_taken": "Este endereço de e-mail já está cadastrado.",
