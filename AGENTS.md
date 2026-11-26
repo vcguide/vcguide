@@ -48,7 +48,8 @@ Projeto brasileiro de mapa interativo para **GTA 6 (Leonida & Vice City)** const
 ## Regras & Catálogo de Agent Skills (`.agents/`)
 
 - **Regra Global Sempre Ativa**: `.agents/rules/engineering-standards.md`
-- **Customizadas do Projeto (6)**: `gta6maps-architecture`, `gta6maps-config`, `gta6maps-postgres`, `gta6maps-redis`, `gta6maps-maplibre`, `gta6maps-observability`
+- **Constituição & Fluxo SDD (`github/spec-kit`)**: `.specify/memory/constitution.md` + `.agents/skills/spec-kit/` (`specs/<NNN-feature>/` para especificar, planejar, quebrar tarefas e auditar novas funcionalidades)
+- **Customizadas do Projeto (7)**: `gta6maps-architecture`, `gta6maps-config`, `gta6maps-postgres`, `gta6maps-redis`, `gta6maps-maplibre`, `gta6maps-observability`, `spec-kit`
 - **Frontend, React, Next.js & UI**: `vercel-react-best-practices`, `vercel-composition-patterns`, `web-design-guidelines`, `next-bundle-optimizer`, `next-cache-components-optimizer`, `frontend-design`, `shadcn`
 - **Backend, TypeScript, Auth & Segurança**: `api-and-interface-design`, `code-review-and-quality`, `domain-modeling`, `differential-review`
 - **Banco de Dados & Cache**: `postgres-best-practices`, `drizzle-best-practices`, `redis-core`
