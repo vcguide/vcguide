@@ -183,7 +183,7 @@ export function NewMarkerDrawer({
                   >
                     {regions.map((reg) => (
                       <option key={reg.slug} value={reg.slug}>
-                        {reg.namePt}
+                        {language === "en-US" ? reg.nameEn : reg.namePt}
                       </option>
                     ))}
                   </select>

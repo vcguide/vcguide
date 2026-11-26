@@ -170,7 +170,9 @@ export function CommandPalette({
                       <AssetIcon iconKey={pin.properties.iconKey} size="sm" />
                       <div className="min-w-0">
                         <div className="truncate text-xs font-bold text-white">
-                          {pin.properties.titlePt}
+                          {language === "en-US" && pin.properties.titleEn
+                            ? pin.properties.titleEn
+                            : pin.properties.titlePt}
                         </div>
                         <div className="truncate text-[10px] text-zinc-400">
                           {pin.properties.categoryNamePt}

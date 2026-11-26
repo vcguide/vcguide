@@ -215,7 +215,7 @@
     "mod-shops": {
       "path": "/assets/icons/mod-shops.svg",
       "colorHex": "#0891b2",
-      "labelPt": "Oficinas de Tuning (Mod Shops)"
+      "labelPt": "Oficinas de Tuning"
     },
     "car-washes": {
       "path": "/assets/icons/car-washes.svg",
@@ -225,7 +225,7 @@
     "ev-chargers": {
       "path": "/assets/icons/ev-chargers.svg",
       "colorHex": "#22c55e",
-      "labelPt": "Carregadores Elétricos (EV)"
+      "labelPt": "Carregadores Elétricos"
     },
     "garages": {
       "path": "/assets/icons/garages.svg",
@@ -240,7 +240,7 @@
     "atms": {
       "path": "/assets/icons/atms.svg",
       "colorHex": "#10b981",
-      "labelPt": "Caixas Eletrônicos (ATMs)"
+      "labelPt": "Caixas Eletrônicos"
     },
     "train-stations": {
       "path": "/assets/icons/train-stations.svg",
@@ -255,12 +255,12 @@
     "ferry-terminals": {
       "path": "/assets/icons/ferry-terminals.svg",
       "colorHex": "#0369a1",
-      "labelPt": "Terminais de Balsa (Ferry)"
+      "labelPt": "Terminais de Balsa"
     },
     "smash-n-grabs": {
       "path": "/assets/icons/smash-n-grabs.svg",
       "colorHex": "#16a34a",
-      "labelPt": "Assaltos Rápidos (Smash 'n' Grabs)"
+      "labelPt": "Assaltos Rápidos"
     },
     "gang-operations": {
       "path": "/assets/icons/gang-operations.svg",
@@ -275,7 +275,7 @@
     "payday-loans": {
       "path": "/assets/icons/payday-loans.svg",
       "colorHex": "#22c55e",
-      "labelPt": "Agências de Empréstimo (Payday Loans)"
+      "labelPt": "Agências de Empréstimo"
     },
     "kitty-litter-labs": {
       "path": "/assets/icons/kitty-litter-labs.svg",
@@ -290,7 +290,7 @@
     "safes": {
       "path": "/assets/icons/safes.svg",
       "colorHex": "#059669",
-      "labelPt": "Cofres (Safes)"
+      "labelPt": "Cofres"
     },
     "delivery-points": {
       "path": "/assets/icons/delivery-points.svg",
@@ -330,7 +330,7 @@
     "safehouses": {
       "path": "/assets/icons/safehouses.svg",
       "colorHex": "#10b981",
-      "labelPt": "Esconderijos (Safehouses)"
+      "labelPt": "Esconderijos"
     },
     "races": {
       "path": "/assets/icons/races.svg",
@@ -340,7 +340,7 @@
     "stunt-jumps": {
       "path": "/assets/icons/stunt-jumps.svg",
       "colorHex": "#e11d48",
-      "labelPt": "Saltos Únicos (Stunt Jumps)"
+      "labelPt": "Saltos Únicos"
     },
     "aerial-stunts": {
       "path": "/assets/icons/aerial-stunts.svg",
@@ -350,7 +350,7 @@
     "base-jumps": {
       "path": "/assets/icons/base-jumps.svg",
       "colorHex": "#14b8a6",
-      "labelPt": "Saltos de Paraquedas (BASE Jumps)"
+      "labelPt": "Saltos de Paraquedas"
     },
     "shooting-ranges": {
       "path": "/assets/icons/shooting-ranges.svg",
@@ -385,12 +385,12 @@
     "strip-clubs": {
       "path": "/assets/icons/strip-clubs.svg",
       "colorHex": "#ec4899",
-      "labelPt": "Vida Noturna & Strip Clubs"
+      "labelPt": "Vida Noturna & Clubes"
     },
     "arcade-games": {
       "path": "/assets/icons/arcade-games.svg",
       "colorHex": "#8b5cf6",
-      "labelPt": "Fliperamas (Arcade Games)"
+      "labelPt": "Fliperamas"
     },
     "pool-tables": {
       "path": "/assets/icons/pool-tables.svg",
@@ -425,7 +425,7 @@
     "oddities": {
       "path": "/assets/icons/oddities.svg",
       "colorHex": "#a855f7",
-      "labelPt": "Curiosidades & Mistérios (Oddities)"
+      "labelPt": "Curiosidades & Mistérios"
     },
     "landmarks": {
       "path": "/assets/icons/landmarks.svg",

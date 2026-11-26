@@ -10,7 +10,12 @@ async function bootstrap(): Promise<void> {
   if (env.values.AUTO_MIGRATE) {
     app.log.info("Executando inicializacao automatica do PostgreSQL (schema + seed JSON)...");
     await initializeDatabase();
-    app.log.info("PostgreSQL inicializado e sincronizado com sucesso.");
+    await Promise.allSettled([
+      cache.deleteByPrefix("pins:"),
+      cache.deleteByPrefix("catalog:"),
+      cache.deleteByPrefix("cheats:"),
+    ]);
+    app.log.info("PostgreSQL inicializado e cache público sincronizado com sucesso.");
   }
 
   const runPruning = async () => {

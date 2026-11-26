@@ -120,7 +120,12 @@ export default function LeonidaMap({
   }, [onSelectPin, onAddPersonalNoteAt, onRemovePersonalNote]);
 
   const assets = useAssets();
-  const { t } = useTranslation();
+  const { language, t } = useTranslation();
+  const languageRef = useRef(language);
+
+  useEffect(() => {
+    languageRef.current = language;
+  }, [language]);
 
   const regionLabelsCollection = useMemo(
     () =>
@@ -381,7 +386,11 @@ export default function LeonidaMap({
           const titleSpan = document.createElement("span");
           titleSpan.style.cssText =
             "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
-          titleSpan.textContent = String(props.titlePt ?? props.slug ?? "Pino");
+          const localizedTitle =
+            languageRef.current === "en-US" && props.titleEn
+              ? props.titleEn
+              : props.titlePt;
+          titleSpan.textContent = String(localizedTitle ?? props.slug ?? "Pino");
 
           const catSpan = document.createElement("span");
           catSpan.style.cssText =
@@ -428,7 +437,11 @@ export default function LeonidaMap({
       const titleEl = document.createElement("div");
       titleEl.style.cssText =
         "font-size:13px;font-weight:700;color:#fafafa;line-height:1.25;";
-      titleEl.textContent = String(props.titlePt ?? "");
+      const hoverTitle =
+        languageRef.current === "en-US" && props.titleEn
+          ? props.titleEn
+          : props.titlePt;
+      titleEl.textContent = String(hoverTitle ?? "");
       wrapper.appendChild(titleEl);
 
       const metaEl = document.createElement("div");

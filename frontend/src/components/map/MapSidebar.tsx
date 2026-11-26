@@ -360,7 +360,10 @@ export function MapSidebar({
                     onClick={() => onJumpRegion(region)}
                     className="font-gta shrink-0 cursor-pointer rounded border border-white/15 bg-white/[0.04] px-2.5 py-1 text-xs font-bold tracking-wider text-white/85 uppercase transition hover:border-white hover:bg-white hover:text-[#141026]"
                   >
-                    {region.namePt.replace(/ \(.*\)$/, "")}
+                    {(language === "en-US" ? region.nameEn : region.namePt).replace(
+                      / \(.*\)$/,
+                      ""
+                    )}
                   </button>
                 ))}
             </div>

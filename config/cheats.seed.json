@@ -25,7 +25,7 @@
     },
     {
       "slug": "aumentar-calor-policial",
-      "titlePt": "Aumentar Nível de Alerta (Heat)",
+      "titlePt": "Aumentar Nível de Alerta",
       "effectPt": "Aumenta o nível de alerta policial. Desbloqueio: escapar de 3 estrelas 25 vezes.",
       "category": "player",
       "codePs5": "LEFT, DOWN, RIGHT, DOWN, UP, DOWN, UP",
@@ -48,7 +48,7 @@
     {
       "slug": "foco-ilimitado",
       "titlePt": "Foco Ilimitado (Câmera Lenta)",
-      "effectPt": "Barra de foco infinita. Desbloqueio: concluir a história principal ou 100 headshots.",
+      "effectPt": "Barra de foco infinita. Desbloqueio: concluir a história principal ou 100 tiros na cabeça.",
       "category": "player",
       "codePs5": "DOWN, UP, UP, DOWN, UP, DOWN, UP, DOWN, UP, RIGHT",
       "codeXbox": "DOWN, UP, UP, DOWN, UP, DOWN, UP, DOWN, UP, RIGHT",
@@ -91,7 +91,7 @@
     },
     {
       "slug": "sem-recarga",
-      "titlePt": "Sem Recarga (No Reload)",
+      "titlePt": "Sem Recarga",
       "effectPt": "Atire continuamente sem precisar recarregar. Desbloqueio: 25 medalhas de ouro nos estandes de tiro.",
       "category": "weapons",
       "codePs5": "DOWN, UP, RIGHT, DOWN, LEFT, LEFT, UP, DOWN, DOWN, UP",
@@ -113,7 +113,7 @@
     },
     {
       "slug": "projeteis-explosivos",
-      "titlePt": "Projéteis Explosivos (Exploding Balls)",
+      "titlePt": "Projéteis Explosivos",
       "effectPt": "Objetos arremessados e projéteis causam explosão no impacto. Desbloqueio: causar dano explosivo em 20 inimigos.",
       "category": "weapons",
       "codePs5": "DOWN, UP, LEFT, LEFT, RIGHT, DOWN, DOWN, UP, RIGHT",
@@ -124,7 +124,7 @@
     },
     {
       "slug": "forca-veicular",
-      "titlePt": "Força Veicular (Vehicle Force)",
+      "titlePt": "Força Veicular",
       "effectPt": "Aumenta o impacto de colisões com veículos. Desbloqueio: derrotar 25 inimigos usando um veículo.",
       "category": "weapons",
       "codePs5": "DOWN, UP, LEFT, LEFT, RIGHT, DOWN, LEFT, UP, DOWN",
