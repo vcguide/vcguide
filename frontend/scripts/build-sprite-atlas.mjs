@@ -1,10 +1,13 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
 const repoDir = path.resolve(rootDir, "..");
+const require = createRequire(import.meta.url);
+const sharp = require(path.join(rootDir, "node_modules", "sharp"));
 const assetsConfigPath = path.join(repoDir, "config", "assets.config.json");
 const publicDir = path.join(rootDir, "public");
 const spritesDir = path.join(publicDir, "assets", "sprites");
@@ -34,13 +37,15 @@ try {
     if (srcPath.toLowerCase().endsWith(".svg")) {
       const svgOutDir = path.join(tmpDir, "svgs");
       fs.mkdirSync(svgOutDir, { recursive: true });
-      execFileSync("qlmanage", ["-t", "-s", String(ICON_BOX * 2), "-o", svgOutDir, srcPath], {
-        stdio: "ignore",
-      });
-      const candidate = path.join(svgOutDir, `${path.basename(srcPath)}.png`);
-      if (!fs.existsSync(candidate)) {
-        throw new Error(`Failed to rasterize SVG with qlmanage: ${srcPath}`);
-      }
+      const candidate = path.join(svgOutDir, `${key}.png`);
+      await sharp(srcPath, { density: 300 })
+        .resize(ICON_BOX, ICON_BOX, {
+          fit: "contain",
+          background: { r: 0, g: 0, b: 0, alpha: 0 },
+        })
+        .ensureAlpha()
+        .png()
+        .toFile(candidate);
       pngPath = candidate;
     }
 
@@ -74,6 +79,8 @@ for idx, item in enumerate(items):
     y0 = row * tile
 
     src = Image.open(item["pngPath"]).convert("RGBA")
+    if src.getpixel((0, 0))[3] != 0:
+        raise RuntimeError(f"Non-transparent corner detected in rasterized icon {item['key']}: {src.getpixel((0, 0))}")
     src.thumbnail((box, box), Image.Resampling.LANCZOS)
 
     tile_img = Image.new("RGBA", (tile, tile), (0, 0, 0, 0))

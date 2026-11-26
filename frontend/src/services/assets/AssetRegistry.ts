@@ -77,7 +77,9 @@ export class AssetRegistry {
     const atlasMap = await this.loadAtlasMetadata();
 
     if (atlasMap) {
-      const spriteImg = await this.loadHtmlImage(this.config.sprites.atlasImage);
+      const spriteImg = await this.loadHtmlImage(
+        this.withAssetVersion(this.config.sprites.atlasImage)
+      );
       if (spriteImg) {
         const scratch = document.createElement("canvas");
         const ctx = scratch.getContext("2d", { willReadFrequently: true });
@@ -144,9 +146,12 @@ export class AssetRegistry {
     { x: number; y: number; width: number; height: number; pixelRatio?: number }
   > | null> {
     try {
-      const res = await fetch(this.config.sprites.atlasJson, {
-        cache: "force-cache",
-      });
+      const res = await fetch(
+        this.withAssetVersion(this.config.sprites.atlasJson),
+        {
+          cache: "force-cache",
+        }
+      );
       if (!res.ok) return null;
       return (await res.json()) as Record<
         string,
@@ -155,6 +160,13 @@ export class AssetRegistry {
     } catch {
       return null;
     }
+  }
+
+  private withAssetVersion(url: string): string {
+    const version = this.config.version?.trim();
+    if (!version) return url;
+    const sep = url.includes("?") ? "&" : "?";
+    return `${url}${sep}v=${encodeURIComponent(version)}`;
   }
 
   private loadHtmlImage(url: string): Promise<HTMLImageElement | null> {
