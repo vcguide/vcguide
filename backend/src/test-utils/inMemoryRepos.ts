@@ -11,20 +11,31 @@ import type {
   AdminUserItem,
   AnalyticsEventInput,
   CategoryCountRecord,
+  CharacterCode,
   CheatCodeRecord,
   CreateUserRepoInput,
+  EasterEggGuideDetailRecord,
+  EasterEggGuideSummaryRecord,
+  EasterEggStepRecord,
+  GarageEntryRecord,
   IAdminOpsRepository,
   ICacheService,
   ICheatRepository,
   IChecklistRepository,
   ICommunityRepository,
   IDatabaseClient,
+  IEasterEggRepository,
+  IFashionRepository,
   IPasswordHasher,
   IPinRepository,
   IRoleRepository,
   ISessionRepository,
   ITelemetryRepository,
   IUserRepository,
+  IVehicleRepository,
+  OutfitDetailRecord,
+  OutfitItemDetailRecord,
+  OutfitRecord,
   PaginatedResult,
   PinDetailRecord,
   PinSubmissionRecord,
@@ -34,9 +45,12 @@ import type {
   RoleHistoryRecord,
   RoleRecord,
   SessionRecord,
+  StoreItemRecord,
+  UserEasterEggStepProgressRecord,
   UserPersonalDataExport,
   UserPreferencesRecord,
   UserRecord,
+  VehicleRecord,
 } from "../domain/interfaces/index.js";
 
 export function createInMemoryCache(): {
@@ -116,7 +130,19 @@ export function createInMemoryAuthDeps() {
       prefix: "",
       colorHex: "#94a3b8",
       weight: 10,
-      permissions: ["pins:read", "checklist:own"],
+      permissions: [
+        "pins:read",
+        "checklist:own",
+        "pins:submit",
+        "videos:submit",
+        "tips:submit",
+        "fashion:submit_item",
+        "outfits:create",
+        "outfits:vote",
+        "vehicles:track",
+        "easter_eggs:track",
+        "easter_eggs:submit_step",
+      ],
       isSystem: true,
       isDefault: true,
       createdAt: now,
@@ -1237,5 +1263,635 @@ export function createInMemoryAdminOpsRepo(): IAdminOpsRepository {
       limit: options?.limit ?? 50,
       offset: options?.offset ?? 0,
     }),
+  };
+}
+
+function buildSeedPinLookup(registry: ConfigRegistry) {
+  const map = new Map<
+    string,
+    { id: number; slug: string; titlePt: string; regionSlug: string; x: number; y: number }
+  >();
+  const pinsSeed = registry.getPinsSeedConfig().pins;
+  pinsSeed.forEach((p, idx) => {
+    map.set(p.slug, {
+      id: idx + 1,
+      slug: p.slug,
+      titlePt: p.titlePt,
+      regionSlug: p.regionSlug,
+      x: p.x,
+      y: p.y,
+    });
+  });
+  return map;
+}
+
+export function createInMemoryFashionRepo(
+  registry: ConfigRegistry
+): IFashionRepository {
+  const now = Date.now();
+  const pinBySlug = buildSeedPinLookup(registry);
+  const fashionCfg = registry.getFashionConfig();
+
+  let nextItemId = 1;
+  let nextOutfitId = 1;
+  let nextOutfitItemId = 1;
+
+  const storeItemsList: StoreItemRecord[] = [];
+  const itemBySlug = new Map<string, StoreItemRecord>();
+
+  for (const item of fashionCfg.items) {
+    const pin = pinBySlug.get(item.storePinSlug);
+    if (!pin) continue;
+    const rec: StoreItemRecord = {
+      id: nextItemId++,
+      slug: item.slug,
+      storePinId: pin.id,
+      storePinSlug: pin.slug,
+      storePinTitlePt: pin.titlePt,
+      characterCode: item.characterCode,
+      slotCode: item.slotCode,
+      namePt: item.namePt,
+      nameEn: item.nameEn ?? null,
+      brandName: item.brandName ?? null,
+      priceUsd: item.priceUsd,
+      colorNamePt: item.colorNamePt ?? null,
+      colorNameEn: item.colorNameEn ?? null,
+      imageUrl: item.imageUrl ?? null,
+      unlockRequirementPt: item.unlockRequirementPt ?? null,
+      unlockRequirementEn: item.unlockRequirementEn ?? null,
+      status: "approved",
+      verified: item.verified,
+      submittedByUserId: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    storeItemsList.push(rec);
+    itemBySlug.set(rec.slug, rec);
+  }
+
+  const outfitsList: OutfitDetailRecord[] = [];
+  const votesByOutfitSlug = new Map<string, Set<number>>();
+  const savesByOutfitSlug = new Map<string, Set<number>>();
+
+  for (const outfit of fashionCfg.outfits) {
+    const items: OutfitItemDetailRecord[] = [];
+    for (const piece of outfit.items) {
+      const item = itemBySlug.get(piece.itemSlug);
+      if (!item) continue;
+      items.push({
+        id: nextOutfitItemId++,
+        storeItemId: item.id,
+        itemSlug: item.slug,
+        slotCode: piece.slotCode,
+        sortOrder: piece.sortOrder,
+        namePt: item.namePt,
+        nameEn: item.nameEn,
+        brandName: item.brandName,
+        priceUsd: item.priceUsd,
+        colorNamePt: item.colorNamePt,
+        colorNameEn: item.colorNameEn,
+        imageUrl: item.imageUrl,
+        storePinId: item.storePinId,
+        storePinSlug: item.storePinSlug,
+        storePinTitlePt: item.storePinTitlePt,
+        notesPt: piece.notesPt ?? null,
+        notesEn: piece.notesEn ?? null,
+      });
+    }
+    const storePinSlugs = Array.from(new Set(items.map((i) => i.storePinSlug)));
+    outfitsList.push({
+      id: nextOutfitId++,
+      slug: outfit.slug,
+      authorUserId: null,
+      authorUsername: null,
+      characterCode: outfit.characterCode,
+      titlePt: outfit.titlePt,
+      titleEn: outfit.titleEn ?? null,
+      descriptionPt: outfit.descriptionPt ?? null,
+      descriptionEn: outfit.descriptionEn ?? null,
+      styleTag: outfit.styleTag,
+      totalPriceUsd: outfit.totalPriceUsd,
+      coverImageUrl: outfit.coverImageUrl ?? null,
+      votesCount: 1,
+      savesCount: 0,
+      featured: outfit.featured,
+      verified: outfit.verified,
+      status: outfit.status,
+      itemsCount: items.length,
+      storePinSlugs,
+      items,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  const toSummary = (detail: OutfitDetailRecord): OutfitRecord => {
+    const { items: omitted, ...summary } = detail;
+    void omitted;
+    return summary;
+  };
+
+  return {
+    listStoreItemsByPinId: async (pinId, filters) =>
+      storeItemsList.filter((item) => {
+        if (item.storePinId !== pinId || item.status !== "approved") return false;
+        if (filters?.characterCode && item.characterCode !== filters.characterCode) {
+          return false;
+        }
+        if (filters?.slotCode && item.slotCode !== filters.slotCode) return false;
+        return true;
+      }),
+    listApprovedStoreItems: async (filters) =>
+      storeItemsList.filter((item) => {
+        if (item.status !== "approved") return false;
+        if (filters?.characterCode && item.characterCode !== filters.characterCode) {
+          return false;
+        }
+        if (filters?.slotCode && item.slotCode !== filters.slotCode) return false;
+        if (filters?.q?.trim()) {
+          const needle = filters.q.trim().toLowerCase();
+          const hay = `${item.namePt} ${item.nameEn ?? ""} ${item.brandName ?? ""}`.toLowerCase();
+          if (!hay.includes(needle)) return false;
+        }
+        return true;
+      }),
+    findStoreItemsByIds: async (ids) =>
+      storeItemsList.filter(
+        (item) => ids.includes(item.id) && item.status === "approved"
+      ),
+    createStoreItem: async (input) => {
+      const pinInfo = Array.from(pinBySlug.values()).find(
+        (p) => p.id === input.storePinId
+      );
+      const created: StoreItemRecord = {
+        id: nextItemId++,
+        slug: input.slug,
+        storePinId: input.storePinId,
+        storePinSlug: pinInfo?.slug ?? String(input.storePinId),
+        storePinTitlePt: pinInfo?.titlePt ?? "",
+        characterCode: input.characterCode as CharacterCode,
+        slotCode: input.slotCode,
+        namePt: input.namePt,
+        nameEn: input.nameEn ?? null,
+        brandName: input.brandName ?? null,
+        priceUsd: input.priceUsd,
+        colorNamePt: input.colorNamePt ?? null,
+        colorNameEn: input.colorNameEn ?? null,
+        imageUrl: input.imageUrl ?? null,
+        unlockRequirementPt: input.unlockRequirementPt ?? null,
+        unlockRequirementEn: input.unlockRequirementEn ?? null,
+        status: input.status,
+        verified: input.verified,
+        submittedByUserId: input.submittedByUserId,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      };
+      storeItemsList.push(created);
+      return created;
+    },
+    listOutfits: async (query) => {
+      const filtered = outfitsList.filter((o) => {
+        if (o.status !== "approved") return false;
+        if (query.characterCode && o.characterCode !== query.characterCode) {
+          return false;
+        }
+        if (query.styleTag && o.styleTag !== query.styleTag) return false;
+        if (query.q?.trim()) {
+          const needle = query.q.trim().toLowerCase();
+          const hay = `${o.titlePt} ${o.titleEn ?? ""} ${o.descriptionPt ?? ""} ${o.styleTag}`.toLowerCase();
+          if (!hay.includes(needle)) return false;
+        }
+        return true;
+      });
+      const sorted = [...filtered].sort((a, b) =>
+        query.sort === "recent"
+          ? b.createdAt - a.createdAt || b.id - a.id
+          : Number(b.featured) - Number(a.featured) ||
+            b.votesCount - a.votesCount ||
+            b.createdAt - a.createdAt
+      );
+      const sliced = sorted
+        .slice(query.offset, query.offset + query.limit)
+        .map(toSummary);
+      return {
+        items: sliced,
+        total: sorted.length,
+        limit: query.limit,
+        offset: query.offset,
+      };
+    },
+    findOutfitBySlug: async (slug) =>
+      outfitsList.find((o) => o.slug === slug && o.status === "approved") ?? null,
+    createOutfit: async (input) => {
+      const ts = Date.now();
+      const hydratedItems: OutfitItemDetailRecord[] = [];
+      for (const piece of input.items) {
+        const item = storeItemsList.find((i) => i.id === piece.storeItemId);
+        if (!item) continue;
+        hydratedItems.push({
+          id: nextOutfitItemId++,
+          storeItemId: item.id,
+          itemSlug: item.slug,
+          slotCode: piece.slotCode,
+          sortOrder: piece.sortOrder,
+          namePt: item.namePt,
+          nameEn: item.nameEn,
+          brandName: item.brandName,
+          priceUsd: item.priceUsd,
+          colorNamePt: item.colorNamePt,
+          colorNameEn: item.colorNameEn,
+          imageUrl: item.imageUrl,
+          storePinId: item.storePinId,
+          storePinSlug: item.storePinSlug,
+          storePinTitlePt: item.storePinTitlePt,
+          notesPt: piece.notesPt ?? null,
+          notesEn: piece.notesEn ?? null,
+        });
+      }
+      const created: OutfitDetailRecord = {
+        id: nextOutfitId++,
+        slug: input.slug,
+        authorUserId: input.authorUserId,
+        authorUsername: null,
+        characterCode: input.characterCode,
+        titlePt: input.titlePt,
+        titleEn: input.titleEn ?? null,
+        descriptionPt: input.descriptionPt ?? null,
+        descriptionEn: input.descriptionEn ?? null,
+        styleTag: input.styleTag,
+        totalPriceUsd: input.totalPriceUsd,
+        coverImageUrl: input.coverImageUrl ?? null,
+        votesCount: 1,
+        savesCount: 0,
+        featured: false,
+        verified: input.verified,
+        status: input.status,
+        itemsCount: hydratedItems.length,
+        storePinSlugs: Array.from(new Set(hydratedItems.map((i) => i.storePinSlug))),
+        items: hydratedItems,
+        createdAt: ts,
+        updatedAt: ts,
+      };
+      outfitsList.unshift(created);
+      return created;
+    },
+    toggleOutfitVote: async (slug, userId) => {
+      const outfit = outfitsList.find(
+        (o) => o.slug === slug && o.status === "approved"
+      );
+      if (!outfit) return null;
+      const voters = votesByOutfitSlug.get(slug) ?? new Set<number>();
+      let voted: boolean;
+      if (voters.has(userId)) {
+        voters.delete(userId);
+        voted = false;
+        outfit.votesCount = Math.max(0, outfit.votesCount - 1);
+      } else {
+        voters.add(userId);
+        voted = true;
+        outfit.votesCount += 1;
+      }
+      votesByOutfitSlug.set(slug, voters);
+      return {
+        outfitId: outfit.id,
+        slug: outfit.slug,
+        voted,
+        votesCount: outfit.votesCount,
+      };
+    },
+    saveOutfit: async (slug, userId) => {
+      const outfit = outfitsList.find(
+        (o) => o.slug === slug && o.status === "approved"
+      );
+      if (!outfit) return null;
+      const savers = savesByOutfitSlug.get(slug) ?? new Set<number>();
+      if (!savers.has(userId)) {
+        savers.add(userId);
+        outfit.savesCount += 1;
+      }
+      savesByOutfitSlug.set(slug, savers);
+      return {
+        outfitId: outfit.id,
+        slug: outfit.slug,
+        saved: true,
+        savesCount: outfit.savesCount,
+      };
+    },
+    unsaveOutfit: async (slug, userId) => {
+      const outfit = outfitsList.find((o) => o.slug === slug);
+      if (!outfit) return null;
+      const savers = savesByOutfitSlug.get(slug) ?? new Set<number>();
+      if (savers.delete(userId)) {
+        outfit.savesCount = Math.max(0, outfit.savesCount - 1);
+      }
+      savesByOutfitSlug.set(slug, savers);
+      return {
+        outfitId: outfit.id,
+        slug: outfit.slug,
+        saved: false,
+        savesCount: outfit.savesCount,
+      };
+    },
+    listUserOutfits: async (userId) => {
+      const created = outfitsList
+        .filter((o) => o.authorUserId === userId)
+        .map(toSummary);
+      const saved = outfitsList
+        .filter((o) => savesByOutfitSlug.get(o.slug)?.has(userId))
+        .map(toSummary);
+      return { created, saved };
+    },
+  };
+}
+
+export function createInMemoryVehicleRepo(
+  registry: ConfigRegistry
+): IVehicleRepository {
+  const now = Date.now();
+  const pinBySlug = buildSeedPinLookup(registry);
+  const vehiclesCfg = registry.getVehiclesConfig();
+
+  let nextVehicleId = 1;
+  let nextLocationId = 1;
+  const vehiclesList: VehicleRecord[] = [];
+
+  for (const v of vehiclesCfg.vehicles) {
+    const modShopPin = v.recommendedModShopPinSlug
+      ? pinBySlug.get(v.recommendedModShopPinSlug)
+      : undefined;
+
+    const locations = v.locations
+      .map((loc) => {
+        const pin = pinBySlug.get(loc.pinSlug);
+        if (!pin) return null;
+        return {
+          id: nextLocationId++,
+          pinId: pin.id,
+          pinSlug: pin.slug,
+          pinTitlePt: pin.titlePt,
+          regionSlug: pin.regionSlug,
+          x: pin.x,
+          y: pin.y,
+          spawnType: loc.spawnType,
+          conditionPt: loc.conditionPt ?? null,
+          conditionEn: loc.conditionEn ?? null,
+        };
+      })
+      .filter((loc): loc is NonNullable<typeof loc> => loc !== null);
+
+    vehiclesList.push({
+      id: nextVehicleId++,
+      slug: v.slug,
+      manufacturer: v.manufacturer,
+      modelName: v.modelName,
+      vehicleClass: v.vehicleClass,
+      acquisitionMethod: v.acquisitionMethod,
+      priceUsd: v.priceUsd ?? null,
+      topSpeedMph: v.topSpeedMph ?? null,
+      accelerationScore: v.accelerationScore ?? null,
+      handlingScore: v.handlingScore ?? null,
+      keyClonerRequired: v.keyClonerRequired,
+      wainkCompatible: v.wainkCompatible,
+      recommendedModShopPinId: modShopPin?.id ?? null,
+      recommendedModShopPinSlug: modShopPin?.slug ?? null,
+      recommendedModShopTitlePt: modShopPin?.titlePt ?? null,
+      imageUrl: v.imageUrl ?? null,
+      descriptionPt: v.descriptionPt,
+      descriptionEn: v.descriptionEn ?? null,
+      verified: v.verified,
+      locations,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  const garageByUser = new Map<number, Map<number, GarageEntryRecord>>();
+
+  return {
+    listVehicles: async (query) => {
+      const filtered = vehiclesList.filter((v) => {
+        if (query.vehicleClass && v.vehicleClass !== query.vehicleClass) {
+          return false;
+        }
+        if (
+          query.acquisitionMethod &&
+          v.acquisitionMethod !== query.acquisitionMethod
+        ) {
+          return false;
+        }
+        if (
+          query.keyClonerRequired !== undefined &&
+          v.keyClonerRequired !== query.keyClonerRequired
+        ) {
+          return false;
+        }
+        if (
+          query.wainkCompatible !== undefined &&
+          v.wainkCompatible !== query.wainkCompatible
+        ) {
+          return false;
+        }
+        if (query.q?.trim()) {
+          const needle = query.q.trim().toLowerCase();
+          const hay = `${v.manufacturer} ${v.modelName} ${v.descriptionPt}`.toLowerCase();
+          if (!hay.includes(needle)) return false;
+        }
+        return true;
+      });
+      return {
+        items: filtered.slice(query.offset, query.offset + query.limit),
+        total: filtered.length,
+        limit: query.limit,
+        offset: query.offset,
+      };
+    },
+    findVehicleBySlug: async (slug) =>
+      vehiclesList.find((v) => v.slug === slug) ?? null,
+    listVehiclesByPinId: async (pinId) =>
+      vehiclesList.filter(
+        (v) =>
+          v.recommendedModShopPinId === pinId ||
+          v.locations.some((loc) => loc.pinId === pinId)
+      ),
+    existsVehicleById: async (vehicleId) =>
+      vehiclesList.some((v) => v.id === vehicleId),
+    listUserGarage: async (userId) =>
+      Array.from(garageByUser.get(userId)?.values() ?? []),
+    addToGarage: async (userId, vehicleId, nickname) => {
+      const entries =
+        garageByUser.get(userId) ?? new Map<number, GarageEntryRecord>();
+      const entry: GarageEntryRecord = {
+        vehicleId,
+        nickname: nickname ?? null,
+        ownedAt: entries.get(vehicleId)?.ownedAt ?? Date.now(),
+      };
+      entries.set(vehicleId, entry);
+      garageByUser.set(userId, entries);
+      return entry;
+    },
+    removeFromGarage: async (userId, vehicleId) => {
+      const entries = garageByUser.get(userId);
+      if (!entries) return false;
+      return entries.delete(vehicleId);
+    },
+  };
+}
+
+export function createInMemoryEasterEggRepo(
+  registry: ConfigRegistry
+): IEasterEggRepository {
+  const now = Date.now();
+  const pinBySlug = buildSeedPinLookup(registry);
+  const eeCfg = registry.getEasterEggsConfig();
+
+  let nextGuideId = 1;
+  let nextStepId = 1;
+  const guidesList: EasterEggGuideDetailRecord[] = [];
+
+  for (const g of eeCfg.guides) {
+    const pin = pinBySlug.get(g.pinSlug);
+    if (!pin) continue;
+    const guideId = nextGuideId++;
+    const steps: EasterEggStepRecord[] = g.steps.map((s) => {
+      const stepPin = s.pinSlug ? pinBySlug.get(s.pinSlug) : undefined;
+      return {
+        id: nextStepId++,
+        guideId,
+        stepOrder: s.stepOrder,
+        titlePt: s.titlePt,
+        titleEn: s.titleEn ?? null,
+        instructionPt: s.instructionPt,
+        instructionEn: s.instructionEn ?? null,
+        actionVerb: s.actionVerb,
+        requiredItemPt: s.requiredItemPt ?? null,
+        requiredItemEn: s.requiredItemEn ?? null,
+        pinId: stepPin?.id ?? null,
+        pinSlug: stepPin?.slug ?? null,
+        pinTitlePt: stepPin?.titlePt ?? null,
+        createdAt: now,
+      };
+    });
+
+    guidesList.push({
+      id: guideId,
+      slug: g.slug,
+      pinId: pin.id,
+      pinSlug: pin.slug,
+      pinTitlePt: pin.titlePt,
+      categoryCode: g.categoryCode,
+      difficulty: g.difficulty,
+      titlePt: g.titlePt,
+      titleEn: g.titleEn ?? null,
+      summaryPt: g.summaryPt,
+      summaryEn: g.summaryEn ?? null,
+      triggerTimeWindow: g.triggerTimeWindow ?? null,
+      triggerWeather: g.triggerWeather ?? null,
+      chapterRequirementPt: g.chapterRequirementPt ?? null,
+      chapterRequirementEn: g.chapterRequirementEn ?? null,
+      rewardDescriptionPt: g.rewardDescriptionPt ?? null,
+      rewardDescriptionEn: g.rewardDescriptionEn ?? null,
+      spoilerWarning: g.spoilerWarning,
+      verified: g.verified,
+      status: g.status,
+      stepsCount: steps.length,
+      steps,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  const progressByUser = new Map<
+    number,
+    Map<number, UserEasterEggStepProgressRecord>
+  >();
+
+  const toSummary = (
+    detail: EasterEggGuideDetailRecord
+  ): EasterEggGuideSummaryRecord => {
+    const { steps: omitted, ...summary } = detail;
+    void omitted;
+    return summary;
+  };
+
+  return {
+    listGuides: async (query) => {
+      const filtered = guidesList.filter((g) => {
+        if (g.status !== "approved") return false;
+        if (query.categoryCode && g.categoryCode !== query.categoryCode) {
+          return false;
+        }
+        if (query.difficulty && g.difficulty !== query.difficulty) return false;
+        if (query.q?.trim()) {
+          const needle = query.q.trim().toLowerCase();
+          const hay = `${g.titlePt} ${g.titleEn ?? ""} ${g.summaryPt} ${g.pinTitlePt}`.toLowerCase();
+          if (!hay.includes(needle)) return false;
+        }
+        return true;
+      });
+      return {
+        items: filtered
+          .slice(query.offset, query.offset + query.limit)
+          .map(toSummary),
+        total: filtered.length,
+        limit: query.limit,
+        offset: query.offset,
+      };
+    },
+    findGuideBySlug: async (slug) =>
+      guidesList.find((g) => g.slug === slug && g.status === "approved") ?? null,
+    findGuideByPinId: async (pinId) =>
+      guidesList.find((g) => g.pinId === pinId && g.status === "approved") ?? null,
+    findGuideById: async (guideId) =>
+      guidesList.find((g) => g.id === guideId && g.status === "approved") ?? null,
+    createStep: async (input) => {
+      const guide = guidesList.find((g) => g.id === input.guideId);
+      if (!guide) {
+        throw new Error("Guide not found.");
+      }
+      const stepPin = input.pinId
+        ? Array.from(pinBySlug.values()).find((p) => p.id === input.pinId)
+        : undefined;
+      const created: EasterEggStepRecord = {
+        id: nextStepId++,
+        guideId: input.guideId,
+        stepOrder: input.stepOrder,
+        titlePt: input.titlePt,
+        titleEn: input.titleEn ?? null,
+        instructionPt: input.instructionPt,
+        instructionEn: input.instructionEn ?? null,
+        actionVerb: input.actionVerb,
+        requiredItemPt: input.requiredItemPt ?? null,
+        requiredItemEn: input.requiredItemEn ?? null,
+        pinId: input.pinId ?? null,
+        pinSlug: stepPin?.slug ?? null,
+        pinTitlePt: stepPin?.titlePt ?? null,
+        createdAt: Date.now(),
+      };
+      guide.steps.push(created);
+      guide.stepsCount = guide.steps.length;
+      return created;
+    },
+    listUserProgress: async (userId) =>
+      Array.from(progressByUser.get(userId)?.values() ?? []),
+    markStepCompleted: async (userId, guideId, stepId) => {
+      const map =
+        progressByUser.get(userId) ??
+        new Map<number, UserEasterEggStepProgressRecord>();
+      const rec: UserEasterEggStepProgressRecord = {
+        guideId,
+        stepId,
+        completedAt: Date.now(),
+      };
+      map.set(stepId, rec);
+      progressByUser.set(userId, map);
+      return rec;
+    },
+    unmarkStepCompleted: async (userId, guideId, stepId) => {
+      const map = progressByUser.get(userId);
+      if (!map) return false;
+      const existing = map.get(stepId);
+      if (!existing || existing.guideId !== guideId) return false;
+      return map.delete(stepId);
+    },
   };
 }

@@ -26,6 +26,23 @@ import {
   UpdateCheatBodySchema,
 } from "../controllers/CheatController.js";
 import {
+  type EasterEggController,
+  EasterEggGuideIdParamSchema,
+  EasterEggStepParamsSchema,
+  SubmitEasterEggStepBodySchema,
+} from "../controllers/EasterEggController.js";
+import {
+  CreateOutfitBodySchema,
+  type FashionController,
+  OutfitSlugParamSchema,
+  SubmitStoreItemBodySchema,
+} from "../controllers/FashionController.js";
+import {
+  AddGarageBodySchema,
+  GarageVehicleIdParamSchema,
+  type VehicleController,
+} from "../controllers/VehicleController.js";
+import {
   type ChecklistController,
   ChecklistPinIdParamSchema,
   SyncChecklistBodySchema,
@@ -90,6 +107,9 @@ export interface PrivateRouteControllers {
   adminOpsController: AdminOpsController;
   adminPinController: AdminPinController;
   cheatController: CheatController;
+  fashionController: FashionController;
+  vehicleController: VehicleController;
+  easterEggController: EasterEggController;
 }
 
 const idempotencyHeaderDoc = {
@@ -121,6 +141,9 @@ export function registerPrivateRoutes(
     adminOpsController,
     adminPinController,
     cheatController,
+    fashionController,
+    vehicleController,
+    easterEggController,
   } = controllers;
 
   app.get(
@@ -1260,5 +1283,244 @@ export function registerPrivateRoutes(
       },
     },
     adminOpsController.updateUserPlan
+  );
+
+  /* --- Fashion & Outfits (Privado) --- */
+  app.get(
+    "/v1/me/outfits",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Moda & Outfits"],
+        summary: "Lista outfits criados e salvos pelo usuário autenticado",
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Meus outfits"),
+          ...errorResponses(401),
+        },
+      },
+    },
+    fashionController.listMyOutfits
+  );
+
+  app.post(
+    "/v1/outfits",
+    {
+      preHandler: [authGuard.requirePermission("outfits:create")],
+      schema: {
+        tags: ["Moda & Outfits"],
+        summary: "Publica um novo outfit combinando peças das lojas do mapa",
+        security: [{ bearerAuth: [] }],
+        headers: idempotencyHeaderDoc,
+        body: zodToOpenApi(CreateOutfitBodySchema),
+        response: {
+          201: apiEnvelopeSchema("Outfit criado"),
+          ...errorResponses(400, 401, 403, 429),
+        },
+      },
+    },
+    fashionController.createOutfit
+  );
+
+  app.post<{ Params: { slug: string } }>(
+    "/v1/outfits/:slug/vote",
+    {
+      preHandler: [authGuard.requirePermission("outfits:vote")],
+      schema: {
+        tags: ["Moda & Outfits"],
+        summary: "Alterna curtida em um outfit",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(OutfitSlugParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Voto alternado"),
+          ...errorResponses(400, 401, 403, 404, 429),
+        },
+      },
+    },
+    fashionController.toggleVote
+  );
+
+  app.put<{ Params: { slug: string } }>(
+    "/v1/outfits/:slug/save",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Moda & Outfits"],
+        summary: "Salva um outfit nos favoritos do usuário",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(OutfitSlugParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Outfit salvo"),
+          ...errorResponses(400, 401, 404),
+        },
+      },
+    },
+    fashionController.saveOutfit
+  );
+
+  app.delete<{ Params: { slug: string } }>(
+    "/v1/outfits/:slug/save",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Moda & Outfits"],
+        summary: "Remove um outfit dos favoritos do usuário",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(OutfitSlugParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Outfit removido"),
+          ...errorResponses(400, 401, 404),
+        },
+      },
+    },
+    fashionController.unsaveOutfit
+  );
+
+  app.post(
+    "/v1/fashion/items",
+    {
+      preHandler: [authGuard.requirePermission("fashion:submit_item")],
+      schema: {
+        tags: ["Moda & Outfits"],
+        summary: "Sugere uma nova peça de roupa para uma loja do mapa",
+        security: [{ bearerAuth: [] }],
+        body: zodToOpenApi(SubmitStoreItemBodySchema),
+        response: {
+          201: apiEnvelopeSchema("Peça sugerida"),
+          ...errorResponses(400, 401, 403, 404, 429),
+        },
+      },
+    },
+    fashionController.submitStoreItem
+  );
+
+  /* --- Vehicles & Garage (Privado) --- */
+  app.get(
+    "/v1/me/garage",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Veículos & Garagem"],
+        summary: "Lista os veículos salvos na garagem pessoal do usuário",
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Garagem carregada"),
+          ...errorResponses(401),
+        },
+      },
+    },
+    vehicleController.listGarage
+  );
+
+  app.put<{ Params: { vehicleId: string } }>(
+    "/v1/garage/:vehicleId",
+    {
+      preHandler: [authGuard.requirePermission("vehicles:track")],
+      schema: {
+        tags: ["Veículos & Garagem"],
+        summary: "Marca um veículo na garagem pessoal",
+        security: [{ bearerAuth: [] }],
+        headers: idempotencyHeaderDoc,
+        params: zodToOpenApi(GarageVehicleIdParamSchema),
+        body: zodToOpenApi(AddGarageBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Veículo salvo na garagem"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    vehicleController.addToGarage
+  );
+
+  app.delete<{ Params: { vehicleId: string } }>(
+    "/v1/garage/:vehicleId",
+    {
+      preHandler: [authGuard.requirePermission("vehicles:track")],
+      schema: {
+        tags: ["Veículos & Garagem"],
+        summary: "Remove um veículo da garagem pessoal",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(GarageVehicleIdParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Veículo removido da garagem"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    vehicleController.removeFromGarage
+  );
+
+  /* --- Easter Eggs & Progress (Privado) --- */
+  app.get(
+    "/v1/me/easter-eggs",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Easter Eggs & Guias"],
+        summary: "Lista os passos de Easter Eggs concluídos pelo usuário",
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Progresso nos guias"),
+          ...errorResponses(401),
+        },
+      },
+    },
+    easterEggController.listMyProgress
+  );
+
+  app.put<{ Params: { guideId: string; stepId: string } }>(
+    "/v1/easter-eggs/:guideId/steps/:stepId",
+    {
+      preHandler: [authGuard.requirePermission("easter_eggs:track")],
+      schema: {
+        tags: ["Easter Eggs & Guias"],
+        summary: "Marca um passo específico de guia como concluído",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(EasterEggStepParamsSchema),
+        response: {
+          200: apiEnvelopeSchema("Passo concluído"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    easterEggController.markStepCompleted
+  );
+
+  app.delete<{ Params: { guideId: string; stepId: string } }>(
+    "/v1/easter-eggs/:guideId/steps/:stepId",
+    {
+      preHandler: [authGuard.requirePermission("easter_eggs:track")],
+      schema: {
+        tags: ["Easter Eggs & Guias"],
+        summary: "Desmarca um passo de guia concluído",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(EasterEggStepParamsSchema),
+        response: {
+          200: apiEnvelopeSchema("Passo desmarcado"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    easterEggController.unmarkStepCompleted
+  );
+
+  app.post<{ Params: { guideId: string } }>(
+    "/v1/easter-eggs/:guideId/steps",
+    {
+      preHandler: [authGuard.requirePermission("easter_eggs:submit_step")],
+      schema: {
+        tags: ["Easter Eggs & Guias"],
+        summary: "Adiciona ou sugere um novo passo em um guia de Easter Egg",
+        security: [{ bearerAuth: [] }],
+        headers: idempotencyHeaderDoc,
+        params: zodToOpenApi(EasterEggGuideIdParamSchema),
+        body: zodToOpenApi(SubmitEasterEggStepBodySchema),
+        response: {
+          201: apiEnvelopeSchema("Passo adicionado"),
+          ...errorResponses(400, 401, 403, 404, 429),
+        },
+      },
+    },
+    easterEggController.submitStep
   );
 }

@@ -11,6 +11,26 @@ import {
   type CheatController,
 } from "../controllers/CheatController.js";
 import {
+  type EasterEggController,
+  EasterEggPinSlugParamSchema,
+  EasterEggSlugParamSchema,
+  EasterEggsQuerySchema,
+} from "../controllers/EasterEggController.js";
+import {
+  ApprovedStoreItemsQuerySchema,
+  type FashionController,
+  OutfitSlugParamSchema,
+  OutfitsQuerySchema,
+  StoreItemsQuerySchema,
+  StorePinSlugParamSchema,
+} from "../controllers/FashionController.js";
+import {
+  VehiclePinSlugParamSchema,
+  VehicleSlugParamSchema,
+  VehiclesQuerySchema,
+  type VehicleController,
+} from "../controllers/VehicleController.js";
+import {
   PinTipController,
   PinTipsQuerySchema,
   TipPinSlugParamSchema,
@@ -47,6 +67,9 @@ export interface PublicRouteControllers {
   authController: AuthController;
   mapController: PublicMapController;
   cheatController: CheatController;
+  fashionController: FashionController;
+  vehicleController: VehicleController;
+  easterEggController: EasterEggController;
   pinTipController: PinTipController;
   publicProfileController: PublicProfileController;
   telemetryController: TelemetryController;
@@ -63,6 +86,9 @@ export function registerPublicRoutes(
     authController,
     mapController,
     cheatController,
+    fashionController,
+    vehicleController,
+    easterEggController,
     pinTipController,
     publicProfileController,
     telemetryController,
@@ -398,5 +424,205 @@ export function registerPublicRoutes(
       },
     },
     telemetryController.ingestEvents
+  );
+
+  /* --- Fashion & Outfits --- */
+  app.get(
+    "/v1/public/fashion/config",
+    {
+      schema: {
+        tags: ["Moda & Outfits"],
+        summary: "Metadados de personagens, slots de roupas e lojas de Leonida",
+        response: { 200: apiEnvelopeSchema("Metadados de moda") },
+      },
+    },
+    fashionController.getConfig
+  );
+
+  app.get(
+    "/v1/public/fashion/items",
+    {
+      schema: {
+        tags: ["Moda & Outfits"],
+        summary: "Lista peças aprovadas de todas as lojas para montar outfits",
+        querystring: zodToOpenApi(ApprovedStoreItemsQuerySchema),
+        response: {
+          200: apiEnvelopeSchema("Lista de peças"),
+          ...errorResponses(400),
+        },
+      },
+    },
+    fashionController.listApprovedItems
+  );
+
+  app.get<{ Params: { pinSlug: string } }>(
+    "/v1/public/fashion/stores/:pinSlug/items",
+    {
+      schema: {
+        tags: ["Moda & Outfits"],
+        summary: "Lista catálogo de peças vendidas em uma loja específica do mapa",
+        params: zodToOpenApi(StorePinSlugParamSchema),
+        querystring: zodToOpenApi(StoreItemsQuerySchema),
+        response: {
+          200: apiEnvelopeSchema("Itens da loja"),
+          ...errorResponses(400, 404),
+        },
+      },
+    },
+    fashionController.listStoreItemsByPin
+  );
+
+  app.get(
+    "/v1/public/outfits",
+    {
+      schema: {
+        tags: ["Moda & Outfits"],
+        summary: "Lista outfits curados e da comunidade com filtros e paginação",
+        querystring: zodToOpenApi(OutfitsQuerySchema),
+        response: {
+          200: apiEnvelopeSchema("Lista de outfits"),
+          ...errorResponses(400),
+        },
+      },
+    },
+    fashionController.listOutfits
+  );
+
+  app.get<{ Params: { slug: string } }>(
+    "/v1/public/outfits/:slug",
+    {
+      schema: {
+        tags: ["Moda & Outfits"],
+        summary: "Retorna outfit completo com peças e paradas de lojas no mapa",
+        params: zodToOpenApi(OutfitSlugParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Detalhes do outfit"),
+          ...errorResponses(400, 404),
+        },
+      },
+    },
+    fashionController.getOutfitBySlug
+  );
+
+  /* --- Vehicles --- */
+  app.get(
+    "/v1/public/vehicles/config",
+    {
+      schema: {
+        tags: ["Veículos & Garagem"],
+        summary: "Metadados de classes e métodos de obtenção de veículos",
+        response: { 200: apiEnvelopeSchema("Metadados de veículos") },
+      },
+    },
+    vehicleController.getConfig
+  );
+
+  app.get<{ Params: { pinSlug: string } }>(
+    "/v1/public/vehicles/by-pin/:pinSlug",
+    {
+      schema: {
+        tags: ["Veículos & Garagem"],
+        summary: "Lista veículos ligados a um pino de spawn ou mod shop",
+        params: zodToOpenApi(VehiclePinSlugParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Veículos do pino"),
+          ...errorResponses(400, 404),
+        },
+      },
+    },
+    vehicleController.listVehiclesByPin
+  );
+
+  app.get(
+    "/v1/public/vehicles",
+    {
+      schema: {
+        tags: ["Veículos & Garagem"],
+        summary: "Lista veículos com filtros por classe, método, WAiNK e Key Cloner",
+        querystring: zodToOpenApi(VehiclesQuerySchema),
+        response: {
+          200: apiEnvelopeSchema("Catálogo de veículos"),
+          ...errorResponses(400),
+        },
+      },
+    },
+    vehicleController.listVehicles
+  );
+
+  app.get<{ Params: { slug: string } }>(
+    "/v1/public/vehicles/:slug",
+    {
+      schema: {
+        tags: ["Veículos & Garagem"],
+        summary: "Detalhes técnicos, spawns e oficina recomendada de um veículo",
+        params: zodToOpenApi(VehicleSlugParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Ficha do veículo"),
+          ...errorResponses(400, 404),
+        },
+      },
+    },
+    vehicleController.getVehicleBySlug
+  );
+
+  /* --- Easter Eggs & Step Guides --- */
+  app.get(
+    "/v1/public/easter-eggs/config",
+    {
+      schema: {
+        tags: ["Easter Eggs & Guias"],
+        summary: "Metadados de categorias e dificuldades de guias",
+        response: { 200: apiEnvelopeSchema("Metadados de Easter Eggs") },
+      },
+    },
+    easterEggController.getConfig
+  );
+
+  app.get<{ Params: { pinSlug: string } }>(
+    "/v1/public/easter-eggs/by-pin/:pinSlug",
+    {
+      schema: {
+        tags: ["Easter Eggs & Guias"],
+        summary: "Retorna o guia passo a passo vinculado a um pino de mistério",
+        params: zodToOpenApi(EasterEggPinSlugParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Guia por pino"),
+          ...errorResponses(400, 404),
+        },
+      },
+    },
+    easterEggController.getGuideByPin
+  );
+
+  app.get(
+    "/v1/public/easter-eggs",
+    {
+      schema: {
+        tags: ["Easter Eggs & Guias"],
+        summary: "Lista guias passo a passo de Easter Eggs com filtros e paginação",
+        querystring: zodToOpenApi(EasterEggsQuerySchema),
+        response: {
+          200: apiEnvelopeSchema("Guias de Easter Eggs"),
+          ...errorResponses(400),
+        },
+      },
+    },
+    easterEggController.listGuides
+  );
+
+  app.get<{ Params: { slug: string } }>(
+    "/v1/public/easter-eggs/:slug",
+    {
+      schema: {
+        tags: ["Easter Eggs & Guias"],
+        summary: "Detalhes de um guia de Easter Egg com triggers, recompensas e passos",
+        params: zodToOpenApi(EasterEggSlugParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Guia detalhado"),
+          ...errorResponses(400, 404),
+        },
+      },
+    },
+    easterEggController.getGuideBySlug
   );
 }

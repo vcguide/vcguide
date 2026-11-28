@@ -1,0 +1,605 @@
+import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import type {
+  CharacterCode,
+  CreateOutfitRepoInput,
+  CreateStoreItemRepoInput,
+  IAppDatabase,
+  IFashionRepository,
+  OutfitDetailRecord,
+  OutfitItemDetailRecord,
+  OutfitListQuery,
+  OutfitRecord,
+  PaginatedResult,
+  StoreItemRecord,
+} from "../domain/interfaces/index.js";
+import {
+  outfitItems,
+  outfits,
+  pins,
+  storeItems,
+  userOutfitVotes,
+  userSavedOutfits,
+  users,
+} from "../infrastructure/database/schema.js";
+
+/**
+ * Drizzle/PostgreSQL implementation of `IFashionRepository`.
+ */
+export class FashionRepository implements IFashionRepository {
+  private readonly database: IAppDatabase;
+
+  constructor(database: IAppDatabase) {
+    this.database = database;
+  }
+
+  public async listStoreItemsByPinId(
+    pinId: number,
+    filters?: { characterCode?: string; slotCode?: string }
+  ): Promise<StoreItemRecord[]> {
+    const db = this.database.getDb();
+    const conditions = [
+      eq(storeItems.storePinId, pinId),
+      eq(storeItems.status, "approved"),
+    ];
+    if (filters?.characterCode) {
+      conditions.push(eq(storeItems.characterCode, filters.characterCode));
+    }
+    if (filters?.slotCode) {
+      conditions.push(eq(storeItems.slotCode, filters.slotCode));
+    }
+
+    const rows = await db
+      .select({
+        item: storeItems,
+        pinSlug: pins.slug,
+        pinTitlePt: pins.titlePt,
+      })
+      .from(storeItems)
+      .innerJoin(pins, eq(pins.id, storeItems.storePinId))
+      .where(and(...conditions))
+      .orderBy(asc(storeItems.slotCode), asc(storeItems.priceUsd), asc(storeItems.id));
+
+    return rows.map((row) => ({
+      ...row.item,
+      characterCode: row.item.characterCode as CharacterCode,
+      storePinSlug: row.pinSlug,
+      storePinTitlePt: row.pinTitlePt,
+    }));
+  }
+
+  public async listApprovedStoreItems(filters?: {
+    characterCode?: string;
+    slotCode?: string;
+    q?: string;
+  }): Promise<StoreItemRecord[]> {
+    const db = this.database.getDb();
+    const conditions = [eq(storeItems.status, "approved")];
+    if (filters?.characterCode) {
+      conditions.push(eq(storeItems.characterCode, filters.characterCode));
+    }
+    if (filters?.slotCode) {
+      conditions.push(eq(storeItems.slotCode, filters.slotCode));
+    }
+    if (filters?.q?.trim()) {
+      const pattern = `%${filters.q.trim()}%`;
+      conditions.push(
+        or(
+          ilike(storeItems.namePt, pattern),
+          ilike(storeItems.nameEn, pattern),
+          ilike(storeItems.brandName, pattern)
+        )!
+      );
+    }
+
+    const rows = await db
+      .select({
+        item: storeItems,
+        pinSlug: pins.slug,
+        pinTitlePt: pins.titlePt,
+      })
+      .from(storeItems)
+      .innerJoin(pins, eq(pins.id, storeItems.storePinId))
+      .where(and(...conditions))
+      .orderBy(asc(storeItems.slotCode), asc(storeItems.priceUsd), asc(storeItems.id))
+      .limit(300);
+
+    return rows.map((row) => ({
+      ...row.item,
+      characterCode: row.item.characterCode as CharacterCode,
+      storePinSlug: row.pinSlug,
+      storePinTitlePt: row.pinTitlePt,
+    }));
+  }
+
+  public async findStoreItemsByIds(ids: number[]): Promise<StoreItemRecord[]> {
+    if (ids.length === 0) return [];
+    const db = this.database.getDb();
+    const rows = await db
+      .select({
+        item: storeItems,
+        pinSlug: pins.slug,
+        pinTitlePt: pins.titlePt,
+      })
+      .from(storeItems)
+      .innerJoin(pins, eq(pins.id, storeItems.storePinId))
+      .where(and(inArray(storeItems.id, ids), eq(storeItems.status, "approved")));
+
+    return rows.map((row) => ({
+      ...row.item,
+      characterCode: row.item.characterCode as CharacterCode,
+      storePinSlug: row.pinSlug,
+      storePinTitlePt: row.pinTitlePt,
+    }));
+  }
+
+  public async createStoreItem(
+    input: CreateStoreItemRepoInput
+  ): Promise<StoreItemRecord> {
+    const db = this.database.getDb();
+    const now = Date.now();
+
+    const [created] = await db
+      .insert(storeItems)
+      .values({
+        slug: input.slug,
+        storePinId: input.storePinId,
+        characterCode: input.characterCode,
+        slotCode: input.slotCode,
+        namePt: input.namePt,
+        nameEn: input.nameEn ?? null,
+        brandName: input.brandName ?? null,
+        priceUsd: input.priceUsd,
+        colorNamePt: input.colorNamePt ?? null,
+        colorNameEn: input.colorNameEn ?? null,
+        imageUrl: input.imageUrl ?? null,
+        unlockRequirementPt: input.unlockRequirementPt ?? null,
+        unlockRequirementEn: input.unlockRequirementEn ?? null,
+        status: input.status,
+        verified: input.verified,
+        submittedByUserId: input.submittedByUserId,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning();
+
+    if (!created) {
+      throw new Error("Failed to insert store item.");
+    }
+
+    const [pinRow] = await db
+      .select({ slug: pins.slug, titlePt: pins.titlePt })
+      .from(pins)
+      .where(eq(pins.id, created.storePinId))
+      .limit(1);
+
+    return {
+      ...created,
+      characterCode: created.characterCode as CharacterCode,
+      storePinSlug: pinRow?.slug ?? String(created.storePinId),
+      storePinTitlePt: pinRow?.titlePt ?? "",
+    };
+  }
+
+  public async listOutfits(
+    query: OutfitListQuery
+  ): Promise<PaginatedResult<OutfitRecord>> {
+    const db = this.database.getDb();
+    const conditions = [eq(outfits.status, "approved")];
+    if (query.characterCode) {
+      conditions.push(eq(outfits.characterCode, query.characterCode));
+    }
+    if (query.styleTag) {
+      conditions.push(eq(outfits.styleTag, query.styleTag));
+    }
+    if (query.q?.trim()) {
+      const pattern = `%${query.q.trim()}%`;
+      conditions.push(
+        or(
+          ilike(outfits.titlePt, pattern),
+          ilike(outfits.titleEn, pattern),
+          ilike(outfits.descriptionPt, pattern),
+          ilike(outfits.styleTag, pattern)
+        )!
+      );
+    }
+
+    const whereClause = and(...conditions);
+    const [countRow] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(outfits)
+      .where(whereClause);
+
+    const orderByClauses =
+      query.sort === "recent"
+        ? [desc(outfits.createdAt), desc(outfits.id)]
+        : [desc(outfits.featured), desc(outfits.votesCount), desc(outfits.createdAt)];
+
+    const rows = await db
+      .select({
+        outfit: outfits,
+        authorUsername: users.username,
+      })
+      .from(outfits)
+      .leftJoin(users, eq(users.id, outfits.authorUserId))
+      .where(whereClause)
+      .orderBy(...orderByClauses)
+      .limit(query.limit)
+      .offset(query.offset);
+
+    const hydrated = await this.hydrateOutfitSummaries(rows);
+    return {
+      items: hydrated,
+      total: countRow?.count ?? 0,
+      limit: query.limit,
+      offset: query.offset,
+    };
+  }
+
+  public async findOutfitBySlug(slug: string): Promise<OutfitDetailRecord | null> {
+    const db = this.database.getDb();
+    const [row] = await db
+      .select({
+        outfit: outfits,
+        authorUsername: users.username,
+      })
+      .from(outfits)
+      .leftJoin(users, eq(users.id, outfits.authorUserId))
+      .where(and(eq(outfits.slug, slug), eq(outfits.status, "approved")))
+      .limit(1);
+
+    if (!row) return null;
+
+    const itemRows = await db
+      .select({
+        id: outfitItems.id,
+        storeItemId: outfitItems.storeItemId,
+        itemSlug: storeItems.slug,
+        slotCode: outfitItems.slotCode,
+        sortOrder: outfitItems.sortOrder,
+        namePt: storeItems.namePt,
+        nameEn: storeItems.nameEn,
+        brandName: storeItems.brandName,
+        priceUsd: storeItems.priceUsd,
+        colorNamePt: storeItems.colorNamePt,
+        colorNameEn: storeItems.colorNameEn,
+        imageUrl: storeItems.imageUrl,
+        storePinId: storeItems.storePinId,
+        storePinSlug: pins.slug,
+        storePinTitlePt: pins.titlePt,
+        notesPt: outfitItems.notesPt,
+        notesEn: outfitItems.notesEn,
+      })
+      .from(outfitItems)
+      .innerJoin(storeItems, eq(storeItems.id, outfitItems.storeItemId))
+      .innerJoin(pins, eq(pins.id, storeItems.storePinId))
+      .where(eq(outfitItems.outfitId, row.outfit.id))
+      .orderBy(asc(outfitItems.sortOrder), asc(outfitItems.id));
+
+    const items: OutfitItemDetailRecord[] = itemRows;
+    const storePinSlugs = Array.from(new Set(items.map((item) => item.storePinSlug)));
+
+    return {
+      ...row.outfit,
+      characterCode: row.outfit.characterCode as CharacterCode,
+      authorUsername: row.authorUsername ?? null,
+      itemsCount: items.length,
+      storePinSlugs,
+      items,
+    };
+  }
+
+  public async createOutfit(
+    input: CreateOutfitRepoInput
+  ): Promise<OutfitDetailRecord> {
+    const slug = await this.database.withTransaction(async (tx) => {
+      const now = Date.now();
+      const [created] = await tx
+        .insert(outfits)
+        .values({
+          slug: input.slug,
+          authorUserId: input.authorUserId,
+          characterCode: input.characterCode,
+          titlePt: input.titlePt,
+          titleEn: input.titleEn ?? null,
+          descriptionPt: input.descriptionPt ?? null,
+          descriptionEn: input.descriptionEn ?? null,
+          styleTag: input.styleTag,
+          totalPriceUsd: input.totalPriceUsd,
+          coverImageUrl: input.coverImageUrl ?? null,
+          votesCount: 1,
+          savesCount: 0,
+          featured: false,
+          verified: input.verified,
+          status: input.status,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning();
+
+      if (!created) {
+        throw new Error("Failed to insert outfit.");
+      }
+
+      if (input.items.length > 0) {
+        await tx.insert(outfitItems).values(
+          input.items.map((piece) => ({
+            outfitId: created.id,
+            storeItemId: piece.storeItemId,
+            slotCode: piece.slotCode,
+            sortOrder: piece.sortOrder,
+            notesPt: piece.notesPt ?? null,
+            notesEn: piece.notesEn ?? null,
+            createdAt: now,
+          }))
+        );
+      }
+
+      return created.slug;
+    });
+
+    const detail = await this.findOutfitBySlug(slug);
+    if (!detail) {
+      throw new Error("Created outfit could not be reloaded.");
+    }
+    return detail;
+  }
+
+  public async toggleOutfitVote(
+    slug: string,
+    userId: number
+  ): Promise<{
+    outfitId: number;
+    slug: string;
+    voted: boolean;
+    votesCount: number;
+  } | null> {
+    return this.database.withTransaction(async (tx) => {
+      const [outfit] = await tx
+        .select({
+          id: outfits.id,
+          slug: outfits.slug,
+          votesCount: outfits.votesCount,
+        })
+        .from(outfits)
+        .where(and(eq(outfits.slug, slug), eq(outfits.status, "approved")))
+        .limit(1);
+
+      if (!outfit) return null;
+
+      const [existing] = await tx
+        .select({ id: userOutfitVotes.id })
+        .from(userOutfitVotes)
+        .where(
+          and(
+            eq(userOutfitVotes.userId, userId),
+            eq(userOutfitVotes.outfitId, outfit.id)
+          )
+        )
+        .limit(1);
+
+      const now = Date.now();
+      let voted: boolean;
+      let nextVotesCount: number;
+
+      if (existing) {
+        await tx
+          .delete(userOutfitVotes)
+          .where(eq(userOutfitVotes.id, existing.id));
+        voted = false;
+        nextVotesCount = Math.max(0, outfit.votesCount - 1);
+      } else {
+        await tx.insert(userOutfitVotes).values({
+          userId,
+          outfitId: outfit.id,
+          createdAt: now,
+        });
+        voted = true;
+        nextVotesCount = outfit.votesCount + 1;
+      }
+
+      await tx
+        .update(outfits)
+        .set({ votesCount: nextVotesCount, updatedAt: now })
+        .where(eq(outfits.id, outfit.id));
+
+      return {
+        outfitId: outfit.id,
+        slug: outfit.slug,
+        voted,
+        votesCount: nextVotesCount,
+      };
+    });
+  }
+
+  public async saveOutfit(
+    slug: string,
+    userId: number
+  ): Promise<{
+    outfitId: number;
+    slug: string;
+    saved: boolean;
+    savesCount: number;
+  } | null> {
+    return this.database.withTransaction(async (tx) => {
+      const [outfit] = await tx
+        .select({
+          id: outfits.id,
+          slug: outfits.slug,
+          savesCount: outfits.savesCount,
+        })
+        .from(outfits)
+        .where(and(eq(outfits.slug, slug), eq(outfits.status, "approved")))
+        .limit(1);
+
+      if (!outfit) return null;
+
+      const [existing] = await tx
+        .select({ id: userSavedOutfits.id })
+        .from(userSavedOutfits)
+        .where(
+          and(
+            eq(userSavedOutfits.userId, userId),
+            eq(userSavedOutfits.outfitId, outfit.id)
+          )
+        )
+        .limit(1);
+
+      if (existing) {
+        return {
+          outfitId: outfit.id,
+          slug: outfit.slug,
+          saved: true,
+          savesCount: outfit.savesCount,
+        };
+      }
+
+      const now = Date.now();
+      await tx.insert(userSavedOutfits).values({
+        userId,
+        outfitId: outfit.id,
+        createdAt: now,
+      });
+
+      const nextCount = outfit.savesCount + 1;
+      await tx
+        .update(outfits)
+        .set({ savesCount: nextCount, updatedAt: now })
+        .where(eq(outfits.id, outfit.id));
+
+      return {
+        outfitId: outfit.id,
+        slug: outfit.slug,
+        saved: true,
+        savesCount: nextCount,
+      };
+    });
+  }
+
+  public async unsaveOutfit(
+    slug: string,
+    userId: number
+  ): Promise<{
+    outfitId: number;
+    slug: string;
+    saved: boolean;
+    savesCount: number;
+  } | null> {
+    return this.database.withTransaction(async (tx) => {
+      const [outfit] = await tx
+        .select({
+          id: outfits.id,
+          slug: outfits.slug,
+          savesCount: outfits.savesCount,
+        })
+        .from(outfits)
+        .where(eq(outfits.slug, slug))
+        .limit(1);
+
+      if (!outfit) return null;
+
+      const deleted = await tx
+        .delete(userSavedOutfits)
+        .where(
+          and(
+            eq(userSavedOutfits.userId, userId),
+            eq(userSavedOutfits.outfitId, outfit.id)
+          )
+        )
+        .returning({ id: userSavedOutfits.id });
+
+      if (deleted.length === 0) {
+        return {
+          outfitId: outfit.id,
+          slug: outfit.slug,
+          saved: false,
+          savesCount: outfit.savesCount,
+        };
+      }
+
+      const now = Date.now();
+      const nextCount = Math.max(0, outfit.savesCount - 1);
+      await tx
+        .update(outfits)
+        .set({ savesCount: nextCount, updatedAt: now })
+        .where(eq(outfits.id, outfit.id));
+
+      return {
+        outfitId: outfit.id,
+        slug: outfit.slug,
+        saved: false,
+        savesCount: nextCount,
+      };
+    });
+  }
+
+  public async listUserOutfits(userId: number): Promise<{
+    created: OutfitRecord[];
+    saved: OutfitRecord[];
+  }> {
+    const db = this.database.getDb();
+
+    const [createdRows, savedRows] = await Promise.all([
+      db
+        .select({ outfit: outfits, authorUsername: users.username })
+        .from(outfits)
+        .leftJoin(users, eq(users.id, outfits.authorUserId))
+        .where(eq(outfits.authorUserId, userId))
+        .orderBy(desc(outfits.createdAt))
+        .limit(100),
+      db
+        .select({ outfit: outfits, authorUsername: users.username })
+        .from(userSavedOutfits)
+        .innerJoin(outfits, eq(outfits.id, userSavedOutfits.outfitId))
+        .leftJoin(users, eq(users.id, outfits.authorUserId))
+        .where(eq(userSavedOutfits.userId, userId))
+        .orderBy(desc(userSavedOutfits.createdAt))
+        .limit(100),
+    ]);
+
+    const [created, saved] = await Promise.all([
+      this.hydrateOutfitSummaries(createdRows),
+      this.hydrateOutfitSummaries(savedRows),
+    ]);
+
+    return { created, saved };
+  }
+
+  private async hydrateOutfitSummaries(
+    rows: Array<{
+      outfit: typeof outfits.$inferSelect;
+      authorUsername: string | null;
+    }>
+  ): Promise<OutfitRecord[]> {
+    if (rows.length === 0) return [];
+    const outfitIds = rows.map((r) => r.outfit.id);
+    const db = this.database.getDb();
+
+    const itemLinks = await db
+      .select({
+        outfitId: outfitItems.outfitId,
+        storePinSlug: pins.slug,
+      })
+      .from(outfitItems)
+      .innerJoin(storeItems, eq(storeItems.id, outfitItems.storeItemId))
+      .innerJoin(pins, eq(pins.id, storeItems.storePinId))
+      .where(inArray(outfitItems.outfitId, outfitIds))
+      .orderBy(asc(outfitItems.sortOrder));
+
+    const countsMap = new Map<number, number>();
+    const slugsMap = new Map<number, Set<string>>();
+    for (const link of itemLinks) {
+      countsMap.set(link.outfitId, (countsMap.get(link.outfitId) ?? 0) + 1);
+      const set = slugsMap.get(link.outfitId) ?? new Set<string>();
+      set.add(link.storePinSlug);
+      slugsMap.set(link.outfitId, set);
+    }
+
+    return rows.map((row) => ({
+      ...row.outfit,
+      characterCode: row.outfit.characterCode as CharacterCode,
+      authorUsername: row.authorUsername ?? null,
+      itemsCount: countsMap.get(row.outfit.id) ?? 0,
+      storePinSlugs: Array.from(slugsMap.get(row.outfit.id) ?? []),
+    }));
+  }
+}

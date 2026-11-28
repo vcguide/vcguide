@@ -19,8 +19,10 @@ import type {
   ICommunityRepository,
   IConfigProvider,
   IDatabaseClient,
+  IEasterEggRepository,
   IErrorAuditor,
   IErrorLogRepository,
+  IFashionRepository,
   IPasswordHasher,
   IPinRepository,
   IRedisInspector,
@@ -30,6 +32,7 @@ import type {
   ITokenVerifier,
   ITranslationService,
   IUserRepository,
+  IVehicleRepository,
 } from "./domain/interfaces/index.js";
 import { RedisCacheService } from "./infrastructure/cache/RedisCacheService.js";
 import { DatabaseInitializer } from "./infrastructure/database/DatabaseInitializer.js";
@@ -42,6 +45,8 @@ import { AdminPinController } from "./presentation/http/controllers/AdminPinCont
 import { AuthController } from "./presentation/http/controllers/AuthController.js";
 import { CheatController } from "./presentation/http/controllers/CheatController.js";
 import { ChecklistController } from "./presentation/http/controllers/ChecklistController.js";
+import { EasterEggController } from "./presentation/http/controllers/EasterEggController.js";
+import { FashionController } from "./presentation/http/controllers/FashionController.js";
 import { ModerationController } from "./presentation/http/controllers/ModerationController.js";
 import { PinMediaController } from "./presentation/http/controllers/PinMediaController.js";
 import { PinTipController } from "./presentation/http/controllers/PinTipController.js";
@@ -51,6 +56,7 @@ import { PublicProfileController } from "./presentation/http/controllers/PublicP
 import { PublicSystemController } from "./presentation/http/controllers/PublicSystemController.js";
 import { RoleController } from "./presentation/http/controllers/RoleController.js";
 import { TelemetryController } from "./presentation/http/controllers/TelemetryController.js";
+import { VehicleController } from "./presentation/http/controllers/VehicleController.js";
 import { VideoGuideController } from "./presentation/http/controllers/VideoGuideController.js";
 import { registerGlobalErrorHandlers } from "./presentation/http/errorHandler.js";
 import { AuthGuard } from "./presentation/http/middlewares/AuthGuard.js";
@@ -60,17 +66,22 @@ import { AdminOpsRepository } from "./repositories/AdminOpsRepository.js";
 import { CheatRepository } from "./repositories/CheatRepository.js";
 import { ChecklistRepository } from "./repositories/ChecklistRepository.js";
 import { CommunityRepository } from "./repositories/CommunityRepository.js";
+import { EasterEggRepository } from "./repositories/EasterEggRepository.js";
 import { ErrorLogRepository } from "./repositories/ErrorLogRepository.js";
+import { FashionRepository } from "./repositories/FashionRepository.js";
 import { HealthRepository } from "./repositories/HealthRepository.js";
 import { PinRepository } from "./repositories/PinRepository.js";
 import { RoleRepository } from "./repositories/RoleRepository.js";
 import { SessionRepository } from "./repositories/SessionRepository.js";
 import { TelemetryRepository } from "./repositories/TelemetryRepository.js";
 import { UserRepository } from "./repositories/UserRepository.js";
+import { VehicleRepository } from "./repositories/VehicleRepository.js";
 import { AdminOpsService } from "./services/AdminOpsService.js";
 import { AuthService } from "./services/AuthService.js";
 import { CheatService } from "./services/CheatService.js";
 import { ChecklistService } from "./services/ChecklistService.js";
+import { EasterEggService } from "./services/EasterEggService.js";
+import { FashionService } from "./services/FashionService.js";
 import { GeoIpResolver } from "./services/GeoIpResolver.js";
 import { HealthService } from "./services/HealthService.js";
 import { ModerationService } from "./services/ModerationService.js";
@@ -83,6 +94,7 @@ import { RoleService } from "./services/RoleService.js";
 import { SessionService } from "./services/SessionService.js";
 import { TelemetryService } from "./services/TelemetryService.js";
 import { UserAccountService } from "./services/UserAccountService.js";
+import { VehicleService } from "./services/VehicleService.js";
 import { VideoGuideService } from "./services/VideoGuideService.js";
 import { MessageResponseBuilder } from "./shared/messages/MessageResponse.js";
 import { TranslationService } from "./shared/translations/TranslationService.js";
@@ -123,6 +135,9 @@ export interface AppBuilderDependencies {
   checklistRepo?: IChecklistRepository;
   cheatRepo?: ICheatRepository;
   communityRepo?: ICommunityRepository;
+  fashionRepo?: IFashionRepository;
+  vehicleRepo?: IVehicleRepository;
+  easterEggRepo?: IEasterEggRepository;
   telemetryRepo?: ITelemetryRepository;
   tokenVerifier?: ITokenVerifier;
 }
@@ -225,6 +240,9 @@ export class FastifyAppBuilder {
         !this.deps.checklistRepo ||
         !this.deps.cheatRepo ||
         !this.deps.communityRepo ||
+        !this.deps.fashionRepo ||
+        !this.deps.vehicleRepo ||
+        !this.deps.easterEggRepo ||
         !this.deps.telemetryRepo)
     ) {
       throw new Error(
@@ -241,6 +259,10 @@ export class FastifyAppBuilder {
     const cheatRepo = this.deps.cheatRepo ?? new CheatRepository(appDb!);
     const communityRepo =
       this.deps.communityRepo ?? new CommunityRepository(appDb!);
+    const fashionRepo = this.deps.fashionRepo ?? new FashionRepository(appDb!);
+    const vehicleRepo = this.deps.vehicleRepo ?? new VehicleRepository(appDb!);
+    const easterEggRepo =
+      this.deps.easterEggRepo ?? new EasterEggRepository(appDb!);
     const telemetryRepo =
       this.deps.telemetryRepo ?? new TelemetryRepository(appDb!);
     const adminOpsRepo =
@@ -336,6 +358,24 @@ export class FastifyAppBuilder {
       cache
     );
     const pinTipService = new PinTipService(communityRepo, pinRepo, cache);
+    const fashionService = new FashionService(
+      fashionRepo,
+      pinRepo,
+      configProvider,
+      cache
+    );
+    const vehicleService = new VehicleService(
+      vehicleRepo,
+      pinRepo,
+      configProvider,
+      cache
+    );
+    const easterEggService = new EasterEggService(
+      easterEggRepo,
+      pinRepo,
+      configProvider,
+      cache
+    );
     const moderationService = new ModerationService(
       communityRepo,
       configProvider,
@@ -449,6 +489,27 @@ export class FastifyAppBuilder {
       translator,
       messageBuilder
     );
+    const fashionController = new FashionController(
+      fashionService,
+      translator,
+      messageBuilder,
+      configProvider,
+      idempotencyService
+    );
+    const vehicleController = new VehicleController(
+      vehicleService,
+      translator,
+      messageBuilder,
+      configProvider,
+      idempotencyService
+    );
+    const easterEggController = new EasterEggController(
+      easterEggService,
+      translator,
+      messageBuilder,
+      configProvider,
+      idempotencyService
+    );
 
     app.addHook("onClose", async () => {
       await telemetryService.flushApiRequestLogs();
@@ -460,6 +521,9 @@ export class FastifyAppBuilder {
       authController,
       mapController,
       cheatController,
+      fashionController,
+      vehicleController,
+      easterEggController,
       pinTipController,
       publicProfileController,
       telemetryController,
@@ -478,6 +542,9 @@ export class FastifyAppBuilder {
       adminOpsController,
       adminPinController,
       cheatController,
+      fashionController,
+      vehicleController,
+      easterEggController,
     });
 
     const initializeDatabase = async () => {
@@ -494,6 +561,10 @@ export class FastifyAppBuilder {
         cache.deleteByPrefix(CacheKeys.prefixes.catalog),
         cache.deleteByPrefix(CacheKeys.prefixes.public),
         cache.deleteByPrefix(CacheKeys.prefixes.cheats),
+        cache.deleteByPrefix(CacheKeys.prefixes.fashion),
+        cache.deleteByPrefix(CacheKeys.prefixes.outfits),
+        cache.deleteByPrefix(CacheKeys.prefixes.vehicles),
+        cache.deleteByPrefix(CacheKeys.prefixes.easterEggs),
       ]);
     };
 

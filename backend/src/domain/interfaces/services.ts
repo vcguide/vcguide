@@ -1,8 +1,15 @@
 import type {
   AssetsConfig,
+  EasterEggsMetaSnapshot,
   EnumsConfig,
+  FashionMetaSnapshot,
   PublicConfigSnapshot,
+  VehiclesMetaSnapshot,
 } from "../../config/ConfigSchemas.js";
+import type {
+  GuideCompletionSummary,
+  ShoppingStoreStop,
+} from "../algorithms/CatalogDomainUtils.js";
 import type { MapBounds } from "../algorithms/CoordinateUtils.js";
 import type { HealthProbeResult } from "./database.js";
 import type {
@@ -14,9 +21,18 @@ import type {
   AdminUserDetailRecord,
   AdminUserItem,
   CategoryCountRecord,
+  CharacterCode,
   CheatCodeRecord,
   CreateAdminPinInput,
   CreateCheatInput,
+  EasterEggGuideDetailRecord,
+  EasterEggGuideSummaryRecord,
+  EasterEggListQuery,
+  EasterEggStepRecord,
+  GarageEntryRecord,
+  OutfitDetailRecord,
+  OutfitListQuery,
+  OutfitRecord,
   PaginatedResult,
   PinDetailRecord,
   PinSubmissionRecord,
@@ -27,10 +43,14 @@ import type {
   RoleHistoryRecord,
   RoleRecord,
   SessionRecord,
+  StoreItemRecord,
   UpdateAdminPinInput,
   UpdateCheatInput,
+  UserEasterEggStepProgressRecord,
   UserPersonalDataExport,
   UserPreferencesRecord,
+  VehicleListQuery,
+  VehicleRecord,
 } from "./repositories.js";
 import type { AuthenticatedUser, RequestClientMeta } from "./security.js";
 
@@ -643,4 +663,122 @@ export interface GeoIpLocationDto {
 
 export interface IGeoIpResolver {
   resolve(rawIp?: string | null): Promise<GeoIpLocationDto>;
+}
+
+export interface OutfitDetailWithStopsDto extends OutfitDetailRecord {
+  shoppingStops: ShoppingStoreStop[];
+}
+
+export interface IFashionService {
+  getFashionConfigMeta(): FashionMetaSnapshot;
+  listStoreItemsByPinSlug(
+    pinSlug: string,
+    filters?: { characterCode?: string; slotCode?: string }
+  ): Promise<{ storePinSlug: string; items: StoreItemRecord[] }>;
+  listApprovedStoreItems(filters?: {
+    characterCode?: string;
+    slotCode?: string;
+    q?: string;
+  }): Promise<StoreItemRecord[]>;
+  listOutfits(query: OutfitListQuery): Promise<PaginatedResult<OutfitRecord>>;
+  getOutfitBySlug(slug: string): Promise<OutfitDetailWithStopsDto>;
+  createOutfit(input: {
+    characterCode: CharacterCode;
+    titlePt: string;
+    titleEn?: string | null;
+    descriptionPt?: string | null;
+    descriptionEn?: string | null;
+    styleTag: string;
+    coverImageUrl?: string | null;
+    items: Array<{
+      storeItemId: number;
+      notesPt?: string | null;
+      notesEn?: string | null;
+    }>;
+    actor: AuthenticatedUser;
+  }): Promise<OutfitDetailWithStopsDto>;
+  toggleVote(
+    slug: string,
+    actorId: number
+  ): Promise<{ outfitId: number; slug: string; voted: boolean; votesCount: number }>;
+  saveOutfit(
+    slug: string,
+    actorId: number
+  ): Promise<{ outfitId: number; slug: string; saved: boolean; savesCount: number }>;
+  unsaveOutfit(
+    slug: string,
+    actorId: number
+  ): Promise<{ outfitId: number; slug: string; saved: boolean; savesCount: number }>;
+  listUserOutfits(userId: number): Promise<{
+    created: OutfitRecord[];
+    saved: OutfitRecord[];
+  }>;
+  submitStoreItem(input: {
+    storePinSlug: string;
+    characterCode: CharacterCode;
+    slotCode: string;
+    namePt: string;
+    nameEn?: string | null;
+    brandName?: string | null;
+    priceUsd: number;
+    colorNamePt?: string | null;
+    colorNameEn?: string | null;
+    imageUrl?: string | null;
+    unlockRequirementPt?: string | null;
+    unlockRequirementEn?: string | null;
+    actor: AuthenticatedUser;
+  }): Promise<StoreItemRecord>;
+}
+
+export interface IVehicleService {
+  getVehiclesConfigMeta(): VehiclesMetaSnapshot;
+  listVehicles(query: VehicleListQuery): Promise<PaginatedResult<VehicleRecord>>;
+  getVehicleBySlug(slug: string): Promise<VehicleRecord>;
+  listVehiclesByPinSlug(pinSlug: string): Promise<VehicleRecord[]>;
+  listUserGarage(userId: number): Promise<GarageEntryRecord[]>;
+  addToGarage(
+    userId: number,
+    vehicleId: number,
+    nickname?: string | null
+  ): Promise<GarageEntryRecord>;
+  removeFromGarage(userId: number, vehicleId: number): Promise<void>;
+}
+
+export interface IEasterEggService {
+  getEasterEggsConfigMeta(): EasterEggsMetaSnapshot;
+  listGuides(
+    query: EasterEggListQuery
+  ): Promise<PaginatedResult<EasterEggGuideSummaryRecord>>;
+  getGuideBySlug(slug: string): Promise<EasterEggGuideDetailRecord>;
+  getGuideByPinSlug(pinSlug: string): Promise<EasterEggGuideDetailRecord>;
+  listUserProgress(userId: number): Promise<UserEasterEggStepProgressRecord[]>;
+  markStepCompleted(
+    userId: number,
+    guideId: number,
+    stepId: number
+  ): Promise<{
+    progress: UserEasterEggStepProgressRecord;
+    summary: GuideCompletionSummary;
+  }>;
+  unmarkStepCompleted(
+    userId: number,
+    guideId: number,
+    stepId: number
+  ): Promise<{
+    guideId: number;
+    stepId: number;
+    summary: GuideCompletionSummary;
+  }>;
+  submitStep(input: {
+    guideId: number;
+    titlePt: string;
+    titleEn?: string | null;
+    instructionPt: string;
+    instructionEn?: string | null;
+    actionVerb?: string;
+    requiredItemPt?: string | null;
+    requiredItemEn?: string | null;
+    pinSlug?: string | null;
+    actor: AuthenticatedUser;
+  }): Promise<EasterEggStepRecord>;
 }

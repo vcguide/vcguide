@@ -1,0 +1,349 @@
+import { createHash, randomUUID } from "node:crypto";
+import { CacheKeys } from "../config/CacheKeys.js";
+import type { FashionMetaSnapshot } from "../config/ConfigSchemas.js";
+import {
+  deduplicateShoppingStoreStops,
+  slugifyCatalogTitle,
+} from "../domain/algorithms/CatalogDomainUtils.js";
+import { SafeUrlValidator } from "../domain/algorithms/SafeUrlValidator.js";
+import {
+  NotFoundError,
+  RateLimitError,
+  ValidationError,
+} from "../domain/errors/AppError.js";
+import type {
+  AuthenticatedUser,
+  CharacterCode,
+  ICacheService,
+  IConfigProvider,
+  IFashionRepository,
+  IFashionService,
+  IPinRepository,
+  OutfitDetailWithStopsDto,
+  OutfitListQuery,
+  OutfitRecord,
+  PaginatedResult,
+  StoreItemRecord,
+} from "../domain/interfaces/index.js";
+
+function canAutoApproveFashion(actor: AuthenticatedUser): boolean {
+  const perms = actor.permissions;
+  return (
+    perms.includes("*") ||
+    perms.includes("fashion:moderate") ||
+    perms.includes("submissions:auto_approve")
+  );
+}
+
+function hashFilterQuery(query: unknown): string {
+  return createHash("sha256")
+    .update(JSON.stringify(query))
+    .digest("hex")
+    .slice(0, 16);
+}
+
+/**
+ * Application service governing store clothing catalogs, outfits,
+ * shopping route deduplication, community item submissions, and votes.
+ */
+export class FashionService implements IFashionService {
+  private readonly fashionRepo: IFashionRepository;
+  private readonly pinRepo: IPinRepository;
+  private readonly configProvider: IConfigProvider;
+  private readonly cache: ICacheService;
+
+  constructor(
+    fashionRepo: IFashionRepository,
+    pinRepo: IPinRepository,
+    configProvider: IConfigProvider,
+    cache: ICacheService
+  ) {
+    this.fashionRepo = fashionRepo;
+    this.pinRepo = pinRepo;
+    this.configProvider = configProvider;
+    this.cache = cache;
+  }
+
+  public getFashionConfigMeta(): FashionMetaSnapshot {
+    return this.configProvider.getSnapshot().fashionMeta;
+  }
+
+  public async listStoreItemsByPinSlug(
+    pinSlug: string,
+    filters?: { characterCode?: string; slotCode?: string }
+  ): Promise<{ storePinSlug: string; items: StoreItemRecord[] }> {
+    const pinId = await this.pinRepo.findPublishedIdBySlug(pinSlug);
+    if (!pinId) {
+      throw new NotFoundError("map.pin.not_found");
+    }
+
+    const filterSuffix = hashFilterQuery({
+      c: filters?.characterCode ?? "",
+      s: filters?.slotCode ?? "",
+    });
+    const cacheKey = `${CacheKeys.fashionStoreItems(pinSlug)}:${filterSuffix}`;
+    const cached = await this.cache.getJson<{
+      storePinSlug: string;
+      items: StoreItemRecord[];
+    }>(cacheKey);
+    if (cached) return cached;
+
+    const items = await this.fashionRepo.listStoreItemsByPinId(pinId, filters);
+    const result = { storePinSlug: pinSlug, items };
+    await this.cache.setJson(cacheKey, result, 180);
+    return result;
+  }
+
+  public async listApprovedStoreItems(filters?: {
+    characterCode?: string;
+    slotCode?: string;
+    q?: string;
+  }): Promise<StoreItemRecord[]> {
+    return this.fashionRepo.listApprovedStoreItems(filters);
+  }
+
+  public async listOutfits(
+    query: OutfitListQuery
+  ): Promise<PaginatedResult<OutfitRecord>> {
+    const cacheKey = CacheKeys.outfitsFeed(hashFilterQuery(query));
+    const cached = await this.cache.getJson<PaginatedResult<OutfitRecord>>(cacheKey);
+    if (cached) return cached;
+
+    const result = await this.fashionRepo.listOutfits(query);
+    await this.cache.setJson(cacheKey, result, 120);
+    return result;
+  }
+
+  public async getOutfitBySlug(slug: string): Promise<OutfitDetailWithStopsDto> {
+    const cacheKey = CacheKeys.outfitDetail(slug);
+    const cached = await this.cache.getJson<OutfitDetailWithStopsDto>(cacheKey);
+    if (cached) return cached;
+
+    const detail = await this.fashionRepo.findOutfitBySlug(slug);
+    if (!detail) {
+      throw new NotFoundError("outfit.error.not_found");
+    }
+
+    const routeSummary = deduplicateShoppingStoreStops(detail.items);
+    const enriched: OutfitDetailWithStopsDto = {
+      ...detail,
+      shoppingStops: routeSummary.stops,
+    };
+    await this.cache.setJson(cacheKey, enriched, 180);
+    return enriched;
+  }
+
+  public async createOutfit(input: {
+    characterCode: CharacterCode;
+    titlePt: string;
+    titleEn?: string | null;
+    descriptionPt?: string | null;
+    descriptionEn?: string | null;
+    styleTag: string;
+    coverImageUrl?: string | null;
+    items: Array<{
+      storeItemId: number;
+      notesPt?: string | null;
+      notesEn?: string | null;
+    }>;
+    actor: AuthenticatedUser;
+  }): Promise<OutfitDetailWithStopsDto> {
+    const rate = await this.cache.checkRateLimit(
+      "outfit_create",
+      String(input.actor.id),
+      10,
+      3600
+    );
+    if (!rate.allowed) {
+      throw new RateLimitError();
+    }
+
+    if (
+      input.coverImageUrl &&
+      !SafeUrlValidator.isSafeImageSource(input.coverImageUrl)
+    ) {
+      throw new ValidationError("fashion.error.invalid_image_url");
+    }
+
+    const requestedIds = Array.from(
+      new Set(input.items.map((piece) => piece.storeItemId))
+    );
+    if (requestedIds.length === 0) {
+      throw new ValidationError("fashion.error.items_not_found");
+    }
+
+    const foundItems = await this.fashionRepo.findStoreItemsByIds(requestedIds);
+    const itemsById = new Map(foundItems.map((item) => [item.id, item]));
+    if (itemsById.size !== requestedIds.length) {
+      throw new ValidationError("fashion.error.items_not_found");
+    }
+
+    const orderedPieces = requestedIds.map((id, index) => {
+      const storeItem = itemsById.get(id)!;
+      const reqPiece = input.items.find((p) => p.storeItemId === id);
+      return {
+        storeItemId: id,
+        slotCode: storeItem.slotCode,
+        sortOrder: index + 1,
+        notesPt: reqPiece?.notesPt ?? null,
+        notesEn: reqPiece?.notesEn ?? null,
+        priceUsd: storeItem.priceUsd,
+      };
+    });
+
+    const totalPriceUsd = orderedPieces.reduce(
+      (sum, piece) => sum + Math.max(0, piece.priceUsd),
+      0
+    );
+    const suffix = randomUUID().slice(0, 6);
+    const slug = slugifyCatalogTitle(input.titlePt, suffix);
+
+    const created = await this.fashionRepo.createOutfit({
+      slug,
+      authorUserId: input.actor.id,
+      characterCode: input.characterCode,
+      titlePt: input.titlePt.trim(),
+      titleEn: input.titleEn?.trim() ?? null,
+      descriptionPt: input.descriptionPt?.trim() ?? null,
+      descriptionEn: input.descriptionEn?.trim() ?? null,
+      styleTag: input.styleTag.trim(),
+      totalPriceUsd,
+      coverImageUrl: input.coverImageUrl?.trim() ?? null,
+      status: "approved",
+      verified: canAutoApproveFashion(input.actor),
+      items: orderedPieces.map(({ priceUsd: omitted, ...rest }) => {
+        void omitted;
+        return rest;
+      }),
+    });
+
+    await this.cache.deleteByPrefix(CacheKeys.prefixes.outfits);
+    const routeSummary = deduplicateShoppingStoreStops(created.items);
+    return {
+      ...created,
+      shoppingStops: routeSummary.stops,
+    };
+  }
+
+  public async toggleVote(
+    slug: string,
+    actorId: number
+  ): Promise<{ outfitId: number; slug: string; voted: boolean; votesCount: number }> {
+    const rate = await this.cache.checkRateLimit(
+      "outfit_vote",
+      `${actorId}:${slug}`,
+      10,
+      60
+    );
+    if (!rate.allowed) {
+      throw new RateLimitError();
+    }
+
+    const result = await this.fashionRepo.toggleOutfitVote(slug, actorId);
+    if (!result) {
+      throw new NotFoundError("outfit.error.not_found");
+    }
+
+    await this.cache.deleteByPrefix(CacheKeys.prefixes.outfits);
+    return result;
+  }
+
+  public async saveOutfit(
+    slug: string,
+    actorId: number
+  ): Promise<{ outfitId: number; slug: string; saved: boolean; savesCount: number }> {
+    const result = await this.fashionRepo.saveOutfit(slug, actorId);
+    if (!result) {
+      throw new NotFoundError("outfit.error.not_found");
+    }
+
+    await this.cache.deleteByPrefix(CacheKeys.prefixes.outfits);
+    return result;
+  }
+
+  public async unsaveOutfit(
+    slug: string,
+    actorId: number
+  ): Promise<{ outfitId: number; slug: string; saved: boolean; savesCount: number }> {
+    const result = await this.fashionRepo.unsaveOutfit(slug, actorId);
+    if (!result) {
+      throw new NotFoundError("outfit.error.not_found");
+    }
+
+    await this.cache.deleteByPrefix(CacheKeys.prefixes.outfits);
+    return result;
+  }
+
+  public async listUserOutfits(userId: number): Promise<{
+    created: OutfitRecord[];
+    saved: OutfitRecord[];
+  }> {
+    return this.fashionRepo.listUserOutfits(userId);
+  }
+
+  public async submitStoreItem(input: {
+    storePinSlug: string;
+    characterCode: CharacterCode;
+    slotCode: string;
+    namePt: string;
+    nameEn?: string | null;
+    brandName?: string | null;
+    priceUsd: number;
+    colorNamePt?: string | null;
+    colorNameEn?: string | null;
+    imageUrl?: string | null;
+    unlockRequirementPt?: string | null;
+    unlockRequirementEn?: string | null;
+    actor: AuthenticatedUser;
+  }): Promise<StoreItemRecord> {
+    const rate = await this.cache.checkRateLimit(
+      "fashion_item_submit",
+      String(input.actor.id),
+      15,
+      3600
+    );
+    if (!rate.allowed) {
+      throw new RateLimitError();
+    }
+
+    if (input.imageUrl && !SafeUrlValidator.isSafeImageSource(input.imageUrl)) {
+      throw new ValidationError("fashion.error.invalid_image_url");
+    }
+
+    const storePinId = await this.pinRepo.findPublishedIdBySlug(input.storePinSlug);
+    if (!storePinId) {
+      throw new NotFoundError("map.pin.not_found");
+    }
+
+    const autoApproved = canAutoApproveFashion(input.actor);
+    const slug = slugifyCatalogTitle(
+      input.namePt,
+      randomUUID().slice(0, 6)
+    );
+
+    const created = await this.fashionRepo.createStoreItem({
+      slug,
+      storePinId,
+      characterCode: input.characterCode,
+      slotCode: input.slotCode,
+      namePt: input.namePt.trim(),
+      nameEn: input.nameEn?.trim() ?? null,
+      brandName: input.brandName?.trim() ?? null,
+      priceUsd: Math.max(0, Math.round(input.priceUsd)),
+      colorNamePt: input.colorNamePt?.trim() ?? null,
+      colorNameEn: input.colorNameEn?.trim() ?? null,
+      imageUrl: input.imageUrl?.trim() ?? null,
+      unlockRequirementPt: input.unlockRequirementPt?.trim() ?? null,
+      unlockRequirementEn: input.unlockRequirementEn?.trim() ?? null,
+      status: autoApproved ? "approved" : "pending",
+      verified: autoApproved,
+      submittedByUserId: input.actor.id,
+    });
+
+    if (autoApproved) {
+      await this.cache.deleteByPrefix(CacheKeys.prefixes.fashion);
+    }
+
+    return created;
+  }
+}

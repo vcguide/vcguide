@@ -21,14 +21,14 @@
 
 ## Wave 2 — Repositórios, Serviços, Domínio & API REST Backend
 
-- [ ] **T009** Criar interfaces de repositórios (`IFashionRepository`, `IVehicleRepository`, `IEasterEggRepository`) em `backend/src/domain/interfaces/repositories.ts`.
-- [ ] **T010** Implementar `FashionRepository`, `VehicleRepository` e `EasterEggRepository` com Drizzle ORM + transações atômicas.
-- [ ] **T011** Implementar repositórios In-Memory correspondentes em `backend/src/test-utils/inMemoryRepos.ts`.
-- [ ] **T012** Adicionar algoritmos puros em `backend/src/domain/algorithms/` (ex.: deduplicação e ordenação de lojas de um outfit para rota de compras + cálculo de progresso).
-- [ ] **T013** Implementar `FashionService`, `VehicleService` e `EasterEggService` (DI, `SafeUrlValidator`, invalidação `SCAN + PIPELINE DEL`, rate limiting).
-- [ ] **T014** Implementar `FashionController`, `VehicleController` e `EasterEggController` registrados no Fastify e Swagger (`/docs`).
-- [ ] **T015** Integrar novas rotas ao container de DI (`backend/src/app.ts`) e atualizar contagem esperada/testes de endpoints.
-- [ ] **T016** Escrever suíte de testes unitários e de contrato para os 3 módulos (`FashionService.test.ts`, `VehicleService.test.ts`, `EasterEggService.test.ts`, `app.test.ts`).
+- [x] **T009** Criar interfaces de repositórios (`IFashionRepository`, `IVehicleRepository`, `IEasterEggRepository`) em `backend/src/domain/interfaces/repositories.ts`.
+- [x] **T010** Implementar `FashionRepository`, `VehicleRepository` e `EasterEggRepository` com Drizzle ORM + transações atômicas.
+- [x] **T011** Implementar repositórios In-Memory correspondentes em `backend/src/test-utils/inMemoryRepos.ts`.
+- [x] **T012** Adicionar algoritmos puros em `backend/src/domain/algorithms/` (ex.: deduplicação e ordenação de lojas de um outfit para rota de compras + cálculo de progresso).
+- [x] **T013** Implementar `FashionService`, `VehicleService` e `EasterEggService` (DI, `SafeUrlValidator`, invalidação `SCAN + PIPELINE DEL`, rate limiting).
+- [x] **T014** Implementar `FashionController`, `VehicleController` e `EasterEggController` registrados no Fastify e Swagger (`/docs`).
+- [x] **T015** Integrar novas rotas ao container de DI (`backend/src/app.ts`) e atualizar contagem esperada/testes de endpoints.
+- [x] **T016** Escrever suíte de testes unitários e de contrato para os 3 módulos (`FashionService.test.ts`, `VehicleService.test.ts`, `EasterEggService.test.ts`, `app.test.ts`).
 
 ---
 

@@ -902,3 +902,338 @@ export interface ITelemetryRepository {
     apiLogsCutoffMs: number;
   }): Promise<{ deletedAnalytics: number; deletedApiLogs: number }>;
 }
+
+export type CharacterCode = "lucia" | "jason" | "unisex";
+
+export interface StoreItemRecord {
+  id: number;
+  slug: string;
+  storePinId: number;
+  storePinSlug: string;
+  storePinTitlePt: string;
+  characterCode: CharacterCode;
+  slotCode: string;
+  namePt: string;
+  nameEn: string | null;
+  brandName: string | null;
+  priceUsd: number;
+  colorNamePt: string | null;
+  colorNameEn: string | null;
+  imageUrl: string | null;
+  unlockRequirementPt: string | null;
+  unlockRequirementEn: string | null;
+  status: string;
+  verified: boolean;
+  submittedByUserId: number | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface OutfitItemDetailRecord {
+  id: number;
+  storeItemId: number;
+  itemSlug: string;
+  slotCode: string;
+  sortOrder: number;
+  namePt: string;
+  nameEn: string | null;
+  brandName: string | null;
+  priceUsd: number;
+  colorNamePt: string | null;
+  colorNameEn: string | null;
+  imageUrl: string | null;
+  storePinId: number;
+  storePinSlug: string;
+  storePinTitlePt: string;
+  notesPt: string | null;
+  notesEn: string | null;
+}
+
+export interface OutfitRecord {
+  id: number;
+  slug: string;
+  authorUserId: number | null;
+  authorUsername: string | null;
+  characterCode: CharacterCode;
+  titlePt: string;
+  titleEn: string | null;
+  descriptionPt: string | null;
+  descriptionEn: string | null;
+  styleTag: string;
+  totalPriceUsd: number;
+  coverImageUrl: string | null;
+  votesCount: number;
+  savesCount: number;
+  featured: boolean;
+  verified: boolean;
+  status: string;
+  itemsCount: number;
+  storePinSlugs: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface OutfitDetailRecord extends OutfitRecord {
+  items: OutfitItemDetailRecord[];
+}
+
+export interface OutfitListQuery {
+  characterCode?: string;
+  styleTag?: string;
+  q?: string;
+  sort?: "popular" | "recent";
+  limit: number;
+  offset: number;
+}
+
+export interface CreateStoreItemRepoInput {
+  slug: string;
+  storePinId: number;
+  characterCode: CharacterCode;
+  slotCode: string;
+  namePt: string;
+  nameEn?: string | null;
+  brandName?: string | null;
+  priceUsd: number;
+  colorNamePt?: string | null;
+  colorNameEn?: string | null;
+  imageUrl?: string | null;
+  unlockRequirementPt?: string | null;
+  unlockRequirementEn?: string | null;
+  status: "pending" | "approved";
+  verified: boolean;
+  submittedByUserId: number | null;
+}
+
+export interface CreateOutfitRepoInput {
+  slug: string;
+  authorUserId: number;
+  characterCode: CharacterCode;
+  titlePt: string;
+  titleEn?: string | null;
+  descriptionPt?: string | null;
+  descriptionEn?: string | null;
+  styleTag: string;
+  totalPriceUsd: number;
+  coverImageUrl?: string | null;
+  status: "pending" | "approved";
+  verified: boolean;
+  items: Array<{
+    storeItemId: number;
+    slotCode: string;
+    sortOrder: number;
+    notesPt?: string | null;
+    notesEn?: string | null;
+  }>;
+}
+
+export interface IFashionRepository {
+  listStoreItemsByPinId(
+    pinId: number,
+    filters?: { characterCode?: string; slotCode?: string }
+  ): Promise<StoreItemRecord[]>;
+  listApprovedStoreItems(filters?: {
+    characterCode?: string;
+    slotCode?: string;
+    q?: string;
+  }): Promise<StoreItemRecord[]>;
+  findStoreItemsByIds(ids: number[]): Promise<StoreItemRecord[]>;
+  createStoreItem(input: CreateStoreItemRepoInput): Promise<StoreItemRecord>;
+  listOutfits(query: OutfitListQuery): Promise<PaginatedResult<OutfitRecord>>;
+  findOutfitBySlug(slug: string): Promise<OutfitDetailRecord | null>;
+  createOutfit(input: CreateOutfitRepoInput): Promise<OutfitDetailRecord>;
+  toggleOutfitVote(
+    slug: string,
+    userId: number
+  ): Promise<{
+    outfitId: number;
+    slug: string;
+    voted: boolean;
+    votesCount: number;
+  } | null>;
+  saveOutfit(
+    slug: string,
+    userId: number
+  ): Promise<{
+    outfitId: number;
+    slug: string;
+    saved: boolean;
+    savesCount: number;
+  } | null>;
+  unsaveOutfit(
+    slug: string,
+    userId: number
+  ): Promise<{
+    outfitId: number;
+    slug: string;
+    saved: boolean;
+    savesCount: number;
+  } | null>;
+  listUserOutfits(userId: number): Promise<{
+    created: OutfitRecord[];
+    saved: OutfitRecord[];
+  }>;
+}
+
+export interface VehicleLocationRecord {
+  id: number;
+  pinId: number;
+  pinSlug: string;
+  pinTitlePt: string;
+  regionSlug: string | null;
+  x: number;
+  y: number;
+  spawnType: string;
+  conditionPt: string | null;
+  conditionEn: string | null;
+}
+
+export interface VehicleRecord {
+  id: number;
+  slug: string;
+  manufacturer: string;
+  modelName: string;
+  vehicleClass: string;
+  acquisitionMethod: string;
+  priceUsd: number | null;
+  topSpeedMph: number | null;
+  accelerationScore: number | null;
+  handlingScore: number | null;
+  keyClonerRequired: boolean;
+  wainkCompatible: boolean;
+  recommendedModShopPinId: number | null;
+  recommendedModShopPinSlug: string | null;
+  recommendedModShopTitlePt: string | null;
+  imageUrl: string | null;
+  descriptionPt: string;
+  descriptionEn: string | null;
+  verified: boolean;
+  locations: VehicleLocationRecord[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface VehicleListQuery {
+  vehicleClass?: string;
+  acquisitionMethod?: string;
+  keyClonerRequired?: boolean;
+  wainkCompatible?: boolean;
+  q?: string;
+  limit: number;
+  offset: number;
+}
+
+export interface GarageEntryRecord {
+  vehicleId: number;
+  nickname: string | null;
+  ownedAt: number;
+}
+
+export interface IVehicleRepository {
+  listVehicles(query: VehicleListQuery): Promise<PaginatedResult<VehicleRecord>>;
+  findVehicleBySlug(slug: string): Promise<VehicleRecord | null>;
+  listVehiclesByPinId(pinId: number): Promise<VehicleRecord[]>;
+  existsVehicleById(vehicleId: number): Promise<boolean>;
+  listUserGarage(userId: number): Promise<GarageEntryRecord[]>;
+  addToGarage(
+    userId: number,
+    vehicleId: number,
+    nickname?: string | null
+  ): Promise<GarageEntryRecord>;
+  removeFromGarage(userId: number, vehicleId: number): Promise<boolean>;
+}
+
+export interface EasterEggStepRecord {
+  id: number;
+  guideId: number;
+  stepOrder: number;
+  titlePt: string;
+  titleEn: string | null;
+  instructionPt: string;
+  instructionEn: string | null;
+  actionVerb: string;
+  requiredItemPt: string | null;
+  requiredItemEn: string | null;
+  pinId: number | null;
+  pinSlug: string | null;
+  pinTitlePt: string | null;
+  createdAt: number;
+}
+
+export interface EasterEggGuideSummaryRecord {
+  id: number;
+  slug: string;
+  pinId: number;
+  pinSlug: string;
+  pinTitlePt: string;
+  categoryCode: string;
+  difficulty: string;
+  titlePt: string;
+  titleEn: string | null;
+  summaryPt: string;
+  summaryEn: string | null;
+  triggerTimeWindow: string | null;
+  triggerWeather: string | null;
+  chapterRequirementPt: string | null;
+  chapterRequirementEn: string | null;
+  rewardDescriptionPt: string | null;
+  rewardDescriptionEn: string | null;
+  spoilerWarning: boolean;
+  verified: boolean;
+  status: string;
+  stepsCount: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface EasterEggGuideDetailRecord extends EasterEggGuideSummaryRecord {
+  steps: EasterEggStepRecord[];
+}
+
+export interface EasterEggListQuery {
+  categoryCode?: string;
+  difficulty?: string;
+  q?: string;
+  limit: number;
+  offset: number;
+}
+
+export interface CreateEasterEggStepRepoInput {
+  guideId: number;
+  stepOrder: number;
+  titlePt: string;
+  titleEn?: string | null;
+  instructionPt: string;
+  instructionEn?: string | null;
+  actionVerb: string;
+  requiredItemPt?: string | null;
+  requiredItemEn?: string | null;
+  pinId?: number | null;
+}
+
+export interface UserEasterEggStepProgressRecord {
+  guideId: number;
+  stepId: number;
+  completedAt: number;
+}
+
+export interface IEasterEggRepository {
+  listGuides(
+    query: EasterEggListQuery
+  ): Promise<PaginatedResult<EasterEggGuideSummaryRecord>>;
+  findGuideBySlug(slug: string): Promise<EasterEggGuideDetailRecord | null>;
+  findGuideByPinId(pinId: number): Promise<EasterEggGuideDetailRecord | null>;
+  findGuideById(guideId: number): Promise<EasterEggGuideDetailRecord | null>;
+  createStep(input: CreateEasterEggStepRepoInput): Promise<EasterEggStepRecord>;
+  listUserProgress(userId: number): Promise<UserEasterEggStepProgressRecord[]>;
+  markStepCompleted(
+    userId: number,
+    guideId: number,
+    stepId: number
+  ): Promise<UserEasterEggStepProgressRecord>;
+  unmarkStepCompleted(
+    userId: number,
+    guideId: number,
+    stepId: number
+  ): Promise<boolean>;
+}

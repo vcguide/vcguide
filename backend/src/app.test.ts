@@ -8,8 +8,11 @@ import {
   createInMemoryCheatRepo,
   createInMemoryCommunityRepo,
   createInMemoryDatabase,
+  createInMemoryEasterEggRepo,
+  createInMemoryFashionRepo,
   createInMemoryMapDeps,
   createInMemoryTelemetryRepo,
+  createInMemoryVehicleRepo,
 } from "./test-utils/inMemoryRepos.js";
 
 describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 9457)", () => {
@@ -35,6 +38,9 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       checklistRepo: mapDeps.checklistRepo,
       cheatRepo: createInMemoryCheatRepo(mapDeps.registry),
       communityRepo: createInMemoryCommunityRepo(),
+      fashionRepo: createInMemoryFashionRepo(mapDeps.registry),
+      vehicleRepo: createInMemoryVehicleRepo(mapDeps.registry),
+      easterEggRepo: createInMemoryEasterEggRepo(mapDeps.registry),
       telemetryRepo: createInMemoryTelemetryRepo(),
       adminOpsRepo: createInMemoryAdminOpsRepo(),
     }).build();
@@ -452,6 +458,9 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       checklistRepo: mapDeps.checklistRepo,
       cheatRepo: createInMemoryCheatRepo(mapDeps.registry),
       communityRepo: createInMemoryCommunityRepo(),
+      fashionRepo: createInMemoryFashionRepo(mapDeps.registry),
+      vehicleRepo: createInMemoryVehicleRepo(mapDeps.registry),
+      easterEggRepo: createInMemoryEasterEggRepo(mapDeps.registry),
       telemetryRepo: createInMemoryTelemetryRepo(),
       adminOpsRepo: createInMemoryAdminOpsRepo(),
     }).build();
@@ -461,6 +470,9 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     const swaggerSpec = swaggerRes.json();
     expect(swaggerSpec.paths["/v1/public/categories"]).toBeDefined();
     expect(swaggerSpec.paths["/v1/admin/pins"]).toBeDefined();
+    expect(swaggerSpec.paths["/v1/public/outfits"]).toBeDefined();
+    expect(swaggerSpec.paths["/v1/public/vehicles/by-pin/{pinSlug}"]).toBeDefined();
+    expect(swaggerSpec.paths["/v1/public/easter-eggs/{slug}"]).toBeDefined();
 
     const [catRes, regRes, cheatRes] = await Promise.all([
       app.inject({ method: "GET", url: "/v1/public/categories" }),
@@ -590,6 +602,143 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       },
     });
     expect(createdPin.statusCode).toBe(201);
+
+    await app.close();
+  });
+
+  it("serves public and private Fashion, Outfits, Vehicles, and Easter Eggs HTTP routes", async () => {
+    const { app } = await buildTestApp(true);
+
+    const [
+      fashionCfgRes,
+      storeItemsRes,
+      outfitsRes,
+      outfitDetailRes,
+      vehiclesRes,
+      vehiclesPinRes,
+      guidesRes,
+      guidePinRes,
+    ] = await Promise.all([
+      app.inject({ method: "GET", url: "/v1/public/fashion/config" }),
+      app.inject({
+        method: "GET",
+        url: "/v1/public/fashion/stores/gps-clothing-3/items",
+      }),
+      app.inject({ method: "GET", url: "/v1/public/outfits" }),
+      app.inject({
+        method: "GET",
+        url: "/v1/public/outfits/lucia-vice-beach-sunset",
+      }),
+      app.inject({ method: "GET", url: "/v1/public/vehicles?waink=true" }),
+      app.inject({
+        method: "GET",
+        url: "/v1/public/vehicles/by-pin/gps-gamersky-916915",
+      }),
+      app.inject({ method: "GET", url: "/v1/public/easter-eggs" }),
+      app.inject({
+        method: "GET",
+        url: "/v1/public/easter-eggs/by-pin/gps-gamersky-917858",
+      }),
+    ]);
+
+    expect(fashionCfgRes.statusCode).toBe(200);
+    expect(storeItemsRes.statusCode).toBe(200);
+    expect(storeItemsRes.json().data.items.length).toBeGreaterThanOrEqual(2);
+    expect(outfitsRes.statusCode).toBe(200);
+    expect(outfitDetailRes.statusCode).toBe(200);
+    expect(outfitDetailRes.json().data.outfit.shoppingStops.length).toBe(4);
+    expect(vehiclesRes.statusCode).toBe(200);
+    expect(vehiclesRes.json().data.vehicles.length).toBeGreaterThanOrEqual(3);
+    expect(vehiclesPinRes.statusCode).toBe(200);
+    expect(vehiclesPinRes.json().data.vehicles[0].slug).toBe(
+      "declasse-cousin-carlos-akane"
+    );
+    expect(guidesRes.statusCode).toBe(200);
+    expect(guidePinRes.statusCode).toBe(200);
+    expect(guidePinRes.json().data.guide.slug).toBe("torre-sinal-vice");
+
+    const missingOutfit = await app.inject({
+      method: "GET",
+      url: "/v1/public/outfits/missing-outfit-slug",
+    });
+    expect(missingOutfit.statusCode).toBe(404);
+    expect(missingOutfit.headers["content-type"]).toContain(
+      "application/problem+json"
+    );
+
+    const unauthGarage = await app.inject({
+      method: "GET",
+      url: "/v1/me/garage",
+    });
+    expect(unauthGarage.statusCode).toBe(401);
+
+    await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/register",
+      payload: {
+        username: "Wave2Explorer",
+        email: "wave2@gta6maps.com.br",
+        password: "StrongPassword123!",
+      },
+    });
+    const loginRes = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/login",
+      payload: {
+        login: "Wave2Explorer",
+        password: "StrongPassword123!",
+      },
+    });
+    const token = loginRes.json().data.token as string;
+    const authHeaders = { authorization: `Bearer ${token}` };
+
+    const firstStoreItemId = storeItemsRes.json().data.items[0].id as number;
+    const createOutfitRes = await app.inject({
+      method: "POST",
+      url: "/v1/outfits",
+      headers: authHeaders,
+      payload: {
+        characterCode: "lucia",
+        titlePt: "Look API Wave 2",
+        styleTag: "streetwear",
+        items: [{ storeItemId: firstStoreItemId }],
+      },
+    });
+    expect(createOutfitRes.statusCode).toBe(201);
+    const createdOutfitSlug = createOutfitRes.json().data.outfit.slug as string;
+
+    const voteRes = await app.inject({
+      method: "POST",
+      url: `/v1/outfits/${createdOutfitSlug}/vote`,
+      headers: authHeaders,
+    });
+    expect(voteRes.statusCode).toBe(200);
+    expect(voteRes.json().data.voted).toBe(true);
+
+    const saveRes = await app.inject({
+      method: "PUT",
+      url: `/v1/outfits/${createdOutfitSlug}/save`,
+      headers: authHeaders,
+    });
+    expect(saveRes.statusCode).toBe(200);
+
+    const firstVehicleId = vehiclesRes.json().data.vehicles[0].id as number;
+    const addGarageRes = await app.inject({
+      method: "PUT",
+      url: `/v1/garage/${firstVehicleId}`,
+      headers: authHeaders,
+      payload: { nickname: "Meu Interceptor" },
+    });
+    expect(addGarageRes.statusCode).toBe(200);
+
+    const guide = guidePinRes.json().data.guide;
+    const completeStepRes = await app.inject({
+      method: "PUT",
+      url: `/v1/easter-eggs/${guide.id}/steps/${guide.steps[0].id}`,
+      headers: authHeaders,
+    });
+    expect(completeStepRes.statusCode).toBe(200);
+    expect(completeStepRes.json().data.summary.completedCount).toBe(1);
 
     await app.close();
   });
