@@ -8,14 +8,14 @@
 
 ## Wave 1 — Fundação de Dados, Configuração & Schema (Data & Config Foundation)
 
-- [ ] **T001** Formalizar especificações SDD em `specs/002-leonida-guides-outfits-vehicles/` (`spec.md`, `plan.md`, `data-model.md`, `contracts/rest-api-contracts.md`, `tasks.md`, `checklist.md`).
-- [ ] **T002** Criar `config/fashion.config.json`, `config/vehicles.config.json` e `config/easter-eggs.config.json` com metadados e seeds ligados aos slugs reais de `config/pins.seed.json`, além de atualizar `config/roles.config.json` com permissões granulares (`fashion:*`, `outfits:*`, `vehicles:*`, `easter_eggs:*`).
-- [ ] **T003** Adicionar schemas Zod em `backend/src/config/ConfigSchemas.ts`, interfaces em `backend/src/domain/interfaces/config.ts`, carregamento em `backend/src/config/ConfigRegistry.ts`, DTOs em `frontend/src/types/config.ts` e leitura em `frontend/src/services/api/LocalConfigLoader.ts`.
-- [ ] **T004** Definir as 11 novas tabelas (`store_items`, `outfits`, `outfit_items`, `user_saved_outfits`, `user_outfit_votes`, `vehicles`, `vehicle_locations`, `user_garage_vehicles`, `easter_egg_guides`, `easter_egg_steps`, `user_easter_egg_progress`) com paridade 100% entre `backend/src/infrastructure/database/schema.sql` e `backend/src/infrastructure/database/schema.ts`.
-- [ ] **T005** Implementar seed idempotente transacional para itens de lojas, outfits curados, veículos, spawns e guias/passos de easter eggs em `backend/src/infrastructure/database/DatabaseInitializer.ts`.
-- [ ] **T006** Adicionar chaves e versionamento Redis (`fashion`, `outfits`, `vehicles`, `easterEggs`) em `backend/src/config/CacheKeys.ts`.
-- [ ] **T007** Estender contrato e implementação LGPD Art. 18 (`UserPersonalDataExport`) em `backend/src/domain/interfaces/repositories.ts`, `backend/src/repositories/UserRepository.ts` e `backend/src/test-utils/inMemoryRepos.ts`.
-- [ ] **T008** Adicionar traduções base 1:1 (`pt-BR.json` e `en-US.json`) e testes de validação cruzada entre configs/seeds e `config/pins.seed.json` em `backend/src/services/PublicCatalogService.test.ts`.
+- [x] **T001** Formalizar especificações SDD em `specs/002-leonida-guides-outfits-vehicles/` (`spec.md`, `plan.md`, `data-model.md`, `contracts/rest-api-contracts.md`, `tasks.md`, `checklist.md`).
+- [x] **T002** Criar `config/fashion.config.json`, `config/vehicles.config.json` e `config/easter-eggs.config.json` com metadados e seeds ligados aos slugs reais de `config/pins.seed.json`, além de atualizar `config/roles.config.json` com permissões granulares (`fashion:*`, `outfits:*`, `vehicles:*`, `easter_eggs:*`).
+- [x] **T003** Adicionar schemas Zod em `backend/src/config/ConfigSchemas.ts`, interfaces em `backend/src/domain/interfaces/config.ts`, carregamento em `backend/src/config/ConfigRegistry.ts`, DTOs em `frontend/src/types/config.ts` e leitura em `frontend/src/services/api/LocalConfigLoader.ts`.
+- [x] **T004** Definir as 11 novas tabelas (`store_items`, `outfits`, `outfit_items`, `user_saved_outfits`, `user_outfit_votes`, `vehicles`, `vehicle_locations`, `user_garage_vehicles`, `easter_egg_guides`, `easter_egg_steps`, `user_easter_egg_progress`) com paridade 100% entre `backend/src/infrastructure/database/schema.sql` e `backend/src/infrastructure/database/schema.ts`.
+- [x] **T005** Implementar seed idempotente transacional para itens de lojas, outfits curados, veículos, spawns e guias/passos de easter eggs em `backend/src/infrastructure/database/DatabaseInitializer.ts`.
+- [x] **T006** Adicionar chaves e versionamento Redis (`fashion`, `outfits`, `vehicles`, `easterEggs`) em `backend/src/config/CacheKeys.ts`.
+- [x] **T007** Estender contrato e implementação LGPD Art. 18 (`UserPersonalDataExport`) em `backend/src/domain/interfaces/repositories.ts`, `backend/src/repositories/UserRepository.ts` e `backend/src/test-utils/inMemoryRepos.ts`.
+- [x] **T008** Adicionar traduções base 1:1 (`pt-BR.json` e `en-US.json`) e testes de validação cruzada entre configs/seeds e `config/pins.seed.json` em `backend/src/services/PublicCatalogService.test.ts`.
 
 ---
 
