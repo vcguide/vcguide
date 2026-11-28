@@ -21,11 +21,14 @@ import { useTranslation } from "@/context/TranslationContext";
 import { BASEMAP_PALETTES } from "@/data/leonidaStyle";
 import {
   loadBehaviorProfile,
+  matchesPinSearchQuery,
+  normalizeSearchText,
   recordAffinityInteraction,
   saveBehaviorProfile,
   type SearchBehaviorProfile,
 } from "@/data/searchRecommender";
 import { useChecklistController } from "@/hooks/useChecklistController";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useMapKeyboardShortcuts } from "@/hooks/useMapKeyboardShortcuts";
 import { useRouteController } from "@/hooks/useRouteController";
 import { telemetry } from "@/services/analytics/TelemetryClient";
@@ -62,14 +65,6 @@ interface MapWorkspaceProps {
   initialSelectedPinSlug?: string | null;
 }
 
-function normalizeSearch(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-}
-
 export function MapWorkspace({
   appConfig,
   themeConfig,
@@ -96,6 +91,7 @@ export function MapWorkspace({
   const hideFound = useMapStore((s) => s.hideFound);
   const onlyVideos = useMapStore((s) => s.onlyVideos);
   const searchQuery = useMapStore((s) => s.searchQuery);
+  const debouncedSearchQuery = useDebouncedValue(searchQuery, 150);
   const selectedPinSlug = useMapStore((s) => s.selectedPinSlug);
   const setSelectedPinSlug = useMapStore((s) => s.setSelectedPinSlug);
   const activeBasemap = useMapStore((s) => s.activeBasemap);
@@ -106,10 +102,13 @@ export function MapWorkspace({
   const user = useAuthStore((s) => s.user);
   const storedRole = useAuthStore((s) => s.role);
   const effectiveRole = storedRole ?? user?.role ?? null;
+  const effectivePermissions = effectiveRole?.permissions ?? [];
   const isAdminDirect = Boolean(
     token &&
       effectiveRole &&
-      (effectiveRole.code === "admin" || effectiveRole.code === "owner")
+      (effectivePermissions.includes("*") ||
+        effectivePermissions.includes("pins:publish") ||
+        (effectivePermissions.length === 0 && (effectiveRole.weight ?? 0) >= 80))
   );
   const setSyncMode = useAuthStore((s) => s.setSyncMode);
   const clearSession = useAuthStore((s) => s.clearSession);
@@ -373,8 +372,7 @@ export function MapWorkspace({
       queryKey: ["public-pins"],
       queryFn: () => mapApi.getPins(),
       initialData: initialPins,
-      initialDataUpdatedAt: 0,
-      staleTime: 20_000,
+      staleTime: 5 * 60 * 1000,
       refetchOnWindowFocus: false,
       retry: 1,
     });
@@ -415,7 +413,8 @@ export function MapWorkspace({
     }
 
     const foundSet = new Set(activeFoundIdsForFilter);
-    const qNorm = normalizeSearch(searchQuery);
+    const qNorm = normalizeSearchText(debouncedSearchQuery);
+    const tokens = qNorm ? qNorm.split(" ").filter(Boolean) : [];
     const defaultBySlug = new Map(
       categories.map((c) => [c.slug, c.defaultVisible])
     );
@@ -433,11 +432,8 @@ export function MapWorkspace({
       if (hideFound && foundSet.has(feature.id)) return false;
       if (onlyVideos && !p.hasVideo) return false;
 
-      if (qNorm) {
-        const text = normalizeSearch(
-          `${p.titlePt} ${p.titleEn ?? ""} ${p.categoryNamePt} ${p.regionNamePt ?? ""} ${p.descriptionPt ?? ""}`
-        );
-        if (!text.includes(qNorm)) return false;
+      if (qNorm && !matchesPinSearchQuery(feature, qNorm, tokens)) {
+        return false;
       }
 
       return true;
@@ -450,7 +446,7 @@ export function MapWorkspace({
     activeFoundIdsForFilter,
     hideFound,
     onlyVideos,
-    searchQuery,
+    debouncedSearchQuery,
     selectedPinSlug,
     visibleCategories,
   ]);
@@ -478,7 +474,7 @@ export function MapWorkspace({
     e.preventDefault();
     if (!pendingNoteCoords) return;
     addCustomNote({
-      title: noteTitleInput || "Marcador Pessoal",
+      title: noteTitleInput || t("ui.marker.tab_personal", "Marcador Pessoal"),
       note: noteBodyInput,
       x: pendingNoteCoords.x,
       y: pendingNoteCoords.y,
@@ -491,7 +487,7 @@ export function MapWorkspace({
     setPendingNoteCoords(null);
     setNoteTitleInput("");
     setNoteBodyInput("");
-    showToast("success", "Marcador pessoal salvo.");
+    showToast("success", t("ui.map.personal_note_saved", "Marcador pessoal salvo."));
   };
 
   const handleSubmitPublicPin = async (e: React.FormEvent) => {
@@ -504,7 +500,10 @@ export function MapWorkspace({
         eventType: "auth_modal_open",
         metadata: { source: "new_pin" },
       });
-      showToast("info", "Entre na sua conta para sugerir um novo pino.");
+      showToast(
+        "info",
+        t("ui.map.pin_auth_required", "Entre na sua conta para sugerir um novo pino.")
+      );
       return;
     }
     setIsSubmittingPin(true);
@@ -532,9 +531,15 @@ export function MapWorkspace({
       setNoteBodyInput("");
       if (res.status === "published") {
         await queryClient.invalidateQueries({ queryKey: ["public-pins"] });
-        showToast("success", "Novo pino publicado diretamente no mapa!");
+        showToast(
+          "success",
+          t("ui.map.pin_published", "Novo pino publicado diretamente no mapa!")
+        );
       } else {
-        showToast("success", "Novo pino enviado para análise.");
+        showToast(
+          "success",
+          t("ui.map.pin_submitted_review", "Novo pino enviado para análise.")
+        );
       }
     } catch (err) {
       const normalized = ErrorMapper.normalize(err, t);
@@ -557,25 +562,16 @@ export function MapWorkspace({
     }
     setCloudCountSnapshot(cloudIds.length);
     setSyncDialogOpen(true);
-    showToast("info", `Bem-vindo(a), @${loginData.user.username}!`);
-  };
-
-  const handleOpenSyncManual = async () => {
-    if (!token) {
-      setAuthModalOpen(true);
-      return;
-    }
-    try {
-      const res = await checklistApi.getChecklist(token);
-      setCloudCountSnapshot(res.pinIds.length);
-    } catch {
-      setCloudCountSnapshot(0);
-    }
-    setSyncDialogOpen(true);
+    showToast(
+      "info",
+      t("ui.map.welcome_toast", `Bem-vindo(a), @${loginData.user.username}!`, {
+        username: loginData.user.username,
+      })
+    );
   };
 
   const handleConfirmSyncChoice = async (
-    mode: "merge" | "cloud_only" | "keep_local_only"
+    mode: "merge" | "replace_cloud" | "cloud_only" | "keep_local_only"
   ) => {
     if (!token) {
       setSyncDialogOpen(false);
@@ -585,7 +581,10 @@ export function MapWorkspace({
     if (mode === "keep_local_only") {
       setSyncMode("local_only", null);
       setSyncDialogOpen(false);
-      showToast("info", "Progresso mantido apenas neste navegador.");
+      showToast(
+        "info",
+        t("ui.map.local_kept_toast", "Progresso mantido apenas neste navegador.")
+      );
       return;
     }
 
@@ -617,17 +616,22 @@ export function MapWorkspace({
       }
     }
     clearSession();
-    showToast("info", "Sessão encerrada.");
+    showToast("info", t("ui.map.session_ended", "Sessão encerrada."));
   };
 
   return (
     <main
       className="relative h-[100dvh] w-screen overflow-hidden overscroll-none select-none transition-colors duration-300"
-      style={{ backgroundColor: BASEMAP_PALETTES[activeBasemap].ocean }}
+      style={{
+        backgroundColor:
+          themeConfig.gradients.oceanWater ?? BASEMAP_PALETTES[activeBasemap].ocean,
+      }}
     >
       <LeonidaMap
         mapConfig={mapConfig}
+        themeConfig={themeConfig}
         regions={regions}
+        categories={categories}
         filteredPins={filteredPins}
         foundPinIds={foundPinIds}
         selectedPinSlug={selectedPinSlug}
@@ -663,7 +667,10 @@ export function MapWorkspace({
         }}
         onRemovePersonalNote={(id) => {
           removeCustomNote(id);
-          showToast("info", "Marcador pessoal removido.");
+          showToast(
+            "info",
+            t("ui.map.personal_note_removed", "Marcador pessoal removido.")
+          );
         }}
         draftPinCoords={pendingNoteCoords}
         onChangeDraftPinCoords={setPendingNoteCoords}
@@ -687,8 +694,6 @@ export function MapWorkspace({
         }}
         onOpenCommandPalette={() => setPaletteOpen(true)}
         onOpenAuthModal={() => setAuthModalOpen(true)}
-        onOpenSyncDialog={() => void handleOpenSyncManual()}
-        onLogout={() => void handleLogout()}
         onNotify={showToast}
       />
 
@@ -809,6 +814,7 @@ export function MapWorkspace({
         key={selectedFeature?.properties.slug ?? "none"}
         selectedFeature={selectedFeature}
         allPins={allPins}
+        categories={categories}
         foundPinIds={foundPinIds}
         providersConfig={videoProviders}
         onClose={clearSelectedPin}
@@ -851,6 +857,7 @@ export function MapWorkspace({
         localCount={foundPinIds.length}
         cloudCount={cloudCountSnapshot}
         onConfirmChoice={handleConfirmSyncChoice}
+        onNotify={showToast}
       />
 
       {toast && (

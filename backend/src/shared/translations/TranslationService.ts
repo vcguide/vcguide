@@ -51,14 +51,31 @@ export class TranslationService implements ITranslationService {
 
     const candidates = headerOrLang
       .split(",")
-      .map((part) => part.split(";")[0]?.trim().replace("_", "-"))
-      .filter((item): item is string => Boolean(item));
+      .map((rawPart, index) => {
+        const segments = rawPart.split(";").map((s) => s.trim());
+        const tag = segments[0]?.replace(/_/g, "-") ?? "";
+        let q = 1.0;
+        for (let i = 1; i < segments.length; i += 1) {
+          const seg = segments[i]!;
+          const match = /^q\s*=\s*([0-9]+(?:\.[0-9]+)?)$/i.exec(seg);
+          if (match) {
+            const parsedQ = Number(match[1]);
+            q = Number.isFinite(parsedQ) ? parsedQ : 0;
+          }
+        }
+        return { tag, q, index };
+      })
+      .filter((item) => Boolean(item.tag) && item.q > 0)
+      .sort((a, b) => (b.q !== a.q ? b.q - a.q : a.index - b.index));
 
-    for (const candidate of candidates) {
-      if (this.dictionaries.has(candidate)) {
-        return candidate;
+    for (const { tag } of candidates) {
+      if (tag === "*") {
+        return this.defaultLocale;
       }
-      const lower = candidate.toLowerCase();
+      if (this.dictionaries.has(tag)) {
+        return tag;
+      }
+      const lower = tag.toLowerCase();
       for (const available of this.dictionaries.keys()) {
         if (available.toLowerCase() === lower) {
           return available;
@@ -67,7 +84,10 @@ export class TranslationService implements ITranslationService {
       const prefix = lower.split("-")[0];
       if (prefix) {
         for (const available of this.dictionaries.keys()) {
-          if (available.toLowerCase().startsWith(`${prefix}-`) || available.toLowerCase() === prefix) {
+          if (
+            available.toLowerCase().startsWith(`${prefix}-`) ||
+            available.toLowerCase() === prefix
+          ) {
             return available;
           }
         }

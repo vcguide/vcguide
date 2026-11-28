@@ -3,6 +3,7 @@
 import { Cookie, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useTranslation } from "@/context/TranslationContext";
 
 const CONSENT_STORAGE_KEY = "gta6maps-consent-v1";
 
@@ -15,6 +16,7 @@ interface ConsentState {
 }
 
 export function CookieConsentBanner() {
+  const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   const [welcomeOpen, setWelcomeOpen] = useState(false);
 
@@ -75,7 +77,7 @@ export function CookieConsentBanner() {
   return (
     <div
       role="dialog"
-      aria-label="Consentimento de cookies e termos"
+      aria-label={t("ui.consent.aria_label", "Consentimento de cookies e termos")}
       className="fixed bottom-3 left-1/2 z-50 w-[calc(100vw-1.5rem)] max-w-xl -translate-x-1/2 rounded-lg border border-white/25 bg-[#141026]/96 p-4 text-white shadow-2xl backdrop-blur-xl"
     >
       <div className="flex items-start gap-3">
@@ -85,31 +87,32 @@ export function CookieConsentBanner() {
         <div className="min-w-0 flex-1">
           <div className="font-gta flex items-center gap-1.5 text-sm font-extrabold tracking-wider text-white uppercase">
             <ShieldCheck className="size-4 text-sky-300" />
-            Privacidade, Cookies e Termos
+            {t("ui.consent.title", "Privacidade, Cookies e Termos")}
           </div>
           <p className="mt-1 text-xs leading-relaxed text-white/75">
-            Usamos cookies essenciais para salvar seu progresso no mapa e, com
-            sua permissão, cookies de análise e publicidade (Google AdSense) que
-            mantêm o projeto gratuito. Consulte nossos{" "}
+            {t(
+              "ui.consent.desc_prefix",
+              "Usamos cookies essenciais para salvar seu progresso no mapa e, com sua permissão, cookies de análise e publicidade (Google AdSense) que mantêm o projeto gratuito. Consulte nossos"
+            )}{" "}
             <Link
               href="/termos"
               className="font-semibold text-sky-300 underline hover:text-white"
             >
-              Termos de Uso
+              {t("ui.consent.terms_link", "Termos de Uso")}
             </Link>
             ,{" "}
             <Link
               href="/privacidade"
               className="font-semibold text-sky-300 underline hover:text-white"
             >
-              Política de Privacidade
+              {t("ui.consent.privacy_link", "Política de Privacidade")}
             </Link>{" "}
-            e{" "}
+            {t("ui.consent.and", "e")}{" "}
             <Link
               href="/cookies"
               className="font-semibold text-sky-300 underline hover:text-white"
             >
-              Cookies
+              {t("ui.consent.cookies_link", "Cookies")}
             </Link>
             .
           </p>
@@ -120,14 +123,14 @@ export function CookieConsentBanner() {
               onClick={() => saveConsent(false)}
               className="font-gta h-8 cursor-pointer rounded border border-white/25 bg-white/5 px-3 text-xs font-bold tracking-wider text-white/85 uppercase transition hover:bg-white/15 hover:text-white"
             >
-              Apenas essenciais
+              {t("ui.consent.essential_only", "Apenas essenciais")}
             </button>
             <button
               type="button"
               onClick={() => saveConsent(true)}
               className="font-gta h-8 cursor-pointer rounded bg-white px-4 text-xs font-extrabold tracking-wider text-[#141026] uppercase shadow transition hover:bg-sky-200"
             >
-              Aceitar termos e cookies
+              {t("ui.consent.accept_all", "Aceitar termos e cookies")}
             </button>
           </div>
         </div>

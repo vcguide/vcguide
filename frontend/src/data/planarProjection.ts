@@ -1,53 +1,123 @@
 import type { MapConfigDto } from "@/types/config";
 
+export type PlanarYAxisOrientation = "cartesian" | "screen";
+
+function assertValidProjectionConfig(
+  bounds: MapConfigDto["bounds"],
+  extent: MapConfigDto["planarExtent"]
+): { spanX: number; spanY: number; spanLon: number; spanLat: number } {
+  if (
+    !Number.isFinite(bounds.minX) ||
+    !Number.isFinite(bounds.maxX) ||
+    !Number.isFinite(bounds.minY) ||
+    !Number.isFinite(bounds.maxY)
+  ) {
+    throw new RangeError("Map bounds must contain finite numeric limits.");
+  }
+  if (
+    !Number.isFinite(extent.minLon) ||
+    !Number.isFinite(extent.maxLon) ||
+    !Number.isFinite(extent.minLat) ||
+    !Number.isFinite(extent.maxLat)
+  ) {
+    throw new RangeError("Planar extent must contain finite numeric limits.");
+  }
+  const spanX = bounds.maxX - bounds.minX;
+  const spanY = bounds.maxY - bounds.minY;
+  if (spanX <= 0 || spanY <= 0) {
+    throw new RangeError(
+      "Map bounds must have strictly positive width and height."
+    );
+  }
+  const spanLon = extent.maxLon - extent.minLon;
+  const spanLat = extent.maxLat - extent.minLat;
+  if (spanLon <= 0 || spanLat <= 0) {
+    throw new RangeError(
+      "Planar extent must have strictly positive longitude and latitude spans."
+    );
+  }
+  return { spanX, spanY, spanLon, spanLat };
+}
+
+function resolveOrientation(
+  bounds: MapConfigDto["bounds"],
+  explicit?: PlanarYAxisOrientation
+): PlanarYAxisOrientation {
+  if (explicit) return explicit;
+  return bounds.minY < 0 ? "cartesian" : "screen";
+}
+
 /**
- * Pure client- and server-safe coordinate projection matching backend
- * `CoordinateUtils.toPlanarIdentity` (`[0..8192] -> [-90..90]` planar grid).
+ * Pure client- and server-safe coordinate projection aligned 1:1 with backend
+ * `CoordinateUtils.toPlanarIdentity` (`[-89.9..89.9]` lat clamp + span/finite guards).
  */
 export function projectPointToPlanarIdentity(
   x: number,
   y: number,
   bounds: MapConfigDto["bounds"],
-  extent: MapConfigDto["planarExtent"]
+  extent: MapConfigDto["planarExtent"],
+  orientation?: PlanarYAxisOrientation
 ): [number, number] {
-  const spanX = bounds.maxX - bounds.minX;
-  const spanY = bounds.maxY - bounds.minY;
-  const clampedX = Math.min(Math.max(x, bounds.minX), bounds.maxX);
-  const clampedY = Math.min(Math.max(y, bounds.minY), bounds.maxY);
+  const { spanX, spanY, spanLon, spanLat } = assertValidProjectionConfig(
+    bounds,
+    extent
+  );
+
+  const safeX = Number.isFinite(x) ? x : bounds.minX;
+  const safeY = Number.isFinite(y) ? y : bounds.minY;
+  const clampedX = Math.min(Math.max(safeX, bounds.minX), bounds.maxX);
+  const clampedY = Math.min(Math.max(safeY, bounds.minY), bounds.maxY);
 
   const ratioX = (clampedX - bounds.minX) / spanX;
   const ratioY = (clampedY - bounds.minY) / spanY;
 
-  const lon = extent.minLon + ratioX * (extent.maxLon - extent.minLon);
-  const lat =
-    bounds.minY < 0
-      ? extent.minLat + ratioY * (extent.maxLat - extent.minLat)
-      : extent.maxLat - ratioY * (extent.maxLat - extent.minLat);
+  const rawLon = extent.minLon + ratioX * spanLon;
+  const axis = resolveOrientation(bounds, orientation);
+  const rawLat =
+    axis === "cartesian"
+      ? extent.minLat + ratioY * spanLat
+      : extent.maxLat - ratioY * spanLat;
+
+  const lon = Math.min(180, Math.max(-180, rawLon));
+  const lat = Math.min(89.9, Math.max(-89.9, rawLat));
 
   return [Number(lon.toFixed(6)), Number(lat.toFixed(6))];
 }
 
 /**
  * Inverse planar identity projection converting MapLibre `[lon, lat]` back to
- * Leonida world coordinates `{ x, y }` (used for personal map notes).
+ * Leonida world coordinates `{ x, y }` (aligned to `.toFixed(2)` with backend).
  */
 export function unprojectPlanarIdentityToPoint(
   lon: number,
   lat: number,
   bounds: MapConfigDto["bounds"],
-  extent: MapConfigDto["planarExtent"]
+  extent: MapConfigDto["planarExtent"],
+  orientation?: PlanarYAxisOrientation
 ): { x: number; y: number } {
-  const spanLon = extent.maxLon - extent.minLon;
-  const spanLat = extent.maxLat - extent.minLat;
-  const ratioX = (lon - extent.minLon) / spanLon;
+  const { spanX, spanY, spanLon, spanLat } = assertValidProjectionConfig(
+    bounds,
+    extent
+  );
+
+  const safeLon = Number.isFinite(lon) ? lon : extent.minLon;
+  const safeLat = Number.isFinite(lat) ? lat : extent.minLat;
+  const clampedLon = Math.min(Math.max(safeLon, extent.minLon), extent.maxLon);
+  const clampedLat = Math.min(
+    Math.max(safeLat, Math.max(-89.9, extent.minLat)),
+    Math.min(89.9, extent.maxLat)
+  );
+
+  const ratioX = (clampedLon - extent.minLon) / spanLon;
+  const axis = resolveOrientation(bounds, orientation);
   const ratioY =
-    bounds.minY < 0
-      ? (lat - extent.minLat) / spanLat
-      : (extent.maxLat - lat) / spanLat;
+    axis === "cartesian"
+      ? (clampedLat - extent.minLat) / spanLat
+      : (extent.maxLat - clampedLat) / spanLat;
 
   return {
-    x: Number((bounds.minX + ratioX * (bounds.maxX - bounds.minX)).toFixed(1)),
-    y: Number((bounds.minY + ratioY * (bounds.maxY - bounds.minY)).toFixed(1)),
+    x: Number((bounds.minX + ratioX * spanX).toFixed(2)),
+    y: Number((bounds.minY + ratioY * spanY).toFixed(2)),
   };
 }
 

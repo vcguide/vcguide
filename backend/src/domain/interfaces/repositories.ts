@@ -1,0 +1,884 @@
+import type { HealthProbeResult } from "./database.js";
+
+export interface ErrorLogInsertInput {
+  incidentId: string;
+  userId: number | null;
+  message: string;
+  code: string;
+  statusCode: number;
+  errorTrace: string | null;
+  contextData: Record<string, unknown>;
+  timestamp: number;
+}
+
+export interface IErrorLogRepository {
+  insertErrorLog(input: ErrorLogInsertInput): Promise<void>;
+}
+
+export interface AdminOverviewCounts {
+  usersCount: number;
+  activeSessionsCount: number;
+  publishedPinsCount: number;
+  pendingSubmissionsCount: number;
+  openErrorsCount: number;
+  tipsCount: number;
+  analyticsEvents24h: number;
+}
+
+export interface AdminDbTableStat {
+  tableName: string;
+  liveRows: number;
+  deadRows: number;
+  totalBytes: number;
+  totalPretty: string;
+}
+
+export interface AdminDatabaseDiagnostics {
+  databaseName: string;
+  databaseSizeBytes: number;
+  databaseSizePretty: string;
+  postgresVersion: string;
+  activeConnections: number;
+  idleConnections: number;
+  pool: {
+    totalCount: number;
+    idleCount: number;
+    waitingCount: number;
+  };
+  tables: AdminDbTableStat[];
+}
+
+export interface AdminErrorLogItem {
+  id: number;
+  incidentId: string;
+  userId: number | null;
+  username: string | null;
+  message: string;
+  code: string;
+  statusCode: number;
+  errorTrace: string | null;
+  contextData: Record<string, unknown> | null;
+  timestamp: number;
+  status: string;
+}
+
+export interface AdminUserItem {
+  id: number;
+  username: string;
+  displayName: string | null;
+  email: string;
+  status: string;
+  plan: string;
+  roleCode: string;
+  roleNamePt: string;
+  roleColorHex: string;
+  lastIp: string;
+  lastLogin: number | null;
+  registeredAt: number;
+}
+
+export interface PaginatedResult<T> {
+  items: T[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface IAdminOpsRepository {
+  getOverviewCounts(): Promise<AdminOverviewCounts>;
+  getDatabaseDiagnostics(): Promise<AdminDatabaseDiagnostics>;
+  listErrorLogs(status?: string, limit?: number): Promise<AdminErrorLogItem[]>;
+  listErrorLogsPaginated(options?: {
+    status?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResult<AdminErrorLogItem>>;
+  resolveErrorLog(id: number): Promise<boolean>;
+  updateErrorLogStatus(
+    id: number,
+    status: "OPEN" | "RESOLVED" | "IGNORED"
+  ): Promise<boolean>;
+  listUsers(query?: string, limit?: number): Promise<AdminUserItem[]>;
+  listUsersPaginated(options?: {
+    query?: string;
+    status?: string;
+    plan?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResult<AdminUserItem>>;
+}
+
+export interface IHealthRepository {
+  checkDependencies(): Promise<{
+    postgres: HealthProbeResult;
+    redis: HealthProbeResult;
+  }>;
+}
+
+export interface RoleRecord {
+  id: number;
+  code: string;
+  namePt: string;
+  nameEn: string | null;
+  prefix: string;
+  colorHex: string;
+  weight: number;
+  permissions: string[];
+  isSystem: boolean;
+  isDefault: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface IpHistoryEntry {
+  ip: string;
+  lastSeenAt: number;
+}
+
+export interface UserRecord {
+  id: number;
+  username: string;
+  displayName: string | null;
+  email: string;
+  passwordHash: string;
+  roleId: number;
+  plan: string;
+  status: string;
+  firstLogin: number | null;
+  lastLogin: number | null;
+  firstIp: string;
+  lastIp: string;
+  registeredIp: string;
+  ipHistory: IpHistoryEntry[];
+  firstProxy: string | null;
+  lastProxy: string | null;
+  firstVersion: string;
+  lastVersion: string;
+  firstPlatform: string;
+  lastPlatform: string;
+  lastSessionId: number | null;
+  preferredLanguage: string;
+  avatarUrl: string | null;
+  registeredAt: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface SessionRecord {
+  id: number;
+  sessionUuid: string;
+  userId: number;
+  proxyId: string | null;
+  loginTime: number;
+  logoutTime: number | null;
+  duration: number | null;
+  status: string;
+  ip: string;
+  version: string;
+  platform: string;
+  userAgent: string | null;
+  expiresAt: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface RoleHistoryRecord {
+  id: number;
+  userId: number;
+  username: string | null;
+  roleId: number;
+  roleCode: string;
+  roleNamePt: string;
+  action: string;
+  actorUserId: number | null;
+  actorUsername: string | null;
+  reason: string | null;
+  createdAt: number;
+}
+
+export interface IRoleRepository {
+  findByCode(code: string): Promise<RoleRecord | null>;
+  findById(id: number): Promise<RoleRecord | null>;
+  findDefaultRole(): Promise<RoleRecord | null>;
+  listAll(): Promise<RoleRecord[]>;
+  create(input: {
+    code: string;
+    namePt: string;
+    nameEn?: string | null;
+    prefix?: string;
+    colorHex?: string;
+    weight: number;
+    permissions: string[];
+    isSystem?: boolean;
+    isDefault?: boolean;
+  }): Promise<RoleRecord>;
+  updateRole(
+    id: number,
+    input: {
+      namePt?: string;
+      nameEn?: string | null;
+      prefix?: string;
+      colorHex?: string;
+      weight?: number;
+      permissions?: string[];
+      isDefault?: boolean;
+    }
+  ): Promise<RoleRecord | null>;
+  deleteCustomRole(id: number): Promise<boolean>;
+  getUserEffectivePermissions(userId: number): Promise<{
+    primaryRole: RoleRecord | null;
+    roles: RoleRecord[];
+    permissions: string[];
+    nearestRoleExpiresAt: number | null;
+  }>;
+  assignRoleToUser(input: {
+    userId: number;
+    roleId: number;
+    actorUserId: number | null;
+    reason?: string | null;
+    expiresAt?: number | null;
+    makePrimary?: boolean;
+  }): Promise<void>;
+  revokeRoleFromUser(input: {
+    userId: number;
+    roleId: number;
+    actorUserId: number | null;
+    reason?: string | null;
+  }): Promise<boolean>;
+  listRoleHistory(options?: {
+    userId?: number;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResult<RoleHistoryRecord>>;
+}
+
+export interface CreateUserRepoInput {
+  username: string;
+  displayName?: string | null;
+  email: string;
+  passwordHash: string;
+  roleId: number;
+  plan: string;
+  status: string;
+  ip: string;
+  proxy: string | null;
+  version: string;
+  platform: string;
+  preferredLanguage: string;
+  fastLogin: boolean;
+}
+
+export interface UserPreferencesRecord {
+  userId: number;
+  fastLogin: boolean;
+  hideFoundPins: boolean;
+  defaultMapLayer: string;
+  updatedAt: number;
+}
+
+export interface AdminUserDetailRecord extends AdminUserItem {
+  firstLogin: number | null;
+  firstIp: string;
+  registeredIp: string;
+  ipHistory: IpHistoryEntry[];
+  firstPlatform: string;
+  lastPlatform: string;
+  firstVersion: string;
+  lastVersion: string;
+  preferredLanguage: string;
+  avatarUrl: string | null;
+  createdAt: number;
+  updatedAt: number;
+  roles: Array<{
+    roleId: number;
+    code: string;
+    namePt: string;
+    status: string;
+    expiresAt: number | null;
+  }>;
+  stats: {
+    activeSessionsCount: number;
+    checklistCount: number;
+    submissionsCount: number;
+  };
+}
+
+export interface UserPersonalDataExport {
+  exportedAt: number;
+  user: Omit<UserRecord, "passwordHash">;
+  preferences: {
+    fastLogin: boolean;
+    hideFoundPins: boolean;
+    defaultMapLayer: string;
+    updatedAt: number;
+  } | null;
+  sessions: Array<{
+    id: number;
+    status: string;
+    ip: string;
+    platform: string;
+    version: string;
+    loginTime: number;
+    logoutTime: number | null;
+    expiresAt: number;
+  }>;
+  checklistPinIds: number[];
+  submissionsCount: number;
+  pinTips: Array<{
+    id: number;
+    pinId: number;
+    content: string;
+    votesCount: number;
+    status: string;
+    createdAt: number;
+  }>;
+  videoVotes: Array<{ videoId: number; createdAt: number }>;
+  tipVotes: Array<{ tipId: number; createdAt: number }>;
+  oauthAccounts: Array<{
+    provider: string;
+    providerAccountId: string;
+    createdAt: number;
+  }>;
+  roleHistory: Array<{
+    roleId: number;
+    action: string;
+    reason: string | null;
+    createdAt: number;
+  }>;
+}
+
+export interface IUserRepository {
+  findById(id: number): Promise<UserRecord | null>;
+  findByUsernameOrEmail(identifier: string): Promise<UserRecord | null>;
+  findByUsernameLower(username: string): Promise<UserRecord | null>;
+  findByEmailLower(email: string): Promise<UserRecord | null>;
+  createWithDefaults(input: CreateUserRepoInput): Promise<UserRecord>;
+  recordLoginActivity(input: {
+    userId: number;
+    sessionId: number;
+    ip: string;
+    proxy: string | null;
+    version: string;
+    platform: string;
+    ipHistory: IpHistoryEntry[];
+    loginAt: number;
+    fastLogin?: boolean;
+  }): Promise<UserRecord>;
+  createSessionAndRecordLogin(input: {
+    userId: number;
+    proxyId: string | null;
+    ip: string;
+    version: string;
+    platform: string;
+    userAgent: string | null;
+    expiresAt: number;
+    loginTime: number;
+    fastLogin?: boolean;
+  }): Promise<{ session: SessionRecord; user: UserRecord }>;
+  getFastLoginPreference(userId: number): Promise<boolean>;
+  getUserPreferences(userId: number): Promise<UserPreferencesRecord | null>;
+  updatePreferences(input: {
+    userId: number;
+    preferredLanguage?: string;
+    hideFoundPins?: boolean;
+    fastLogin?: boolean;
+    defaultMapLayer?: string;
+    updatedAt: number;
+  }): Promise<UserRecord>;
+  updateProfile(input: {
+    userId: number;
+    displayName?: string | null;
+    avatarUrl?: string | null;
+    updatedAt: number;
+  }): Promise<UserRecord>;
+  updatePasswordHash(input: {
+    userId: number;
+    passwordHash: string;
+    updatedAt: number;
+  }): Promise<void>;
+  exportUserData(userId: number): Promise<UserPersonalDataExport | null>;
+  deleteUserById(userId: number): Promise<boolean>;
+  getAdminUserDetail(userId: number): Promise<AdminUserDetailRecord | null>;
+  updateUserStatus(
+    userId: number,
+    status: "active" | "pending_verification" | "suspended" | "banned" | "deleted"
+  ): Promise<boolean>;
+  updateUserPlan(
+    userId: number,
+    plan: "free" | "vip" | "administration"
+  ): Promise<boolean>;
+}
+
+export interface ISessionRepository {
+  create(input: {
+    userId: number;
+    proxyId: string | null;
+    ip: string;
+    version: string;
+    platform: string;
+    userAgent: string | null;
+    expiresAt: number;
+    loginTime: number;
+  }): Promise<SessionRecord>;
+  findByUuid(sessionUuid: string): Promise<SessionRecord | null>;
+  listByUserId(userId: number, limit?: number): Promise<SessionRecord[]>;
+  listByUserIdPaginated(
+    userId: number,
+    options?: { limit?: number; offset?: number }
+  ): Promise<PaginatedResult<SessionRecord>>;
+  revokeByUuid(sessionUuid: string, logoutTime: number): Promise<boolean>;
+  revokeByIdForUser(
+    sessionId: number,
+    userId: number,
+    logoutTime: number
+  ): Promise<string | null>;
+  listActiveUuidsByUserId(userId: number): Promise<string[]>;
+  revokeAllForUser(
+    userId: number,
+    logoutTime: number,
+    excludeSessionUuid?: string
+  ): Promise<string[]>;
+  rotateSessionUuid(
+    sessionUuid: string,
+    now: number,
+    newExpiresAt: number
+  ): Promise<SessionRecord | null>;
+  markExpiredSessions(now: number): Promise<number>;
+  extendExpiration(
+    sessionUuid: string,
+    newExpiresAt: number,
+    now: number
+  ): Promise<boolean>;
+}
+
+export interface PinSummaryRecord {
+  id: number;
+  slug: string;
+  titlePt: string;
+  titleEn: string | null;
+  descriptionPt: string | null;
+  categorySlug: string;
+  categoryNamePt: string;
+  iconKey: string;
+  colorHex: string;
+  regionSlug: string | null;
+  regionNamePt: string | null;
+  x: number;
+  y: number;
+  elevationHint: string;
+  verified: boolean;
+  hasVideo: boolean;
+  videoCount: number;
+}
+
+export interface PinVideoRecord {
+  id: number;
+  provider: string;
+  videoId: string;
+  originalUrl: string;
+  startSeconds: number;
+  titlePt: string;
+  creatorName: string;
+  creatorChannelUrl: string | null;
+  thumbnailUrl: string | null;
+  votesCount: number;
+}
+
+export interface PinDetailRecord extends PinSummaryRecord {
+  howToReachPt: string | null;
+  floridaRefPt: string | null;
+  screenshotUrl: string | null;
+  gamePhotoUrl: string | null;
+  realPhotoUrl: string | null;
+  gamePhotoAuthorUsername?: string | null;
+  realPhotoAuthorUsername?: string | null;
+  createdAt: number;
+  updatedAt: number;
+  videos: PinVideoRecord[];
+}
+
+export interface UpdatePinMediaInput {
+  slug: string;
+  gamePhotoUrl?: string | null;
+  realPhotoUrl?: string | null;
+  screenshotUrl?: string | null;
+  updatedByUserId?: number | null;
+}
+
+export interface CategoryCountRecord {
+  slug: string;
+  count: number;
+}
+
+export interface RegionCountRecord {
+  slug: string;
+  count: number;
+}
+
+export interface AdminPinListFilter {
+  status?: string;
+  categorySlug?: string;
+  regionSlug?: string;
+  query?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface AdminPinRecord extends PinSummaryRecord {
+  status: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface CreateAdminPinInput {
+  slug: string;
+  titlePt: string;
+  titleEn?: string | null;
+  descriptionPt?: string | null;
+  howToReachPt?: string | null;
+  floridaRefPt?: string | null;
+  categorySlug: string;
+  regionSlug?: string | null;
+  x: number;
+  y: number;
+  elevationHint?: string;
+  status?: "published" | "pending" | "archived";
+  verified?: boolean;
+  screenshotUrl?: string | null;
+  gamePhotoUrl?: string | null;
+  realPhotoUrl?: string | null;
+  createdByUserId?: number | null;
+}
+
+export interface UpdateAdminPinInput {
+  titlePt?: string;
+  titleEn?: string | null;
+  descriptionPt?: string | null;
+  howToReachPt?: string | null;
+  floridaRefPt?: string | null;
+  categorySlug?: string;
+  regionSlug?: string | null;
+  x?: number;
+  y?: number;
+  elevationHint?: string;
+  status?: "published" | "pending" | "archived";
+  verified?: boolean;
+  screenshotUrl?: string | null;
+  gamePhotoUrl?: string | null;
+  realPhotoUrl?: string | null;
+  updatedByUserId?: number | null;
+}
+
+export interface IPinRepository {
+  listPublishedPins(): Promise<PinSummaryRecord[]>;
+  findPublishedIdBySlug(slug: string): Promise<number | null>;
+  findPublishedBySlug(slug: string): Promise<PinDetailRecord | null>;
+  findExistingPinIds(pinIds: number[]): Promise<number[]>;
+  listCategoryCounts(): Promise<CategoryCountRecord[]>;
+  listRegionCounts(): Promise<RegionCountRecord[]>;
+  updatePinMedia(input: UpdatePinMediaInput): Promise<PinDetailRecord | null>;
+  listAdminPins(filter?: AdminPinListFilter): Promise<PaginatedResult<AdminPinRecord>>;
+  createPin(input: CreateAdminPinInput): Promise<PinDetailRecord>;
+  updatePin(id: number, input: UpdateAdminPinInput): Promise<PinDetailRecord | null>;
+  archivePin(id: number, updatedByUserId?: number | null): Promise<boolean>;
+  deletePinHard(id: number): Promise<boolean>;
+}
+
+export interface IChecklistRepository {
+  getFoundPinIds(userId: number): Promise<number[]>;
+  addFoundPin(userId: number, pinId: number, foundAt: number): Promise<void>;
+  removeFoundPin(userId: number, pinId: number): Promise<boolean>;
+  mergeFoundPins(
+    userId: number,
+    pinIds: number[],
+    foundAt: number
+  ): Promise<number[]>;
+  replaceFoundPins(
+    userId: number,
+    pinIds: number[],
+    foundAt: number
+  ): Promise<number[]>;
+}
+
+export interface CheatCodeRecord {
+  id: number;
+  slug: string;
+  titlePt: string;
+  effectPt: string;
+  category: string;
+  codePs5: string | null;
+  codeXbox: string | null;
+  codePc: string | null;
+  phoneNumber: string | null;
+  verified: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface CreateCheatInput {
+  slug: string;
+  titlePt: string;
+  effectPt: string;
+  category: string;
+  codePs5?: string | null;
+  codeXbox?: string | null;
+  codePc?: string | null;
+  phoneNumber?: string | null;
+  verified?: boolean;
+}
+
+export interface UpdateCheatInput {
+  titlePt?: string;
+  effectPt?: string;
+  category?: string;
+  codePs5?: string | null;
+  codeXbox?: string | null;
+  codePc?: string | null;
+  phoneNumber?: string | null;
+  verified?: boolean;
+}
+
+export interface ICheatRepository {
+  listAll(): Promise<CheatCodeRecord[]>;
+  findBySlug(slug: string): Promise<CheatCodeRecord | null>;
+  createCheat(input: CreateCheatInput): Promise<CheatCodeRecord>;
+  updateCheat(slug: string, input: UpdateCheatInput): Promise<CheatCodeRecord | null>;
+  deleteCheat(slug: string): Promise<boolean>;
+}
+
+export interface PinSubmissionRecord {
+  id: number;
+  targetPinId: number | null;
+  targetPinSlug: string | null;
+  targetPinTitlePt: string | null;
+  submissionType: string;
+  payload: Record<string, unknown>;
+  status: string;
+  moderatorNotes: string | null;
+  submittedByUserId: number | null;
+  submittedByUsername: string | null;
+  reviewedByUserId: number | null;
+  createdAt: number;
+  reviewedAt: number | null;
+}
+
+export interface CreatePinVideoInput {
+  pinId: number;
+  provider: string;
+  videoId: string;
+  originalUrl: string;
+  startSeconds: number;
+  titlePt: string;
+  creatorName: string;
+  creatorChannelUrl: string | null;
+  thumbnailUrl: string | null;
+  status: "approved" | "pending";
+  submittedByUserId: number;
+}
+
+export interface CreatePinPhotoSubmissionInput {
+  pinId: number;
+  kind: "game" | "real";
+  photoUrl: string;
+  status: "approved" | "pending";
+  submittedByUserId: number;
+}
+
+export interface CreateNewPinSubmissionInput {
+  titlePt: string;
+  categorySlug: string;
+  regionSlug?: string | null;
+  descriptionPt?: string | null;
+  x: number;
+  y: number;
+  submittedByUserId: number;
+}
+
+export interface PublicUserProfileRecord {
+  id: number;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  plan: string;
+  createdAt: number;
+  role: {
+    code: string;
+    namePt: string;
+    prefix: string;
+    colorHex: string;
+  } | null;
+  stats: {
+    foundPinsCount: number;
+    totalPinsCount: number;
+    completionPercent: number;
+    approvedPhotosCount: number;
+    approvedVideosCount: number;
+  };
+  recentContributions: Array<{
+    type: "photo" | "video";
+    pinSlug: string;
+    pinTitlePt: string;
+    categorySlug: string;
+    regionSlug: string | null;
+    label: string;
+    createdAt: number;
+  }>;
+}
+
+export interface PinTipRecord {
+  id: number;
+  pinId: number;
+  content: string;
+  votesCount: number;
+  authorUsername: string | null;
+  createdAt: number;
+}
+
+export type ReviewSubmissionRepoResult =
+  | {
+      submission: PinSubmissionRecord;
+      affectedPinSlug: string | null;
+    }
+  | { outcome: "already_reviewed" }
+  | { outcome: "invalid_payload"; field: string; reason: string }
+  | null;
+
+export interface ICommunityRepository {
+  createVideoWithSubmission(input: CreatePinVideoInput): Promise<{
+    video: PinVideoRecord;
+    submissionId: number;
+    status: "approved" | "pending";
+  }>;
+  createPhotoSubmission(input: CreatePinPhotoSubmissionInput): Promise<{
+    submissionId: number;
+    status: "approved" | "pending";
+    kind: "game" | "real";
+    photoUrl: string;
+  }>;
+  createNewPinSubmission(input: CreateNewPinSubmissionInput): Promise<{
+    submissionId: number;
+    status: "pending";
+  }>;
+  publishDirectPin(input: {
+    slug: string;
+    titlePt: string;
+    categorySlug: string;
+    regionSlug?: string | null;
+    descriptionPt?: string | null;
+    x: number;
+    y: number;
+    createdByUserId?: number | null;
+  }): Promise<{ pinId: number; pinSlug: string }>;
+  incrementVideoVotes(
+    videoId: number,
+    userId?: number
+  ): Promise<{
+    videoId: number;
+    pinSlug: string;
+    votesCount: number;
+  } | null>;
+  removeVideoVote(
+    videoId: number,
+    userId: number
+  ): Promise<{
+    videoId: number;
+    pinSlug: string;
+    votesCount: number;
+  } | null>;
+  deleteVideo(
+    videoId: number,
+    actorUserId: number,
+    isModerator: boolean
+  ): Promise<{ pinSlug: string } | null>;
+  listSubmissions(status?: string): Promise<PinSubmissionRecord[]>;
+  findSubmissionById(id: number): Promise<PinSubmissionRecord | null>;
+  listSubmissionsPaginated(options?: {
+    status?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResult<PinSubmissionRecord>>;
+  listUserSubmissions(userId: number): Promise<PinSubmissionRecord[]>;
+  cancelPendingSubmission(submissionId: number, userId: number): Promise<boolean>;
+  reviewSubmission(input: {
+    submissionId: number;
+    decision: "approved" | "rejected";
+    reviewerUserId: number;
+    moderatorNotes?: string | null;
+    approvedPinSlug?: string;
+  }): Promise<ReviewSubmissionRepoResult>;
+  getPublicUserProfile(username: string): Promise<PublicUserProfileRecord | null>;
+  listPinTips(pinId: number): Promise<PinTipRecord[]>;
+  createPinTip(input: {
+    pinId: number;
+    userId: number;
+    content: string;
+    authorUsername?: string | null;
+  }): Promise<PinTipRecord>;
+  updateTip(
+    tipId: number,
+    userId: number,
+    content: string
+  ): Promise<PinTipRecord | null>;
+  deleteTip(
+    tipId: number,
+    actorUserId: number,
+    isModerator: boolean
+  ): Promise<boolean>;
+  incrementTipVotes(
+    tipId: number,
+    userId?: number
+  ): Promise<{
+    tipId: number;
+    votesCount: number;
+  } | null>;
+  removeTipVote(
+    tipId: number,
+    userId: number
+  ): Promise<{
+    tipId: number;
+    votesCount: number;
+  } | null>;
+}
+
+export interface AnalyticsEventInput {
+  sessionKey: string;
+  userId?: number | null;
+  eventType: string;
+  categorySlug?: string | null;
+  regionSlug?: string | null;
+  pinSlug?: string | null;
+  routeId?: string | null;
+  durationMs?: number | null;
+  x?: number | null;
+  y?: number | null;
+  countryCode?: string | null;
+  city?: string | null;
+  geoLat?: number | null;
+  geoLon?: number | null;
+  deviceType: string;
+  language?: string | null;
+  pagePath?: string | null;
+  metadata?: Record<string, unknown>;
+  createdAt: number;
+}
+
+export interface ApiRequestLogInput {
+  method: string;
+  route: string;
+  statusCode: number;
+  latencyMs: number;
+  userId?: number | null;
+  ip?: string | null;
+  countryCode?: string | null;
+  createdAt: number;
+}
+
+export interface ITelemetryRepository {
+  insertEventsBatch(events: AnalyticsEventInput[]): Promise<number>;
+  insertApiRequestLog(log: ApiRequestLogInput): Promise<void>;
+  insertApiRequestLogsBatch(logs: ApiRequestLogInput[]): Promise<void>;
+  pruneOldLogs(input: {
+    analyticsCutoffMs: number;
+    apiLogsCutoffMs: number;
+  }): Promise<{ deletedAnalytics: number; deletedApiLogs: number }>;
+}

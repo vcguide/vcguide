@@ -1,19 +1,12 @@
 import type {
-  HealthProbeResult,
+  HealthReportDto,
   IHealthRepository,
+  IHealthService,
 } from "../domain/interfaces/index.js";
 
-export interface HealthReport {
-  status: "ok" | "degraded";
-  service: string;
-  timestamp: number;
-  checks: {
-    postgres: HealthProbeResult;
-    redis: HealthProbeResult;
-  };
-}
+export type HealthReport = HealthReportDto;
 
-export class HealthService {
+export class HealthService implements IHealthService {
   private readonly healthRepository: IHealthRepository;
 
   constructor(healthRepository: IHealthRepository) {

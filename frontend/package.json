@@ -4,15 +4,17 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "npm run prepare:maplibre",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "npx --yes @playwright/test test",
+    "test:e2e": "playwright test",
     "validate:assets": "node scripts/validate-assets.mjs",
     "build:sprites": "node scripts/build-sprite-atlas.mjs",
-    "prepare:maplibre": "cp node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs public/maplibre-gl-worker.mjs"
+    "prepare:maplibre": "cp node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs public/maplibre-gl-worker.mjs",
+    "postinstall": "npm run prepare:maplibre || true"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -30,6 +32,8 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.2",
     "@types/react": "^19",
@@ -38,6 +42,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "shadcn": "^4.23.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.1"

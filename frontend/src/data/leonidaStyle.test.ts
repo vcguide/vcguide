@@ -51,11 +51,37 @@ describe("buildLeonidaMapStyle", () => {
     const style = buildLeonidaMapStyle({
       mode: "satellite",
       mapConfig,
+      themeConfig: {
+        version: "2.0.0",
+        name: "Test",
+        gradients: { sidebarHeader: "", primaryCta: "", oceanWater: "#123456" },
+        tokens: {
+          backgroundDark: "#000",
+          surfaceDark: "#111",
+          textPrimaryDark: "#fff",
+          textMutedDark: "#ccc",
+          accentPrimary: "#8b72ff",
+          accentSecondary: "#38bdf8",
+        },
+        semantics: {
+          editActionColor: "#38bdf8",
+          deleteActionColor: "#ef4444",
+          verifiedBadgeColor: "#22c55e",
+          videoBadgeColor: "#a78bfa",
+          foundPinOpacity: 0.45,
+        },
+      },
+      spriteUrl: "http://localhost/assets/sprites/leonida-v1",
       regionLabels,
       pins: emptyPins,
     });
     const errors = validateStyleMin(style);
     expect(errors).toEqual([]);
+    expect(style.sprite).toBe("http://localhost/assets/sprites/leonida-v1");
+    const oceanLayer = style.layers.find((l) => l.id === "bg-ocean") as {
+      paint?: { "background-color"?: string };
+    };
+    expect(oceanLayer.paint?.["background-color"]).toBe("#123456");
     const rasterSrc = style.sources["tiles-satellite"] as {
       tiles: string[];
       tileSize: number;

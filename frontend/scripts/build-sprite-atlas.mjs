@@ -55,6 +55,8 @@ try {
   const manifestInputPath = path.join(tmpDir, "icons.json");
   const outPngPath = path.join(spritesDir, "leonida-v1@2x.png");
   const outJsonPath = path.join(spritesDir, "leonida-v1@2x.json");
+  const out1xPngPath = path.join(spritesDir, "leonida-v1.png");
+  const out1xJsonPath = path.join(spritesDir, "leonida-v1.json");
   fs.writeFileSync(manifestInputPath, JSON.stringify(resolvedIcons));
 
   const pythonScript = `
@@ -63,6 +65,7 @@ from PIL import Image, ImageFilter
 
 items = json.load(open(${JSON.stringify(manifestInputPath)}))
 tile = ${TILE_SIZE}
+tile_1x = tile // 2
 pad = ${INNER_PADDING}
 box = ${ICON_BOX}
 cols = ${COLUMNS}
@@ -70,7 +73,8 @@ ratio = ${PIXEL_RATIO}
 rows = math.ceil(len(items) / cols)
 
 atlas = Image.new("RGBA", (cols * tile, rows * tile), (0, 0, 0, 0))
-metadata = {}
+metadata_2x = {}
+metadata_1x = {}
 
 for idx, item in enumerate(items):
     col = idx % cols
@@ -99,18 +103,31 @@ for idx, item in enumerate(items):
     tile_img.paste(src, (px, py), src)
 
     atlas.paste(tile_img, (x0, y0), tile_img)
-    metadata[f"pin-{item['key']}"] = {
+    metadata_2x[f"pin-{item['key']}"] = {
         "x": x0,
         "y": y0,
         "width": tile,
         "height": tile,
         "pixelRatio": ratio
     }
+    metadata_1x[f"pin-{item['key']}"] = {
+        "x": col * tile_1x,
+        "y": row * tile_1x,
+        "width": tile_1x,
+        "height": tile_1x,
+        "pixelRatio": 1
+    }
 
 atlas.save(${JSON.stringify(outPngPath)}, "PNG", optimize=True)
 with open(${JSON.stringify(outJsonPath)}, "w", encoding="utf-8") as f:
-    json.dump(metadata, f, indent=2)
-print(f"Built sprite atlas: {len(items)} icons -> {cols*tile}x{rows*tile}")
+    json.dump(metadata_2x, f, indent=2)
+
+atlas_1x = atlas.resize((cols * tile_1x, rows * tile_1x), Image.Resampling.LANCZOS)
+atlas_1x.save(${JSON.stringify(out1xPngPath)}, "PNG", optimize=True)
+with open(${JSON.stringify(out1xJsonPath)}, "w", encoding="utf-8") as f:
+    json.dump(metadata_1x, f, indent=2)
+
+print(f"Built sprite atlas 2x & 1x: {len(items)} icons -> {cols*tile}x{rows*tile} & {cols*tile_1x}x{rows*tile_1x}")
 `;
 
   execFileSync("python3", ["-c", pythonScript], { stdio: "inherit" });

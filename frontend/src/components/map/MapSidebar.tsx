@@ -23,7 +23,7 @@ import { AssetIcon } from "@/components/assets/AssetIcon";
 import { BrandLogo } from "@/components/assets/BrandLogo";
 import { CategoryListSkeleton } from "@/components/skeletons/CategoryListSkeleton";
 import { useTranslation } from "@/context/TranslationContext";
-import { AuthApiService } from "@/services/api/AuthApiService";
+import { authApi } from "@/services/api/clients";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useMapStore } from "@/store/useMapStore";
 import type {
@@ -46,8 +46,6 @@ interface MapSidebarProps {
   onTraceRouteForCategory?: (categorySlug: string, categoryNamePt: string) => void;
   onOpenCommandPalette?: () => void;
   onOpenAuthModal: () => void;
-  onOpenSyncDialog: () => void;
-  onLogout: () => void;
   onNotify?: (kind: "success" | "info" | "error", text: string) => void;
 }
 
@@ -71,7 +69,6 @@ export function MapSidebar({
   onNotify,
 }: MapSidebarProps) {
   const { language, availableLanguages, setLanguage, t } = useTranslation();
-  const authApi = useMemo(() => new AuthApiService(), []);
 
   const sidebarOpen = useMapStore((s) => s.sidebarOpen);
   const setSidebarOpen = useMapStore((s) => s.setSidebarOpen);
@@ -119,7 +116,10 @@ export function MapSidebar({
           preferredLanguage: nextLang,
         });
       } catch {
-        onNotify?.("info", "Idioma aplicado nesta sessão.");
+        onNotify?.(
+          "info",
+          t("ui.map.language_applied", "Idioma aplicado nesta sessão.")
+        );
       }
     }
   };
@@ -179,7 +179,7 @@ export function MapSidebar({
 
   return (
     <aside
-      aria-label="Filtros do mapa"
+      aria-label={t("ui.map.filters_aria", "Filtros do mapa")}
       className={`fixed left-2 z-30 flex w-[calc(100vw-1rem)] max-w-[356px] flex-col overflow-hidden rounded-lg border border-white/20 bg-[#141026]/95 text-white shadow-2xl backdrop-blur-xl transition-all duration-300 md:left-3 md:w-[356px] ${
         sidebarOpen
           ? "inset-y-2 md:inset-y-3"
@@ -203,7 +203,7 @@ export function MapSidebar({
                 onClick={() => setLangMenuOpen((prev) => !prev)}
                 aria-haspopup="listbox"
                 aria-expanded={langMenuOpen}
-                aria-label="Idioma"
+                aria-label={t("ui.home.language_label", "Idioma")}
                 className="font-gta inline-flex h-7 cursor-pointer items-center gap-1 rounded border border-white/25 bg-black/30 px-2 text-[11px] font-bold tracking-wider text-white uppercase transition hover:bg-white hover:text-[#141026]"
               >
                 <Globe className="size-3" />
@@ -247,12 +247,24 @@ export function MapSidebar({
             <button
               type="button"
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              title={sidebarOpen ? "Minimizar (ESC)" : "Abrir filtros"}
-              aria-label={sidebarOpen ? "Minimizar" : "Filtros"}
+              title={
+                sidebarOpen
+                  ? `${t("ui.map.minimize", "Minimizar")} (ESC)`
+                  : t("ui.map.filters", "Filtros")
+              }
+              aria-label={
+                sidebarOpen
+                  ? t("ui.map.minimize", "Minimizar")
+                  : t("ui.map.filters", "Filtros")
+              }
               aria-expanded={sidebarOpen}
               className="font-gta inline-flex h-7 cursor-pointer items-center gap-1 rounded border border-white/25 bg-black/30 px-2.5 text-[11px] font-bold tracking-wider text-white uppercase transition hover:bg-white hover:text-[#141026]"
             >
-              <span>{sidebarOpen ? "Minimizar" : "Filtros"}</span>
+              <span>
+                {sidebarOpen
+                  ? t("ui.map.minimize", "Minimizar")
+                  : t("ui.map.filters", "Filtros")}
+              </span>
               {sidebarOpen ? (
                 <ChevronUp className="size-3.5" />
               ) : (
@@ -273,7 +285,11 @@ export function MapSidebar({
             </span>
           </div>
           <p className="mt-0.5 text-xs font-medium text-white/75">
-            {allPins.length} locais • {displayFoundCount} encontrados
+            {t(
+              "ui.map.subtitle_local",
+              `${allPins.length} locais • ${displayFoundCount} encontrados`,
+              { total: allPins.length, found: displayFoundCount }
+            )}
           </p>
           <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-black/35">
             <div
@@ -300,7 +316,7 @@ export function MapSidebar({
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              aria-label="Limpar busca"
+              aria-label={t("ui.map.clear_search", "Limpar busca")}
               className="absolute top-2 right-2 cursor-pointer rounded p-0.5 text-white/60 hover:bg-white/15 hover:text-white"
             >
               <X className="size-3.5" />
@@ -310,7 +326,7 @@ export function MapSidebar({
               <button
                 type="button"
                 onClick={onOpenCommandPalette}
-                title="Busca rápida (⌘K)"
+                title={t("ui.map.quick_search_hint", "Busca rápida (⌘K)")}
                 className="absolute top-1.5 right-2 cursor-pointer rounded border border-white/25 bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white/85 transition hover:bg-white hover:text-[#141026]"
               >
                 ⌘K
@@ -330,16 +346,16 @@ export function MapSidebar({
               <HardDrive className="size-4 shrink-0 text-sky-300" />
               <div>
                 <div className="text-[11px] font-bold text-white">
-                  Salvar progresso na nuvem
+                  {t("ui.map.cloud_prompt_title", "Salvar progresso na nuvem")}
                 </div>
                 <div className="text-[10px] text-white/60">
-                  Sincronize locais entre PC e celular
+                  {t("ui.map.cloud_prompt_desc", "Sincronize locais entre PC e celular")}
                 </div>
               </div>
             </div>
             <span className="font-gta inline-flex shrink-0 items-center gap-1 rounded bg-white px-2.5 py-1 text-[11px] font-extrabold tracking-wider text-[#141026] uppercase">
               <UserCircle2 className="size-3" />
-              Entrar
+              {t("ui.auth.login_optional_cta", "Entrar")}
             </span>
           </button>
         )}
@@ -403,7 +419,7 @@ export function MapSidebar({
                       }`}
                     >
                       <Eye className="size-3 shrink-0" />
-                      Tudo
+                      {t("ui.map.show_all", "Tudo")}
                     </button>
 
                     <button
@@ -418,7 +434,7 @@ export function MapSidebar({
                       }`}
                     >
                       <EyeOff className="size-3 shrink-0" />
-                      Nenhum
+                      {t("ui.map.hide_all", "Nenhum")}
                     </button>
                   </div>
 
@@ -435,7 +451,7 @@ export function MapSidebar({
                     }`}
                   >
                     <Sparkles className="size-3 shrink-0" />
-                    <span>Colecionáveis</span>
+                    <span>{t("ui.map.collectibles_only", "Colecionáveis")}</span>
                   </button>
                 </div>
 
@@ -451,7 +467,9 @@ export function MapSidebar({
                     }`}
                   >
                     <CheckSquare className="size-3.5 shrink-0" />
-                    <span className="truncate">Ocultar concluídos</span>
+                    <span className="truncate">
+                      {t("ui.map.hide_found", "Ocultar concluídos")}
+                    </span>
                   </button>
 
                   <button
@@ -464,7 +482,9 @@ export function MapSidebar({
                     }`}
                   >
                     <Video className="size-3.5 shrink-0" />
-                    <span className="truncate">Com vídeo</span>
+                    <span className="truncate">
+                      {t("ui.map.only_videos", "Com vídeo")}
+                    </span>
                   </button>
                 </div>
 
@@ -480,7 +500,7 @@ export function MapSidebar({
                     className="inline-flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded border border-white/15 bg-white/[0.05] text-[11px] font-semibold text-white/80 transition hover:bg-white hover:text-[#141026]"
                   >
                     <RotateCcw className="size-3" />
-                    Limpar filtros
+                    {t("ui.map.clear_filters", "Limpar filtros")}
                   </button>
                 )}
               </div>
@@ -539,7 +559,9 @@ export function MapSidebar({
                           }
                           className="cursor-pointer rounded border border-white/15 bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold text-white/75 transition hover:bg-white hover:text-[#141026]"
                         >
-                          {allChecked ? "Ocultar" : "Mostrar"}
+                          {allChecked
+                            ? t("ui.common.hide", "Ocultar")
+                            : t("ui.common.show", "Mostrar")}
                         </button>
                       </div>
 
@@ -595,11 +617,31 @@ export function MapSidebar({
                                       onClick={() =>
                                         onTraceRouteForCategory(
                                           cat.slug,
-                                          cat.namePt
+                                          language === "en-US"
+                                            ? cat.nameEn
+                                            : cat.namePt
                                         )
                                       }
-                                      title={`Traçar rota para ${cat.namePt}`}
-                                      aria-label={`Traçar rota para ${cat.namePt}`}
+                                      title={t(
+                                        "ui.map.trace_route_for",
+                                        `Traçar rota para ${language === "en-US" ? cat.nameEn : cat.namePt}`,
+                                        {
+                                          name:
+                                            language === "en-US"
+                                              ? cat.nameEn
+                                              : cat.namePt,
+                                        }
+                                      )}
+                                      aria-label={t(
+                                        "ui.map.trace_route_for",
+                                        `Traçar rota para ${language === "en-US" ? cat.nameEn : cat.namePt}`,
+                                        {
+                                          name:
+                                            language === "en-US"
+                                              ? cat.nameEn
+                                              : cat.namePt,
+                                        }
+                                      )}
                                       className="inline-flex size-6 cursor-pointer items-center justify-center rounded border border-sky-300/40 bg-sky-400/15 text-sky-300 opacity-100 transition hover:bg-white hover:text-[#141026] focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 md:pointer-events-none md:opacity-0"
                                     >
                                       <Route className="size-3" />
@@ -630,6 +672,72 @@ export function MapSidebar({
                 })}
               </div>
             )}
+          </div>
+
+          <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-black/25 px-3 py-2">
+            <button
+              type="button"
+              onClick={() => {
+                const payload = useMapStore.getState().exportBackup();
+                const blob = new Blob([JSON.stringify(payload, null, 2)], {
+                  type: "application/json",
+                });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `gta6maps-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+                onNotify?.(
+                  "success",
+                  t("ui.map.backup_exported", "Backup JSON exportado.")
+                );
+              }}
+              className="cursor-pointer rounded border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-white/75 transition hover:bg-white/10 hover:text-white"
+            >
+              {t("ui.map.export_json", "Exportar JSON")}
+            </button>
+            <label className="cursor-pointer rounded border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-white/75 transition hover:bg-white/10 hover:text-white">
+              {t("ui.map.import_json", "Importar JSON")}
+              <input
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  void file
+                    .text()
+                    .then((raw) => {
+                      const total = useMapStore
+                        .getState()
+                        .importBackup(JSON.parse(raw) as Record<string, unknown>);
+                      onNotify?.(
+                        "success",
+                        t(
+                          "ui.map.backup_imported",
+                          `Backup importado (${total} locais marcados).`,
+                          { count: total }
+                        )
+                      );
+                    })
+                    .catch(() => {
+                      onNotify?.(
+                        "error",
+                        t(
+                          "ui.map.backup_invalid",
+                          "Arquivo de backup JSON inválido."
+                        )
+                      );
+                    })
+                    .finally(() => {
+                      e.target.value = "";
+                    });
+                }}
+              />
+            </label>
           </div>
         </>
       )}

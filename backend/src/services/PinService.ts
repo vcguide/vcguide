@@ -1,83 +1,71 @@
 import { createHash } from "node:crypto";
-import { CoordinateUtils, type MapBounds } from "../domain/algorithms/CoordinateUtils.js";
+import { CacheKeys, PINS_CACHE_KEY_VERSION } from "../config/CacheKeys.js";
+import { CoordinateUtils } from "../domain/algorithms/CoordinateUtils.js";
 import { RoadGraphRouter } from "../domain/algorithms/RoadGraphRouter.js";
 import { SafeUrlValidator } from "../domain/algorithms/SafeUrlValidator.js";
-import { NotFoundError, ValidationError } from "../domain/errors/AppError.js";
+import { SpatialGridIndex } from "../domain/algorithms/SpatialGridIndex.js";
+import {
+  normalizeSearchText,
+  preNormalizePinText,
+  scorePreNormalizedMatch,
+  tokenizeSearchQuery,
+  type PreNormalizedTextEntry,
+} from "../domain/algorithms/TextSearchUtils.js";
+import {
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from "../domain/errors/AppError.js";
 import type {
+  AdminPinListFilter,
+  AdminPinRecord,
   CategoryCountRecord,
+  CreateAdminPinInput,
+  GeoJsonPinCollectionDto,
+  GeoJsonPinFeatureDto,
+  GeoJsonPinPropertiesDto,
   ICacheService,
   IConfigProvider,
   IPinRepository,
+  IPinService,
+  IRoadRouter,
+  NearbyPinDuplicateDto,
+  PaginatedResult,
   PinDetailRecord,
+  PinQueryFilterDto,
   RegionCountRecord,
   RoadNetworkConfig,
+  StreetRouteResultDto,
+  UpdateAdminPinInput,
 } from "../domain/interfaces/index.js";
+import { extractPgErrorCode } from "../infrastructure/database/pgErrors.js";
 
 const PINS_CACHE_TTL_SECONDS = 300;
-export const PINS_CACHE_KEY_VERSION = "v5";
+export { PINS_CACHE_KEY_VERSION };
 
-export interface GeoJsonPinProperties {
-  id: number;
-  slug: string;
-  titlePt: string;
-  titleEn: string | null;
-  descriptionPt: string | null;
-  categorySlug: string;
-  categoryNamePt: string;
-  iconKey: string;
-  colorHex: string;
-  regionSlug: string | null;
-  regionNamePt: string | null;
-  x: number;
-  y: number;
-  elevationHint: string;
-  verified: boolean;
-  hasVideo: boolean;
-  videoCount: number;
-}
-
-export interface GeoJsonPinFeature {
-  type: "Feature";
-  id: number;
-  geometry: {
-    type: "Point";
-    coordinates: [number, number];
-  };
-  properties: GeoJsonPinProperties;
-}
-
-export interface GeoJsonPinCollection {
-  type: "FeatureCollection";
-  totalCount: number;
-  features: GeoJsonPinFeature[];
-  contentHash?: string;
-}
-
-export interface PinQueryFilter {
-  category?: string;
-  region?: string;
-  q?: string;
-  bbox?: MapBounds;
-}
-
-function normalizeSearchText(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-}
+export type GeoJsonPinProperties = GeoJsonPinPropertiesDto;
+export type GeoJsonPinFeature = GeoJsonPinFeatureDto;
+export type GeoJsonPinCollection = GeoJsonPinCollectionDto;
+export type PinQueryFilter = PinQueryFilterDto;
 
 /**
  * POO service orchestrating map pins, planar coordinate conversion,
- * GeoJSON output with numeric top-level IDs, and Redis cache.
+ * GeoJSON output with numeric top-level IDs, SpatialGridIndex,
+ * fuzzy text search, and L1 + Redis cache.
  */
-export class PinService {
+export class PinService implements IPinService {
+  private static readonly L1_GEOJSON_TTL_MS = 15_000;
+
   private readonly pinRepo: IPinRepository;
   private readonly configProvider: IConfigProvider;
   private readonly cache: ICacheService;
   private cachedRoadConfigRef: RoadNetworkConfig | null = null;
-  private cachedRoadRouter: RoadGraphRouter | null = null;
+  private cachedRoadRouter: IRoadRouter | null = null;
+  private l1PublishedGeoJson: GeoJsonPinCollection | null = null;
+  private l1PublishedExpiresAt = 0;
+  private l1SpatialGrid: SpatialGridIndex<GeoJsonPinFeature> | null = null;
+  private l1PreNormalized = new Map<number, PreNormalizedTextEntry>();
+  private inflightPublishedGeoJson: Promise<GeoJsonPinCollection> | null = null;
 
   constructor(
     pinRepo: IPinRepository,
@@ -89,7 +77,14 @@ export class PinService {
     this.cache = cache;
   }
 
-  private getRoadRouter(): RoadGraphRouter {
+  public invalidatePublishedMemoryCache(): void {
+    this.l1PublishedGeoJson = null;
+    this.l1PublishedExpiresAt = 0;
+    this.l1SpatialGrid = null;
+    this.l1PreNormalized.clear();
+  }
+
+  private getRoadRouter(): IRoadRouter {
     const roadConfig = this.configProvider.getRoadNetworkConfig();
     if (!this.cachedRoadRouter || this.cachedRoadConfigRef !== roadConfig) {
       this.cachedRoadConfigRef = roadConfig;
@@ -110,27 +105,57 @@ export class PinService {
       return baseCollection;
     }
 
+    const spatialCandidates =
+      filters?.bbox && this.l1SpatialGrid
+        ? this.l1SpatialGrid.queryBounds(filters.bbox)
+        : baseCollection.features;
+
     const qNorm = filters?.q ? normalizeSearchText(filters.q) : "";
-    const filtered = baseCollection.features.filter((feature) => {
+    const tokens = qNorm ? tokenizeSearchQuery(qNorm) : [];
+
+    const scoredMatches: Array<{ feature: GeoJsonPinFeature; score: number }> =
+      [];
+
+    for (const feature of spatialCandidates) {
       const p = feature.properties;
       if (filters?.category && p.categorySlug !== filters.category) {
-        return false;
+        continue;
       }
       if (filters?.region && p.regionSlug !== filters.region) {
-        return false;
+        continue;
       }
-      if (filters?.bbox && !CoordinateUtils.isWithinBounds({ x: p.x, y: p.y }, filters.bbox)) {
-        return false;
+      if (
+        filters?.bbox &&
+        !this.l1SpatialGrid &&
+        !CoordinateUtils.isWithinBounds({ x: p.x, y: p.y }, filters.bbox)
+      ) {
+        continue;
       }
-      if (qNorm) {
-        const haystack = normalizeSearchText(
-          `${p.titlePt} ${p.titleEn ?? ""} ${p.descriptionPt ?? ""} ${p.categoryNamePt} ${p.regionNamePt ?? ""}`
-        );
-        if (!haystack.includes(qNorm)) return false;
+      if (qNorm && tokens.length > 0) {
+        const entry =
+          this.l1PreNormalized.get(feature.id) ??
+          preNormalizePinText({
+            titlePt: p.titlePt,
+            titleEn: p.titleEn,
+            descriptionPt: p.descriptionPt,
+            categoryNamePt: p.categoryNamePt,
+            regionNamePt: p.regionNamePt,
+          });
+        const matchScore = scorePreNormalizedMatch(entry, qNorm, tokens);
+        if (matchScore === null) continue;
+        scoredMatches.push({ feature, score: matchScore });
+      } else {
+        scoredMatches.push({ feature, score: 0 });
       }
-      return true;
-    });
+    }
 
+    if (qNorm) {
+      scoredMatches.sort(
+        (a, b) => b.score - a.score || a.feature.id - b.feature.id
+      );
+    }
+
+    const filtered = scoredMatches.map((m) => m.feature);
     return {
       type: "FeatureCollection",
       totalCount: filtered.length,
@@ -138,10 +163,38 @@ export class PinService {
     };
   }
 
+  public async findNearbyDuplicatePins(
+    x: number,
+    y: number,
+    categorySlug?: string,
+    radius = 120
+  ): Promise<NearbyPinDuplicateDto[]> {
+    await this.getCachedPublishedGeoJson();
+    if (!this.l1SpatialGrid) return [];
+
+    const hits = this.l1SpatialGrid.findDuplicates(
+      { x, y },
+      radius,
+      categorySlug
+        ? (feature) => feature.properties.categorySlug === categorySlug
+        : undefined
+    );
+
+    return hits.slice(0, 5).map(({ item, distance }) => ({
+      id: item.id,
+      slug: item.properties.slug,
+      titlePt: item.properties.titlePt,
+      categorySlug: item.properties.categorySlug,
+      x: item.properties.x,
+      y: item.properties.y,
+      distance: Number(distance.toFixed(1)),
+    }));
+  }
+
   public async getPinBySlug(
     slug: string
   ): Promise<PinDetailRecord & { coordinates: [number, number] }> {
-    const cacheKey = this.cache.key("pin", slug);
+    const cacheKey = CacheKeys.pinDetail(slug);
     const cached = await this.cache.getJson<
       PinDetailRecord & { coordinates: [number, number] }
     >(cacheKey);
@@ -174,7 +227,7 @@ export class PinService {
     totalPins: number;
     pinsHash: string;
   }> {
-    const cacheKey = this.cache.key("catalog", "summary", PINS_CACHE_KEY_VERSION);
+    const cacheKey = CacheKeys.catalogSummary();
     const cached = await this.cache.getJson<{
       categories: CategoryCountRecord[];
       regions: RegionCountRecord[];
@@ -183,11 +236,23 @@ export class PinService {
     }>(cacheKey);
     if (cached && cached.pinsHash) return cached;
 
-    const [categories, regions, base] = await Promise.all([
-      this.pinRepo.listCategoryCounts(),
-      this.pinRepo.listRegionCounts(),
-      this.getCachedPublishedGeoJson(),
-    ]);
+    const base = await this.getCachedPublishedGeoJson();
+    const categoryCounts = new Map<string, number>();
+    const regionCounts = new Map<string, number>();
+    for (const feature of base.features) {
+      const p = feature.properties;
+      categoryCounts.set(p.categorySlug, (categoryCounts.get(p.categorySlug) ?? 0) + 1);
+      if (p.regionSlug) {
+        regionCounts.set(p.regionSlug, (regionCounts.get(p.regionSlug) ?? 0) + 1);
+      }
+    }
+
+    const categories = [...this.configProvider.getCategoriesConfig().categories]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((cat) => ({ slug: cat.slug, count: categoryCounts.get(cat.slug) ?? 0 }));
+    const regions = [...this.configProvider.getRegionsConfig().regions]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((reg) => ({ slug: reg.slug, count: regionCounts.get(reg.slug) ?? 0 }));
 
     const result = {
       categories,
@@ -199,39 +264,105 @@ export class PinService {
     return result;
   }
 
-  public async updatePinMedia(input: {
-    slug: string;
-    gamePhotoUrl?: string | null;
-    realPhotoUrl?: string | null;
-    screenshotUrl?: string | null;
-    updatedByUserId?: number | null;
-  }): Promise<PinDetailRecord & { coordinates: [number, number] }> {
-    const urlFields: Array<[string, string | null | undefined]> = [
-      ["gamePhotoUrl", input.gamePhotoUrl],
-      ["realPhotoUrl", input.realPhotoUrl],
-      ["screenshotUrl", input.screenshotUrl],
-    ];
-    for (const [field, val] of urlFields) {
-      if (
-        typeof val === "string" &&
-        val.trim().length > 0 &&
-        !SafeUrlValidator.isSafeImageSource(val, { allowHttp: true })
-      ) {
-        throw new ValidationError(undefined, [
-          {
-            name: field,
-            reason:
-              "Informe uma URL HTTPS válida ou uma imagem PNG/JPG/WebP válida.",
-          },
-        ]);
-      }
-    }
+  public async listAdminPins(
+    filter?: AdminPinListFilter
+  ): Promise<PaginatedResult<AdminPinRecord>> {
+    return this.pinRepo.listAdminPins(filter);
+  }
 
-    if (this.pinRepo.updatePinMedia) {
-      await this.pinRepo.updatePinMedia(input);
+  public async createAdminPin(
+    input: CreateAdminPinInput
+  ): Promise<PinDetailRecord & { coordinates: [number, number] }> {
+    const categories = this.configProvider.getCategoriesConfig().categories;
+    if (!categories.some((c) => c.slug === input.categorySlug)) {
+      throw new ValidationError(undefined, [
+        { name: "categorySlug", reason: "Categoria informada não existe." },
+      ]);
     }
-    await this.cache.del(this.cache.key("pin", input.slug));
-    return this.getPinBySlug(input.slug);
+    if (
+      input.regionSlug &&
+      !this.configProvider
+        .getRegionsConfig()
+        .regions.some((r) => r.slug === input.regionSlug)
+    ) {
+      throw new ValidationError(undefined, [
+        { name: "regionSlug", reason: "Região informada não existe." },
+      ]);
+    }
+    this.assertValidPinImages({
+      screenshotUrl: input.screenshotUrl,
+      gamePhotoUrl: input.gamePhotoUrl,
+      realPhotoUrl: input.realPhotoUrl,
+    });
+
+    try {
+      const created = await this.pinRepo.createPin(input);
+      await this.invalidateAllPinCaches(created.slug);
+      return this.attachPlanarCoords(created);
+    } catch (err) {
+      if (extractPgErrorCode(err) === "23505") {
+        throw new ConflictError("pin.error.slug_taken");
+      }
+      throw err;
+    }
+  }
+
+  public async updateAdminPin(
+    id: number,
+    input: UpdateAdminPinInput
+  ): Promise<PinDetailRecord & { coordinates: [number, number] }> {
+    if (
+      input.categorySlug !== undefined &&
+      !this.configProvider
+        .getCategoriesConfig()
+        .categories.some((c) => c.slug === input.categorySlug)
+    ) {
+      throw new ValidationError(undefined, [
+        { name: "categorySlug", reason: "Categoria informada não existe." },
+      ]);
+    }
+    if (
+      input.regionSlug !== undefined &&
+      input.regionSlug !== null &&
+      !this.configProvider
+        .getRegionsConfig()
+        .regions.some((r) => r.slug === input.regionSlug)
+    ) {
+      throw new ValidationError(undefined, [
+        { name: "regionSlug", reason: "Região informada não existe." },
+      ]);
+    }
+    this.assertValidPinImages({
+      screenshotUrl: input.screenshotUrl,
+      gamePhotoUrl: input.gamePhotoUrl,
+      realPhotoUrl: input.realPhotoUrl,
+    });
+
+    const updated = await this.pinRepo.updatePin(id, input);
+    if (!updated) {
+      throw new NotFoundError("map.pin.not_found");
+    }
+    await this.invalidateAllPinCaches(updated.slug);
+    return this.attachPlanarCoords(updated);
+  }
+
+  public async archiveAdminPin(
+    id: number,
+    actorUserId?: number | null
+  ): Promise<void> {
+    const ok = await this.pinRepo.archivePin(id, actorUserId);
+    if (!ok) {
+      throw new NotFoundError("map.pin.not_found");
+    }
+    await this.invalidateAllPinCaches();
+  }
+
+  public async deleteAdminPinHard(id: number): Promise<void> {
+    const ok = await this.pinRepo.deletePinHard(id);
+    if (!ok) {
+      throw new NotFoundError("map.pin.not_found");
+    }
+    await this.invalidateAllPinCaches();
   }
 
   public async optimizeRoute(input: {
@@ -241,7 +372,7 @@ export class PinService {
     regionSlug?: string;
     excludePinIds?: number[];
     maxStops?: number;
-  }) {
+  }): Promise<StreetRouteResultDto> {
     return this.planStreetRoute({
       ...input,
       optimizeOrder: true,
@@ -258,36 +389,7 @@ export class PinService {
     maxStops?: number;
     optimizeOrder?: boolean;
     corridorRadius?: number;
-  }): Promise<{
-    totalDistance: number;
-    estimatedDriveSeconds: number;
-    stopsCount: number;
-    stops: Array<{
-      order: number;
-      id: number;
-      slug: string;
-      titlePt: string;
-      categorySlug: string;
-      categoryNamePt: string;
-      regionNamePt: string | null;
-      x: number;
-      y: number;
-      coordinates: [number, number];
-    }>;
-    lineCoordinates: Array<[number, number]>;
-    nearbySuggestions: Array<{
-      id: number;
-      slug: string;
-      titlePt: string;
-      categorySlug: string;
-      categoryNamePt: string;
-      regionNamePt: string | null;
-      x: number;
-      y: number;
-      coordinates: [number, number];
-      distanceToRoute: number;
-    }>;
-  }> {
+  }): Promise<StreetRouteResultDto> {
     const base = await this.getCachedPublishedGeoJson();
     const excludeSet = new Set(input.excludePinIds ?? []);
     const mapCfg = this.configProvider.getMapConfig();
@@ -309,6 +411,10 @@ export class PinService {
           selectedFeatures.push(feat);
         }
       }
+    } else if (!input.categorySlug && !input.regionSlug && excludeSet.size === 0 && this.l1SpatialGrid) {
+      selectedFeatures = this.l1SpatialGrid
+        .queryNearest({ x: startX, y: startY }, maxStops)
+        .map((hit) => hit.item);
     } else {
       const eligible = base.features.filter((f) => {
         if (excludeSet.has(f.id)) return false;
@@ -322,8 +428,8 @@ export class PinService {
       });
 
       selectedFeatures = [...eligible]
-        .sort(
-          (a, b) =>
+        .sort((a, b) => {
+          const distDiff =
             CoordinateUtils.euclideanDistance(
               { x: startX, y: startY },
               { x: a.properties.x, y: a.properties.y }
@@ -331,8 +437,9 @@ export class PinService {
             CoordinateUtils.euclideanDistance(
               { x: startX, y: startY },
               { x: b.properties.x, y: b.properties.y }
-            )
-        )
+            );
+          return Math.abs(distDiff) > 1e-9 ? distDiff : a.id - b.id;
+        })
         .slice(0, maxStops);
     }
 
@@ -417,6 +524,7 @@ export class PinService {
     return {
       totalDistance: planned.totalRoadDistance,
       estimatedDriveSeconds: planned.estimatedDriveSeconds,
+      usedDirectFallback: planned.usedDirectFallback,
       stopsCount: stops.length,
       stops,
       lineCoordinates,
@@ -424,10 +532,110 @@ export class PinService {
     };
   }
 
+  private assertValidPinImages(urls: {
+    screenshotUrl?: string | null;
+    gamePhotoUrl?: string | null;
+    realPhotoUrl?: string | null;
+  }): void {
+    const fields: Array<keyof typeof urls> = [
+      "screenshotUrl",
+      "gamePhotoUrl",
+      "realPhotoUrl",
+    ];
+    for (const field of fields) {
+      const value = urls[field];
+      if (
+        value !== undefined &&
+        value !== null &&
+        value.trim().length > 0 &&
+        !SafeUrlValidator.isSafeImageSource(value)
+      ) {
+        throw new ValidationError(undefined, [
+          {
+            name: field,
+            reason: "Imagem deve ser URL HTTPS segura ou imagem PNG/JPEG/WEBP válida.",
+          },
+        ]);
+      }
+    }
+  }
+
+  private attachPlanarCoords(
+    pin: PinDetailRecord
+  ): PinDetailRecord & { coordinates: [number, number] } {
+    const mapCfg = this.configProvider.getMapConfig();
+    const planar = CoordinateUtils.toPlanarIdentity(
+      { x: pin.x, y: pin.y },
+      mapCfg.bounds,
+      mapCfg.planarExtent
+    );
+    return {
+      ...pin,
+      coordinates: [planar.lon, planar.lat],
+    };
+  }
+
+  private async invalidateAllPinCaches(slug?: string): Promise<void> {
+    this.invalidatePublishedMemoryCache();
+    await Promise.all([
+      ...(slug ? [this.cache.del(CacheKeys.pinDetail(slug))] : []),
+      this.cache.del(CacheKeys.pinsPublished()),
+      this.cache.del(CacheKeys.catalogSummary()),
+    ]);
+  }
+
+  private buildSpatialAndSearchIndexes(collection: GeoJsonPinCollection): void {
+    const grid = new SpatialGridIndex<GeoJsonPinFeature>(512);
+    const normMap = new Map<number, PreNormalizedTextEntry>();
+    for (const feature of collection.features) {
+      const p = feature.properties;
+      grid.insertPoint(feature, p.x, p.y, feature.id);
+      normMap.set(
+        feature.id,
+        preNormalizePinText({
+          titlePt: p.titlePt,
+          titleEn: p.titleEn,
+          descriptionPt: p.descriptionPt,
+          categoryNamePt: p.categoryNamePt,
+          regionNamePt: p.regionNamePt,
+        })
+      );
+    }
+    this.l1SpatialGrid = grid;
+    this.l1PreNormalized = normMap;
+  }
+
   private async getCachedPublishedGeoJson(): Promise<GeoJsonPinCollection> {
-    const cacheKey = this.cache.key("pins", "published", PINS_CACHE_KEY_VERSION);
+    const now = Date.now();
+    if (this.l1PublishedGeoJson && now < this.l1PublishedExpiresAt) {
+      if (!this.l1SpatialGrid) {
+        this.buildSpatialAndSearchIndexes(this.l1PublishedGeoJson);
+      }
+      return this.l1PublishedGeoJson;
+    }
+
+    if (this.inflightPublishedGeoJson) {
+      return this.inflightPublishedGeoJson;
+    }
+
+    const promise = this.loadAndCachePublishedGeoJson().finally(() => {
+      if (this.inflightPublishedGeoJson === promise) {
+        this.inflightPublishedGeoJson = null;
+      }
+    });
+    this.inflightPublishedGeoJson = promise;
+    return promise;
+  }
+
+  private async loadAndCachePublishedGeoJson(): Promise<GeoJsonPinCollection> {
+    const cacheKey = CacheKeys.pinsPublished();
     const cached = await this.cache.getJson<GeoJsonPinCollection>(cacheKey);
-    if (cached) return cached;
+    if (cached) {
+      this.l1PublishedGeoJson = cached;
+      this.l1PublishedExpiresAt = Date.now() + PinService.L1_GEOJSON_TTL_MS;
+      this.buildSpatialAndSearchIndexes(cached);
+      return cached;
+    }
 
     const rows = await this.pinRepo.listPublishedPins();
     const mapCfg = this.configProvider.getMapConfig();
@@ -484,6 +692,9 @@ export class PinService {
     };
 
     await this.cache.setJson(cacheKey, collection, PINS_CACHE_TTL_SECONDS);
+    this.l1PublishedGeoJson = collection;
+    this.l1PublishedExpiresAt = Date.now() + PinService.L1_GEOJSON_TTL_MS;
+    this.buildSpatialAndSearchIndexes(collection);
     return collection;
   }
 }

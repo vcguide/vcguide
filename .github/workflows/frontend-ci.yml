@@ -7,6 +7,7 @@ on:
       - "frontend/**"
       - "config/**"
       - ".github/workflows/frontend-*"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,7 +18,7 @@ concurrency:
 
 jobs:
   validate-frontend:
-    name: Assets, Lint, Typecheck, Testes & Build (Front-End)
+    name: Assets, Lint, Typecheck, Testes, Build & E2E (Front-End)
     runs-on: ubuntu-latest
 
     defaults:
@@ -52,7 +53,26 @@ jobs:
 
       - name: Build Next.js Standalone
         env:
-          NEXT_PUBLIC_APP_URL: http://localhost:3400
-          NEXT_PUBLIC_API_URL: http://localhost:3401
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3400
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:3401
           NEXT_TELEMETRY_DISABLED: "1"
         run: npm run build
+
+      - name: Instalar Browser Chromium (Playwright)
+        run: npx playwright install --with-deps chromium
+
+      - name: Executar Testes E2E (Playwright + Axe A11y)
+        env:
+          E2E_BASE_URL: http://127.0.0.1:3400
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          npm run start -- -p 3400 -H 127.0.0.1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3400/api/health >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          npm run test:e2e

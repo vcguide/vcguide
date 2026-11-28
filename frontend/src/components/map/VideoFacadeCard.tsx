@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Play, ThumbsUp, Video } from "lucide-react";
+import { ExternalLink, Play, ThumbsUp, Trash2, Video } from "lucide-react";
 import { useState } from "react";
 import { PlaceholderMedia } from "@/components/assets/PlaceholderMedia";
 import { useTranslation } from "@/context/TranslationContext";
@@ -9,7 +9,11 @@ import type { PinVideoDto, VideoProvidersConfigDto } from "@/types/config";
 interface VideoFacadeCardProps {
   video: PinVideoDto;
   providersConfig: VideoProvidersConfigDto;
+  isVoted?: boolean;
+  canDelete?: boolean;
   onVoteVideo?: (videoId: number) => Promise<void> | void;
+  onUnvoteVideo?: (videoId: number) => Promise<void> | void;
+  onDeleteVideo?: (videoId: number) => Promise<void> | void;
 }
 
 function formatSeconds(sec: number): string {
@@ -25,26 +29,48 @@ function formatSeconds(sec: number): string {
 export function VideoFacadeCard({
   video,
   providersConfig,
+  isVoted = false,
+  canDelete = false,
   onVoteVideo,
+  onUnvoteVideo,
+  onDeleteVideo,
 }: VideoFacadeCardProps) {
   const { t } = useTranslation();
   const [activated, setActivated] = useState(false);
   const [voting, setVoting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [votedDelta, setVotedDelta] = useState(0);
   const [thumbFailed, setThumbFailed] = useState(false);
 
-  const handleVote = async () => {
-    if (!onVoteVideo || voting) return;
+  const effectiveVoted = isVoted || votedDelta > 0;
+
+  const handleVoteToggle = async () => {
+    if (voting) return;
     setVoting(true);
     try {
-      await onVoteVideo(video.id);
-      setVotedDelta((d) => (d === 0 ? 1 : d));
+      if (effectiveVoted && onUnvoteVideo) {
+        await onUnvoteVideo(video.id);
+        setVotedDelta((d) => (d > 0 ? 0 : -1));
+      } else if (onVoteVideo) {
+        await onVoteVideo(video.id);
+        setVotedDelta((d) => (d <= 0 ? 1 : d));
+      }
     } finally {
       setVoting(false);
     }
   };
 
-  const localVotes = video.votesCount + votedDelta;
+  const handleDelete = async () => {
+    if (!onDeleteVideo || deleting) return;
+    setDeleting(true);
+    try {
+      await onDeleteVideo(video.id);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const localVotes = Math.max(0, video.votesCount + votedDelta);
 
   const providerSpec = providersConfig.providers.find(
     (p) => p.id === video.provider
@@ -130,12 +156,31 @@ export function VideoFacadeCard({
             <button
               type="button"
               disabled={voting}
-              onClick={() => void handleVote()}
-              title="Marcar este guia em vídeo como útil"
-              className="inline-flex cursor-pointer items-center gap-1 rounded border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-semibold text-white/85 transition hover:border-sky-300/60 hover:bg-white hover:text-[#141026] disabled:opacity-50"
+              onClick={() => void handleVoteToggle()}
+              title={
+                effectiveVoted
+                  ? "Remover voto útil"
+                  : "Marcar este guia em vídeo como útil"
+              }
+              className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2 py-1 text-[11px] font-semibold transition disabled:opacity-50 ${
+                effectiveVoted
+                  ? "border-sky-400 bg-sky-500/20 text-sky-200 hover:bg-sky-500/30"
+                  : "border-white/15 bg-white/5 text-white/85 hover:border-sky-300/60 hover:bg-white hover:text-[#141026]"
+              }`}
             >
               <ThumbsUp className="size-3 text-sky-300" />
               <span>{localVotes}</span>
+            </button>
+          )}
+          {canDelete && onDeleteVideo && (
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => void handleDelete()}
+              title="Excluir guia em vídeo"
+              className="inline-flex cursor-pointer items-center rounded border border-red-400/30 bg-red-500/10 p-1.5 text-red-300 transition hover:bg-red-500 hover:text-white disabled:opacity-50"
+            >
+              <Trash2 className="size-3" />
             </button>
           )}
           <a

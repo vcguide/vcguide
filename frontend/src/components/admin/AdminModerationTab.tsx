@@ -1,7 +1,8 @@
 "use client";
 
 import { Check, X } from "lucide-react";
-import type { PinSubmissionDto } from "@/types/config";
+import { AdminPaginationBar } from "@/components/admin/AdminPaginationBar";
+import type { PaginationMetaDto, PinSubmissionDto } from "@/types/config";
 
 function isSafeExternalUrl(raw: unknown): raw is string {
   return typeof raw === "string" && /^https?:\/\//i.test(raw.trim());
@@ -20,10 +21,12 @@ function isSafeImageSrc(raw: unknown): raw is string {
 interface AdminModerationTabProps {
   statusFilter: string;
   submissions: PinSubmissionDto[];
+  pagination?: PaginationMetaDto;
   isLoading: boolean;
   busyKey: string | null;
   modNotes: Record<number, string>;
   onChangeStatusFilter: (status: string) => void;
+  onChangePage?: (page: number) => void;
   onChangeModNote: (id: number, note: string) => void;
   onReview: (id: number, decision: "approved" | "rejected") => void;
 }
@@ -31,10 +34,12 @@ interface AdminModerationTabProps {
 export function AdminModerationTab({
   statusFilter,
   submissions,
+  pagination,
   isLoading,
   busyKey,
   modNotes,
   onChangeStatusFilter,
+  onChangePage,
   onChangeModNote,
   onReview,
 }: AdminModerationTabProps) {
@@ -190,6 +195,12 @@ export function AdminModerationTab({
               )}
             </article>
           ))}
+          {onChangePage && (
+            <AdminPaginationBar
+              pagination={pagination}
+              onChangePage={onChangePage}
+            />
+          )}
         </div>
       )}
     </section>

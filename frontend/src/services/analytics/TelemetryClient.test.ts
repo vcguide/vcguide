@@ -85,4 +85,44 @@ describe("TelemetryClient (LGPD consent gating)", () => {
 
     expect(globalThis.fetch).toHaveBeenCalled();
   });
+
+  it("does not duplicate pagehide or error listeners when consent is revoked and re-accepted", () => {
+    const client = new TelemetryClient("http://localhost:3401");
+
+    window.localStorage.setItem(
+      "gta6maps-consent-v1",
+      JSON.stringify({ essential: true, analytics: true, ads: false })
+    );
+    client.initLifecycleHooks();
+
+    /* Revoke then re-accept twice */
+    window.localStorage.setItem(
+      "gta6maps-consent-v1",
+      JSON.stringify({ essential: true, analytics: false, ads: false })
+    );
+    window.dispatchEvent(new Event("gta6maps:consent-updated"));
+
+    window.localStorage.setItem(
+      "gta6maps-consent-v1",
+      JSON.stringify({ essential: true, analytics: true, ads: false })
+    );
+    window.dispatchEvent(new Event("gta6maps:consent-updated"));
+
+    window.localStorage.setItem(
+      "gta6maps-consent-v1",
+      JSON.stringify({ essential: true, analytics: false, ads: false })
+    );
+    window.dispatchEvent(new Event("gta6maps:consent-updated"));
+
+    window.localStorage.setItem(
+      "gta6maps-consent-v1",
+      JSON.stringify({ essential: true, analytics: true, ads: false })
+    );
+    window.dispatchEvent(new Event("gta6maps:consent-updated"));
+
+    const pagehideCount = listeners.get("pagehide")?.length ?? 0;
+    const errorCount = listeners.get("error")?.length ?? 0;
+    expect(pagehideCount).toBe(1);
+    expect(errorCount).toBe(1);
+  });
 });

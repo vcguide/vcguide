@@ -2,7 +2,6 @@
 
 import { useCallback, useState } from "react";
 import { useTranslation } from "@/context/TranslationContext";
-import { ApiProblemError } from "@/services/api/HttpClient";
 import { checklistApi } from "@/services/api/clients";
 import { ErrorMapper } from "@/services/errors/ErrorMapper";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -24,7 +23,6 @@ export function useChecklistController() {
   const setFoundPinIds = useMapStore((s) => s.setFoundPinIds);
   const token = useAuthStore((s) => s.token);
   const syncMode = useAuthStore((s) => s.syncMode);
-  const clearSession = useAuthStore((s) => s.clearSession);
 
   const [toast, setToast] = useState<ChecklistToastMessage | null>(null);
   const [isSyncingPin, setIsSyncingPin] = useState(false);
@@ -57,9 +55,6 @@ export function useChecklistController() {
       } catch (err) {
         /* Revert optimistic change when cloud persistence fails */
         toggleFoundPinLocal(pinId);
-        if (err instanceof ApiProblemError && err.problem.status === 401) {
-          clearSession();
-        }
         const normalized = ErrorMapper.normalize(err, t);
         showToast("error", `${normalized.title}: ${normalized.message}`);
       } finally {
@@ -67,7 +62,6 @@ export function useChecklistController() {
       }
     },
     [
-      clearSession,
       setFoundPinIds,
       showToast,
       syncMode,

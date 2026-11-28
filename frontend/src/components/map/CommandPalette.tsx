@@ -41,8 +41,12 @@ interface CommandPaletteProps {
   onFocusCategory: (categorySlug: string, query?: string) => void;
 }
 
-export function CommandPalette({
-  open,
+export function CommandPalette(props: CommandPaletteProps) {
+  if (!props.open) return null;
+  return <CommandPaletteContent {...props} />;
+}
+
+function CommandPaletteContent({
   allPins,
   foundPinIds,
   categories,
@@ -71,8 +75,6 @@ export function CommandPalette({
     () => rankPinsForPlayer(allPins, foundPinIds, behaviorProfile, query),
     [allPins, foundPinIds, behaviorProfile, query]
   );
-
-  if (!open) return null;
 
   const isPersonalizedEmpty = query.trim().length < 2;
 
@@ -120,7 +122,7 @@ export function CommandPalette({
             <section>
               <div className="mb-1.5 flex items-center gap-1.5 px-1 text-[10px] font-bold tracking-wider text-zinc-400 uppercase">
                 <Clock className="size-3 text-sky-400" />
-                Buscas recentes
+                {t("ui.palette.recent_searches", "Buscas recentes")}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {behaviorProfile.recentQueries.map((recent) => (
@@ -144,12 +146,20 @@ export function CommandPalette({
                 {isPersonalizedEmpty ? (
                   <>
                     <TrendingUp className="size-3 text-amber-400" />
-                    Recomendado para você ({rankedPins.length})
+                    {t(
+                      "ui.palette.recommended_for_you",
+                      `Recomendado para você (${rankedPins.length})`,
+                      { count: rankedPins.length }
+                    )}
                   </>
                 ) : (
                   <>
                     <MapPin className="size-3 text-sky-300" />
-                    Locais ({rankedPins.length})
+                    {t(
+                      "ui.palette.places_count",
+                      `Locais (${rankedPins.length})`,
+                      { count: rankedPins.length }
+                    )}
                   </>
                 )}
               </div>
@@ -188,11 +198,11 @@ export function CommandPalette({
                         onAddPinToRoute(pin.id);
                         onClose();
                       }}
-                      title="Adicionar à rota"
+                      title={t("ui.map.add_to_route", "Adicionar à rota")}
                       className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-amber-400/35 bg-amber-500/15 px-2 py-1 text-[10px] font-bold text-amber-200 hover:bg-amber-500/30"
                     >
                       <Plus className="size-3" />
-                      Rota
+                      {t("ui.common.route", "Rota")}
                     </button>
                   </div>
                 ))}
@@ -205,7 +215,9 @@ export function CommandPalette({
             <section>
               <div className="mb-1.5 flex items-center gap-1.5 px-1 text-[10px] font-bold tracking-wider text-zinc-400 uppercase">
                 <Compass className="size-3 text-amber-400" />
-                {isPersonalizedEmpty ? "Regiões sugeridas" : "Regiões"}
+                {isPersonalizedEmpty
+                  ? t("ui.palette.suggested_regions", "Regiões sugeridas")
+                  : t("ui.palette.regions", "Regiões")}
               </div>
               <div className="grid grid-cols-2 gap-1.5">
                 {rankedRegions.map(({ region, affinityScore }, idx) => (
@@ -223,7 +235,7 @@ export function CommandPalette({
                     </span>
                     {idx === 0 && affinityScore > 0.5 && (
                       <span className="shrink-0 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-300">
-                        Frequente
+                        {t("ui.palette.frequent_badge", "Frequente")}
                       </span>
                     )}
                   </button>
@@ -237,7 +249,9 @@ export function CommandPalette({
             <section>
               <div className="mb-1.5 flex items-center gap-1.5 px-1 text-[10px] font-bold tracking-wider text-zinc-400 uppercase">
                 <Sparkles className="size-3 text-sky-300" />
-                {isPersonalizedEmpty ? "Categorias para você" : "Categorias"}
+                {isPersonalizedEmpty
+                  ? t("ui.palette.categories_for_you", "Categorias para você")
+                  : t("ui.palette.categories", "Categorias")}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {rankedCategories.map((cat) => (
@@ -266,7 +280,10 @@ export function CommandPalette({
             >
               <span className="inline-flex items-center gap-2">
                 <Gamepad2 className="size-4 text-amber-400" />
-                Códigos de Trapaça (PS5 & Xbox Series X|S)
+                {t(
+                  "ui.palette.cheats_link",
+                  "Códigos de Trapaça (PS5 & Xbox Series X|S)"
+                )}
               </span>
               <span className="text-[10px] text-zinc-400">/codigos</span>
             </Link>

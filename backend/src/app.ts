@@ -6,18 +6,13 @@ import fastifyJwt from "@fastify/jwt";
 import rateLimit from "@fastify/rate-limit";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
-import type { EnvConfig } from "./config/EnvConfig.js";
+import { CacheKeys } from "./config/CacheKeys.js";
 import { ConfigRegistry } from "./config/ConfigRegistry.js";
-import {
-  AppError,
-  InternalServerError,
-  NotFoundError,
-  RateLimitError,
-  ValidationError,
-} from "./domain/errors/AppError.js";
+import type { EnvConfig } from "./config/EnvConfig.js";
 import { ErrorAuditor } from "./domain/errors/ErrorAuditor.js";
 import type {
   IAdminOpsRepository,
+  IAppDatabase,
   ICacheService,
   ICheatRepository,
   IChecklistRepository,
@@ -26,7 +21,9 @@ import type {
   IDatabaseClient,
   IErrorAuditor,
   IErrorLogRepository,
+  IPasswordHasher,
   IPinRepository,
+  IRedisInspector,
   IRoleRepository,
   ISessionRepository,
   ITelemetryRepository,
@@ -34,9 +31,31 @@ import type {
   ITranslationService,
   IUserRepository,
 } from "./domain/interfaces/index.js";
-import { PostgresDatabase } from "./infrastructure/database/PostgresDatabase.js";
-import { DatabaseInitializer } from "./infrastructure/database/DatabaseInitializer.js";
 import { RedisCacheService } from "./infrastructure/cache/RedisCacheService.js";
+import { DatabaseInitializer } from "./infrastructure/database/DatabaseInitializer.js";
+import { PostgresDatabase } from "./infrastructure/database/PostgresDatabase.js";
+import { IdempotencyService } from "./infrastructure/http/IdempotencyService.js";
+import { JwtTokenVerifier } from "./infrastructure/http/JwtTokenVerifier.js";
+import { BcryptPasswordHasher } from "./infrastructure/security/BcryptPasswordHasher.js";
+import { AdminOpsController } from "./presentation/http/controllers/AdminOpsController.js";
+import { AdminPinController } from "./presentation/http/controllers/AdminPinController.js";
+import { AuthController } from "./presentation/http/controllers/AuthController.js";
+import { CheatController } from "./presentation/http/controllers/CheatController.js";
+import { ChecklistController } from "./presentation/http/controllers/ChecklistController.js";
+import { ModerationController } from "./presentation/http/controllers/ModerationController.js";
+import { PinMediaController } from "./presentation/http/controllers/PinMediaController.js";
+import { PinTipController } from "./presentation/http/controllers/PinTipController.js";
+import { PrivateSystemController } from "./presentation/http/controllers/PrivateSystemController.js";
+import { PublicMapController } from "./presentation/http/controllers/PublicMapController.js";
+import { PublicProfileController } from "./presentation/http/controllers/PublicProfileController.js";
+import { PublicSystemController } from "./presentation/http/controllers/PublicSystemController.js";
+import { RoleController } from "./presentation/http/controllers/RoleController.js";
+import { TelemetryController } from "./presentation/http/controllers/TelemetryController.js";
+import { VideoGuideController } from "./presentation/http/controllers/VideoGuideController.js";
+import { registerGlobalErrorHandlers } from "./presentation/http/errorHandler.js";
+import { AuthGuard } from "./presentation/http/middlewares/AuthGuard.js";
+import { registerPrivateRoutes } from "./presentation/http/routes/privateRoutes.js";
+import { registerPublicRoutes } from "./presentation/http/routes/publicRoutes.js";
 import { AdminOpsRepository } from "./repositories/AdminOpsRepository.js";
 import { CheatRepository } from "./repositories/CheatRepository.js";
 import { ChecklistRepository } from "./repositories/ChecklistRepository.js";
@@ -52,27 +71,39 @@ import { AdminOpsService } from "./services/AdminOpsService.js";
 import { AuthService } from "./services/AuthService.js";
 import { CheatService } from "./services/CheatService.js";
 import { ChecklistService } from "./services/ChecklistService.js";
-import { CommunityService } from "./services/CommunityService.js";
 import { GeoIpResolver } from "./services/GeoIpResolver.js";
 import { HealthService } from "./services/HealthService.js";
+import { ModerationService } from "./services/ModerationService.js";
+import { PinMediaService } from "./services/PinMediaService.js";
 import { PinService } from "./services/PinService.js";
+import { PinTipService } from "./services/PinTipService.js";
 import { PublicCatalogService } from "./services/PublicCatalogService.js";
+import { PublicProfileService } from "./services/PublicProfileService.js";
 import { RoleService } from "./services/RoleService.js";
+import { SessionService } from "./services/SessionService.js";
 import { TelemetryService } from "./services/TelemetryService.js";
+import { UserAccountService } from "./services/UserAccountService.js";
+import { VideoGuideService } from "./services/VideoGuideService.js";
+import { MessageResponseBuilder } from "./shared/messages/MessageResponse.js";
 import { TranslationService } from "./shared/translations/TranslationService.js";
-import { AuthGuard } from "./presentation/http/middlewares/AuthGuard.js";
-import { AdminOpsController } from "./presentation/http/controllers/AdminOpsController.js";
-import { AuthController } from "./presentation/http/controllers/AuthController.js";
-import { CheatController } from "./presentation/http/controllers/CheatController.js";
-import { ChecklistController } from "./presentation/http/controllers/ChecklistController.js";
-import { CommunityController } from "./presentation/http/controllers/CommunityController.js";
-import { PrivateSystemController } from "./presentation/http/controllers/PrivateSystemController.js";
-import { PublicMapController } from "./presentation/http/controllers/PublicMapController.js";
-import { PublicSystemController } from "./presentation/http/controllers/PublicSystemController.js";
-import { RoleController } from "./presentation/http/controllers/RoleController.js";
-import { TelemetryController } from "./presentation/http/controllers/TelemetryController.js";
-import { registerPublicRoutes } from "./presentation/http/routes/publicRoutes.js";
-import { registerPrivateRoutes } from "./presentation/http/routes/privateRoutes.js";
+
+function isAppDatabase(db: IDatabaseClient): db is IAppDatabase {
+  return (
+    "getDb" in db &&
+    typeof (db as Partial<IAppDatabase>).getDb === "function" &&
+    "withTransaction" in db &&
+    typeof (db as Partial<IAppDatabase>).withTransaction === "function"
+  );
+}
+
+function isRedisInspector(cache: ICacheService): cache is ICacheService & IRedisInspector {
+  return (
+    "getAdminStats" in cache &&
+    typeof (cache as Partial<IRedisInspector>).getAdminStats === "function" &&
+    "scanKeys" in cache &&
+    typeof (cache as Partial<IRedisInspector>).scanKeys === "function"
+  );
+}
 
 export interface AppBuilderDependencies {
   env: EnvConfig;
@@ -80,6 +111,8 @@ export interface AppBuilderDependencies {
   translator?: ITranslationService;
   database?: IDatabaseClient;
   cache?: ICacheService;
+  redisInspector?: IRedisInspector | null;
+  passwordHasher?: IPasswordHasher;
   errorAuditor?: IErrorAuditor;
   errorLogRepo?: IErrorLogRepository;
   adminOpsRepo?: IAdminOpsRepository;
@@ -101,6 +134,7 @@ export interface BuiltApp {
   configProvider: IConfigProvider;
   translator: ITranslationService;
   initializeDatabase: () => Promise<void>;
+  markExpiredSessions: () => Promise<number>;
   pruneExpiredTelemetry: () => Promise<{
     deletedAnalytics: number;
     deletedApiLogs: number;
@@ -130,15 +164,15 @@ export class FastifyAppBuilder {
     const database =
       this.deps.database ?? new PostgresDatabase(env.values.DATABASE_URL);
     const cache = this.deps.cache ?? new RedisCacheService(env.values.REDIS_URL);
+    const appDb = isAppDatabase(database) ? database : undefined;
 
-    const pgDb = database instanceof PostgresDatabase ? database : undefined;
     const errorLogRepo =
-      this.deps.errorLogRepo ?? (pgDb ? new ErrorLogRepository(pgDb) : undefined);
+      this.deps.errorLogRepo ?? (appDb ? new ErrorLogRepository(appDb) : undefined);
     const errorAuditor = this.deps.errorAuditor ?? new ErrorAuditor(errorLogRepo);
 
     const app = Fastify({
       logger: env.values.NODE_ENV !== "test",
-      trustProxy: true,
+      trustProxy: env.trustProxy,
       bodyLimit: 2 * 1024 * 1024,
     });
 
@@ -180,200 +214,38 @@ export class FastifyAppBuilder {
       });
     }
 
-    app.setNotFoundHandler(async (request, reply) => {
-      const langHeader =
-        (request.headers["x-language"] as string | undefined) ??
-        request.headers["accept-language"];
-      const lang = translator.resolveLanguage(langHeader);
-      const notFound = new NotFoundError();
-      return reply
-        .code(404)
-        .type("application/problem+json")
-        .send(notFound.toProblemDetails(request.url, translator, lang));
-    });
-
-    app.setErrorHandler(async (error, request, reply) => {
-      const langHeader =
-        (request.headers["x-language"] as string | undefined) ??
-        request.headers["accept-language"];
-      const lang = translator.resolveLanguage(langHeader);
-
-      if (error instanceof AppError) {
-        let auditedIncidentId: string | undefined;
-        if (error.statusCode >= 500) {
-          auditedIncidentId = await errorAuditor.logError(error, {
-            userId: request.authUser?.id ?? null,
-            requestUrl: request.url,
-            method: request.method,
-            statusCode: error.statusCode,
-            code: error.code,
-          });
-        }
-        const problem = error.toProblemDetails(
-          request.url,
-          translator,
-          lang,
-          auditedIncidentId
-        );
-        return reply
-          .code(error.statusCode)
-          .type("application/problem+json")
-          .send(problem);
-      }
-
-      const fastifyStatus =
-        typeof (error as { statusCode?: unknown }).statusCode === "number"
-          ? ((error as { statusCode: number }).statusCode)
-          : undefined;
-
-      if (fastifyStatus !== undefined && fastifyStatus >= 400 && fastifyStatus < 500) {
-        if (fastifyStatus === 429) {
-          const rl = new RateLimitError();
-          return reply
-            .code(429)
-            .type("application/problem+json")
-            .send(rl.toProblemDetails(request.url, translator, lang));
-        }
-
-        const errMessage =
-          error instanceof Error ? error.message : "Requisição inválida.";
-        const validation = new ValidationError(errMessage);
-        const problem = {
-          ...validation.toProblemDetails(request.url, translator, lang),
-          status: fastifyStatus,
-          detail: errMessage,
-        };
-        return reply
-          .code(fastifyStatus)
-          .type("application/problem+json")
-          .send(problem);
-      }
-
-      const incidentId = await errorAuditor.logError(error, {
-        userId: request.authUser?.id ?? null,
-        requestUrl: request.url,
-        method: request.method,
-        statusCode: 500,
-        code: "INTERNAL_ERROR",
-      });
-
-      const internal = new InternalServerError();
-      return reply
-        .code(500)
-        .type("application/problem+json")
-        .send(internal.toProblemDetails(request.url, translator, lang, incidentId));
-    });
+    registerGlobalErrorHandlers(app, translator, errorAuditor);
 
     if (
-      !pgDb &&
+      !appDb &&
       (!this.deps.userRepo ||
         !this.deps.sessionRepo ||
         !this.deps.roleRepo ||
         !this.deps.pinRepo ||
-        !this.deps.checklistRepo)
+        !this.deps.checklistRepo ||
+        !this.deps.cheatRepo ||
+        !this.deps.communityRepo ||
+        !this.deps.telemetryRepo)
     ) {
       throw new Error(
-        "Custom database implementations require userRepo, sessionRepo, roleRepo, pinRepo, and checklistRepo dependencies."
+        "Custom database implementations require all domain repository dependencies to be provided."
       );
     }
 
-    const userRepo = this.deps.userRepo ?? new UserRepository(pgDb!);
-    const sessionRepo = this.deps.sessionRepo ?? new SessionRepository(pgDb!);
-    const roleRepo = this.deps.roleRepo ?? new RoleRepository(pgDb!);
-    const pinRepo = this.deps.pinRepo ?? new PinRepository(pgDb!);
+    const userRepo = this.deps.userRepo ?? new UserRepository(appDb!);
+    const sessionRepo = this.deps.sessionRepo ?? new SessionRepository(appDb!);
+    const roleRepo = this.deps.roleRepo ?? new RoleRepository(appDb!);
+    const pinRepo = this.deps.pinRepo ?? new PinRepository(appDb!);
     const checklistRepo =
-      this.deps.checklistRepo ?? new ChecklistRepository(pgDb!);
-    const cheatRepo =
-      this.deps.cheatRepo ??
-      (pgDb
-        ? new CheatRepository(pgDb)
-        : {
-          listAll: async () =>
-            configProvider.getCheatsSeedConfig().cheats.map((c, idx) => ({
-              id: idx + 1,
-              slug: c.slug,
-              titlePt: c.titlePt,
-              effectPt: c.effectPt,
-              category: c.category,
-              codePs5: c.codePs5 ?? null,
-              codeXbox: c.codeXbox ?? null,
-              codePc: c.codePc ?? null,
-              phoneNumber: c.phoneNumber ?? null,
-              verified: c.verified ?? false,
-              createdAt: Date.now(),
-              updatedAt: Date.now(),
-            })),
-        });
+      this.deps.checklistRepo ?? new ChecklistRepository(appDb!);
+    const cheatRepo = this.deps.cheatRepo ?? new CheatRepository(appDb!);
     const communityRepo =
-      this.deps.communityRepo ??
-      (pgDb
-        ? new CommunityRepository(pgDb)
-        : {
-          createVideoWithSubmission: async (input) => ({
-            video: {
-              id: 999,
-              provider: input.provider,
-              videoId: input.videoId,
-              originalUrl: input.originalUrl,
-              startSeconds: input.startSeconds,
-              titlePt: input.titlePt,
-              creatorName: input.creatorName,
-              creatorChannelUrl: input.creatorChannelUrl,
-              thumbnailUrl: input.thumbnailUrl,
-              votesCount: 1,
-            },
-            submissionId: 1,
-            status: input.status,
-          }),
-          createPhotoSubmission: async (input) => ({
-            submissionId: 2,
-            status: input.status,
-            kind: input.kind,
-            photoUrl: input.photoUrl,
-          }),
-          createNewPinSubmission: async () => ({
-            submissionId: 3,
-            status: "pending",
-          }),
-          incrementVideoVotes: async (videoId) => ({
-            videoId,
-            pinSlug: "gps-ammu-nation-1",
-            votesCount: 2,
-          }),
-          listSubmissions: async () => [],
-          reviewSubmission: async () => null,
-          getPublicUserProfile: async (username) => ({
-            id: 1,
-            username: username.replace(/^@+/, ""),
-            displayName: username,
-            avatarUrl: null,
-            plan: "free",
-            createdAt: Date.now(),
-            role: {
-              code: "member",
-              namePt: "Membro",
-              prefix: "",
-              colorHex: "#94a3b8",
-            },
-            stats: {
-              foundPinsCount: 3,
-              totalPinsCount: 2836,
-              completionPercent: 0.1,
-              approvedPhotosCount: 1,
-              approvedVideosCount: 1,
-            },
-            recentContributions: [],
-          }),
-        });
+      this.deps.communityRepo ?? new CommunityRepository(appDb!);
+    const telemetryRepo =
+      this.deps.telemetryRepo ?? new TelemetryRepository(appDb!);
+    const adminOpsRepo =
+      this.deps.adminOpsRepo ?? (appDb ? new AdminOpsRepository(appDb) : null);
 
-    const telemetryRepo: ITelemetryRepository =
-      this.deps.telemetryRepo ??
-      (pgDb
-        ? new TelemetryRepository(pgDb)
-        : {
-          insertEventsBatch: async (events) => events.length,
-          insertApiRequestLog: async () => { },
-        });
     const telemetryService = new TelemetryService(telemetryRepo);
 
     /* Global REST API Observability Hook: X-API-Version + non-blocking latency/status logging */
@@ -394,45 +266,54 @@ export class FastifyAppBuilder {
         userId: request.authUser?.id ?? null,
         ip: request.ip ?? null,
         countryCode:
-          ((request.headers["cf-ipcountry"] as string | undefined) ??
-            (request.headers["x-geo-country"] as string | undefined) ??
-            null)
-            ?.slice(0, 8) ?? null,
+          ((request.headers["cf-ipcountry"] as string | undefined) ?? null)?.slice(
+            0,
+            8
+          ) ?? null,
         createdAt: Date.now(),
       });
     });
+
+    const passwordHasher =
+      this.deps.passwordHasher ?? new BcryptPasswordHasher();
+    const jwtSigner = {
+      sign: (
+        payload: { sub: string; jti: string; username: string; role: string },
+        expiresInSeconds: number
+      ) => app.jwt.sign(payload, { expiresIn: expiresInSeconds }),
+    };
 
     const authService = new AuthService({
       userRepo,
       sessionRepo,
       roleRepo,
       cache,
-      jwtSigner: {
-        sign: (payload, expiresInSeconds) =>
-          app.jwt.sign(payload, { expiresIn: expiresInSeconds }),
-      },
+      jwtSigner,
+      passwordHasher,
       defaultVersion: env.values.APP_VERSION,
       defaultHours: env.values.JWT_EXPIRES_HOURS_DEFAULT,
       fastHours: env.values.JWT_EXPIRES_HOURS_FAST,
     });
+    const sessionService = new SessionService({
+      userRepo,
+      sessionRepo,
+      roleRepo,
+      cache,
+      jwtSigner,
+      sessionValidator: authService,
+      defaultHours: env.values.JWT_EXPIRES_HOURS_DEFAULT,
+      fastHours: env.values.JWT_EXPIRES_HOURS_FAST,
+    });
+    const userAccountService = new UserAccountService({
+      userRepo,
+      sessionRepo,
+      roleRepo,
+      cache,
+      passwordHasher,
+    });
 
-    const tokenVerifier: ITokenVerifier = this.deps.tokenVerifier ?? {
-      verifyRequest: async (authorizationHeader?: string) => {
-        if (!authorizationHeader || !authorizationHeader.startsWith("Bearer ")) {
-          return null;
-        }
-        const token = authorizationHeader.slice(7).trim();
-        if (!token) return null;
-
-        try {
-          const decoded = app.jwt.verify<{ jti?: string }>(token);
-          if (!decoded.jti) return null;
-          return authService.validateSession(decoded.jti);
-        } catch {
-          return null;
-        }
-      },
-    };
+    const tokenVerifier =
+      this.deps.tokenVerifier ?? new JwtTokenVerifier(app.jwt, authService);
 
     const healthRepo = new HealthRepository(database, cache);
     const healthService = new HealthService(healthRepo);
@@ -441,97 +322,178 @@ export class FastifyAppBuilder {
     const pinService = new PinService(pinRepo, configProvider, cache);
     const checklistService = new ChecklistService(checklistRepo, pinRepo, cache);
     const cheatService = new CheatService(cheatRepo, cache);
-    const communityService = new CommunityService(
+    const videoGuideService = new VideoGuideService(
+      communityRepo,
+      pinRepo,
+      configProvider,
+      cache,
+      pinService
+    );
+    const pinMediaService = new PinMediaService(
       communityRepo,
       pinRepo,
       configProvider,
       cache
     );
-    const authGuard = new AuthGuard(tokenVerifier);
-
-    const publicController = new PublicSystemController(
-      healthService,
-      publicCatalogService,
-      translator
+    const pinTipService = new PinTipService(communityRepo, pinRepo, cache);
+    const moderationService = new ModerationService(
+      communityRepo,
+      configProvider,
+      cache,
+      pinService
     );
-    const publicMapController = new PublicMapController(pinService, translator);
-    const cheatController = new CheatController(cheatService, translator);
-    const communityController = new CommunityController(
-      communityService,
-      translator
-    );
-    const privateController = new PrivateSystemController(authService, translator);
-    const authController = new AuthController(
-      authService,
-      translator,
-      env.values.APP_VERSION
-    );
-    const roleController = new RoleController(roleService, translator);
-    const checklistController = new ChecklistController(
-      checklistService,
-      translator
-    );
+    const publicProfileService = new PublicProfileService(communityRepo);
     const geoIpResolver = new GeoIpResolver(cache, env.values.NODE_ENV === "test");
-    const telemetryController = new TelemetryController(
-      telemetryService,
-      geoIpResolver,
-      tokenVerifier,
-      translator
-    );
-    const adminOpsRepo =
-      this.deps.adminOpsRepo ?? (pgDb ? new AdminOpsRepository(pgDb) : null);
     const redisInspector =
-      cache instanceof RedisCacheService ? cache : null;
+      this.deps.redisInspector !== undefined
+        ? this.deps.redisInspector
+        : isRedisInspector(cache)
+          ? cache
+          : null;
     const adminOpsService = new AdminOpsService(
       adminOpsRepo,
       database,
       cache,
-      redisInspector
+      redisInspector,
+      userRepo,
+      sessionRepo
+    );
+
+    const idempotencyService = new IdempotencyService(cache);
+    const messageBuilder = new MessageResponseBuilder(translator);
+    const authGuard = new AuthGuard(tokenVerifier);
+
+    const systemController = new PublicSystemController(
+      healthService,
+      publicCatalogService,
+      translator
+    );
+    const mapController = new PublicMapController(
+      pinService,
+      translator,
+      messageBuilder,
+      configProvider
+    );
+    const cheatController = new CheatController(
+      cheatService,
+      translator,
+      messageBuilder,
+      configProvider
+    );
+    const privateController = new PrivateSystemController(
+      userAccountService,
+      translator,
+      messageBuilder
+    );
+    const authController = new AuthController(
+      authService,
+      sessionService,
+      translator,
+      env.values.APP_VERSION,
+      messageBuilder
+    );
+    const roleController = new RoleController(
+      roleService,
+      translator,
+      messageBuilder
+    );
+    const checklistController = new ChecklistController(
+      checklistService,
+      translator,
+      messageBuilder,
+      idempotencyService
+    );
+    const pinMediaController = new PinMediaController(
+      pinMediaService,
+      translator,
+      messageBuilder,
+      idempotencyService
+    );
+    const videoGuideController = new VideoGuideController(
+      videoGuideService,
+      translator,
+      messageBuilder,
+      idempotencyService
+    );
+    const pinTipController = new PinTipController(
+      pinTipService,
+      translator,
+      messageBuilder,
+      configProvider,
+      idempotencyService
+    );
+    const moderationController = new ModerationController(
+      moderationService,
+      translator,
+      messageBuilder,
+      idempotencyService
+    );
+    const publicProfileController = new PublicProfileController(
+      publicProfileService,
+      translator,
+      messageBuilder
+    );
+    const telemetryController = new TelemetryController(
+      telemetryService,
+      geoIpResolver,
+      translator,
+      messageBuilder
     );
     const adminOpsController = new AdminOpsController(
       adminOpsService,
-      translator
+      translator,
+      messageBuilder
+    );
+    const adminPinController = new AdminPinController(
+      pinService,
+      translator,
+      messageBuilder
     );
 
     app.addHook("onClose", async () => {
       await telemetryService.flushApiRequestLogs();
     });
 
-    registerPublicRoutes(
-      app,
-      publicController,
+    registerPublicRoutes(app, {
+      authGuard,
+      systemController,
       authController,
-      publicMapController,
+      mapController,
       cheatController,
-      communityController,
-      telemetryController
-    );
-    registerPrivateRoutes(
-      app,
+      pinTipController,
+      publicProfileController,
+      telemetryController,
+      rateLimits: appConfig.rateLimits,
+    });
+    registerPrivateRoutes(app, {
       authGuard,
       privateController,
       authController,
       roleController,
       checklistController,
-      publicMapController,
-      communityController,
-      adminOpsController
-    );
+      pinMediaController,
+      videoGuideController,
+      pinTipController,
+      moderationController,
+      adminOpsController,
+      adminPinController,
+      cheatController,
+    });
 
     const initializeDatabase = async () => {
-      if (!pgDb) return;
-      const initializer = new DatabaseInitializer(pgDb, configProvider, {
+      if (!appDb) return;
+      const initializer = new DatabaseInitializer(appDb, configProvider, {
         ownerUsernames: env.ownerUsernames,
         pruneRemovedSeeds: env.values.PRUNE_REMOVED_SEEDS,
       });
       await initializer.initialize();
+      pinService.invalidatePublishedMemoryCache();
       await Promise.all([
-        cache.deleteByPrefix(cache.key("session", "")),
-        cache.deleteByPrefix(cache.key("pins", "")),
-        cache.deleteByPrefix(cache.key("pin", "")),
-        cache.deleteByPrefix(cache.key("catalog", "")),
-        cache.deleteByPrefix(cache.key("public", "")),
-        cache.deleteByPrefix(cache.key("cheats", "")),
+        cache.deleteByPrefix(CacheKeys.prefixes.pins),
+        cache.deleteByPrefix(CacheKeys.prefixes.pin),
+        cache.deleteByPrefix(CacheKeys.prefixes.catalog),
+        cache.deleteByPrefix(CacheKeys.prefixes.public),
+        cache.deleteByPrefix(CacheKeys.prefixes.cheats),
       ]);
     };
 
@@ -542,6 +504,7 @@ export class FastifyAppBuilder {
       configProvider,
       translator,
       initializeDatabase,
+      markExpiredSessions: () => sessionService.markExpiredSessions(),
       pruneExpiredTelemetry: () => telemetryService.pruneExpiredTelemetry(),
     };
   }

@@ -34,7 +34,35 @@
     "publicWindowSeconds": 60,
     "publicMaxRequests": 120,
     "submissionWindowSeconds": 60,
-    "submissionMaxRequests": 5
+    "submissionMaxRequests": 5,
+    "authLoginIpWindowSeconds": 900,
+    "authLoginIpMaxRequests": 30,
+    "authLoginAccountWindowSeconds": 900,
+    "authLoginAccountMaxRequests": 10,
+    "authRegisterWindowSeconds": 3600,
+    "authRegisterMaxRequests": 5,
+    "passwordChangeWindowSeconds": 900,
+    "passwordChangeMaxRequests": 5,
+    "dataExportWindowSeconds": 3600,
+    "dataExportMaxRequests": 3,
+    "accountDeleteWindowSeconds": 3600,
+    "accountDeleteMaxRequests": 3,
+    "routePlanWindowSeconds": 60,
+    "routePlanMaxRequests": 30,
+    "telemetryWindowSeconds": 60,
+    "telemetryMaxRequests": 60,
+    "tipSubmitWindowSeconds": 3600,
+    "tipSubmitMaxRequests": 10,
+    "voteWindowSeconds": 60,
+    "voteMaxRequests": 3
+  },
+  "telemetry": {
+    "analyticsRetentionDays": 90,
+    "apiLogsRetentionDays": 30
+  },
+  "operationalUrls": {
+    "canonicalUrl": "https://gta6maps.com.br",
+    "grafanaUrl": "https://grafana.gta6maps.com.br"
   },
   "features": {
     "enableCloudSync": true,

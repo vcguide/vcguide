@@ -31,6 +31,7 @@ export interface AppErrorOptions {
   invalidParams?: InvalidParam[];
   context?: Record<string, unknown>;
   cause?: unknown;
+  preserveExplicitDetail?: boolean;
 }
 
 /**
@@ -48,6 +49,7 @@ export abstract class AppError extends Error {
   public readonly timestamp: number;
   public readonly invalidParams?: InvalidParam[];
   public readonly context?: Record<string, unknown>;
+  private readonly preserveExplicitDetail: boolean;
 
   constructor(options: AppErrorOptions) {
     super(options.detail);
@@ -64,6 +66,7 @@ export abstract class AppError extends Error {
     this.timestamp = Date.now();
     this.invalidParams = options.invalidParams;
     this.context = options.context;
+    this.preserveExplicitDetail = options.preserveExplicitDetail ?? false;
 
     if (options.cause !== undefined) {
       this.cause = options.cause;
@@ -79,9 +82,11 @@ export abstract class AppError extends Error {
     const resolvedTitle = translator
       ? translator.t(this.titleKey, lang, undefined, this.titleKey)
       : this.titleKey;
-    const resolvedDetail = translator
-      ? translator.t(this.messageKey, lang, this.messageParams, this.message)
-      : this.message;
+    const resolvedDetail = this.preserveExplicitDetail
+      ? this.message
+      : translator
+        ? translator.t(this.messageKey, lang, this.messageParams, this.message)
+        : this.message;
 
     return {
       type: this.type,
@@ -99,9 +104,12 @@ export abstract class AppError extends Error {
   }
 }
 
+const DEFAULT_VALIDATION_DETAIL =
+  "Um ou mais campos não atenderam às regras esperadas.";
+
 export class ValidationError extends AppError {
   constructor(
-    detail = "Um ou mais campos não atenderam às regras esperadas.",
+    detail = DEFAULT_VALIDATION_DETAIL,
     invalidParams?: InvalidParam[],
     messageKey = "error.validation.detail"
   ) {
@@ -112,6 +120,39 @@ export class ValidationError extends AppError {
       messageKey,
       detail,
       invalidParams,
+      preserveExplicitDetail:
+        detail !== DEFAULT_VALIDATION_DETAIL &&
+        messageKey === "error.validation.detail",
+    });
+  }
+}
+
+export class PayloadTooLargeError extends AppError {
+  constructor(
+    detail = "O corpo da requisição excede o tamanho máximo permitido.",
+    messageKey = "error.payload_too_large.detail"
+  ) {
+    super({
+      statusCode: 413,
+      code: "PAYLOAD_TOO_LARGE",
+      titleKey: "error.payload_too_large.title",
+      messageKey,
+      detail,
+    });
+  }
+}
+
+export class UnsupportedMediaTypeError extends AppError {
+  constructor(
+    detail = "Tipo de mídia da requisição não suportado.",
+    messageKey = "error.unsupported_media_type.detail"
+  ) {
+    super({
+      statusCode: 415,
+      code: "UNSUPPORTED_MEDIA_TYPE",
+      titleKey: "error.unsupported_media_type.title",
+      messageKey,
+      detail,
     });
   }
 }
@@ -170,6 +211,36 @@ export class ConflictError extends AppError {
       statusCode: 409,
       code: "CONFLICT",
       titleKey: "error.conflict.title",
+      messageKey,
+      detail,
+    });
+  }
+}
+
+export class IdempotencyInProgressError extends AppError {
+  constructor(
+    messageKey = "error.idempotency_in_progress.detail",
+    detail = "Já existe uma requisição em processamento com esta Idempotency-Key."
+  ) {
+    super({
+      statusCode: 409,
+      code: "IDEMPOTENCY_IN_PROGRESS",
+      titleKey: "error.conflict.title",
+      messageKey,
+      detail,
+    });
+  }
+}
+
+export class IdempotencyKeyReusedError extends AppError {
+  constructor(
+    messageKey = "error.idempotency_key_reused.detail",
+    detail = "A mesma Idempotency-Key foi reutilizada com um payload diferente."
+  ) {
+    super({
+      statusCode: 422,
+      code: "IDEMPOTENCY_KEY_REUSED",
+      titleKey: "error.validation.title",
       messageKey,
       detail,
     });

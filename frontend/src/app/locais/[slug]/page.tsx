@@ -6,7 +6,7 @@ import { cache } from "react";
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
-import { MapApiService } from "@/services/api/MapApiService";
+import { mapApi } from "@/services/api/clients";
 
 interface PinPageProps {
   params: Promise<{ slug: string }>;
@@ -29,7 +29,6 @@ const resolveLocalPin = cache(
   async (slug: string): Promise<ResolvedLocalPin | null> => {
     const decodedSlug = decodeURIComponent(slug);
     try {
-      const mapApi = new MapApiService();
       const live = await mapApi.getPinDetail(decodedSlug);
       return {
         slug: live.slug,

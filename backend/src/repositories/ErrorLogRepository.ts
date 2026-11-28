@@ -1,14 +1,14 @@
 import type {
   ErrorLogInsertInput,
+  IAppDatabase,
   IErrorLogRepository,
 } from "../domain/interfaces/index.js";
-import type { PostgresDatabase } from "../infrastructure/database/PostgresDatabase.js";
 import { logErrors } from "../infrastructure/database/schema.js";
 
 export class ErrorLogRepository implements IErrorLogRepository {
-  private readonly database: PostgresDatabase;
+  private readonly database: IAppDatabase;
 
-  constructor(database: PostgresDatabase) {
+  constructor(database: IAppDatabase) {
     this.database = database;
   }
 

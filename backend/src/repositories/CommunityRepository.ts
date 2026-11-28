@@ -1,16 +1,16 @@
-import { and, desc, eq, or, sql } from "drizzle-orm";
-import { ConflictError, ValidationError } from "../domain/errors/AppError.js";
+import { and, desc, eq, or, sql, type SQL } from "drizzle-orm";
 import type {
   CreateNewPinSubmissionInput,
   CreatePinPhotoSubmissionInput,
   CreatePinVideoInput,
+  IAppDatabase,
   ICommunityRepository,
+  PaginatedResult,
   PinSubmissionRecord,
   PinTipRecord,
   PinVideoRecord,
   PublicUserProfileRecord,
 } from "../domain/interfaces/index.js";
-import type { PostgresDatabase } from "../infrastructure/database/PostgresDatabase.js";
 import {
   categories,
   pins,
@@ -25,14 +25,10 @@ import {
   userVideoVotes,
 } from "../infrastructure/database/schema.js";
 
-/**
- * Drizzle/PostgreSQL implementation of `ICommunityRepository` for video guides,
- * community photo submissions with author credit, moderation review, and public user profiles.
- */
 export class CommunityRepository implements ICommunityRepository {
-  private readonly database: PostgresDatabase;
+  private readonly database: IAppDatabase;
 
-  constructor(database: PostgresDatabase) {
+  constructor(database: IAppDatabase) {
     this.database = database;
   }
 
@@ -64,14 +60,14 @@ export class CommunityRepository implements ICommunityRepository {
         .returning();
 
       if (!insertedVideo) {
-        throw new Error("Failed to insert pin video record.");
+        throw new Error("Failed to insert pin video.");
       }
 
-      const [insertedSubmission] = await tx
+      const [submission] = await tx
         .insert(pinSubmissions)
         .values({
           targetPinId: input.pinId,
-          submissionType: "video_guide",
+          submissionType: "video",
           payload: {
             pinVideoId: insertedVideo.id,
             provider: input.provider,
@@ -80,13 +76,15 @@ export class CommunityRepository implements ICommunityRepository {
             startSeconds: input.startSeconds,
             titlePt: input.titlePt,
             creatorName: input.creatorName,
+            creatorChannelUrl: input.creatorChannelUrl,
+            thumbnailUrl: input.thumbnailUrl,
           },
           status: input.status,
           submittedByUserId: input.submittedByUserId,
           reviewedByUserId:
             input.status === "approved" ? input.submittedByUserId : null,
-          createdAt: now,
           reviewedAt: input.status === "approved" ? now : null,
+          createdAt: now,
         })
         .returning({ id: pinSubmissions.id });
 
@@ -103,7 +101,7 @@ export class CommunityRepository implements ICommunityRepository {
           thumbnailUrl: insertedVideo.thumbnailUrl,
           votesCount: insertedVideo.votesCount,
         },
-        submissionId: insertedSubmission?.id ?? 0,
+        submissionId: submission?.id ?? 0,
         status: input.status,
       };
     });
@@ -140,11 +138,11 @@ export class CommunityRepository implements ICommunityRepository {
           .where(eq(pins.id, input.pinId));
       }
 
-      const [inserted] = await tx
+      const [submission] = await tx
         .insert(pinSubmissions)
         .values({
           targetPinId: input.pinId,
-          submissionType: "pin_photo",
+          submissionType: "photo",
           payload: {
             kind: input.kind,
             photoUrl: input.photoUrl,
@@ -153,13 +151,13 @@ export class CommunityRepository implements ICommunityRepository {
           submittedByUserId: input.submittedByUserId,
           reviewedByUserId:
             input.status === "approved" ? input.submittedByUserId : null,
-          createdAt: now,
           reviewedAt: input.status === "approved" ? now : null,
+          createdAt: now,
         })
         .returning({ id: pinSubmissions.id });
 
       return {
-        submissionId: inserted?.id ?? 0,
+        submissionId: submission?.id ?? 0,
         status: input.status,
         kind: input.kind,
         photoUrl: input.photoUrl,
@@ -170,9 +168,9 @@ export class CommunityRepository implements ICommunityRepository {
   public async createNewPinSubmission(
     input: CreateNewPinSubmissionInput
   ): Promise<{ submissionId: number; status: "pending" }> {
-    const now = Date.now();
     const db = this.database.getDb();
-    const [inserted] = await db
+    const now = Date.now();
+    const [submission] = await db
       .insert(pinSubmissions)
       .values({
         targetPinId: null,
@@ -187,19 +185,18 @@ export class CommunityRepository implements ICommunityRepository {
         },
         status: "pending",
         submittedByUserId: input.submittedByUserId,
-        reviewedByUserId: null,
         createdAt: now,
-        reviewedAt: null,
       })
       .returning({ id: pinSubmissions.id });
 
     return {
-      submissionId: inserted?.id ?? 0,
+      submissionId: submission?.id ?? 0,
       status: "pending",
     };
   }
 
   public async publishDirectPin(input: {
+    slug: string;
     titlePt: string;
     categorySlug: string;
     regionSlug?: string | null;
@@ -208,49 +205,39 @@ export class CommunityRepository implements ICommunityRepository {
     y: number;
     createdByUserId?: number | null;
   }): Promise<{ pinId: number; pinSlug: string }> {
-    const now = Date.now();
     const db = this.database.getDb();
+    const now = Date.now();
 
     const [catRow] = await db
       .select({ id: categories.id })
       .from(categories)
       .where(eq(categories.slug, input.categorySlug))
       .limit(1);
+
     if (!catRow) {
-      throw new ValidationError(undefined, [
-        { name: "categorySlug", reason: "Categoria não encontrada no catálogo." },
-      ]);
+      throw new Error(`Category not found: ${input.categorySlug}`);
     }
 
-    let regionId: number | null = null;
-    if (input.regionSlug) {
-      const [regRow] = await db
-        .select({ id: regions.id })
-        .from(regions)
-        .where(eq(regions.slug, input.regionSlug))
-        .limit(1);
-      regionId = regRow?.id ?? null;
-    }
-
-    const baseSlug = input.titlePt
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 72);
-    const uniqueSlug = `custom-${baseSlug || "local"}-${now}`;
+    const regionRows = input.regionSlug
+      ? await db
+          .select({ id: regions.id })
+          .from(regions)
+          .where(eq(regions.slug, input.regionSlug))
+          .limit(1)
+      : [];
 
     const [created] = await db
       .insert(pins)
       .values({
-        slug: uniqueSlug,
-        categoryId: catRow.id,
-        regionId,
+        slug: input.slug,
         titlePt: input.titlePt,
+        titleEn: input.titlePt,
         descriptionPt: input.descriptionPt ?? null,
+        categoryId: catRow.id,
+        regionId: regionRows[0]?.id ?? null,
         x: input.x,
         y: input.y,
+        elevationHint: "ground",
         status: "published",
         verified: true,
         createdByUserId: input.createdByUserId ?? null,
@@ -262,18 +249,14 @@ export class CommunityRepository implements ICommunityRepository {
 
     return {
       pinId: created?.id ?? 0,
-      pinSlug: created?.slug ?? uniqueSlug,
+      pinSlug: created?.slug ?? input.slug,
     };
   }
 
   public async incrementVideoVotes(
     videoId: number,
     userId?: number
-  ): Promise<{
-    videoId: number;
-    pinSlug: string;
-    votesCount: number;
-  } | null> {
+  ): Promise<{ videoId: number; pinSlug: string; votesCount: number } | null> {
     const now = Date.now();
     return this.database.withTransaction(async (tx) => {
       const [existingVideo] = await tx
@@ -315,6 +298,7 @@ export class CommunityRepository implements ICommunityRepository {
           })
           .where(eq(pinVideos.id, videoId))
           .returning({ votesCount: pinVideos.votesCount });
+
         if (updated) {
           votesCount = updated.votesCount;
         }
@@ -334,9 +318,100 @@ export class CommunityRepository implements ICommunityRepository {
     });
   }
 
-  public async listSubmissions(status?: string): Promise<PinSubmissionRecord[]> {
-    const db = this.database.getDb();
-    const baseQuery = db
+  public async removeVideoVote(
+    videoId: number,
+    userId: number
+  ): Promise<{ videoId: number; pinSlug: string; votesCount: number } | null> {
+    const now = Date.now();
+    return this.database.withTransaction(async (tx) => {
+      const [existingVideo] = await tx
+        .select({
+          id: pinVideos.id,
+          pinId: pinVideos.pinId,
+          votesCount: pinVideos.votesCount,
+        })
+        .from(pinVideos)
+        .where(eq(pinVideos.id, videoId))
+        .limit(1);
+
+      if (!existingVideo) return null;
+
+      const removed = await tx
+        .delete(userVideoVotes)
+        .where(
+          and(
+            eq(userVideoVotes.userId, userId),
+            eq(userVideoVotes.videoId, videoId)
+          )
+        )
+        .returning({ id: userVideoVotes.id });
+
+      let votesCount = existingVideo.votesCount;
+      if (removed.length > 0) {
+        const [updated] = await tx
+          .update(pinVideos)
+          .set({
+            votesCount: sql`GREATEST(0, ${pinVideos.votesCount} - 1)`,
+            updatedAt: now,
+          })
+          .where(eq(pinVideos.id, videoId))
+          .returning({ votesCount: pinVideos.votesCount });
+        if (updated) {
+          votesCount = updated.votesCount;
+        }
+      }
+
+      const [pinRow] = await tx
+        .select({ slug: pins.slug })
+        .from(pins)
+        .where(eq(pins.id, existingVideo.pinId))
+        .limit(1);
+
+      return {
+        videoId: existingVideo.id,
+        pinSlug: pinRow?.slug ?? "",
+        votesCount,
+      };
+    });
+  }
+
+  public async deleteVideo(
+    videoId: number,
+    actorUserId: number,
+    isModerator: boolean
+  ): Promise<{ pinSlug: string } | null> {
+    return this.database.withTransaction(async (tx) => {
+      const [existing] = await tx
+        .select({
+          id: pinVideos.id,
+          pinId: pinVideos.pinId,
+          submittedByUserId: pinVideos.submittedByUserId,
+        })
+        .from(pinVideos)
+        .where(eq(pinVideos.id, videoId))
+        .limit(1);
+
+      if (!existing) return null;
+      if (!isModerator && existing.submittedByUserId !== actorUserId) {
+        return null;
+      }
+
+      const [pinRow] = await tx
+        .select({ slug: pins.slug })
+        .from(pins)
+        .where(eq(pins.id, existing.pinId))
+        .limit(1);
+
+      await tx.delete(pinVideos).where(eq(pinVideos.id, videoId));
+      return { pinSlug: pinRow?.slug ?? "" };
+    });
+  }
+
+  public async findSubmissionById(
+    id: number
+  ): Promise<PinSubmissionRecord | null> {
+    const rows = await this.database
+      .getDb()
       .select({
         id: pinSubmissions.id,
         targetPinId: pinSubmissions.targetPinId,
@@ -354,19 +429,79 @@ export class CommunityRepository implements ICommunityRepository {
       })
       .from(pinSubmissions)
       .leftJoin(pins, eq(pinSubmissions.targetPinId, pins.id))
-      .leftJoin(users, eq(pinSubmissions.submittedByUserId, users.id));
+      .leftJoin(users, eq(pinSubmissions.submittedByUserId, users.id))
+      .where(eq(pinSubmissions.id, id))
+      .limit(1);
 
-    const rows = status
-      ? await baseQuery
-          .where(eq(pinSubmissions.status, status))
-          .orderBy(desc(pinSubmissions.createdAt))
-          .limit(100)
-      : await baseQuery.orderBy(desc(pinSubmissions.createdAt)).limit(100);
-
-    return rows.map((r) => ({
+    const r = rows[0];
+    if (!r) return null;
+    return {
       ...r,
       payload: r.payload ?? {},
-    }));
+    };
+  }
+
+  public async listSubmissions(status?: string): Promise<PinSubmissionRecord[]> {
+    const result = await this.listSubmissionsPaginated({
+      status,
+      limit: 100,
+      offset: 0,
+    });
+    return result.items;
+  }
+
+  public async listSubmissionsPaginated(options?: {
+    status?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResult<PinSubmissionRecord>> {
+    const db = this.database.getDb();
+    const limit = Math.max(1, Math.min(options?.limit ?? 50, 200));
+    const offset = Math.max(0, options?.offset ?? 0);
+    const whereClause: SQL | undefined =
+      options?.status && options.status !== "ALL"
+        ? eq(pinSubmissions.status, options.status)
+        : undefined;
+
+    const [rows, [countRow]] = await Promise.all([
+      db
+        .select({
+          id: pinSubmissions.id,
+          targetPinId: pinSubmissions.targetPinId,
+          targetPinSlug: pins.slug,
+          targetPinTitlePt: pins.titlePt,
+          submissionType: pinSubmissions.submissionType,
+          payload: pinSubmissions.payload,
+          status: pinSubmissions.status,
+          moderatorNotes: pinSubmissions.moderatorNotes,
+          submittedByUserId: pinSubmissions.submittedByUserId,
+          submittedByUsername: users.username,
+          reviewedByUserId: pinSubmissions.reviewedByUserId,
+          createdAt: pinSubmissions.createdAt,
+          reviewedAt: pinSubmissions.reviewedAt,
+        })
+        .from(pinSubmissions)
+        .leftJoin(pins, eq(pinSubmissions.targetPinId, pins.id))
+        .leftJoin(users, eq(pinSubmissions.submittedByUserId, users.id))
+        .where(whereClause)
+        .orderBy(desc(pinSubmissions.createdAt))
+        .limit(limit)
+        .offset(offset),
+      db
+        .select({ total: sql<number>`COUNT(*)::int` })
+        .from(pinSubmissions)
+        .where(whereClause),
+    ]);
+
+    return {
+      items: rows.map((r) => ({
+        ...r,
+        payload: r.payload ?? {},
+      })),
+      total: Number(countRow?.total ?? 0),
+      limit,
+      offset,
+    };
   }
 
   public async listUserSubmissions(
@@ -402,33 +537,116 @@ export class CommunityRepository implements ICommunityRepository {
     }));
   }
 
+  public async cancelPendingSubmission(
+    submissionId: number,
+    userId: number
+  ): Promise<boolean> {
+    const deleted = await this.database
+      .getDb()
+      .delete(pinSubmissions)
+      .where(
+        and(
+          eq(pinSubmissions.id, submissionId),
+          eq(pinSubmissions.submittedByUserId, userId),
+          eq(pinSubmissions.status, "pending")
+        )
+      )
+      .returning({ id: pinSubmissions.id });
+
+    return deleted.length > 0;
+  }
+
   public async reviewSubmission(input: {
     submissionId: number;
     decision: "approved" | "rejected";
     reviewerUserId: number;
     moderatorNotes?: string | null;
-  }): Promise<{
-    submission: PinSubmissionRecord;
-    affectedPinSlug: string | null;
-  } | null> {
+    approvedPinSlug?: string;
+  }): Promise<
+    | {
+        submission: PinSubmissionRecord;
+        affectedPinSlug: string | null;
+      }
+    | { outcome: "already_reviewed" }
+    | { outcome: "invalid_payload"; field: string; reason: string }
+    | null
+  > {
     const now = Date.now();
     return this.database.withTransaction(async (tx) => {
       const existingRows = await tx
         .select()
         .from(pinSubmissions)
         .where(eq(pinSubmissions.id, input.submissionId))
-        .limit(1);
+        .limit(1)
+        .for("update");
 
       const existing = existingRows[0];
       if (!existing) return null;
       if (existing.status !== "pending") {
-        throw new ConflictError(
-          "submission.error.already_reviewed",
-          "Esta submissão já foi revisada anteriormente."
-        );
+        return { outcome: "already_reviewed" as const };
       }
 
-      await tx
+      let prevalidatedNewPin: {
+        slug: string;
+        titlePt: string;
+        categoryId: number;
+        regionSlug: string | null;
+        descriptionPt: string | null;
+        x: number;
+        y: number;
+      } | null = null;
+
+      if (
+        existing.submissionType === "new_pin" &&
+        input.decision === "approved" &&
+        !existing.targetPinId
+      ) {
+        const titlePt = String(existing.payload?.titlePt ?? "").trim();
+        const categorySlug = String(existing.payload?.categorySlug ?? "").trim();
+        const regionSlug = existing.payload?.regionSlug
+          ? String(existing.payload.regionSlug).trim()
+          : null;
+        const descriptionPt = existing.payload?.descriptionPt
+          ? String(existing.payload.descriptionPt).trim()
+          : null;
+        const x = Number(existing.payload?.x ?? 0);
+        const y = Number(existing.payload?.y ?? 0);
+
+        if (!titlePt) {
+          return {
+            outcome: "invalid_payload" as const,
+            field: "titlePt",
+            reason: "Título da submissão inválido.",
+          };
+        }
+
+        const [catRow] = categorySlug
+          ? await tx
+              .select({ id: categories.id })
+              .from(categories)
+              .where(eq(categories.slug, categorySlug))
+              .limit(1)
+          : [];
+        if (!catRow) {
+          return {
+            outcome: "invalid_payload" as const,
+            field: "categorySlug",
+            reason: "Categoria da submissão inválida.",
+          };
+        }
+
+        prevalidatedNewPin = {
+          slug: input.approvedPinSlug ?? `community-pin-${existing.id}`,
+          titlePt,
+          categoryId: catRow.id,
+          regionSlug,
+          descriptionPt,
+          x,
+          y,
+        };
+      }
+
+      const updatedSubmissionRows = await tx
         .update(pinSubmissions)
         .set({
           status: input.decision,
@@ -436,30 +654,48 @@ export class CommunityRepository implements ICommunityRepository {
           reviewedByUserId: input.reviewerUserId,
           reviewedAt: now,
         })
-        .where(eq(pinSubmissions.id, input.submissionId));
+        .where(
+          and(
+            eq(pinSubmissions.id, input.submissionId),
+            eq(pinSubmissions.status, "pending")
+          )
+        )
+        .returning({ id: pinSubmissions.id });
 
-      const pinVideoId = Number(existing.payload?.pinVideoId);
-      if (
-        existing.submissionType === "video_guide" &&
-        Number.isInteger(pinVideoId) &&
-        pinVideoId > 0
-      ) {
-        await tx
-          .update(pinVideos)
-          .set({
-            status: input.decision,
-            updatedAt: now,
-          })
-          .where(eq(pinVideos.id, pinVideoId));
+      if (updatedSubmissionRows.length === 0) {
+        return { outcome: "already_reviewed" as const };
       }
 
-      if (
-        existing.submissionType === "pin_photo" &&
+      let affectedPinSlug: string | null = null;
+      let resolvedTargetPinId = existing.targetPinId;
+
+      if (existing.targetPinId) {
+        const [pinRow] = await tx
+          .select({ slug: pins.slug })
+          .from(pins)
+          .where(eq(pins.id, existing.targetPinId))
+          .limit(1);
+        affectedPinSlug = pinRow?.slug ?? null;
+      }
+
+      if (existing.submissionType === "video") {
+        const pinVideoId = Number(existing.payload?.pinVideoId ?? 0);
+        if (pinVideoId > 0) {
+          await tx
+            .update(pinVideos)
+            .set({
+              status: input.decision === "approved" ? "approved" : "rejected",
+              updatedAt: now,
+            })
+            .where(eq(pinVideos.id, pinVideoId));
+        }
+      } else if (
+        existing.submissionType === "photo" &&
         input.decision === "approved" &&
         existing.targetPinId
       ) {
         const kind = existing.payload?.kind === "real" ? "real" : "game";
-        const photoUrl = String(existing.payload?.photoUrl ?? "").trim();
+        const photoUrl = String(existing.payload?.photoUrl ?? "");
         if (photoUrl) {
           await tx
             .update(pins)
@@ -480,100 +716,56 @@ export class CommunityRepository implements ICommunityRepository {
             )
             .where(eq(pins.id, existing.targetPinId));
         }
-      }
-
-      let affectedPinSlug: string | null = null;
-      let targetPinTitlePt: string | null = null;
-      let resolvedTargetPinId: number | null = existing.targetPinId;
-
-      if (
-        existing.submissionType === "new_pin" &&
-        input.decision === "approved" &&
-        !existing.targetPinId
-      ) {
-        const titlePt = String(existing.payload?.titlePt ?? "").trim();
-        const categorySlug = String(existing.payload?.categorySlug ?? "").trim();
-        const regionSlug = existing.payload?.regionSlug
-          ? String(existing.payload.regionSlug).trim()
-          : null;
-        const descriptionPt = existing.payload?.descriptionPt
-          ? String(existing.payload.descriptionPt).trim()
-          : null;
-        const x = Number(existing.payload?.x ?? 0);
-        const y = Number(existing.payload?.y ?? 0);
-
-        const [catRow] = categorySlug
+      } else if (prevalidatedNewPin) {
+        const { slug, titlePt, regionSlug, descriptionPt, x, y, categoryId } =
+          prevalidatedNewPin;
+        const regRows = regionSlug
           ? await tx
-              .select({ id: categories.id })
-              .from(categories)
-              .where(eq(categories.slug, categorySlug))
-              .limit(1)
-          : [];
-        if (!catRow) {
-          throw new ValidationError(undefined, [
-            { name: "categorySlug", reason: "Categoria da submissão inválida." },
-          ]);
-        }
-
-        if (titlePt) {
-          let regionId: number | null = null;
-          if (regionSlug) {
-            const [regRow] = await tx
               .select({ id: regions.id })
               .from(regions)
               .where(eq(regions.slug, regionSlug))
-              .limit(1);
-            regionId = regRow?.id ?? null;
-          }
+              .limit(1)
+          : [];
 
-          const baseSlug = titlePt
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, "-")
-            .replace(/^-+|-+$/g, "")
-            .slice(0, 80);
-          const uniqueSlug = `community-${baseSlug || "local"}-${existing.id}`;
+        const [createdPin] = await tx
+          .insert(pins)
+          .values({
+            slug,
+            titlePt,
+            titleEn: titlePt,
+            descriptionPt,
+            categoryId,
+            regionId: regRows[0]?.id ?? null,
+            x,
+            y,
+            elevationHint: "ground",
+            status: "published",
+            verified: false,
+            createdByUserId: existing.submittedByUserId,
+            updatedByUserId: input.reviewerUserId,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .returning({ id: pins.id, slug: pins.slug });
 
-          const [createdPin] = await tx
-            .insert(pins)
-            .values({
-              slug: uniqueSlug,
-              categoryId: catRow.id,
-              regionId,
-              titlePt,
-              descriptionPt,
-              x: Number.isFinite(x) ? x : 0,
-              y: Number.isFinite(y) ? y : 0,
-              status: "published",
-              verified: true,
-              createdByUserId: existing.submittedByUserId,
-              updatedByUserId: input.reviewerUserId,
-              createdAt: now,
-              updatedAt: now,
-            })
-            .returning({ id: pins.id, slug: pins.slug, titlePt: pins.titlePt });
-
-          if (createdPin) {
-            resolvedTargetPinId = createdPin.id;
-            affectedPinSlug = createdPin.slug;
-            targetPinTitlePt = createdPin.titlePt;
-            await tx
-              .update(pinSubmissions)
-              .set({ targetPinId: createdPin.id })
-              .where(eq(pinSubmissions.id, existing.id));
-          }
+        if (createdPin) {
+          affectedPinSlug = createdPin.slug;
+          resolvedTargetPinId = createdPin.id;
+          await tx
+            .update(pinSubmissions)
+            .set({ targetPinId: createdPin.id })
+            .where(eq(pinSubmissions.id, existing.id));
         }
       }
 
-      if (resolvedTargetPinId && !affectedPinSlug) {
-        const pinRows = await tx
-          .select({ slug: pins.slug, titlePt: pins.titlePt })
+      let targetPinTitlePt: string | null = null;
+      if (resolvedTargetPinId) {
+        const [pinRow] = await tx
+          .select({ titlePt: pins.titlePt })
           .from(pins)
           .where(eq(pins.id, resolvedTargetPinId))
           .limit(1);
-        affectedPinSlug = pinRows[0]?.slug ?? null;
-        targetPinTitlePt = pinRows[0]?.titlePt ?? null;
+        targetPinTitlePt = pinRow?.titlePt ?? null;
       }
 
       return {
@@ -677,7 +869,7 @@ export class CommunityRepository implements ICommunityRepository {
           )
         )
         .orderBy(desc(pins.updatedAt))
-        .limit(10),
+        .limit(8),
       db
         .select({
           pinSlug: pins.slug,
@@ -698,7 +890,7 @@ export class CommunityRepository implements ICommunityRepository {
           )
         )
         .orderBy(desc(pinVideos.createdAt))
-        .limit(10),
+        .limit(8),
     ]);
 
     const foundPinsCount = Number(foundCountRow?.count ?? 0);
@@ -715,7 +907,7 @@ export class CommunityRepository implements ICommunityRepository {
         pinTitlePt: p.pinTitlePt,
         categorySlug: p.categorySlug,
         regionSlug: p.regionSlug,
-        label: "Foto aprovada",
+        label: p.pinTitlePt,
         createdAt: p.updatedAt,
       })),
       ...recentVideos.map((v) => ({
@@ -741,7 +933,7 @@ export class CommunityRepository implements ICommunityRepository {
       role: userRow.roleCode
         ? {
             code: userRow.roleCode,
-            namePt: userRow.roleNamePt ?? userRow.roleCode,
+            namePt: userRow.roleNamePt ?? "Membro",
             prefix: userRow.rolePrefix ?? "",
             colorHex: userRow.roleColorHex ?? "#94a3b8",
           }
@@ -759,7 +951,7 @@ export class CommunityRepository implements ICommunityRepository {
 
   public async listPinTips(pinId: number): Promise<PinTipRecord[]> {
     const db = this.database.getDb();
-    const rows = await db
+    return db
       .select({
         id: pinTips.id,
         pinId: pinTips.pinId,
@@ -772,14 +964,14 @@ export class CommunityRepository implements ICommunityRepository {
       .leftJoin(users, eq(pinTips.userId, users.id))
       .where(and(eq(pinTips.pinId, pinId), eq(pinTips.status, "approved")))
       .orderBy(desc(pinTips.votesCount), desc(pinTips.createdAt))
-      .limit(20);
-    return rows;
+      .limit(30);
   }
 
   public async createPinTip(input: {
     pinId: number;
     userId: number;
     content: string;
+    authorUsername?: string | null;
   }): Promise<PinTipRecord> {
     const db = this.database.getDb();
     const now = Date.now();
@@ -795,20 +987,57 @@ export class CommunityRepository implements ICommunityRepository {
       })
       .returning();
 
-    const [userRow] = await db
-      .select({ username: users.username })
-      .from(users)
-      .where(eq(users.id, input.userId))
-      .limit(1);
-
     return {
       id: inserted?.id ?? 0,
       pinId: input.pinId,
       content: input.content,
       votesCount: 1,
-      authorUsername: userRow?.username ?? null,
+      authorUsername: input.authorUsername ?? null,
       createdAt: now,
     };
+  }
+
+  public async updateTip(
+    tipId: number,
+    userId: number,
+    content: string
+  ): Promise<PinTipRecord | null> {
+    const db = this.database.getDb();
+    const updated = await db
+      .update(pinTips)
+      .set({ content })
+      .where(and(eq(pinTips.id, tipId), eq(pinTips.userId, userId)))
+      .returning();
+
+    const row = updated[0];
+    if (!row) return null;
+
+    return {
+      id: row.id,
+      pinId: row.pinId,
+      content: row.content,
+      votesCount: row.votesCount,
+      authorUsername: null,
+      createdAt: row.createdAt,
+    };
+  }
+
+  public async deleteTip(
+    tipId: number,
+    actorUserId: number,
+    isModerator: boolean
+  ): Promise<boolean> {
+    const db = this.database.getDb();
+    const whereClause = isModerator
+      ? eq(pinTips.id, tipId)
+      : and(eq(pinTips.id, tipId), eq(pinTips.userId, actorUserId));
+
+    const deleted = await db
+      .delete(pinTips)
+      .where(whereClause)
+      .returning({ id: pinTips.id });
+
+    return deleted.length > 0;
   }
 
   public async incrementTipVotes(
@@ -848,6 +1077,44 @@ export class CommunityRepository implements ICommunityRepository {
           .update(pinTips)
           .set({
             votesCount: sql`${pinTips.votesCount} + 1`,
+          })
+          .where(eq(pinTips.id, tipId))
+          .returning({ votesCount: pinTips.votesCount });
+        if (updated) {
+          votesCount = updated.votesCount;
+        }
+      }
+
+      return { tipId: existingTip.id, votesCount };
+    });
+  }
+
+  public async removeTipVote(
+    tipId: number,
+    userId: number
+  ): Promise<{ tipId: number; votesCount: number } | null> {
+    return this.database.withTransaction(async (tx) => {
+      const [existingTip] = await tx
+        .select({ id: pinTips.id, votesCount: pinTips.votesCount })
+        .from(pinTips)
+        .where(eq(pinTips.id, tipId))
+        .limit(1);
+
+      if (!existingTip) return null;
+
+      const removed = await tx
+        .delete(userTipVotes)
+        .where(
+          and(eq(userTipVotes.userId, userId), eq(userTipVotes.tipId, tipId))
+        )
+        .returning({ id: userTipVotes.id });
+
+      let votesCount = existingTip.votesCount;
+      if (removed.length > 0) {
+        const [updated] = await tx
+          .update(pinTips)
+          .set({
+            votesCount: sql`GREATEST(0, ${pinTips.votesCount} - 1)`,
           })
           .where(eq(pinTips.id, tipId))
           .returning({ votesCount: pinTips.votesCount });

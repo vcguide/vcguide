@@ -2,9 +2,15 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { EnvConfig } from "./config/EnvConfig.js";
 import { FastifyAppBuilder } from "./app.js";
-import { createInMemoryAuthDeps } from "./services/AuthService.test.js";
-import { createInMemoryMapDeps } from "./services/ChecklistService.test.js";
-import type { IDatabaseClient } from "./domain/interfaces/index.js";
+import {
+  createInMemoryAdminOpsRepo,
+  createInMemoryAuthDeps,
+  createInMemoryCheatRepo,
+  createInMemoryCommunityRepo,
+  createInMemoryDatabase,
+  createInMemoryMapDeps,
+  createInMemoryTelemetryRepo,
+} from "./test-utils/inMemoryRepos.js";
 
 describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 9457)", () => {
   const env = new EnvConfig({
@@ -14,30 +20,28 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     JWT_SECRET: "vitest_super_secret_key_32_characters_long",
   });
 
-  function createFakeDb(ok = true): IDatabaseClient {
-    return {
-      ping: async () =>
-        ok
-          ? { ok: true, latencyMs: 1 }
-          : { ok: false, latencyMs: 2, error: "DB offline" },
-      queryRaw: async () => { },
-      close: async () => { },
-    };
+  function buildTestApp(dbOk = true) {
+    const authDeps = createInMemoryAuthDeps();
+    const mapDeps = createInMemoryMapDeps(env.values.CONFIG_DIR);
+    return new FastifyAppBuilder({
+      env,
+      database: createInMemoryDatabase(dbOk),
+      cache: authDeps.cache,
+      passwordHasher: authDeps.passwordHasher,
+      userRepo: authDeps.userRepo,
+      sessionRepo: authDeps.sessionRepo,
+      roleRepo: authDeps.roleRepo,
+      pinRepo: mapDeps.pinRepo,
+      checklistRepo: mapDeps.checklistRepo,
+      cheatRepo: createInMemoryCheatRepo(mapDeps.registry),
+      communityRepo: createInMemoryCommunityRepo(),
+      telemetryRepo: createInMemoryTelemetryRepo(),
+      adminOpsRepo: createInMemoryAdminOpsRepo(),
+    }).build();
   }
 
   it("serves public config, enums, assets and JSON-only translations", async () => {
-    const deps = createInMemoryAuthDeps();
-    const mapDeps = createInMemoryMapDeps(env.values.CONFIG_DIR);
-    const { app } = await new FastifyAppBuilder({
-      env,
-      database: createFakeDb(true),
-      cache: deps.cache,
-      userRepo: deps.userRepo,
-      sessionRepo: deps.sessionRepo,
-      roleRepo: deps.roleRepo,
-      pinRepo: mapDeps.pinRepo,
-      checklistRepo: mapDeps.checklistRepo,
-    }).build();
+    const { app } = await buildTestApp(true);
 
     const healthRes = await app.inject({ method: "GET", url: "/v1/public/health" });
     expect(healthRes.statusCode).toBe(200);
@@ -72,18 +76,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
   });
 
   it("supports register -> login -> /v1/me -> RBAC 403 -> logout & localized RFC 9457", async () => {
-    const deps = createInMemoryAuthDeps();
-    const mapDeps = createInMemoryMapDeps(env.values.CONFIG_DIR);
-    const { app } = await new FastifyAppBuilder({
-      env,
-      database: createFakeDb(true),
-      cache: deps.cache,
-      userRepo: deps.userRepo,
-      sessionRepo: deps.sessionRepo,
-      roleRepo: deps.roleRepo,
-      pinRepo: mapDeps.pinRepo,
-      checklistRepo: mapDeps.checklistRepo,
-    }).build();
+    const { app } = await buildTestApp(true);
 
     /* 1. Unauthenticated /v1/me returns localized RFC 9457 401 */
     const unauthEn = await app.inject({
@@ -162,18 +155,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
   });
 
   it("returns 503 on /v1/public/health?strict=1 when DB is degraded", async () => {
-    const deps = createInMemoryAuthDeps();
-    const mapDeps = createInMemoryMapDeps(env.values.CONFIG_DIR);
-    const { app } = await new FastifyAppBuilder({
-      env,
-      database: createFakeDb(false),
-      cache: deps.cache,
-      userRepo: deps.userRepo,
-      sessionRepo: deps.sessionRepo,
-      roleRepo: deps.roleRepo,
-      pinRepo: mapDeps.pinRepo,
-      checklistRepo: mapDeps.checklistRepo,
-    }).build();
+    const { app } = await buildTestApp(false);
 
     const res = await app.inject({
       method: "GET",
@@ -186,18 +168,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
   });
 
   it("serves public Leonida pins catalog and authenticated checklist cloud sync", async () => {
-    const deps = createInMemoryAuthDeps();
-    const mapDeps = createInMemoryMapDeps(env.values.CONFIG_DIR);
-    const { app } = await new FastifyAppBuilder({
-      env,
-      database: createFakeDb(true),
-      cache: deps.cache,
-      userRepo: deps.userRepo,
-      sessionRepo: deps.sessionRepo,
-      roleRepo: deps.roleRepo,
-      pinRepo: mapDeps.pinRepo,
-      checklistRepo: mapDeps.checklistRepo,
-    }).build();
+    const { app } = await buildTestApp(true);
 
     const pinsRes = await app.inject({ method: "GET", url: "/v1/public/pins" });
     expect(pinsRes.statusCode).toBe(200);
@@ -462,6 +433,163 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     expect(notFoundRes.headers["content-type"]).toContain("application/problem+json");
     expect(notFoundRes.json().code).toBe("NOT_FOUND");
     expect(notFoundRes.json().incidentId).toBeDefined();
+
+    await app.close();
+  });
+
+  it("exposes OpenAPI spec, Wave 4 public/private CRUD routes, Accept-Language q-weighting, and Idempotency-Key", async () => {
+    const authDeps = createInMemoryAuthDeps();
+    const mapDeps = createInMemoryMapDeps(env.values.CONFIG_DIR);
+    const { app } = await new FastifyAppBuilder({
+      env,
+      database: createInMemoryDatabase(true),
+      cache: authDeps.cache,
+      passwordHasher: authDeps.passwordHasher,
+      userRepo: authDeps.userRepo,
+      sessionRepo: authDeps.sessionRepo,
+      roleRepo: authDeps.roleRepo,
+      pinRepo: mapDeps.pinRepo,
+      checklistRepo: mapDeps.checklistRepo,
+      cheatRepo: createInMemoryCheatRepo(mapDeps.registry),
+      communityRepo: createInMemoryCommunityRepo(),
+      telemetryRepo: createInMemoryTelemetryRepo(),
+      adminOpsRepo: createInMemoryAdminOpsRepo(),
+    }).build();
+
+    const swaggerRes = await app.inject({ method: "GET", url: "/docs/json" });
+    expect(swaggerRes.statusCode).toBe(200);
+    const swaggerSpec = swaggerRes.json();
+    expect(swaggerSpec.paths["/v1/public/categories"]).toBeDefined();
+    expect(swaggerSpec.paths["/v1/admin/pins"]).toBeDefined();
+
+    const [catRes, regRes, cheatRes] = await Promise.all([
+      app.inject({ method: "GET", url: "/v1/public/categories" }),
+      app.inject({ method: "GET", url: "/v1/public/regions" }),
+      app.inject({ method: "GET", url: "/v1/public/cheats" }),
+    ]);
+    expect(catRes.statusCode).toBe(200);
+    expect(regRes.statusCode).toBe(200);
+    const firstCheatSlug = cheatRes.json().data.cheats[0]?.slug as string;
+    const cheatDetail = await app.inject({
+      method: "GET",
+      url: `/v1/public/cheats/${firstCheatSlug}`,
+    });
+    expect(cheatDetail.statusCode).toBe(200);
+
+    /* Accept-Language q-weight priority */
+    const weighted401 = await app.inject({
+      method: "GET",
+      url: "/v1/me",
+      headers: { "accept-language": "pt-BR;q=0.4, en-US;q=0.9" },
+    });
+    expect(weighted401.statusCode).toBe(401);
+    expect(weighted401.json().title).toBe("Unauthorized");
+
+    /* Register user & elevate to admin directly via inMemory roleRepo for CRUD verification */
+    await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/register",
+      payload: {
+        username: "CrudAdmin",
+        email: "crud@gta6maps.com.br",
+        password: "StrongPassword123!",
+      },
+    });
+    await authDeps.roleRepo.assignRoleToUser({
+      userId: 1,
+      roleId: 2,
+      actorUserId: null,
+      makePrimary: true,
+    });
+    const loginRes = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/login",
+      payload: { login: "CrudAdmin", password: "StrongPassword123!" },
+    });
+    const token = loginRes.json().data.token as string;
+
+    /* Preferences GET, checklist DELETE, Tip CRUD, Idempotency-Key replay/conflict */
+    const prefsGet = await app.inject({
+      method: "GET",
+      url: "/v1/me/preferences",
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(prefsGet.statusCode).toBe(200);
+
+    const tip1 = await app.inject({
+      method: "POST",
+      url: "/v1/pins/gps-ammu-nation-1/tips",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "idempotency-key": "idem-tip-001",
+      },
+      payload: { content: "Dica idempotente!" },
+    });
+    expect(tip1.statusCode).toBe(201);
+    const tipId = tip1.json().data.tip.id as number;
+
+    const tipReplay = await app.inject({
+      method: "POST",
+      url: "/v1/pins/gps-ammu-nation-1/tips",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "idempotency-key": "idem-tip-001",
+      },
+      payload: { content: "Dica idempotente!" },
+    });
+    expect(tipReplay.statusCode).toBe(201);
+    expect(tipReplay.headers["idempotency-replayed"]).toBe("true");
+
+    const tipConflict = await app.inject({
+      method: "POST",
+      url: "/v1/pins/gps-ammu-nation-1/tips",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "idempotency-key": "idem-tip-001",
+      },
+      payload: { content: "Payload diferente!" },
+    });
+    expect(tipConflict.statusCode).toBe(422);
+
+    const tipPatch = await app.inject({
+      method: "PATCH",
+      url: `/v1/tips/${tipId}`,
+      headers: { authorization: `Bearer ${token}` },
+      payload: { content: "Dica editada com sucesso" },
+    });
+    expect(tipPatch.statusCode).toBe(200);
+
+    const tipDel = await app.inject({
+      method: "DELETE",
+      url: `/v1/tips/${tipId}`,
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(tipDel.statusCode).toBe(200);
+
+    const clearChecklist = await app.inject({
+      method: "DELETE",
+      url: "/v1/checklist",
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(clearChecklist.statusCode).toBe(200);
+    expect(clearChecklist.json().data.pinIds).toEqual([]);
+
+    /* Admin Pin CRUD */
+    const createdPin = await app.inject({
+      method: "POST",
+      url: "/v1/admin/pins",
+      headers: { authorization: `Bearer ${token}` },
+      payload: {
+        slug: "admin-api-pin-1",
+        titlePt: "Pino API Admin",
+        categorySlug: "bars",
+        regionSlug: "vice-city",
+        x: 350,
+        y: 450,
+        verified: true,
+      },
+    });
+    expect(createdPin.statusCode).toBe(201);
 
     await app.close();
   });

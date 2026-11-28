@@ -27,7 +27,42 @@ export const AppConfigSchema = z.object({
     publicMaxRequests: z.number().int().positive(),
     submissionWindowSeconds: z.number().int().positive(),
     submissionMaxRequests: z.number().int().positive(),
+    authLoginIpWindowSeconds: z.number().int().positive().default(900),
+    authLoginIpMaxRequests: z.number().int().positive().default(30),
+    authLoginAccountWindowSeconds: z.number().int().positive().default(900),
+    authLoginAccountMaxRequests: z.number().int().positive().default(10),
+    authRegisterWindowSeconds: z.number().int().positive().default(3600),
+    authRegisterMaxRequests: z.number().int().positive().default(5),
+    passwordChangeWindowSeconds: z.number().int().positive().default(900),
+    passwordChangeMaxRequests: z.number().int().positive().default(5),
+    dataExportWindowSeconds: z.number().int().positive().default(3600),
+    dataExportMaxRequests: z.number().int().positive().default(3),
+    accountDeleteWindowSeconds: z.number().int().positive().default(3600),
+    accountDeleteMaxRequests: z.number().int().positive().default(3),
+    routePlanWindowSeconds: z.number().int().positive().default(60),
+    routePlanMaxRequests: z.number().int().positive().default(30),
+    telemetryWindowSeconds: z.number().int().positive().default(60),
+    telemetryMaxRequests: z.number().int().positive().default(60),
+    tipSubmitWindowSeconds: z.number().int().positive().default(3600),
+    tipSubmitMaxRequests: z.number().int().positive().default(10),
+    voteWindowSeconds: z.number().int().positive().default(60),
+    voteMaxRequests: z.number().int().positive().default(3),
   }),
+  telemetry: z
+    .object({
+      analyticsRetentionDays: z.number().int().positive().default(90),
+      apiLogsRetentionDays: z.number().int().positive().default(30),
+    })
+    .default({ analyticsRetentionDays: 90, apiLogsRetentionDays: 30 }),
+  operationalUrls: z
+    .object({
+      canonicalUrl: z.string().default("https://gta6maps.com.br"),
+      grafanaUrl: z.string().default("https://grafana.gta6maps.com.br"),
+    })
+    .default({
+      canonicalUrl: "https://gta6maps.com.br",
+      grafanaUrl: "https://grafana.gta6maps.com.br",
+    }),
   features: z.object({
     enableCloudSync: z.boolean(),
     enableVideoGuides: z.boolean(),
@@ -100,6 +135,8 @@ export const AssetsConfigSchema = z.object({
   sprites: z.object({
     baseUrl: z.string(),
     pixelRatio: z.number().int().positive(),
+    atlas1xJson: z.string().optional(),
+    atlas1xImage: z.string().optional(),
     atlasJson: z.string(),
     atlasImage: z.string(),
   }),
@@ -177,6 +214,13 @@ export const CategoriesConfigSchema = z.object({
       colorHex: z.string(),
       defaultVisible: z.boolean(),
       sortOrder: z.number().int(),
+      openingHours: z
+        .object({
+          labelPt: z.string(),
+          labelEn: z.string(),
+          badgeType: z.enum(["24h", "day", "night", "commercial"]),
+        })
+        .optional(),
     })
   ),
 });
@@ -289,12 +333,22 @@ export const RoadNodeSchema = z.object({
   region: z.string().optional(),
 });
 
-export const RoadEdgeSchema = z.object({
-  from: z.string(),
-  to: z.string(),
-  type: z.enum(["highway", "bridge", "avenue", "street", "dirt"]).default("avenue"),
-  weightFactor: z.number().positive().default(1.0),
-});
+const RoadEdgeTypeEnum = z.enum(["highway", "bridge", "avenue", "street", "dirt"]);
+
+export const RoadEdgeSchema = z
+  .object({
+    from: z.string(),
+    to: z.string(),
+    type: RoadEdgeTypeEnum.optional(),
+    kind: RoadEdgeTypeEnum.optional(),
+    weightFactor: z.number().positive().default(1.0),
+  })
+  .transform((edge) => ({
+    from: edge.from,
+    to: edge.to,
+    type: edge.type ?? edge.kind ?? "avenue",
+    weightFactor: edge.weightFactor,
+  }));
 
 export const RoadNetworkConfigSchema = z.object({
   version: z.string(),

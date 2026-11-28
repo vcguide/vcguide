@@ -23,14 +23,18 @@ import {
 } from "@/data/planarProjection";
 import type { BasemapMode, CustomMapNote } from "@/store/useMapStore";
 import type {
+  CategoryConfigItemDto,
   MapConfigDto,
   PinFeatureDto,
   RegionConfigItemDto,
+  ThemeConfigDto,
 } from "@/types/config";
 
 interface LeonidaMapProps {
   mapConfig: MapConfigDto;
+  themeConfig?: ThemeConfigDto;
   regions: RegionConfigItemDto[];
+  categories?: CategoryConfigItemDto[];
   filteredPins: PinFeatureDto[];
   foundPinIds: number[];
   selectedPinSlug: string | null;
@@ -86,9 +90,29 @@ function rasterizeRegionLabelBadge(text: string): ImageData {
   return ctx.getImageData(0, 0, width, height);
 }
 
+function syncRegionLabelImages(
+  map: MapLibreMap,
+  regions: RegionConfigItemDto[],
+  language: string
+): void {
+  for (const reg of regions) {
+    const imgId = `region-label-${reg.slug}`;
+    const labelText =
+      language === "en-US" && reg.nameEn ? reg.nameEn : reg.namePt;
+    if (map.hasImage(imgId)) {
+      map.removeImage(imgId);
+    }
+    map.addImage(imgId, rasterizeRegionLabelBadge(labelText), {
+      pixelRatio: 2,
+    });
+  }
+}
+
 export default function LeonidaMap({
   mapConfig,
+  themeConfig,
   regions,
+  categories = [],
   filteredPins,
   foundPinIds,
   selectedPinSlug,
@@ -122,10 +146,20 @@ export default function LeonidaMap({
   const assets = useAssets();
   const { language, t } = useTranslation();
   const languageRef = useRef(language);
+  const tRef = useRef(t);
+  const categoriesRef = useRef(categories);
 
   useEffect(() => {
     languageRef.current = language;
   }, [language]);
+
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
+
+  useEffect(() => {
+    categoriesRef.current = categories;
+  }, [categories]);
 
   const regionLabelsCollection = useMemo(
     () =>
@@ -147,11 +181,32 @@ export default function LeonidaMap({
 
   const latestPinsRef = useRef(pinsFeatureCollection);
   const latestFoundRef = useRef(foundPinIds);
+  const latestSelectedSlugRef = useRef(selectedPinSlug);
+  const latestFilteredPinsRef = useRef(filteredPins);
+  const latestRouteLineRef = useRef(routeLineCoordinates);
+  const latestRouteStopsRef = useRef(routeStops);
+  const latestCustomNotesRef = useRef(customNotes);
+  const latestMapConfigRef = useRef(mapConfig);
 
   useEffect(() => {
     latestPinsRef.current = pinsFeatureCollection;
     latestFoundRef.current = foundPinIds;
-  }, [pinsFeatureCollection, foundPinIds]);
+    latestSelectedSlugRef.current = selectedPinSlug;
+    latestFilteredPinsRef.current = filteredPins;
+    latestRouteLineRef.current = routeLineCoordinates;
+    latestRouteStopsRef.current = routeStops;
+    latestCustomNotesRef.current = customNotes;
+    latestMapConfigRef.current = mapConfig;
+  }, [
+    pinsFeatureCollection,
+    foundPinIds,
+    selectedPinSlug,
+    filteredPins,
+    routeLineCoordinates,
+    routeStops,
+    customNotes,
+    mapConfig,
+  ]);
 
   const initialCenter = useMemo(
     () =>
@@ -170,9 +225,16 @@ export default function LeonidaMap({
 
     setWorkerUrl("/maplibre-gl-worker.mjs");
 
+    const spriteUrl =
+      typeof window !== "undefined"
+        ? assets.getSpriteBaseUrl(window.location.origin)
+        : undefined;
+
     const styleSpec = buildLeonidaMapStyle({
       mode: activeBasemap,
       mapConfig,
+      themeConfig,
+      spriteUrl,
       regionLabels: { type: "FeatureCollection", features: [] },
       pins: { type: "FeatureCollection", features: [] },
     });
@@ -210,6 +272,10 @@ export default function LeonidaMap({
 
     map.on("styleimagemissing", (e) => {
       if (!e.id || map.hasImage(e.id)) return;
+      if (e.id.startsWith("pin-")) {
+        void assets.registerSingleFallbackBadge(map, e.id);
+        return;
+      }
       const canvas = document.createElement("canvas");
       canvas.width = 32;
       canvas.height = 32;
@@ -226,18 +292,9 @@ export default function LeonidaMap({
       }
     });
 
-    map.on("load", async () => {
+    map.on("load", () => {
       if (destroyed) return;
-      await assets.registerMapBadgeImages(map);
-      if (destroyed) return;
-      for (const reg of regions) {
-        const imgId = `region-label-${reg.slug}`;
-        if (!map.hasImage(imgId)) {
-          map.addImage(imgId, rasterizeRegionLabelBadge(reg.namePt), {
-            pixelRatio: 2,
-          });
-        }
-      }
+      syncRegionLabelImages(map, regions, languageRef.current);
 
       if (destroyed) return;
       mapReadyRef.current = true;
@@ -256,6 +313,84 @@ export default function LeonidaMap({
         map.setFeatureState({ source: "pins", id }, { found: true });
       }
       prevFoundRef.current = new Set(latestFoundRef.current);
+
+      if (latestSelectedSlugRef.current) {
+        const selectedFeature = latestFilteredPinsRef.current.find(
+          (f) => f.properties.slug === latestSelectedSlugRef.current
+        );
+        if (selectedFeature) {
+          map.setFeatureState(
+            { source: "pins", id: selectedFeature.id },
+            { selected: true }
+          );
+          prevSelectedIdRef.current = selectedFeature.id;
+        }
+      }
+
+      const routeLineSrc = map.getSource("route-line") as GeoJSONSource | undefined;
+      if (routeLineSrc) {
+        const lineFeatures: GeoJSON.Feature[] =
+          latestRouteLineRef.current.length >= 2
+            ? [
+                {
+                  type: "Feature",
+                  properties: {},
+                  geometry: {
+                    type: "LineString",
+                    coordinates: latestRouteLineRef.current,
+                  },
+                },
+              ]
+            : [];
+        routeLineSrc.setData({ type: "FeatureCollection", features: lineFeatures });
+      }
+
+      const routeStopsSrc = map.getSource("route-stops") as GeoJSONSource | undefined;
+      if (routeStopsSrc) {
+        const stopFeatures: GeoJSON.Feature[] = latestRouteStopsRef.current.map(
+          (stop) => ({
+            type: "Feature",
+            properties: {
+              order: stop.order,
+              id: stop.id,
+              slug: stop.slug,
+            },
+            geometry: {
+              type: "Point",
+              coordinates: stop.coordinates,
+            },
+          })
+        );
+        routeStopsSrc.setData({
+          type: "FeatureCollection",
+          features: stopFeatures,
+        });
+      }
+
+      const notesSrc = map.getSource("custom-notes") as GeoJSONSource | undefined;
+      if (notesSrc) {
+        const cfg = latestMapConfigRef.current;
+        const noteFeatures: GeoJSON.Feature[] = latestCustomNotesRef.current.map(
+          (note) => ({
+            type: "Feature",
+            properties: {
+              id: note.id,
+              title: note.title,
+              note: note.note,
+            },
+            geometry: {
+              type: "Point",
+              coordinates: projectPointToPlanarIdentity(
+                note.x,
+                note.y,
+                cfg.bounds,
+                cfg.planarExtent
+              ),
+            },
+          })
+        );
+        notesSrc.setData({ type: "FeatureCollection", features: noteFeatures });
+      }
     });
 
     map.on("click", "pins-cluster-core", async (e) => {
@@ -266,6 +401,7 @@ export default function LeonidaMap({
       if (!src || !Number.isFinite(clusterId)) return;
 
       const nextZoom = await src.getClusterExpansionZoom(clusterId);
+      if (destroyed) return;
       map.easeTo({
         center: feature.geometry.coordinates as [number, number],
         zoom: Math.max(nextZoom, map.getZoom() + 1.2),
@@ -360,11 +496,18 @@ export default function LeonidaMap({
         const header = document.createElement("div");
         header.style.cssText =
           "font-size:11px;font-weight:700;color:#f472b6;text-transform:uppercase;letter-spacing:0.04em;";
-        header.textContent = `${candidates.length} locais próximos`;
+        header.textContent = tRef.current(
+          "ui.map.nearby_overlap_header",
+          `${candidates.length} locais próximos`,
+          { count: candidates.length }
+        );
 
         const closeBtn = document.createElement("button");
         closeBtn.type = "button";
-        closeBtn.setAttribute("aria-label", "Fechar lista");
+        closeBtn.setAttribute(
+          "aria-label",
+          tRef.current("ui.map.close_list", "Fechar lista")
+        );
         closeBtn.style.cssText =
           "display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:9999px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#d4d4d8;font-size:14px;line-height:1;cursor:pointer;flex-shrink:0;";
         closeBtn.textContent = "×";
@@ -390,12 +533,20 @@ export default function LeonidaMap({
             languageRef.current === "en-US" && props.titleEn
               ? props.titleEn
               : props.titlePt;
-          titleSpan.textContent = String(localizedTitle ?? props.slug ?? "Pino");
+          titleSpan.textContent = String(localizedTitle ?? props.slug ?? "Pin");
+
+          const catObj = categoriesRef.current.find(
+            (c) => c.slug === String(props.categorySlug ?? "")
+          );
+          const localizedCat =
+            languageRef.current === "en-US" && catObj?.nameEn
+              ? catObj.nameEn
+              : String(props.categoryNamePt ?? "");
 
           const catSpan = document.createElement("span");
           catSpan.style.cssText =
             "font-size:10px;color:#a1a1aa;flex-shrink:0;";
-          catSpan.textContent = String(props.categoryNamePt ?? "");
+          catSpan.textContent = localizedCat;
 
           btn.appendChild(titleSpan);
           btn.appendChild(catSpan);
@@ -448,21 +599,27 @@ export default function LeonidaMap({
       metaEl.style.cssText =
         "font-size:11px;color:#d4d4d8;margin-top:3px;display:flex;flex-wrap:wrap;gap:4px;";
 
+      const catObj = categoriesRef.current.find(
+        (c) => c.slug === String(props.categorySlug ?? "")
+      );
       const catSpan = document.createElement("span");
-      catSpan.textContent = String(props.categoryNamePt ?? "");
+      catSpan.textContent =
+        languageRef.current === "en-US" && catObj?.nameEn
+          ? catObj.nameEn
+          : String(props.categoryNamePt ?? "");
       metaEl.appendChild(catSpan);
 
       if (isFound) {
         const foundSpan = document.createElement("span");
         foundSpan.style.cssText = "color:#34d399;font-size:11px;font-weight:600";
-        foundSpan.textContent = `• ${t("ui.map.found_badge", "Encontrado")}`;
+        foundSpan.textContent = `• ${tRef.current("ui.map.found_badge", "Encontrado")}`;
         metaEl.appendChild(foundSpan);
       }
 
       if (props.hasVideo === true || props.hasVideo === "true") {
         const videoSpan = document.createElement("span");
         videoSpan.style.cssText = "color:#f472b6;font-size:11px;font-weight:600";
-        videoSpan.textContent = "• Guia em Vídeo";
+        videoSpan.textContent = `• ${tRef.current("ui.map.video_guide_badge", "Guia em Vídeo")}`;
         metaEl.appendChild(videoSpan);
       }
 
@@ -482,7 +639,11 @@ export default function LeonidaMap({
       const count = Number(feature.properties?.point_count ?? 0);
       const clusterEl = document.createElement("div");
       clusterEl.style.cssText = "font-size:12px;font-weight:600;color:#fafafa;";
-      clusterEl.textContent = `${count} locais nesta área — clique para aproximar`;
+      clusterEl.textContent = tRef.current(
+        "ui.map.cluster_tooltip",
+        `${count} locais nesta área — clique para aproximar`,
+        { count }
+      );
       hoverPopup
         .setLngLat(feature.geometry.coordinates as [number, number])
         .setDOMContent(clusterEl)
@@ -519,7 +680,9 @@ export default function LeonidaMap({
       const titleEl = document.createElement("div");
       titleEl.style.cssText =
         "font-size:13px;font-weight:700;color:#fbbf24;margin-bottom:4px;";
-      titleEl.textContent = String(props.title ?? "Nota Pessoal");
+      titleEl.textContent = String(
+        props.title ?? tRef.current("ui.map.personal_note_title", "Nota Pessoal")
+      );
       container.appendChild(titleEl);
 
       if (props.note) {
@@ -534,7 +697,7 @@ export default function LeonidaMap({
       delBtn.type = "button";
       delBtn.style.cssText =
         "width:100%;padding:5px 8px;border-radius:7px;background:rgba(239,68,68,0.2);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;font-size:11px;font-weight:700;cursor:pointer;";
-      delBtn.textContent = "Remover Nota";
+      delBtn.textContent = tRef.current("ui.map.remove_note", "Remover Nota");
       delBtn.addEventListener("click", () => {
         pickPopup.remove();
         onRemoveNoteRef.current?.(noteId);
@@ -632,13 +795,22 @@ export default function LeonidaMap({
     }
   }, [selectedPinSlug, filteredPins]);
 
-  /* 5. Ensure ocean background color stays synced */
+  /* 5. Ensure ocean background color & bilingual region labels stay synced */
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReadyRef.current) return;
-    const p = BASEMAP_PALETTES[activeBasemap] ?? BASEMAP_PALETTES.satellite;
-    map.setPaintProperty("bg-ocean", "background-color", p.ocean);
-  }, [activeBasemap]);
+    const oceanColor =
+      themeConfig?.gradients.oceanWater ??
+      (BASEMAP_PALETTES[activeBasemap] ?? BASEMAP_PALETTES.satellite).ocean;
+    map.setPaintProperty("bg-ocean", "background-color", oceanColor);
+  }, [activeBasemap, themeConfig]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReadyRef.current) return;
+    syncRegionLabelImages(map, regions, language);
+    map.triggerRepaint();
+  }, [language, regions]);
 
   /* 6. Imperative Region Jump / Reset camera */
   useEffect(() => {
@@ -768,7 +940,27 @@ export default function LeonidaMap({
       el.style.display = "flex";
       el.style.alignItems = "center";
       el.style.justifyContent = "center";
-      el.innerHTML = `<div style="position:relative;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9999px;background:#38bdf8;border:3px solid #ffffff;box-shadow:0 0 0 6px rgba(56,189,248,0.32),0 6px 18px rgba(0,0,0,0.65);"><div style="width:10px;height:10px;border-radius:9999px;background:#141026;"></div></div>`;
+
+      const outerDot = document.createElement("div");
+      outerDot.style.position = "relative";
+      outerDot.style.display = "flex";
+      outerDot.style.alignItems = "center";
+      outerDot.style.justifyContent = "center";
+      outerDot.style.width = "32px";
+      outerDot.style.height = "32px";
+      outerDot.style.borderRadius = "9999px";
+      outerDot.style.background = "#38bdf8";
+      outerDot.style.border = "3px solid #ffffff";
+      outerDot.style.boxShadow =
+        "0 0 0 6px rgba(56,189,248,0.32),0 6px 18px rgba(0,0,0,0.65)";
+
+      const innerDot = document.createElement("div");
+      innerDot.style.width = "10px";
+      innerDot.style.height = "10px";
+      innerDot.style.borderRadius = "9999px";
+      innerDot.style.background = "#141026";
+      outerDot.appendChild(innerDot);
+      el.appendChild(outerDot);
 
       const marker = new Marker({ element: el, draggable: true })
         .setLngLat(projected)
@@ -827,8 +1019,12 @@ export default function LeonidaMap({
     <div
       ref={containerRef}
       className="h-full w-full outline-none"
-      style={{ backgroundColor: BASEMAP_PALETTES[activeBasemap].ocean }}
-      aria-label="Mapa interativo de Leonida e Vice City"
+      style={{
+        backgroundColor:
+          themeConfig?.gradients.oceanWater ??
+          BASEMAP_PALETTES[activeBasemap].ocean,
+      }}
+      aria-label={t("ui.map.aria_label", "Mapa interativo de Leonida e Vice City")}
     />
   );
 }

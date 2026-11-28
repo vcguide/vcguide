@@ -2,9 +2,9 @@ import { sql } from "drizzle-orm";
 import type {
   AnalyticsEventInput,
   ApiRequestLogInput,
+  IAppDatabase,
   ITelemetryRepository,
 } from "../domain/interfaces/index.js";
-import type { PostgresDatabase } from "../infrastructure/database/PostgresDatabase.js";
 import {
   analyticsEvents,
   apiRequestLogs,
@@ -16,9 +16,9 @@ const PRUNE_BATCH_SIZE = 10_000;
  * Bulk-insert PostgreSQL telemetry repository (zero N+1 queries).
  */
 export class TelemetryRepository implements ITelemetryRepository {
-  private readonly database: PostgresDatabase;
+  private readonly database: IAppDatabase;
 
-  constructor(database: PostgresDatabase) {
+  constructor(database: IAppDatabase) {
     this.database = database;
   }
 

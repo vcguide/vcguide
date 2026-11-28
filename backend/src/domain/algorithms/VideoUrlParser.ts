@@ -7,6 +7,16 @@ export interface ParsedVideoGuide {
   startSeconds: number;
 }
 
+const MAX_VIDEO_START_SECONDS = 86_400;
+
+function canonicalizeHttpsUrl(parsed: URL): string {
+  const clone = new URL(parsed.toString());
+  clone.protocol = "https:";
+  clone.username = "";
+  clone.password = "";
+  return clone.toString();
+}
+
 /**
  * Pure deterministic parser for community video guide URLs validated strictly
  * against `config/video-providers.config.json` host whitelists.
@@ -24,15 +34,24 @@ export class VideoUrlParser {
       return null;
     }
 
+    if (parsed.username || parsed.password) {
+      return null;
+    }
+
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
       return null;
     }
 
     const host = parsed.hostname.toLowerCase();
     const startSeconds =
-      explicitStartSeconds !== undefined && explicitStartSeconds >= 0
+      explicitStartSeconds !== undefined &&
+      Number.isFinite(explicitStartSeconds) &&
+      explicitStartSeconds >= 0 &&
+      explicitStartSeconds <= MAX_VIDEO_START_SECONDS
         ? Math.floor(explicitStartSeconds)
         : VideoUrlParser.extractStartSeconds(parsed);
+
+    const canonicalUrl = canonicalizeHttpsUrl(parsed);
 
     for (const provider of providersConfig.providers) {
       if (!provider.allowedHosts.some((h) => h.toLowerCase() === host)) {
@@ -40,12 +59,14 @@ export class VideoUrlParser {
       }
 
       if (provider.id === "youtube_shorts") {
-        const shortsMatch = parsed.pathname.match(/^\/shorts\/([a-zA-Z0-9_-]{6,20})/);
+        const shortsMatch = parsed.pathname.match(
+          /^\/shorts\/([a-zA-Z0-9_-]{6,20})\/?(?:$|[?#])/
+        );
         if (shortsMatch?.[1]) {
           return {
             provider: "youtube_shorts",
             videoId: shortsMatch[1],
-            originalUrl: parsed.toString(),
+            originalUrl: canonicalUrl,
             startSeconds,
           };
         }
@@ -60,7 +81,7 @@ export class VideoUrlParser {
             return {
               provider: "youtube",
               videoId: id,
-              originalUrl: parsed.toString(),
+              originalUrl: canonicalUrl,
               startSeconds,
             };
           }
@@ -70,40 +91,46 @@ export class VideoUrlParser {
           return {
             provider: "youtube",
             videoId: vParam,
-            originalUrl: parsed.toString(),
+            originalUrl: canonicalUrl,
             startSeconds,
           };
         }
-        const embedMatch = parsed.pathname.match(/^\/embed\/([a-zA-Z0-9_-]{6,20})/);
+        const embedMatch = parsed.pathname.match(
+          /^\/embed\/([a-zA-Z0-9_-]{6,20})\/?(?:$|[?#])/
+        );
         if (embedMatch?.[1]) {
           return {
             provider: "youtube",
             videoId: embedMatch[1],
-            originalUrl: parsed.toString(),
+            originalUrl: canonicalUrl,
             startSeconds,
           };
         }
       }
 
       if (provider.id === "tiktok") {
-        const tiktokMatch = parsed.pathname.match(/\/video\/(\d{6,25})/);
+        const tiktokMatch = parsed.pathname.match(
+          /\/video\/(\d{6,25})\/?(?:$|[?#])/
+        );
         if (tiktokMatch?.[1]) {
           return {
             provider: "tiktok",
             videoId: tiktokMatch[1],
-            originalUrl: parsed.toString(),
+            originalUrl: canonicalUrl,
             startSeconds: 0,
           };
         }
       }
 
       if (provider.id === "instagram_reels") {
-        const reelMatch = parsed.pathname.match(/^\/(?:reel|reels)\/([a-zA-Z0-9_-]{5,30})/);
+        const reelMatch = parsed.pathname.match(
+          /^\/(?:reel|reels)\/([a-zA-Z0-9_-]{5,30})\/?(?:$|[?#])/
+        );
         if (reelMatch?.[1]) {
           return {
             provider: "instagram_reels",
             videoId: reelMatch[1],
-            originalUrl: parsed.toString(),
+            originalUrl: canonicalUrl,
             startSeconds: 0,
           };
         }
@@ -114,15 +141,23 @@ export class VideoUrlParser {
   }
 
   private static extractStartSeconds(url: URL): number {
-    const raw = url.searchParams.get("t") ?? url.searchParams.get("start");
+    const raw = (url.searchParams.get("t") ?? url.searchParams.get("start") ?? "").trim();
     if (!raw) return 0;
-    if (/^\d+$/.test(raw)) return Math.max(0, Number(raw));
+    if (/^\d+$/.test(raw)) {
+      const secs = Number(raw);
+      return Number.isFinite(secs)
+        ? Math.min(MAX_VIDEO_START_SECONDS, Math.max(0, secs))
+        : 0;
+    }
 
-    const match = raw.match(/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?/i);
-    if (!match) return 0;
+    const match = raw.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i);
+    if (!match || (!match[1] && !match[2] && !match[3])) return 0;
     const h = Number(match[1] ?? 0);
     const m = Number(match[2] ?? 0);
     const s = Number(match[3] ?? 0);
-    return Math.max(0, h * 3600 + m * 60 + s);
+    const total = h * 3600 + m * 60 + s;
+    return Number.isFinite(total)
+      ? Math.min(MAX_VIDEO_START_SECONDS, Math.max(0, total))
+      : 0;
   }
 }

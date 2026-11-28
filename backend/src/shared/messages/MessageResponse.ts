@@ -1,18 +1,15 @@
-import type { ITranslationService } from "../../domain/interfaces/index.js";
+import type {
+  IMessageResponseBuilder,
+  ITranslationService,
+  MessageEnvelope,
+} from "../../domain/interfaces/index.js";
 
-export interface MessageEnvelope<T = unknown> {
-  ok: true;
-  code: string;
-  messageKey: string;
-  message: string;
-  data: T;
-  timestamp: number;
-}
+export type { MessageEnvelope };
 
 /**
  * Standardized localized success payload builder (`Messages` framework).
  */
-export class MessageResponseBuilder {
+export class MessageResponseBuilder implements IMessageResponseBuilder {
   private readonly translator: ITranslationService;
 
   constructor(translator: ITranslationService) {

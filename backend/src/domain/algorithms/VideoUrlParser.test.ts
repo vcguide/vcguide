@@ -54,10 +54,27 @@ describe("VideoUrlParser", () => {
     expect(reels?.videoId).toBe("C8xYz123AbC");
   });
 
-  it("rejects non-whitelisted hosts and invalid URLs", () => {
+  it("rejects non-whitelisted hosts, userinfo, oversized IDs, and normalizes http:// to https://", () => {
     expect(
       VideoUrlParser.parse("https://evil.example.com/watch?v=12345678901", providers)
     ).toBeNull();
     expect(VideoUrlParser.parse("javascript:alert(1)", providers)).toBeNull();
+    expect(
+      VideoUrlParser.parse("https://user:pass@www.youtube.com/watch?v=QdBZY2fkU-0", providers)
+    ).toBeNull();
+    expect(
+      VideoUrlParser.parse(
+        "https://www.youtube.com/shorts/12345678901234567890EXTRA",
+        providers
+      )
+    ).toBeNull();
+
+    const canonical = VideoUrlParser.parse(
+      "http://www.youtube.com/watch?v=QdBZY2fkU-0&t=foo10m",
+      providers,
+      Number.POSITIVE_INFINITY
+    );
+    expect(canonical?.originalUrl.startsWith("https://")).toBe(true);
+    expect(canonical?.startSeconds).toBe(0);
   });
 });

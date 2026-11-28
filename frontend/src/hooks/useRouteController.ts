@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { useTranslation } from "@/context/TranslationContext";
 import { telemetry } from "@/services/analytics/TelemetryClient";
 import { mapApi } from "@/services/api/clients";
 import type { OptimizedRouteResponseDto } from "@/types/config";
@@ -24,6 +25,7 @@ export function useRouteController({
   onFocusCoords,
   onNotify,
 }: UseRouteControllerOptions) {
+  const { t } = useTranslation();
   const [activeRoute, setActiveRoute] = useState<ActiveRouteState | null>(null);
   const [onlyRoutePins, setOnlyRoutePins] = useState(false);
   const [isUpdatingRoute, setIsUpdatingRoute] = useState(false);
@@ -48,16 +50,19 @@ export function useRouteController({
           data: result,
         }));
       } catch {
-        onNotify("error", "Não foi possível atualizar a rota pelas ruas.");
+        onNotify(
+          "error",
+          t("ui.route.error_replan", "Não foi possível atualizar a rota pelas ruas.")
+        );
       } finally {
         setIsUpdatingRoute(false);
       }
     },
-    [foundPinIds, onNotify]
+    [foundPinIds, onNotify, t]
   );
 
   const handleTraceRouteForCategory = useCallback(
-    async (categorySlug: string, categoryNamePt: string) => {
+    async (categorySlug: string, categoryLabel: string) => {
       setIsUpdatingRoute(true);
       try {
         const result = await mapApi.planStreetRoute({
@@ -69,13 +74,17 @@ export function useRouteController({
         if (result.stopsCount === 0) {
           onNotify(
             "info",
-            `Todos os pontos de ${categoryNamePt} já foram concluídos!`
+            t(
+              "ui.route.all_completed",
+              `Todos os pontos de ${categoryLabel} já foram concluídos!`,
+              { name: categoryLabel }
+            )
           );
           return;
         }
         const routeId = `rt-${Date.now()}`;
         onClearSelectedPin();
-        setActiveRoute({ id: routeId, label: categoryNamePt, data: result });
+        setActiveRoute({ id: routeId, label: categoryLabel, data: result });
         telemetry.track({
           eventType: "route_started",
           categorySlug,
@@ -88,26 +97,37 @@ export function useRouteController({
         }
         onNotify(
           "success",
-          `Rota pelas ruas traçada: ${result.stopsCount} paradas em ${categoryNamePt}.`
+          t(
+            "ui.route.traced_success",
+            `Rota pelas ruas traçada: ${result.stopsCount} paradas em ${categoryLabel}.`,
+            { count: result.stopsCount, name: categoryLabel }
+          )
         );
       } catch {
-        onNotify("error", "Não foi possível calcular a rota agora.");
+        onNotify(
+          "error",
+          t("ui.route.error_calculate", "Não foi possível calcular a rota agora.")
+        );
       } finally {
         setIsUpdatingRoute(false);
       }
     },
-    [foundPinIds, onClearSelectedPin, onFocusCoords, onNotify]
+    [foundPinIds, onClearSelectedPin, onFocusCoords, onNotify, t]
   );
 
   const handleAddStopToRoute = useCallback(
     async (pinId: number) => {
       const currentIds = activeRoute?.data.stops.map((s) => s.id) ?? [];
       if (currentIds.includes(pinId)) {
-        onNotify("info", "Este local já está na rota ativa.");
+        onNotify(
+          "info",
+          t("ui.route.already_in_route", "Este local já está na rota ativa.")
+        );
         return;
       }
       const nextIds = [...currentIds, pinId];
-      const nextLabel = activeRoute?.label ?? "Rota Personalizada";
+      const nextLabel =
+        activeRoute?.label ?? t("ui.route.custom_label", "Rota Personalizada");
       onClearSelectedPin();
       telemetry.track({
         eventType: "route_stop_added",
@@ -115,9 +135,9 @@ export function useRouteController({
         metadata: { pinId },
       });
       await replanRouteByPinIds(nextIds, nextLabel, false);
-      onNotify("success", "Parada adicionada à rota.");
+      onNotify("success", t("ui.route.stop_added", "Parada adicionada à rota."));
     },
-    [activeRoute, onClearSelectedPin, onNotify, replanRouteByPinIds]
+    [activeRoute, onClearSelectedPin, onNotify, replanRouteByPinIds, t]
   );
 
   const handleMoveRouteStop = useCallback(
@@ -162,8 +182,14 @@ export function useRouteController({
     if (!activeRoute) return;
     const ids = activeRoute.data.stops.map((s) => s.id);
     await replanRouteByPinIds(ids, activeRoute.label, true);
-    onNotify("success", "Ordem otimizada pelo menor trajeto nas ruas!");
-  }, [activeRoute, onNotify, replanRouteByPinIds]);
+    onNotify(
+      "success",
+      t(
+        "ui.route.optimized_toast",
+        "Ordem otimizada pelo menor trajeto nas ruas!"
+      )
+    );
+  }, [activeRoute, onNotify, replanRouteByPinIds, t]);
 
   const clearRoute = useCallback(() => {
     if (activeRoute) {
@@ -187,32 +213,35 @@ export function useRouteController({
     setOnlyRoutePins(false);
   }, [activeRoute, foundPinIds]);
 
-  const hydrateSharedRoute = useCallback((routeParam: string) => {
-    const routeIds = routeParam
-      .split(",")
-      .map((s) => Number(s.trim()))
-      .filter((n) => Number.isInteger(n) && n > 0)
-      .slice(0, 60);
-    if (routeIds.length === 0) return;
+  const hydrateSharedRoute = useCallback(
+    (routeParam: string) => {
+      const routeIds = routeParam
+        .split(",")
+        .map((s) => Number(s.trim()))
+        .filter((n) => Number.isInteger(n) && n > 0)
+        .slice(0, 60);
+      if (routeIds.length === 0) return;
 
-    void mapApi
-      .planStreetRoute({
-        pinIds: routeIds,
-        optimizeOrder: false,
-      })
-      .then((result) => {
-        if (result.stops.length > 0) {
-          setActiveRoute({
-            id: `shared-${Date.now()}`,
-            label: "Rota Compartilhada",
-            data: result,
-          });
-        }
-      })
-      .catch(() => {
-        /* Ignore invalid shared route IDs */
-      });
-  }, []);
+      void mapApi
+        .planStreetRoute({
+          pinIds: routeIds,
+          optimizeOrder: false,
+        })
+        .then((result) => {
+          if (result.stops.length > 0) {
+            setActiveRoute({
+              id: `shared-${Date.now()}`,
+              label: t("ui.route.shared_label", "Rota Compartilhada"),
+              data: result,
+            });
+          }
+        })
+        .catch(() => {
+          /* Ignore invalid shared route IDs */
+        });
+    },
+    [t]
+  );
 
   return {
     activeRoute,

@@ -3,40 +3,42 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, ExternalLink, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AdminDatabaseTab } from "@/components/admin/AdminDatabaseTab";
 import { AdminErrorsTab } from "@/components/admin/AdminErrorsTab";
 import { AdminModerationTab } from "@/components/admin/AdminModerationTab";
 import { AdminOverviewTab } from "@/components/admin/AdminOverviewTab";
+import { AdminPinsTab } from "@/components/admin/AdminPinsTab";
 import { AdminRedisTab } from "@/components/admin/AdminRedisTab";
+import { AdminRolesTab } from "@/components/admin/AdminRolesTab";
 import { AdminUsersTab } from "@/components/admin/AdminUsersTab";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
+import { useTranslation } from "@/context/TranslationContext";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import type {
   AdminDatabaseDto,
-  AdminErrorLogDto,
   AdminOverviewDto,
+  AdminPinDto,
   AdminRedisInspectorDto,
   AdminUserDto,
 } from "@/services/api/AdminApiService";
 import { ApiProblemError } from "@/services/api/HttpClient";
-import { adminApi, mapApi } from "@/services/api/clients";
+import { adminApi, mapApi, publicApi } from "@/services/api/clients";
 import { useAuthStore } from "@/store/useAuthStore";
-import type { PinSubmissionDto } from "@/types/config";
 
 type AdminTab =
   | "overview"
   | "moderation"
+  | "pins"
+  | "roles"
   | "redis"
   | "database"
   | "errors"
   | "users";
 
-const STAFF_ROLES = new Set(["moderator", "admin", "owner"]);
-const ADMIN_ONLY_ROLES = new Set(["admin", "owner"]);
-
 const DEFAULT_ROLE_OPTIONS = [
   { code: "member", namePt: "Membro" },
+  { code: "vip", namePt: "VIP" },
   { code: "creator", namePt: "Criador" },
   { code: "cartographer", namePt: "Cartógrafo" },
   { code: "moderator", namePt: "Moderador" },
@@ -45,6 +47,7 @@ const DEFAULT_ROLE_OPTIONS = [
 ];
 
 export default function AdminOperationsPage() {
+  const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -52,19 +55,43 @@ export default function AdminOperationsPage() {
   const token = useAuthStore((s) => s.token);
   const storedRole = useAuthStore((s) => s.role);
   const user = useAuthStore((s) => s.user);
-  const clearSession = useAuthStore((s) => s.clearSession);
   const role = storedRole ?? user?.role ?? null;
+  const feedbackTimerRef = useRef<number | null>(null);
 
-  const isAuthorized = Boolean(token && role && STAFF_ROLES.has(role.code));
-  const isFullAdmin = Boolean(token && role && ADMIN_ONLY_ROLES.has(role.code));
+  const permissions = role?.permissions ?? [];
+  const isAuthorized = Boolean(
+    token &&
+      role &&
+      (permissions.includes("*") ||
+        permissions.includes("admin:ops") ||
+        permissions.includes("moderation:review") ||
+        (permissions.length === 0 && (role.weight ?? 0) >= 60))
+  );
+  const isFullAdmin = Boolean(
+    token &&
+      role &&
+      (permissions.includes("*") ||
+        permissions.includes("roles:manage") ||
+        permissions.includes("users:manage") ||
+        (permissions.length === 0 && (role.weight ?? 0) >= 90))
+  );
 
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
   const [statusFilter, setStatusFilter] = useState<string>("pending");
+  const [subsPage, setSubsPage] = useState(1);
   const [errorFilter, setErrorFilter] = useState<string>("OPEN");
+  const [errorsPage, setErrorsPage] = useState(1);
   const [redisPattern, setRedisPattern] = useState<string>("gta6maps:*");
   const [userSearch, setUserSearch] = useState<string>("");
+  const [usersPage, setUsersPage] = useState(1);
+  const [pinStatusFilter, setPinStatusFilter] = useState<string>("ALL");
+  const [pinSearch, setPinSearch] = useState<string>("");
+  const [pinsPage, setPinsPage] = useState(1);
+  const [roleHistoryPage, setRoleHistoryPage] = useState(1);
+
   const debouncedRedisPattern = useDebouncedValue(redisPattern, 300);
   const debouncedUserSearch = useDebouncedValue(userSearch, 300);
+  const debouncedPinSearch = useDebouncedValue(pinSearch, 300);
 
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [expandedErrorId, setExpandedErrorId] = useState<number | null>(null);
@@ -80,9 +107,16 @@ export default function AdminOperationsPage() {
     }
   }, [hasHydrated, isAuthorized, router]);
 
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleApiError = (err: unknown, fallback: string) => {
     if (err instanceof ApiProblemError && err.problem.status === 401) {
-      clearSession();
       router.replace("/?auth=login");
       return;
     }
@@ -103,12 +137,31 @@ export default function AdminOperationsPage() {
     refetchInterval: activeTab === "overview" ? 15_000 : false,
   });
 
-  const { data: submissions = [], isLoading: loadingSubs } = useQuery<
-    PinSubmissionDto[]
-  >({
-    queryKey: ["admin-submissions", statusFilter],
-    queryFn: () => mapApi.listSubmissions(token!, statusFilter),
+  const { data: subsPaged, isLoading: loadingSubs } = useQuery({
+    queryKey: ["admin-submissions", statusFilter, subsPage],
+    queryFn: () =>
+      mapApi.listSubmissionsPaged(token!, {
+        status: statusFilter,
+        page: subsPage,
+        limit: 20,
+      }),
     enabled: isAuthorized && activeTab === "moderation",
+  });
+
+  const {
+    data: pinsPaged,
+    isLoading: loadingPins,
+    refetch: refetchPins,
+  } = useQuery({
+    queryKey: ["admin-pins", pinStatusFilter, debouncedPinSearch, pinsPage],
+    queryFn: () =>
+      adminApi.listAdminPins(token!, {
+        status: pinStatusFilter,
+        q: debouncedPinSearch || undefined,
+        page: pinsPage,
+        limit: 20,
+      }),
+    enabled: isAuthorized && activeTab === "pins",
   });
 
   const {
@@ -132,30 +185,59 @@ export default function AdminOperationsPage() {
   });
 
   const {
-    data: errorLogs = [],
+    data: errorsPaged,
     isLoading: loadingErrors,
     refetch: refetchErrors,
-  } = useQuery<AdminErrorLogDto[]>({
-    queryKey: ["admin-errors", errorFilter],
-    queryFn: () => adminApi.listErrors(token!, errorFilter),
+  } = useQuery({
+    queryKey: ["admin-errors", errorFilter, errorsPage],
+    queryFn: () =>
+      adminApi.listErrorsPaged(token!, {
+        status: errorFilter,
+        page: errorsPage,
+        limit: 20,
+      }),
     enabled: isAuthorized && activeTab === "errors",
   });
 
   const {
-    data: adminUsers = [],
+    data: usersPaged,
     isLoading: loadingUsers,
     refetch: refetchUsers,
-  } = useQuery<AdminUserDto[]>({
-    queryKey: ["admin-users", debouncedUserSearch],
-    queryFn: () => adminApi.listUsers(token!, debouncedUserSearch),
+  } = useQuery({
+    queryKey: ["admin-users", debouncedUserSearch, usersPage],
+    queryFn: () =>
+      adminApi.listUsersPaged(token!, {
+        q: debouncedUserSearch || undefined,
+        page: usersPage,
+        limit: 20,
+      }),
     enabled: isAuthorized && activeTab === "users",
   });
 
-  const { data: dynamicRoles = [] } = useQuery({
+  const { data: dynamicRoles = [], refetch: refetchRoles } = useQuery({
     queryKey: ["admin-roles"],
     queryFn: () => adminApi.listRoles(token!),
-    enabled: isFullAdmin && activeTab === "users",
+    enabled: isFullAdmin && (activeTab === "users" || activeTab === "roles"),
     staleTime: 300_000,
+  });
+
+  const { data: publicConfig } = useQuery({
+    queryKey: ["public-config"],
+    queryFn: () => publicApi.getConfig(),
+    staleTime: 300_000,
+    enabled: isAuthorized,
+  });
+
+  const grafanaUrl =
+    process.env.NEXT_PUBLIC_GRAFANA_URL ||
+    publicConfig?.app?.operationalUrls?.grafanaUrl ||
+    "https://grafana.gta6maps.com.br";
+
+  const { data: roleHistoryPaged } = useQuery({
+    queryKey: ["admin-role-history", roleHistoryPage],
+    queryFn: () =>
+      adminApi.listRoleHistory(token!, { page: roleHistoryPage, limit: 20 }),
+    enabled: isFullAdmin && activeTab === "roles",
   });
 
   if (!hasHydrated || !isAuthorized) {
@@ -164,7 +246,13 @@ export default function AdminOperationsPage() {
 
   const notify = (kind: "ok" | "err", text: string) => {
     setFeedback({ kind, text });
-    window.setTimeout(() => setFeedback(null), 4000);
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current);
+    }
+    feedbackTimerRef.current = window.setTimeout(() => {
+      feedbackTimerRef.current = null;
+      setFeedback(null);
+    }, 4000);
   };
 
   const handleReview = async (
@@ -224,15 +312,18 @@ export default function AdminOperationsPage() {
     }
   };
 
-  const handleResolveError = async (id: number) => {
+  const handleUpdateErrorStatus = async (
+    id: number,
+    status: "OPEN" | "RESOLVED" | "IGNORED"
+  ) => {
     if (!token) return;
     setBusyKey(`err-${id}`);
     try {
-      await adminApi.resolveError(token, id);
+      await adminApi.updateErrorStatus(token, id, status);
       await Promise.all([refetchErrors(), refetchOverview()]);
-      notify("ok", `Incidente #${id} marcado como resolvido.`);
+      notify("ok", `Incidente #${id} atualizado para ${status}.`);
     } catch (err) {
-      handleApiError(err, "Erro ao resolver.");
+      handleApiError(err, "Erro ao atualizar status do incidente.");
     } finally {
       setBusyKey(null);
     }
@@ -255,6 +346,123 @@ export default function AdminOperationsPage() {
     }
   };
 
+  const handleUpdateUserStatus = async (
+    targetUser: AdminUserDto,
+    status: "active" | "pending_verification" | "suspended" | "banned"
+  ) => {
+    if (!token || !isFullAdmin) return;
+    setBusyKey(`usr-${targetUser.id}`);
+    try {
+      await adminApi.updateUserStatus(token, targetUser.id, status);
+      await refetchUsers();
+      notify("ok", `Status de @${targetUser.username} alterado para ${status}.`);
+    } catch (err) {
+      handleApiError(err, "Erro ao atualizar status.");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleUpdateUserPlan = async (
+    targetUser: AdminUserDto,
+    plan: "free" | "vip" | "administration"
+  ) => {
+    if (!token || !isFullAdmin) return;
+    setBusyKey(`usr-${targetUser.id}`);
+    try {
+      await adminApi.updateUserPlan(token, targetUser.id, plan);
+      await refetchUsers();
+      notify("ok", `Plano de @${targetUser.username} alterado para ${plan}.`);
+    } catch (err) {
+      handleApiError(err, "Erro ao atualizar plano.");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleCreateAdminPin = async (payload: {
+    titlePt: string;
+    categorySlug: string;
+    regionSlug?: string | null;
+    x: number;
+    y: number;
+    verified: boolean;
+  }) => {
+    if (!token) return;
+    setBusyKey("pin-create");
+    try {
+      await adminApi.createAdminPin(token, payload);
+      await Promise.all([refetchPins(), refetchOverview()]);
+      notify("ok", `Pino "${payload.titlePt}" criado no catálogo.`);
+    } catch (err) {
+      handleApiError(err, "Erro ao criar pino.");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleToggleVerifyPin = async (pin: AdminPinDto) => {
+    if (!token) return;
+    setBusyKey(`pin-${pin.id}`);
+    try {
+      await adminApi.updateAdminPin(token, pin.id, { verified: !pin.verified });
+      await refetchPins();
+      notify("ok", `Pino #${pin.id} atualizado.`);
+    } catch (err) {
+      handleApiError(err, "Erro ao atualizar pino.");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleArchiveAdminPin = async (id: number, hard = false) => {
+    if (!token) return;
+    setBusyKey(`pin-${id}`);
+    try {
+      await adminApi.deleteAdminPin(token, id, hard);
+      await Promise.all([refetchPins(), refetchOverview()]);
+      notify("ok", hard ? `Pino #${id} excluído.` : `Pino #${id} arquivado.`);
+    } catch (err) {
+      handleApiError(err, "Erro ao remover pino.");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleCreateRole = async (payload: {
+    code: string;
+    namePt: string;
+    prefix: string;
+    weight: number;
+    permissions: string[];
+  }) => {
+    if (!token || !isFullAdmin) return;
+    setBusyKey("role-create");
+    try {
+      await adminApi.createRole(token, payload);
+      await refetchRoles();
+      notify("ok", `Cargo "${payload.code}" criado.`);
+    } catch (err) {
+      handleApiError(err, "Erro ao criar cargo.");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleDeleteRole = async (id: number) => {
+    if (!token || !isFullAdmin) return;
+    setBusyKey(`role-del-${id}`);
+    try {
+      await adminApi.deleteRole(token, id);
+      await refetchRoles();
+      notify("ok", `Cargo #${id} removido.`);
+    } catch (err) {
+      handleApiError(err, "Erro ao remover cargo.");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
   const roleOptions =
     dynamicRoles.length > 0 ? dynamicRoles : DEFAULT_ROLE_OPTIONS;
 
@@ -263,20 +471,28 @@ export default function AdminOperationsPage() {
     label: string;
     badge?: number;
   }> = [
-    { id: "overview", label: "Visão Geral" },
+    { id: "overview", label: t("ui.admin.tab_overview", "Visão Geral") },
     {
       id: "moderation",
-      label: "Moderação",
+      label: t("ui.admin.tab_moderation", "Moderação"),
       badge: overview?.counts.pendingSubmissionsCount,
     },
-    { id: "redis", label: "Redis" },
-    { id: "database", label: "Banco de Dados" },
+    {
+      id: "pins",
+      label: t("ui.admin.tab_pins", "Pinos"),
+      badge: overview?.counts.publishedPinsCount,
+    },
+    { id: "redis", label: t("ui.admin.tab_redis", "Redis") },
+    { id: "database", label: t("ui.admin.tab_database", "Banco de Dados") },
     {
       id: "errors",
-      label: "Erros",
+      label: t("ui.admin.tab_errors", "Erros"),
       badge: overview?.counts.openErrorsCount,
     },
-    { id: "users", label: "Usuários & Cargos" },
+    { id: "users", label: t("ui.admin.tab_users", "Usuários") },
+    ...(isFullAdmin
+      ? [{ id: "roles" as const, label: t("ui.admin.tab_roles", "Cargos RBAC") }]
+      : []),
   ];
 
   return (
@@ -294,24 +510,27 @@ export default function AdminOperationsPage() {
           <div>
             <h1 className="font-gta flex items-center gap-2.5 text-2xl font-extrabold tracking-wider text-white uppercase md:text-3xl">
               <ShieldCheck className="size-7 text-sky-300" />
-              Painel Operacional — GTA6 Maps
+              {t("ui.admin.title", "Painel Operacional — GTA6 Maps")}
             </h1>
             <p className="mt-1 text-xs text-white/70">
-              Operador:{" "}
+              {t("ui.admin.operator_label", "Operador:")}{" "}
               <span className="font-mono text-sky-300">@{user?.username}</span> •{" "}
-              {role?.namePt} • Monitoramento ao vivo de PostgreSQL, Redis, Erros
-              e Comunidade
+              {role?.namePt} •{" "}
+              {t(
+                "ui.admin.subtitle",
+                "Monitoramento ao vivo de PostgreSQL, Redis, Erros e Comunidade"
+              )}
             </p>
           </div>
 
           <a
-            href="https://grafana.gta6maps.198.89.99.42.sslip.io"
+            href={grafanaUrl}
             target="_blank"
             rel="noreferrer"
             className="font-gta inline-flex items-center gap-1.5 rounded border border-white/25 bg-[#141026]/70 px-3.5 py-2 text-xs font-extrabold tracking-wider text-sky-300 uppercase transition hover:bg-white hover:text-[#141026]"
           >
             <Activity className="size-3.5" />
-            Abrir Grafana
+            {t("ui.admin.open_grafana", "Abrir Grafana")}
             <ExternalLink className="size-3" />
           </a>
         </div>
@@ -368,15 +587,56 @@ export default function AdminOperationsPage() {
         {activeTab === "moderation" && (
           <AdminModerationTab
             statusFilter={statusFilter}
-            submissions={submissions}
+            submissions={subsPaged?.submissions ?? []}
+            pagination={subsPaged?.pagination}
             isLoading={loadingSubs}
             busyKey={busyKey}
             modNotes={modNotes}
-            onChangeStatusFilter={setStatusFilter}
+            onChangeStatusFilter={(st) => {
+              setStatusFilter(st);
+              setSubsPage(1);
+            }}
+            onChangePage={setSubsPage}
             onChangeModNote={(id, note) =>
               setModNotes((prev) => ({ ...prev, [id]: note }))
             }
             onReview={(id, decision) => void handleReview(id, decision)}
+          />
+        )}
+
+        {activeTab === "pins" && (
+          <AdminPinsTab
+            pins={pinsPaged?.pins ?? []}
+            pagination={pinsPaged?.pagination}
+            isLoading={loadingPins}
+            busyKey={busyKey}
+            statusFilter={pinStatusFilter}
+            searchQuery={pinSearch}
+            onChangeStatusFilter={(st) => {
+              setPinStatusFilter(st);
+              setPinsPage(1);
+            }}
+            onChangeSearch={(q) => {
+              setPinSearch(q);
+              setPinsPage(1);
+            }}
+            onChangePage={setPinsPage}
+            onCreatePin={handleCreateAdminPin}
+            onToggleVerifyPin={handleToggleVerifyPin}
+            onArchivePin={handleArchiveAdminPin}
+          />
+        )}
+
+        {activeTab === "roles" && isFullAdmin && (
+          <AdminRolesTab
+            roles={dynamicRoles}
+            history={roleHistoryPaged?.history ?? []}
+            historyPagination={roleHistoryPaged?.pagination}
+            isFullAdmin={isFullAdmin}
+            busyKey={busyKey}
+            onCreateRole={handleCreateRole}
+            onDeleteRole={handleDeleteRole}
+            onChangeHistoryPage={setRoleHistoryPage}
           />
         )}
 
@@ -407,27 +667,45 @@ export default function AdminOperationsPage() {
         {activeTab === "errors" && (
           <AdminErrorsTab
             errorFilter={errorFilter}
-            errorLogs={errorLogs}
+            errorLogs={errorsPaged?.errors ?? []}
+            pagination={errorsPaged?.pagination}
             isLoading={loadingErrors}
             busyKey={busyKey}
             expandedErrorId={expandedErrorId}
-            onChangeFilter={setErrorFilter}
+            onChangeFilter={(f) => {
+              setErrorFilter(f);
+              setErrorsPage(1);
+            }}
+            onChangePage={setErrorsPage}
             onToggleExpand={setExpandedErrorId}
-            onResolveError={(id) => void handleResolveError(id)}
+            onUpdateErrorStatus={(id, status) =>
+              void handleUpdateErrorStatus(id, status)
+            }
           />
         )}
 
         {activeTab === "users" && (
           <AdminUsersTab
-            users={adminUsers}
+            users={usersPaged?.users ?? []}
+            pagination={usersPaged?.pagination}
             roleOptions={roleOptions}
             isLoading={loadingUsers}
             isFullAdmin={isFullAdmin}
             busyKey={busyKey}
             searchQuery={userSearch}
-            onChangeSearch={setUserSearch}
+            onChangeSearch={(q) => {
+              setUserSearch(q);
+              setUsersPage(1);
+            }}
+            onChangePage={setUsersPage}
             onAssignRole={(targetUser, roleCode) =>
               void handleAssignRole(targetUser, roleCode)
+            }
+            onUpdateStatus={(targetUser, status) =>
+              void handleUpdateUserStatus(targetUser, status)
+            }
+            onUpdatePlan={(targetUser, plan) =>
+              void handleUpdateUserPlan(targetUser, plan)
             }
           />
         )}

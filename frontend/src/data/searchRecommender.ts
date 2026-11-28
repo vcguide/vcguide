@@ -95,7 +95,7 @@ export function recordAffinityInteraction(
   if (input.categorySlug) {
     const prev = next.categoryAffinity[input.categorySlug];
     next.categoryAffinity[input.categorySlug] = {
-      count: (prev?.count ?? 0) + 1,
+      count: Number((computeDecayScore(prev, now) + 1).toFixed(4)),
       lastUsedAt: now,
     };
   }
@@ -103,7 +103,7 @@ export function recordAffinityInteraction(
   if (input.regionSlug) {
     const prev = next.regionAffinity[input.regionSlug];
     next.regionAffinity[input.regionSlug] = {
-      count: (prev?.count ?? 0) + 1,
+      count: Number((computeDecayScore(prev, now) + 1).toFixed(4)),
       lastUsedAt: now,
     };
   }
@@ -127,12 +127,83 @@ export function computeDecayScore(
   return entry.count * Math.exp((-Math.LN2 * ageHours) / HALF_LIFE_HOURS);
 }
 
-function normalizeText(value: string): string {
+export function normalizeSearchText(value: string): string {
   return value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .trim();
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+export function damerauLevenshteinAtMost1(a: string, b: string): boolean {
+  if (a === b) return true;
+  const la = a.length;
+  const lb = b.length;
+  if (Math.abs(la - lb) > 1 || la < 2 || lb < 2) return false;
+
+  if (la === lb) {
+    let diff1 = -1;
+    let diff2 = -1;
+    for (let i = 0; i < la; i += 1) {
+      if (a[i] !== b[i]) {
+        if (diff1 === -1) diff1 = i;
+        else if (diff2 === -1) diff2 = i;
+        else return false;
+      }
+    }
+    if (diff2 === -1) return true;
+    return (
+      diff2 === diff1 + 1 && a[diff1] === b[diff2] && a[diff2] === b[diff1]
+    );
+  }
+
+  const shorter = la < lb ? a : b;
+  const longer = la < lb ? b : a;
+  let i = 0;
+  let j = 0;
+  let skipped = false;
+  while (i < shorter.length && j < longer.length) {
+    if (shorter[i] === longer[j]) {
+      i += 1;
+      j += 1;
+    } else {
+      if (skipped) return false;
+      skipped = true;
+      j += 1;
+    }
+  }
+  return true;
+}
+
+export function matchesPinSearchQuery(
+  pin: PinFeatureDto,
+  normalizedQuery: string,
+  tokens: readonly string[]
+): boolean {
+  if (!normalizedQuery || tokens.length === 0) return true;
+  const p = pin.properties;
+  const full = normalizeSearchText(
+    `${p.titlePt} ${p.titleEn ?? ""} ${p.categoryNamePt} ${p.regionNamePt ?? ""} ${p.descriptionPt ?? ""}`
+  );
+  let words: string[] | null = null;
+  for (const tok of tokens) {
+    if (full.includes(tok)) continue;
+    if (tok.length >= 4) {
+      if (!words) {
+        words = full.split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+      }
+      if (
+        words.some(
+          (w) => Math.abs(w.length - tok.length) <= 1 && damerauLevenshteinAtMost1(tok, w)
+        )
+      ) {
+        continue;
+      }
+    }
+    return false;
+  }
+  return true;
 }
 
 export function rankRegionsForPlayer(
@@ -141,12 +212,12 @@ export function rankRegionsForPlayer(
   query: string,
   now = Date.now()
 ): Array<{ region: RegionConfigItemDto; affinityScore: number }> {
-  const qNorm = normalizeText(query);
+  const qNorm = normalizeSearchText(query);
 
   const scored = regions
     .filter((r) => {
       if (!qNorm) return true;
-      return normalizeText(`${r.namePt} ${r.nameEn} ${r.descriptionPt}`).includes(
+      return normalizeSearchText(`${r.namePt} ${r.nameEn} ${r.descriptionPt}`).includes(
         qNorm
       );
     })
@@ -154,7 +225,7 @@ export function rankRegionsForPlayer(
       const affinity = computeDecayScore(profile.regionAffinity[region.slug], now);
       let textBonus = 0;
       if (qNorm) {
-        const nameNorm = normalizeText(`${region.namePt} ${region.nameEn}`);
+        const nameNorm = normalizeSearchText(`${region.namePt} ${region.nameEn}`);
         if (nameNorm.startsWith(qNorm)) textBonus = 30;
         else if (nameNorm.includes(qNorm)) textBonus = 15;
       }
@@ -165,7 +236,10 @@ export function rankRegionsForPlayer(
       };
     });
 
-  scored.sort((a, b) => b.totalScore - a.totalScore);
+  scored.sort(
+    (a, b) =>
+      b.totalScore - a.totalScore || a.region.slug.localeCompare(b.region.slug)
+  );
   return scored.slice(0, 6).map(({ region, affinityScore }) => ({
     region,
     affinityScore,
@@ -178,12 +252,12 @@ export function rankCategoriesForPlayer(
   query: string,
   now = Date.now()
 ): CategoryConfigItemDto[] {
-  const qNorm = normalizeText(query);
+  const qNorm = normalizeSearchText(query);
 
   const scored = categories
     .filter((c) => {
       if (!qNorm) return true;
-      return normalizeText(
+      return normalizeSearchText(
         `${c.namePt} ${c.nameEn} ${c.groupLabelPt}`
       ).includes(qNorm);
     })
@@ -191,7 +265,7 @@ export function rankCategoriesForPlayer(
       const affinity = computeDecayScore(profile.categoryAffinity[cat.slug], now);
       let textBonus = 0;
       if (qNorm) {
-        const nameNorm = normalizeText(`${cat.namePt} ${cat.nameEn}`);
+        const nameNorm = normalizeSearchText(`${cat.namePt} ${cat.nameEn}`);
         if (nameNorm.startsWith(qNorm)) textBonus = 40;
         else if (nameNorm.includes(qNorm)) textBonus = 20;
       }
@@ -201,7 +275,9 @@ export function rankCategoriesForPlayer(
       };
     });
 
-  scored.sort((a, b) => b.score - a.score);
+  scored.sort(
+    (a, b) => b.score - a.score || a.cat.slug.localeCompare(b.cat.slug)
+  );
   return scored.slice(0, 6).map((x) => x.cat);
 }
 
@@ -212,7 +288,7 @@ export function rankPinsForPlayer(
   query: string,
   now = Date.now()
 ): PinFeatureDto[] {
-  const qNorm = normalizeText(query);
+  const qNorm = normalizeSearchText(query);
   const foundSet = new Set(foundPinIds);
 
   /* Empty query: return personalized unfound recommendations based on player's favorite categories & regions */
@@ -235,28 +311,27 @@ export function rankPinsForPlayer(
             now
           )
         : 0;
-      const total = catScore * 3 + regScore * 2 + (pin.properties.hasVideo ? 0.5 : 0);
+      const total =
+        catScore * 3 + regScore * 2 + (pin.properties.hasVideo ? 0.5 : 0);
       if (total > 0) {
         scored.push({ pin, score: total });
       }
     }
 
-    scored.sort((a, b) => b.score - a.score);
+    scored.sort((a, b) => b.score - a.score || a.pin.id - b.pin.id);
     return scored.slice(0, 6).map((x) => x.pin);
   }
 
-  /* Active query: fuzzy token + prefix matching boosted by personal affinity & unfound priority */
-  const tokens = qNorm.split(/\s+/).filter(Boolean);
+  /* Active query: multi-token + bounded Damerau-Levenshtein (<=1 edit) with affinity + deterministic tie-break */
+  const tokens = qNorm.split(" ").filter(Boolean);
   const scored: Array<{ pin: PinFeatureDto; score: number }> = [];
 
   for (const pin of allPins) {
+    if (!matchesPinSearchQuery(pin, qNorm, tokens)) continue;
     const p = pin.properties;
-    const titleNorm = normalizeText(`${p.titlePt} ${p.titleEn ?? ""}`);
-    const catNorm = normalizeText(p.categoryNamePt);
-    const regNorm = normalizeText(p.regionNamePt ?? "");
-    const haystack = `${titleNorm} ${catNorm} ${regNorm}`;
-
-    if (!tokens.every((tok) => haystack.includes(tok))) continue;
+    const titleNorm = normalizeSearchText(`${p.titlePt} ${p.titleEn ?? ""}`);
+    const catNorm = normalizeSearchText(p.categoryNamePt);
+    const regNorm = normalizeSearchText(p.regionNamePt ?? "");
 
     let score = 20;
     if (titleNorm.startsWith(qNorm)) score += 90;
@@ -264,7 +339,10 @@ export function rankPinsForPlayer(
     if (catNorm.includes(qNorm)) score += 22;
     if (regNorm.includes(qNorm)) score += 16;
 
-    const catAff = computeDecayScore(profile.categoryAffinity[p.categorySlug], now);
+    const catAff = computeDecayScore(
+      profile.categoryAffinity[p.categorySlug],
+      now
+    );
     const regAff = p.regionSlug
       ? computeDecayScore(profile.regionAffinity[p.regionSlug], now)
       : 0;
@@ -276,6 +354,6 @@ export function rankPinsForPlayer(
     scored.push({ pin, score });
   }
 
-  scored.sort((a, b) => b.score - a.score);
+  scored.sort((a, b) => b.score - a.score || a.pin.id - b.pin.id);
   return scored.slice(0, 10).map((x) => x.pin);
 }

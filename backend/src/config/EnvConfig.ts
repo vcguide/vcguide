@@ -12,6 +12,9 @@ const booleanFlag = (defaultValue: boolean) =>
 
 const DEV_DEFAULT_JWT_SECRET =
   "gta6maps_dev_secret_change_in_production_32chars_min";
+const DEV_DEFAULT_DATABASE_URL =
+  "postgresql://gta6maps:gta6maps_dev@127.0.0.1:5434/gta6maps_db";
+const DEV_DEFAULT_REDIS_URL = "redis://:gta6maps_redis_dev@127.0.0.1:6381";
 
 const EnvSchema = z
   .object({
@@ -22,14 +25,12 @@ const EnvSchema = z
     AUTO_MIGRATE: booleanFlag(true),
     PRUNE_REMOVED_SEEDS: booleanFlag(false),
     ENABLE_SWAGGER: booleanFlag(false),
+    TRUST_PROXY: z.string().default("1"),
     OWNER_USERNAMES: z.string().default(""),
     CONFIG_DIR: z.string().default(path.resolve(process.cwd(), "../config")),
     CORS_ORIGIN: z.string().default("http://localhost:3400"),
-    DATABASE_URL: z
-      .string()
-      .min(1)
-      .default("postgresql://gta6maps:gta6maps_dev@127.0.0.1:5434/gta6maps_db"),
-    REDIS_URL: z.string().min(1).default("redis://:gta6maps_redis_dev@127.0.0.1:6381"),
+    DATABASE_URL: z.string().min(1).default(DEV_DEFAULT_DATABASE_URL),
+    REDIS_URL: z.string().min(1).default(DEV_DEFAULT_REDIS_URL),
     JWT_SECRET: z.string().min(16).default(DEV_DEFAULT_JWT_SECRET),
     JWT_EXPIRES_HOURS_DEFAULT: z.coerce.number().int().positive().default(24),
     JWT_EXPIRES_HOURS_FAST: z.coerce.number().int().positive().default(24 * 30),
@@ -42,6 +43,28 @@ const EnvSchema = z
           path: ["JWT_SECRET"],
           message:
             "Production requires a unique JWT_SECRET with at least 32 characters.",
+        });
+      }
+      if (
+        val.DATABASE_URL === DEV_DEFAULT_DATABASE_URL ||
+        val.DATABASE_URL.includes("gta6maps_dev")
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["DATABASE_URL"],
+          message:
+            "Production requires a non-default DATABASE_URL credential.",
+        });
+      }
+      if (
+        val.REDIS_URL === DEV_DEFAULT_REDIS_URL ||
+        val.REDIS_URL.includes("gta6maps_redis_dev")
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["REDIS_URL"],
+          message:
+            "Production requires a non-default REDIS_URL credential.",
         });
       }
     }
@@ -76,5 +99,26 @@ export class EnvConfig {
     return this.values.CORS_ORIGIN.split(",")
       .map((origin) => origin.trim())
       .filter(Boolean);
+  }
+
+  public get trustProxy():
+    | boolean
+    | string
+    | string[]
+    | ((address: string, hop: number) => boolean) {
+    const raw = this.values.TRUST_PROXY.trim();
+    if (!raw || raw.toLowerCase() === "false") return false;
+    if (raw.toLowerCase() === "true") return true;
+    const hops = Number(raw);
+    if (Number.isInteger(hops) && hops >= 0) {
+      return (_address: string, hop: number) => hop <= hops;
+    }
+    if (raw.includes(",")) {
+      return raw
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+    return raw;
   }
 }

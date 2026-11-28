@@ -117,4 +117,60 @@ describe("HttpClient", () => {
     expect(err).toBeInstanceOf(Error);
     expect(err.problem.status).toBe(400);
   });
+
+  it("triggers onUnauthorized only on 401 when bearerToken is present and attaches timeout signal", async () => {
+    const unauthorizedHandler = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            status: 401,
+            title: "Não autenticado",
+            detail: "Sessão expirada.",
+            code: "UNAUTHORIZED",
+          }),
+          { status: 401, headers: { "content-type": "application/problem+json" } }
+        )
+      )
+    );
+
+    const client = new HttpClient("http://localhost:3401");
+    client.setOnUnauthorized(unauthorizedHandler);
+
+    await expect(client.post("/v1/public/auth/login", {})).rejects.toBeInstanceOf(
+      ApiProblemError
+    );
+    expect(unauthorizedHandler).not.toHaveBeenCalled();
+
+    await expect(
+      client.get("/v1/me", { bearerToken: "expired-jwt", timeoutMs: 5000 })
+    ).rejects.toBeInstanceOf(ApiProblemError);
+    expect(unauthorizedHandler).toHaveBeenCalledTimes(1);
+
+    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+    const [, init] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
+    expect(init.signal).toBeDefined();
+  });
+
+  it("propagates TimeoutError cleanly without invoking onUnauthorized", async () => {
+    const unauthorizedHandler = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new DOMException(
+          "The operation was aborted due to timeout",
+          "TimeoutError"
+        );
+      })
+    );
+
+    const client = new HttpClient("http://localhost:3401");
+    client.setOnUnauthorized(unauthorizedHandler);
+
+    await expect(
+      client.get("/v1/public/status", { timeoutMs: 25 })
+    ).rejects.toMatchObject({ name: "TimeoutError" });
+    expect(unauthorizedHandler).not.toHaveBeenCalled();
+  });
 });

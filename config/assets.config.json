@@ -3,6 +3,8 @@
   "sprites": {
     "baseUrl": "/assets/sprites/leonida-v1",
     "pixelRatio": 2,
+    "atlas1xJson": "/assets/sprites/leonida-v1.json",
+    "atlas1xImage": "/assets/sprites/leonida-v1.png",
     "atlasJson": "/assets/sprites/leonida-v1@2x.json",
     "atlasImage": "/assets/sprites/leonida-v1@2x.png"
   },

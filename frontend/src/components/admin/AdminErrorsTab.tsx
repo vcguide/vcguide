@@ -1,28 +1,34 @@
 "use client";
 
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { AdminPaginationBar } from "@/components/admin/AdminPaginationBar";
 import type { AdminErrorLogDto } from "@/services/api/AdminApiService";
+import type { PaginationMetaDto } from "@/types/config";
 
 interface AdminErrorsTabProps {
   errorFilter: string;
   errorLogs: AdminErrorLogDto[];
+  pagination?: PaginationMetaDto;
   isLoading: boolean;
   busyKey: string | null;
   expandedErrorId: number | null;
   onChangeFilter: (filter: string) => void;
+  onChangePage?: (page: number) => void;
   onToggleExpand: (id: number | null) => void;
-  onResolveError: (id: number) => void;
+  onUpdateErrorStatus: (id: number, status: "OPEN" | "RESOLVED" | "IGNORED") => void;
 }
 
 export function AdminErrorsTab({
   errorFilter,
   errorLogs,
+  pagination,
   isLoading,
   busyKey,
   expandedErrorId,
   onChangeFilter,
+  onChangePage,
   onToggleExpand,
-  onResolveError,
+  onUpdateErrorStatus,
 }: AdminErrorsTabProps) {
   return (
     <section className="flex flex-col gap-4">
@@ -31,8 +37,8 @@ export function AdminErrorsTab({
           <AlertTriangle className="size-5 text-amber-300" />
           Auditoria de Erros (log_errors)
         </h2>
-        <div className="flex gap-1.5">
-          {(["OPEN", "RESOLVED", "ALL"] as const).map((st) => (
+        <div className="flex flex-wrap gap-1.5">
+          {(["OPEN", "RESOLVED", "IGNORED", "ALL"] as const).map((st) => (
             <button
               key={st}
               type="button"
@@ -47,7 +53,9 @@ export function AdminErrorsTab({
                 ? "Abertos"
                 : st === "RESOLVED"
                   ? "Resolvidos"
-                  : "Todos"}
+                  : st === "IGNORED"
+                    ? "Ignorados"
+                    : "Todos"}
             </button>
           ))}
         </div>
@@ -77,7 +85,9 @@ export function AdminErrorsTab({
                         className={`rounded px-2 py-0.5 font-bold ${
                           err.status === "OPEN"
                             ? "bg-red-500/20 text-red-300"
-                            : "bg-emerald-500/20 text-emerald-300"
+                            : err.status === "IGNORED"
+                              ? "bg-zinc-500/25 text-zinc-300"
+                              : "bg-emerald-500/20 text-emerald-300"
                         }`}
                       >
                         {err.status}
@@ -110,13 +120,29 @@ export function AdminErrorsTab({
                       <button
                         type="button"
                         disabled={busyKey === `err-${err.id}`}
-                        onClick={() => onResolveError(err.id)}
+                        onClick={() => onUpdateErrorStatus(err.id, "RESOLVED")}
                         className="font-gta inline-flex cursor-pointer items-center gap-1 rounded bg-white px-3 py-1 text-xs font-extrabold tracking-wider text-[#141026] uppercase hover:bg-emerald-300 disabled:opacity-50"
                       >
                         <CheckCircle2 className="size-3.5" />
                         Resolver
                       </button>
                     )}
+                    <select
+                      aria-label={`Alterar status do erro ${err.id}`}
+                      disabled={busyKey === `err-${err.id}`}
+                      value={err.status}
+                      onChange={(e) =>
+                        onUpdateErrorStatus(
+                          err.id,
+                          e.target.value as "OPEN" | "RESOLVED" | "IGNORED"
+                        )
+                      }
+                      className="rounded border border-white/20 bg-black/50 px-2 py-1 text-[11px] font-semibold text-white focus:border-sky-300 focus:outline-none"
+                    >
+                      <option value="OPEN">OPEN</option>
+                      <option value="RESOLVED">RESOLVED</option>
+                      <option value="IGNORED">IGNORED</option>
+                    </select>
                   </div>
                 </div>
 
@@ -129,6 +155,12 @@ export function AdminErrorsTab({
               </article>
             );
           })}
+          {onChangePage && (
+            <AdminPaginationBar
+              pagination={pagination}
+              onChangePage={onChangePage}
+            />
+          )}
         </div>
       )}
     </section>

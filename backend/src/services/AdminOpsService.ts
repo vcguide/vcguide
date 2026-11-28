@@ -1,31 +1,43 @@
+import { CacheKeys } from "../config/CacheKeys.js";
 import { NotFoundError, ValidationError } from "../domain/errors/AppError.js";
 import type {
   AdminDatabaseDiagnostics,
   AdminErrorLogItem,
   AdminOverviewCounts,
+  AdminUserDetailRecord,
   AdminUserItem,
   IAdminOpsRepository,
+  IAdminOpsService,
   ICacheService,
   IDatabaseClient,
   IRedisInspector,
+  ISessionRepository,
+  IUserRepository,
+  PaginatedResult,
 } from "../domain/interfaces/index.js";
 
-export class AdminOpsService {
+export class AdminOpsService implements IAdminOpsService {
   private readonly repo: IAdminOpsRepository | null;
   private readonly database: IDatabaseClient;
   private readonly cache: ICacheService;
   private readonly redisInspector: IRedisInspector | null;
+  private readonly userRepo: IUserRepository | null;
+  private readonly sessionRepo: ISessionRepository | null;
 
   constructor(
     repo: IAdminOpsRepository | null,
     database: IDatabaseClient,
     cache: ICacheService,
-    redisInspector: IRedisInspector | null = null
+    redisInspector: IRedisInspector | null = null,
+    userRepo: IUserRepository | null = null,
+    sessionRepo: ISessionRepository | null = null
   ) {
     this.repo = repo;
     this.database = database;
     this.cache = cache;
     this.redisInspector = redisInspector;
+    this.userRepo = userRepo;
+    this.sessionRepo = sessionRepo;
   }
 
   public async getOverview(): Promise<{
@@ -69,10 +81,19 @@ export class AdminOpsService {
   }
 
   public async getRedisInspector(pattern?: string) {
+    const cleanPattern = pattern?.trim();
+    if (cleanPattern && !cleanPattern.startsWith("gta6maps:")) {
+      throw new ValidationError(undefined, [
+        {
+          name: "pattern",
+          reason: "O padrão de busca deve iniciar com o prefixo gta6maps:.",
+        },
+      ]);
+    }
     if (this.redisInspector) {
       const [stats, keys] = await Promise.all([
         this.redisInspector.getAdminStats(),
-        this.redisInspector.scanKeys(pattern || "gta6maps:*", 80),
+        this.redisInspector.scanKeys(cleanPattern || "gta6maps:*", 80),
       ]);
       return { stats, keys };
     }
@@ -135,9 +156,32 @@ export class AdminOpsService {
     return this.repo.listErrorLogs(status, 80);
   }
 
+  public async listErrorLogsPaginated(options?: {
+    status?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResult<AdminErrorLogItem>> {
+    if (!this.repo) {
+      return {
+        items: [],
+        total: 0,
+        limit: options?.limit ?? 50,
+        offset: options?.offset ?? 0,
+      };
+    }
+    return this.repo.listErrorLogsPaginated(options);
+  }
+
   public async resolveErrorLog(id: number): Promise<void> {
+    await this.updateErrorLogStatus(id, "RESOLVED");
+  }
+
+  public async updateErrorLogStatus(
+    id: number,
+    status: "OPEN" | "RESOLVED" | "IGNORED"
+  ): Promise<void> {
     if (!this.repo) return;
-    const ok = await this.repo.resolveErrorLog(id);
+    const ok = await this.repo.updateErrorLogStatus(id, status);
     if (!ok) {
       throw new NotFoundError("error.log.not_found");
     }
@@ -146,5 +190,72 @@ export class AdminOpsService {
   public async listUsers(query?: string): Promise<AdminUserItem[]> {
     if (!this.repo) return [];
     return this.repo.listUsers(query, 60);
+  }
+
+  public async listUsersPaginated(options?: {
+    query?: string;
+    status?: string;
+    plan?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResult<AdminUserItem>> {
+    if (!this.repo) {
+      return {
+        items: [],
+        total: 0,
+        limit: options?.limit ?? 50,
+        offset: options?.offset ?? 0,
+      };
+    }
+    return this.repo.listUsersPaginated(options);
+  }
+
+  public async getUserDetail(userId: number): Promise<AdminUserDetailRecord> {
+    if (!this.userRepo) {
+      throw new NotFoundError("user.error.not_found");
+    }
+    const detail = await this.userRepo.getAdminUserDetail(userId);
+    if (!detail) {
+      throw new NotFoundError("user.error.not_found");
+    }
+    return detail;
+  }
+
+  public async updateUserStatus(
+    userId: number,
+    status: "active" | "pending_verification" | "suspended" | "banned" | "deleted"
+  ): Promise<void> {
+    if (!this.userRepo) {
+      throw new NotFoundError("user.error.not_found");
+    }
+    const ok = await this.userRepo.updateUserStatus(userId, status);
+    if (!ok) {
+      throw new NotFoundError("user.error.not_found");
+    }
+    if (
+      this.sessionRepo &&
+      (status === "suspended" || status === "banned" || status === "deleted")
+    ) {
+      const revoked = await this.sessionRepo.revokeAllForUser(
+        userId,
+        Date.now()
+      );
+      await Promise.all(
+        revoked.map((uuid) => this.cache.del(CacheKeys.session(uuid)))
+      );
+    }
+  }
+
+  public async updateUserPlan(
+    userId: number,
+    plan: "free" | "vip" | "administration"
+  ): Promise<void> {
+    if (!this.userRepo) {
+      throw new NotFoundError("user.error.not_found");
+    }
+    const ok = await this.userRepo.updateUserPlan(userId, plan);
+    if (!ok) {
+      throw new NotFoundError("user.error.not_found");
+    }
   }
 }

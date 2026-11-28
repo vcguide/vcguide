@@ -10,7 +10,12 @@
       "iconKey": "bars",
       "colorHex": "#ec4899",
       "defaultVisible": true,
-      "sortOrder": 10
+      "sortOrder": 10,
+      "openingHours": {
+        "labelPt": "24h • Pico à noite",
+        "labelEn": "24/7 • Night peak",
+        "badgeType": "night"
+      }
     },
     {
       "slug": "street-food",
@@ -21,7 +26,12 @@
       "iconKey": "street-food",
       "colorHex": "#fb923c",
       "defaultVisible": true,
-      "sortOrder": 20
+      "sortOrder": 20,
+      "openingHours": {
+        "labelPt": "Dia e noite",
+        "labelEn": "Day & night",
+        "badgeType": "day"
+      }
     },
     {
       "slug": "cafes",
@@ -32,7 +42,12 @@
       "iconKey": "cafes",
       "colorHex": "#d97706",
       "defaultVisible": true,
-      "sortOrder": 30
+      "sortOrder": 30,
+      "openingHours": {
+        "labelPt": "Aberto 24h",
+        "labelEn": "Open 24/7",
+        "badgeType": "commercial"
+      }
     },
     {
       "slug": "fast-food",
@@ -43,7 +58,12 @@
       "iconKey": "fast-food",
       "colorHex": "#f97316",
       "defaultVisible": true,
-      "sortOrder": 40
+      "sortOrder": 40,
+      "openingHours": {
+        "labelPt": "Aberto 24h",
+        "labelEn": "Open 24/7",
+        "badgeType": "commercial"
+      }
     },
     {
       "slug": "liquor-stores",
@@ -54,7 +74,12 @@
       "iconKey": "liquor-stores",
       "colorHex": "#db2777",
       "defaultVisible": true,
-      "sortOrder": 50
+      "sortOrder": 50,
+      "openingHours": {
+        "labelPt": "Aberto 24h",
+        "labelEn": "Open 24/7",
+        "badgeType": "commercial"
+      }
     },
     {
       "slug": "convenience-stores",
@@ -65,7 +90,12 @@
       "iconKey": "convenience-stores",
       "colorHex": "#f59e0b",
       "defaultVisible": true,
-      "sortOrder": 60
+      "sortOrder": 60,
+      "openingHours": {
+        "labelPt": "Aberto 24h",
+        "labelEn": "Open 24/7",
+        "badgeType": "24h"
+      }
     },
     {
       "slug": "clothing",
@@ -76,7 +106,12 @@
       "iconKey": "clothing",
       "colorHex": "#a855f7",
       "defaultVisible": true,
-      "sortOrder": 70
+      "sortOrder": 70,
+      "openingHours": {
+        "labelPt": "Aberto 24h",
+        "labelEn": "Open 24/7",
+        "badgeType": "commercial"
+      }
     },
     {
       "slug": "footwear",
@@ -87,7 +122,12 @@
       "iconKey": "footwear",
       "colorHex": "#9333ea",
       "defaultVisible": true,
-      "sortOrder": 80
+      "sortOrder": 80,
+      "openingHours": {
+        "labelPt": "Aberto 24h",
+        "labelEn": "Open 24/7",
+        "badgeType": "commercial"
+      }
     },
     {
       "slug": "electronics",
@@ -98,7 +138,12 @@
       "iconKey": "electronics",
       "colorHex": "#6366f1",
       "defaultVisible": true,
-      "sortOrder": 90
+      "sortOrder": 90,
+      "openingHours": {
+        "labelPt": "Aberto 24h",
+        "labelEn": "Open 24/7",
+        "badgeType": "commercial"
+      }
     },
     {
       "slug": "salons",
@@ -109,7 +154,12 @@
       "iconKey": "salons",
       "colorHex": "#c026d3",
       "defaultVisible": true,
-      "sortOrder": 100
+      "sortOrder": 100,
+      "openingHours": {
+        "labelPt": "Aberto 24h",
+        "labelEn": "Open 24/7",
+        "badgeType": "commercial"
+      }
     },
     {
       "slug": "tattoos",
@@ -120,7 +170,12 @@
       "iconKey": "tattoos",
       "colorHex": "#8b5cf6",
       "defaultVisible": true,
-      "sortOrder": 110
+      "sortOrder": 110,
+      "openingHours": {
+        "labelPt": "Aberto 24h",
+        "labelEn": "Open 24/7",
+        "badgeType": "commercial"
+      }
     },
     {
       "slug": "ammu-nation",
@@ -131,7 +186,12 @@
       "iconKey": "ammu-nation",
       "colorHex": "#ef4444",
       "defaultVisible": true,
-      "sortOrder": 120
+      "sortOrder": 120,
+      "openingHours": {
+        "labelPt": "Aberto 24h",
+        "labelEn": "Open 24/7",
+        "badgeType": "commercial"
+      }
     },
     {
       "slug": "gas-stations",
@@ -142,7 +202,12 @@
       "iconKey": "gas-stations",
       "colorHex": "#eab308",
       "defaultVisible": true,
-      "sortOrder": 130
+      "sortOrder": 130,
+      "openingHours": {
+        "labelPt": "Aberto 24h",
+        "labelEn": "Open 24/7",
+        "badgeType": "24h"
+      }
     },
     {
       "slug": "pay-n-spray",
@@ -153,7 +218,12 @@
       "iconKey": "pay-n-spray",
       "colorHex": "#06b6d4",
       "defaultVisible": true,
-      "sortOrder": 140
+      "sortOrder": 140,
+      "openingHours": {
+        "labelPt": "Aberto 24h",
+        "labelEn": "Open 24/7",
+        "badgeType": "24h"
+      }
     },
     {
       "slug": "mod-shops",
@@ -164,7 +234,12 @@
       "iconKey": "mod-shops",
       "colorHex": "#0891b2",
       "defaultVisible": true,
-      "sortOrder": 150
+      "sortOrder": 150,
+      "openingHours": {
+        "labelPt": "Aberto 24h",
+        "labelEn": "Open 24/7",
+        "badgeType": "commercial"
+      }
     },
     {
       "slug": "car-washes",
@@ -175,7 +250,12 @@
       "iconKey": "car-washes",
       "colorHex": "#38bdf8",
       "defaultVisible": true,
-      "sortOrder": 160
+      "sortOrder": 160,
+      "openingHours": {
+        "labelPt": "Aberto 24h",
+        "labelEn": "Open 24/7",
+        "badgeType": "24h"
+      }
     },
     {
       "slug": "ev-chargers",
@@ -186,7 +266,12 @@
       "iconKey": "ev-chargers",
       "colorHex": "#22c55e",
       "defaultVisible": true,
-      "sortOrder": 170
+      "sortOrder": 170,
+      "openingHours": {
+        "labelPt": "24h",
+        "labelEn": "24/7",
+        "badgeType": "24h"
+      }
     },
     {
       "slug": "garages",
@@ -208,7 +293,12 @@
       "iconKey": "vehicle-rentals",
       "colorHex": "#f59e0b",
       "defaultVisible": true,
-      "sortOrder": 190
+      "sortOrder": 190,
+      "openingHours": {
+        "labelPt": "Aberto 24h",
+        "labelEn": "Open 24/7",
+        "badgeType": "24h"
+      }
     },
     {
       "slug": "atms",
@@ -219,7 +309,12 @@
       "iconKey": "atms",
       "colorHex": "#10b981",
       "defaultVisible": true,
-      "sortOrder": 200
+      "sortOrder": 200,
+      "openingHours": {
+        "labelPt": "24h",
+        "labelEn": "24/7",
+        "badgeType": "24h"
+      }
     },
     {
       "slug": "train-stations",
@@ -285,7 +380,12 @@
       "iconKey": "bank-jobs",
       "colorHex": "#15803d",
       "defaultVisible": true,
-      "sortOrder": 260
+      "sortOrder": 260,
+      "openingHours": {
+        "labelPt": "Aberto 24h",
+        "labelEn": "Open 24/7",
+        "badgeType": "commercial"
+      }
     },
     {
       "slug": "payday-loans",
@@ -296,7 +396,12 @@
       "iconKey": "payday-loans",
       "colorHex": "#22c55e",
       "defaultVisible": true,
-      "sortOrder": 270
+      "sortOrder": 270,
+      "openingHours": {
+        "labelPt": "Aberto 24h",
+        "labelEn": "Open 24/7",
+        "badgeType": "commercial"
+      }
     },
     {
       "slug": "kitty-litter-labs",
@@ -417,7 +522,12 @@
       "iconKey": "safehouses",
       "colorHex": "#10b981",
       "defaultVisible": true,
-      "sortOrder": 380
+      "sortOrder": 380,
+      "openingHours": {
+        "labelPt": "Acesso 24h",
+        "labelEn": "24/7 Access",
+        "badgeType": "24h"
+      }
     },
     {
       "slug": "races",
@@ -472,7 +582,12 @@
       "iconKey": "shooting-ranges",
       "colorHex": "#ef4444",
       "defaultVisible": true,
-      "sortOrder": 430
+      "sortOrder": 430,
+      "openingHours": {
+        "labelPt": "Aberto 24h",
+        "labelEn": "Open 24/7",
+        "badgeType": "commercial"
+      }
     },
     {
       "slug": "drone-trials",
@@ -494,7 +609,12 @@
       "iconKey": "gyms",
       "colorHex": "#0d9488",
       "defaultVisible": true,
-      "sortOrder": 450
+      "sortOrder": 450,
+      "openingHours": {
+        "labelPt": "Aberto 24h",
+        "labelEn": "Open 24/7",
+        "badgeType": "commercial"
+      }
     },
     {
       "slug": "golf",
@@ -505,7 +625,12 @@
       "iconKey": "golf",
       "colorHex": "#10b981",
       "defaultVisible": true,
-      "sortOrder": 460
+      "sortOrder": 460,
+      "openingHours": {
+        "labelPt": "Dia (06h–19h)",
+        "labelEn": "Daytime (06:00–19:00)",
+        "badgeType": "day"
+      }
     },
     {
       "slug": "hunting",
@@ -538,7 +663,12 @@
       "iconKey": "strip-clubs",
       "colorHex": "#ec4899",
       "defaultVisible": true,
-      "sortOrder": 490
+      "sortOrder": 490,
+      "openingHours": {
+        "labelPt": "24h • Pico à noite",
+        "labelEn": "24/7 • Night peak",
+        "badgeType": "night"
+      }
     },
     {
       "slug": "arcade-games",

@@ -146,7 +146,8 @@ export function RoutePlannerDrawer({
         <div className="flex items-center justify-between gap-2 border-b border-white/15 pb-2.5">
           <span className="font-gta inline-flex items-center gap-1.5 text-sm font-bold tracking-wider text-sky-300 uppercase">
             <Smartphone className="size-4" />
-            Segunda Tela • {completedCount}/{route.stops.length}
+            {t("ui.map.route_second_screen", "Segunda Tela")} • {completedCount}/
+            {route.stops.length}
           </span>
           <div className="flex items-center gap-1">
             <button
@@ -154,12 +155,12 @@ export function RoutePlannerDrawer({
               onClick={() => setSecondScreen(false)}
               className="cursor-pointer rounded border border-white/20 bg-white/5 px-2 py-1 text-[11px] font-semibold text-white/90 hover:bg-white hover:text-[#141026]"
             >
-              Lista
+              {t("ui.route.list_view", "Lista")}
             </button>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Finalizar rota"
+              aria-label={t("ui.map.route_finish", "Finalizar rota")}
               className="cursor-pointer rounded border border-white/20 bg-white/5 p-1 text-white/80 hover:bg-white/15 hover:text-white"
             >
               <X className="size-4" />
@@ -170,20 +171,24 @@ export function RoutePlannerDrawer({
         {allDone ? (
           <div className="rounded border border-emerald-400/40 bg-emerald-500/15 p-4 text-center">
             <div className="font-gta text-lg font-bold tracking-wide text-emerald-300 uppercase">
-              Rota concluída
+              {t("ui.route.completed", "Rota concluída")}
             </div>
             <button
               type="button"
               onClick={onClose}
               className="mt-3 w-full cursor-pointer rounded bg-white py-2.5 text-sm font-bold text-[#141026]"
             >
-              Fechar
+              {t("ui.common.close", "Fechar")}
             </button>
           </div>
         ) : (
           <div className="flex flex-col gap-3 rounded border border-white/15 bg-white/[0.04] p-3.5">
             <div className="font-gta flex items-center justify-between text-xs font-bold tracking-wider text-white/60 uppercase">
-              <span>PARADA {nextPendingStop.order}</span>
+              <span>
+                {t("ui.route.stop_label", `PARADA ${nextPendingStop.order}`, {
+                  order: nextPendingStop.order,
+                })}
+              </span>
               <span>{nextPendingStop.regionNamePt ?? "Leonida"}</span>
             </div>
             <button
@@ -210,7 +215,7 @@ export function RoutePlannerDrawer({
               className="font-gta inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded bg-white text-sm font-extrabold tracking-wider text-[#141026] uppercase shadow transition hover:bg-sky-200"
             >
               <Check className="size-4" />
-              Concluir e próxima
+              {t("ui.route.complete_next", "Concluir e próxima")}
             </button>
           </div>
         )}
@@ -245,8 +250,8 @@ export function RoutePlannerDrawer({
           <button
             type="button"
             onClick={() => void handleShareRoute()}
-            title="Copiar link da rota"
-            aria-label="Copiar link da rota"
+            title={t("ui.route.share_link", "Copiar link da rota")}
+            aria-label={t("ui.route.share_link", "Copiar link da rota")}
             className="cursor-pointer rounded border border-white/20 bg-white/5 p-1.5 text-white/80 transition hover:bg-white hover:text-[#141026]"
           >
             {copiedRouteLink ? (
@@ -259,8 +264,8 @@ export function RoutePlannerDrawer({
           <button
             type="button"
             onClick={() => setSecondScreen(true)}
-            title="Segunda Tela"
-            aria-label="Abrir modo segunda tela"
+            title={t("ui.map.route_second_screen", "Segunda Tela")}
+            aria-label={t("ui.route.open_second_screen", "Abrir modo segunda tela")}
             className="cursor-pointer rounded border border-white/20 bg-white/5 p-1.5 text-white/80 transition hover:bg-white hover:text-[#141026]"
           >
             <Smartphone className="size-3.5" />
@@ -269,8 +274,16 @@ export function RoutePlannerDrawer({
           <button
             type="button"
             onClick={() => setMinimized((prev) => !prev)}
-            title={minimized ? "Expandir" : "Minimizar"}
-            aria-label={minimized ? "Expandir rota" : "Minimizar rota"}
+            title={
+              minimized
+                ? t("ui.map.maximize", "Expandir")
+                : t("ui.map.minimize", "Minimizar")
+            }
+            aria-label={
+              minimized
+                ? t("ui.map.maximize", "Expandir")
+                : t("ui.map.minimize", "Minimizar")
+            }
             className="cursor-pointer rounded border border-white/20 bg-white/5 p-1.5 text-white/80 transition hover:bg-white hover:text-[#141026]"
           >
             {minimized ? (
@@ -283,8 +296,8 @@ export function RoutePlannerDrawer({
           <button
             type="button"
             onClick={onClose}
-            title="Finalizar rota"
-            aria-label="Finalizar rota"
+            title={t("ui.map.route_finish", "Finalizar rota")}
+            aria-label={t("ui.map.route_finish", "Finalizar rota")}
             className="cursor-pointer rounded border border-white/20 bg-white/5 p-1.5 text-white/80 transition hover:bg-red-500/30 hover:text-red-200"
           >
             <X className="size-4" />
@@ -307,7 +320,9 @@ export function RoutePlannerDrawer({
               }`}
             >
               <Eye className="size-3.5 shrink-0" />
-              <span className="truncate">Só pinos da rota</span>
+              <span className="truncate">
+                {t("ui.map.route_only_pins", "Só pinos da rota")}
+              </span>
             </button>
 
             <button
@@ -317,7 +332,9 @@ export function RoutePlannerDrawer({
               className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded border border-white/15 bg-white/[0.06] px-2.5 text-[11px] font-semibold whitespace-nowrap text-white transition hover:border-sky-300/60 hover:bg-sky-400/20 disabled:opacity-40"
             >
               <Sparkles className="size-3.5 shrink-0 text-sky-300" />
-              <span className="truncate">Otimizar ordem</span>
+              <span className="truncate">
+                {t("ui.map.route_optimize", "Otimizar ordem")}
+              </span>
             </button>
           </div>
 
@@ -328,7 +345,7 @@ export function RoutePlannerDrawer({
               type="search"
               value={addQuery}
               onChange={(e) => setAddQuery(e.target.value)}
-              placeholder="Adicionar parada..."
+              placeholder={t("ui.route.add_stop_placeholder", "Adicionar parada...")}
               className="h-8 w-full rounded border border-white/15 bg-black/35 pr-3 pl-8 text-xs text-white placeholder:text-white/40 focus:border-white/60 focus:outline-none"
             />
             {addCandidates.length > 0 && (
@@ -484,7 +501,7 @@ export function RoutePlannerDrawer({
             <div className="mt-1 rounded border border-white/15 bg-white/[0.03] p-2.5">
               <div className="font-gta mb-2 flex items-center gap-1.5 text-xs font-bold tracking-wider text-sky-300 uppercase">
                 <Compass className="size-3.5" />
-                No caminho
+                {t("ui.map.route_nearby_suggestions", "No caminho")}
               </div>
               <div className="flex flex-col gap-1">
                 {nearbySuggestions.slice(0, 5).map((sug) => (
@@ -507,7 +524,7 @@ export function RoutePlannerDrawer({
                       className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border border-white/25 bg-white/10 px-2 py-1 text-[10px] font-bold text-white transition hover:bg-white hover:text-[#141026]"
                     >
                       <Plus className="size-3" />
-                      Add
+                      {t("ui.common.add", "Adicionar")}
                     </button>
                   </div>
                 ))}
@@ -521,7 +538,7 @@ export function RoutePlannerDrawer({
             onClick={onClose}
             className="font-gta mt-1 h-9 w-full cursor-pointer rounded border border-white/20 bg-white/5 text-xs font-bold tracking-wider text-white/85 uppercase transition hover:border-red-400/50 hover:bg-red-500/20 hover:text-red-200"
           >
-            Finalizar rota
+            {t("ui.map.route_finish", "Finalizar rota")}
           </button>
         </div>
       )}

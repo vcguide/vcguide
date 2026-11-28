@@ -4,17 +4,20 @@ import { FastifyAppBuilder } from "./app.js";
 async function bootstrap(): Promise<void> {
   const env = new EnvConfig();
   const builder = new FastifyAppBuilder({ env });
-  const { app, database, cache, initializeDatabase, pruneExpiredTelemetry } =
-    await builder.build();
+  const {
+    app,
+    database,
+    cache,
+    initializeDatabase,
+    markExpiredSessions,
+    pruneExpiredTelemetry,
+  } = await builder.build();
 
   if (env.values.AUTO_MIGRATE) {
-    app.log.info("Executando inicializacao automatica do PostgreSQL (schema + seed JSON)...");
+    app.log.info(
+      "Executando inicializacao automatica do PostgreSQL (schema + seed JSON)..."
+    );
     await initializeDatabase();
-    await Promise.allSettled([
-      cache.deleteByPrefix("pins:"),
-      cache.deleteByPrefix("catalog:"),
-      cache.deleteByPrefix("cheats:"),
-    ]);
     app.log.info("PostgreSQL inicializado e cache público sincronizado com sucesso.");
   }
 
@@ -28,9 +31,29 @@ async function bootstrap(): Promise<void> {
         );
       }
     } catch (error) {
-      app.log.warn({ err: error }, "Falha nao-bloqueante na limpeza de telemetria.");
+      app.log.warn(
+        { err: error },
+        "Falha nao-bloqueante na limpeza de telemetria."
+      );
     }
   };
+  const runSessionExpiration = async () => {
+    try {
+      const expiredCount = await markExpiredSessions();
+      if (expiredCount > 0) {
+        app.log.info(
+          { expiredCount },
+          "Sessoes expiradas marcadas automaticamente no PostgreSQL."
+        );
+      }
+    } catch (error) {
+      app.log.warn(
+        { err: error },
+        "Falha nao-bloqueante ao expirar sessoes vencidas."
+      );
+    }
+  };
+
   const initialPruneTimer = setTimeout(() => void runPruning(), 60_000);
   initialPruneTimer.unref();
   const dailyPruneTimer = setInterval(
@@ -39,9 +62,22 @@ async function bootstrap(): Promise<void> {
   );
   dailyPruneTimer.unref();
 
+  const initialSessionExpireTimer = setTimeout(
+    () => void runSessionExpiration(),
+    30_000
+  );
+  initialSessionExpireTimer.unref();
+  const hourlySessionExpireTimer = setInterval(
+    () => void runSessionExpiration(),
+    60 * 60 * 1000
+  );
+  hourlySessionExpireTimer.unref();
+
   const shutdown = async (signal: string) => {
     clearTimeout(initialPruneTimer);
     clearInterval(dailyPruneTimer);
+    clearTimeout(initialSessionExpireTimer);
+    clearInterval(hourlySessionExpireTimer);
     app.log.info(`Recebido ${signal}, encerrando servidor com segurança...`);
     await app.close();
     await Promise.allSettled([database.close(), cache.close()]);

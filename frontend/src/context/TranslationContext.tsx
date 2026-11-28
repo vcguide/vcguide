@@ -8,7 +8,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { httpClient } from "@/services/api/clients";
+import { publicApi } from "@/services/api/clients";
 
 interface TranslationContextValue {
   language: string;
@@ -80,10 +80,8 @@ export function TranslationProvider({
       }
 
       /* Optionally refresh live JSON dictionary from backend without blocking UI. */
-      void httpClient
-        .get<{ language: string; messages: Record<string, string> }>(
-          `/v1/public/translations/${encodeURIComponent(nextLang)}`
-        )
+      void publicApi
+        .getTranslations(nextLang)
         .then((res) => {
           if (res?.messages) {
             setDictionaries((prev) => ({ ...prev, [res.language]: res.messages }));

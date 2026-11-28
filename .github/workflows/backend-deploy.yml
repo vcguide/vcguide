@@ -81,13 +81,22 @@ jobs:
           chmod 600 ~/.ssh/vps_key
 
           TARGET_IP="${HOST_IP:-198.89.99.42}"
+          if [ -n "${{ secrets.VPS_SSH_KNOWN_HOSTS }}" ]; then
+            echo "${{ secrets.VPS_SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+            chmod 600 ~/.ssh/known_hosts
+            SSH_HOST_CHECK="yes"
+          else
+            touch ~/.ssh/known_hosts
+            chmod 600 ~/.ssh/known_hosts
+            SSH_HOST_CHECK="accept-new"
+          fi
           cat <<EOF > ~/.ssh/config
           Host vps
               HostName $TARGET_IP
               User root
               IdentityFile ~/.ssh/vps_key
-              StrictHostKeyChecking no
-              UserKnownHostsFile /dev/null
+              StrictHostKeyChecking $SSH_HOST_CHECK
+              UserKnownHostsFile ~/.ssh/known_hosts
               ConnectTimeout 20
               ServerAliveInterval 15
               ServerAliveCountMax 3
@@ -126,6 +135,14 @@ jobs:
             if [ -z "$CUR_JWT" ] || [ "$CUR_JWT" = "gta6maps_dev_secret_change_in_production_32chars_min" ] || [ "${#CUR_JWT}" -lt 32 ]; then
               upsert_env "JWT_SECRET" "$(openssl rand -hex 32)"
             fi
+            CUR_PG_PASS=$(grep -E '^POSTGRES_PASSWORD=' .env | head -n1 | cut -d= -f2- || true)
+            if [ -z "$CUR_PG_PASS" ] || [ "$CUR_PG_PASS" = "gta6maps_dev" ]; then
+              upsert_env "POSTGRES_PASSWORD" "$(openssl rand -hex 24)"
+            fi
+            CUR_REDIS_PASS=$(grep -E '^REDIS_PASSWORD=' .env | head -n1 | cut -d= -f2- || true)
+            if [ -z "$CUR_REDIS_PASS" ] || [ "$CUR_REDIS_PASS" = "gta6maps_redis_dev" ]; then
+              upsert_env "REDIS_PASSWORD" "$(openssl rand -hex 24)"
+            fi
             CUR_GF_DB_USER=$(grep -E '^GRAFANA_DB_USER=' .env | head -n1 | cut -d= -f2- || true)
             if [ -z "$CUR_GF_DB_USER" ]; then
               upsert_env "GRAFANA_DB_USER" "gta6maps_grafana_ro"
@@ -158,10 +175,6 @@ jobs:
               '\gexec' \
               "GRANT CONNECT ON DATABASE \"${POSTGRES_DB:-gta6maps_db}\" TO \"${GRAFANA_DB_USER}\";" \
               "GRANT USAGE ON SCHEMA public TO \"${GRAFANA_DB_USER}\";" \
-              "GRANT SELECT ON ALL TABLES IN SCHEMA public TO \"${GRAFANA_DB_USER}\";" \
-              "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO \"${GRAFANA_DB_USER}\";" \
-              "SELECT CASE WHEN to_regclass('public.users') IS NOT NULL THEN format('REVOKE SELECT ON TABLE public.users FROM %I; GRANT SELECT (id, username, display_name, email, role_id, plan, status, first_login, last_login, first_version, last_version, first_platform, last_platform, last_session_id, preferred_language, avatar_url, registered_at, created_at, updated_at) ON TABLE public.users TO %I;', '${GRAFANA_DB_USER}', '${GRAFANA_DB_USER}') END;" \
-              '\gexec' \
               | docker exec -i gta6maps-postgres psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-gta6maps}" -d "${POSTGRES_DB:-gta6maps_db}"
 
             docker compose up -d --build --no-deps backend
@@ -181,6 +194,12 @@ jobs:
               docker logs --tail 60 gta6maps-backend || true
               exit 1
             fi
+
+            printf '%s\n' \
+              "GRANT SELECT ON ALL TABLES IN SCHEMA public TO \"${GRAFANA_DB_USER}\";" \
+              "REVOKE SELECT ON TABLE public.users FROM \"${GRAFANA_DB_USER}\";" \
+              "GRANT SELECT (id, username, display_name, email, role_id, plan, status, first_login, last_login, first_version, last_version, first_platform, last_platform, last_session_id, preferred_language, avatar_url, registered_at, created_at, updated_at) ON TABLE public.users TO \"${GRAFANA_DB_USER}\";" \
+              | docker exec -i gta6maps-postgres psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-gta6maps}" -d "${POSTGRES_DB:-gta6maps_db}"
 
             curl -fsS "http://127.0.0.1:3401/v1/public/health?strict=1"
             echo ""

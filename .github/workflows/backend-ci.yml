@@ -21,6 +21,31 @@ jobs:
     name: Lint, Typecheck, Testes & Build (Back-End)
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: gta6maps
+          POSTGRES_PASSWORD: gta6maps_ci_password
+          POSTGRES_DB: gta6maps
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U gta6maps -d gta6maps"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
     defaults:
       run:
         working-directory: backend
@@ -45,7 +70,14 @@ jobs:
       - name: TypeScript Typecheck
         run: npm run typecheck
 
-      - name: Testes Unitarios & Integracao Fastify (Vitest)
+      - name: Testes Unitarios & Integracao PG16/Redis7 (Vitest)
+        env:
+          NODE_ENV: test
+          RUN_INTEGRATION_TESTS: "1"
+          DATABASE_URL: postgresql://gta6maps:gta6maps_ci_password@127.0.0.1:5432/gta6maps
+          REDIS_URL: redis://127.0.0.1:6379
+          JWT_SECRET: ci_vitest_super_secret_key_32_characters_long
+          AUTO_MIGRATE: "false"
         run: npm test
 
       - name: Build de Producao (tsup)

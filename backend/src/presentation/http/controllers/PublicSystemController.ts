@@ -1,17 +1,27 @@
 import { createHash } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import type { ITranslationService } from "../../../domain/interfaces/index.js";
-import type { HealthService } from "../../../services/HealthService.js";
-import type { PublicCatalogService } from "../../../services/PublicCatalogService.js";
+import { z } from "zod";
+import type {
+  IHealthService,
+  IPublicCatalogService,
+  ITranslationService,
+} from "../../../domain/interfaces/index.js";
+import { isIfNoneMatchSatisfied } from "../helpers/httpCaching.js";
+import { parseOrThrow } from "../helpers/parseOrThrow.js";
+import { resolveRequestLang } from "../helpers/resolveRequestLang.js";
+
+export const TranslationLangParamSchema = z.object({
+  lang: z.string().trim().min(2).max(20),
+});
 
 export class PublicSystemController {
-  private readonly healthService: HealthService;
-  private readonly catalogService: PublicCatalogService;
+  private readonly healthService: IHealthService;
+  private readonly catalogService: IPublicCatalogService;
   private readonly translator: ITranslationService;
 
   constructor(
-    healthService: HealthService,
-    catalogService: PublicCatalogService,
+    healthService: IHealthService,
+    catalogService: IPublicCatalogService,
     translator: ITranslationService
   ) {
     this.healthService = healthService;
@@ -57,7 +67,7 @@ export class PublicSystemController {
     reply
       .header("Cache-Control", "public, max-age=120, stale-while-revalidate=600")
       .header("ETag", etag);
-    if (request.headers["if-none-match"] === etag) {
+    if (isIfNoneMatchSatisfied(request.headers["if-none-match"], etag)) {
       return reply.code(304).send();
     }
     return reply.code(200).send(snapshot);
@@ -71,6 +81,30 @@ export class PublicSystemController {
   public getAssets = async (_request: FastifyRequest, reply: FastifyReply) => {
     const assets = await this.catalogService.getAssets();
     return reply.code(200).send(assets);
+  };
+
+  public getCategories = async (_request: FastifyRequest, reply: FastifyReply) => {
+    const snapshot = await this.catalogService.getConfigSnapshot();
+    const categories = [...snapshot.categories.categories].sort(
+      (a, b) => a.sortOrder - b.sortOrder
+    );
+    return reply.code(200).send({
+      categories,
+      totalCount: categories.length,
+      timestamp: Date.now(),
+    });
+  };
+
+  public getRegions = async (_request: FastifyRequest, reply: FastifyReply) => {
+    const snapshot = await this.catalogService.getConfigSnapshot();
+    const regions = [...snapshot.regions.regions].sort(
+      (a, b) => a.sortOrder - b.sortOrder
+    );
+    return reply.code(200).send({
+      regions,
+      totalCount: regions.length,
+      timestamp: Date.now(),
+    });
   };
 
   public listTranslations = async (
@@ -90,7 +124,15 @@ export class PublicSystemController {
     request: FastifyRequest<{ Params: { lang: string } }>,
     reply: FastifyReply
   ) => {
-    const resolved = this.translator.resolveLanguage(request.params.lang);
+    const reqLang = resolveRequestLang(request, this.translator);
+    const params = parseOrThrow(
+      TranslationLangParamSchema,
+      request.params,
+      this.translator,
+      reqLang,
+      "params"
+    );
+    const resolved = this.translator.resolveLanguage(params.lang);
     const messages = this.translator.getDictionary(resolved);
     return reply.code(200).send({
       language: resolved,

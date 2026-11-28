@@ -10,6 +10,8 @@ const assetsConfig = JSON.parse(fs.readFileSync(configPath, "utf-8"));
 const requiredPaths = [
   assetsConfig.sprites.atlasJson,
   assetsConfig.sprites.atlasImage,
+  ...(assetsConfig.sprites.atlas1xJson ? [assetsConfig.sprites.atlas1xJson] : []),
+  ...(assetsConfig.sprites.atlas1xImage ? [assetsConfig.sprites.atlas1xImage] : []),
   assetsConfig.branding.logoLight,
   assetsConfig.branding.logoDark,
   assetsConfig.branding.ogFallbackImage,

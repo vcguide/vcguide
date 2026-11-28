@@ -13,7 +13,8 @@ declare module "fastify" {
 
 /**
  * Guards private `/v1/*` routes by verifying JWT + Redis/Postgres session
- * and enforcing role/permission RBAC.
+ * and enforcing permission RBAC. Also exposes `optionalAuth` for public routes
+ * that enrich behavior when a valid Bearer session is present.
  */
 export class AuthGuard {
   private readonly tokenVerifier: ITokenVerifier;
@@ -30,13 +31,18 @@ export class AuthGuard {
     request.authUser = user;
   };
 
-  public requireRoles = (allowedRoles: readonly string[]) => {
-    return async (request: FastifyRequest): Promise<void> => {
-      await this.requireAuth(request);
-      if (!request.authUser || !allowedRoles.includes(request.authUser.roleCode)) {
-        throw new ForbiddenError("auth.error.forbidden");
+  public optionalAuth = async (request: FastifyRequest): Promise<void> => {
+    if (!request.headers.authorization) return;
+    try {
+      const user = await this.tokenVerifier.verifyRequest(
+        request.headers.authorization
+      );
+      if (user) {
+        request.authUser = user;
       }
-    };
+    } catch {
+      /* Public endpoints ignore malformed/expired optional credentials */
+    }
   };
 
   public requirePermission = (permission: string) => {

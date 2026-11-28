@@ -63,4 +63,13 @@ export class ChecklistApiService {
       );
     return res.data;
   }
+
+  public async clearChecklist(
+    bearerToken: string
+  ): Promise<ChecklistPayloadDto> {
+    const res = await this.httpClient.delete<
+      ApiEnvelopeDto<ChecklistPayloadDto>
+    >("/v1/checklist", { bearerToken });
+    return res.data;
+  }
 }

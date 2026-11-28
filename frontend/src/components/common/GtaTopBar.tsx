@@ -1,10 +1,11 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ApiProblemError } from "@/services/api/HttpClient";
+import { useTranslation } from "@/context/TranslationContext";
 import { authApi } from "@/services/api/clients";
 import { useAuthStore } from "@/store/useAuthStore";
 
@@ -20,50 +21,48 @@ interface GtaTopBarProps {
   onOpenAuthModal?: () => void;
 }
 
-const STAFF_ROLES = new Set(["moderator", "admin", "owner"]);
-
 export function GtaTopBar({
   activeTab,
   autoHide = false,
   onOpenAuthModal,
 }: GtaTopBarProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const role = useAuthStore((s) => s.role);
   const token = useAuthStore((s) => s.token);
   const setUser = useAuthStore((s) => s.setUser);
-  const clearSession = useAuthStore((s) => s.clearSession);
 
   const [hovered, setHovered] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const hideTimerRef = useRef<number | null>(null);
 
   const effectiveRole = role ?? user?.role ?? null;
+  const effectivePermissions = effectiveRole?.permissions ?? [];
   const isStaff = Boolean(
-    token && effectiveRole && STAFF_ROLES.has(effectiveRole.code)
+    token &&
+      effectiveRole &&
+      (effectivePermissions.includes("*") ||
+        effectivePermissions.includes("admin:ops") ||
+        effectivePermissions.includes("moderation:review") ||
+        (effectivePermissions.length === 0 && (effectiveRole.weight ?? 0) >= 60))
   );
   const profileHref = user ? `/perfil/${encodeURIComponent(user.username)}` : null;
 
-  /* Auto-sync latest role/profile from /v1/me when token exists (picks up role promotions automatically) */
+  /* Auto-sync latest role/profile from /v1/me via shared TanStack Query cache */
+  const { data: freshUser } = useQuery({
+    queryKey: ["me", token],
+    queryFn: () => authApi.getMe(token!),
+    enabled: Boolean(token),
+    staleTime: 60_000,
+    retry: false,
+  });
+
   useEffect(() => {
-    if (!token) return;
-    let cancelled = false;
-    void authApi
-      .getMe(token)
-      .then((freshUser) => {
-        if (!cancelled && freshUser) {
-          setUser(freshUser);
-        }
-      })
-      .catch((err) => {
-        if (!cancelled && err instanceof ApiProblemError && err.problem.status === 401) {
-          clearSession();
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [token, setUser, clearSession]);
+    if (freshUser) {
+      setUser(freshUser);
+    }
+  }, [freshUser, setUser]);
 
   const handleOpenProfileOrAuth = () => {
     setMobileOpen(false);
@@ -102,7 +101,7 @@ export function GtaTopBar({
             : "font-bold text-white/60 hover:text-white"
         }`}
       >
-        Mapa
+        {t("ui.nav.map_short", "Mapa")}
       </Link>
 
       {profileHref ? (
@@ -115,7 +114,7 @@ export function GtaTopBar({
               : "font-bold text-white/60 hover:text-white"
           }`}
         >
-          Perfil
+          {t("ui.nav.profile", "Perfil")}
         </Link>
       ) : (
         <button
@@ -127,7 +126,7 @@ export function GtaTopBar({
               : "font-bold text-white/60 hover:text-white"
           }`}
         >
-          Perfil
+          {t("ui.nav.profile", "Perfil")}
         </button>
       )}
 
@@ -140,7 +139,7 @@ export function GtaTopBar({
             : "font-bold text-white/60 hover:text-white"
         }`}
       >
-        Códigos
+        {t("ui.nav.cheats", "Códigos")}
       </Link>
 
       {isStaff && (
@@ -154,7 +153,7 @@ export function GtaTopBar({
           }`}
         >
           <ShieldCheck className="size-3.5" />
-          Admin
+          {t("ui.nav.admin", "Admin")}
         </Link>
       )}
     </nav>
@@ -196,7 +195,7 @@ export function GtaTopBar({
         onMouseEnter={openHover}
         onMouseLeave={closeHoverDelayed}
         onFocus={openHover}
-        aria-label="Mostrar barra de navegação superior"
+        aria-label={t("ui.nav.show_topbar", "Mostrar barra de navegação superior")}
         className={`fixed top-0 left-1/2 z-40 hidden -translate-x-1/2 cursor-pointer px-6 pt-1.5 pb-2 transition-opacity duration-200 md:block ${
           hovered ? "pointer-events-none opacity-0" : "opacity-100"
         }`}
@@ -231,10 +230,10 @@ export function GtaTopBar({
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            aria-label="Abrir menu de navegação"
+            aria-label={t("ui.nav.open_menu", "Abrir menu de navegação")}
             className="font-gta inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/20 bg-[#141026]/90 px-3 py-1 text-[11px] font-extrabold tracking-wider text-white uppercase shadow-xl backdrop-blur-md"
           >
-            <span>Menu</span>
+            <span>{t("ui.nav.menu", "Menu")}</span>
             <ChevronDown className="size-3.5 text-sky-300" />
           </button>
         ) : (
@@ -248,7 +247,7 @@ export function GtaTopBar({
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                aria-label="Fechar menu"
+                aria-label={t("ui.nav.close_menu", "Fechar menu")}
                 className="cursor-pointer rounded-full p-0.5 text-white/60 hover:text-white"
               >
                 <X className="size-4" />

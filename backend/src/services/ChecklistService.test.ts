@@ -1,188 +1,9 @@
-import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { ConfigRegistry } from "../config/ConfigRegistry.js";
-import type {
-  CategoryCountRecord,
-  ICacheService,
-  IChecklistRepository,
-  IPinRepository,
-  PinDetailRecord,
-  PinSummaryRecord,
-  RegionCountRecord,
-} from "../domain/interfaces/index.js";
+import { createInMemoryMapDeps } from "../test-utils/inMemoryRepos.js";
 import { ChecklistService } from "./ChecklistService.js";
 import { PinService } from "./PinService.js";
 
-export function createInMemoryMapDeps(configDir?: string) {
-  const resolvedDir =
-    configDir ?? path.resolve(import.meta.dirname, "../../../config");
-  const registry = new ConfigRegistry(resolvedDir);
-  const categoriesBySlug = new Map(
-    registry.getCategoriesConfig().categories.map((c) => [c.slug, c])
-  );
-  const regionsBySlug = new Map(
-    registry.getRegionsConfig().regions.map((r) => [r.slug, r])
-  );
-
-  const now = Date.now();
-  const detailRecords: PinDetailRecord[] = registry
-    .getPinsSeedConfig()
-    .pins.map((item, idx) => {
-      const cat = categoriesBySlug.get(item.categorySlug);
-      const reg = regionsBySlug.get(item.regionSlug);
-      const videos = (item.videos ?? []).map((v, vIdx) => ({
-        id: idx * 10 + vIdx + 1,
-        provider: v.provider,
-        videoId: v.videoId,
-        originalUrl: v.originalUrl,
-        startSeconds: v.startSeconds,
-        titlePt: v.titlePt,
-        creatorName: v.creatorName,
-        creatorChannelUrl: v.creatorChannelUrl ?? null,
-        thumbnailUrl: null,
-        votesCount: 1,
-      }));
-      return {
-        id: idx + 1,
-        slug: item.slug,
-        titlePt: item.titlePt,
-        titleEn: item.titleEn ?? null,
-        descriptionPt: item.descriptionPt,
-        howToReachPt: item.howToReachPt ?? null,
-        floridaRefPt: item.floridaRefPt ?? null,
-        screenshotUrl: item.screenshotUrl ?? null,
-        gamePhotoUrl: item.gamePhotoUrl ?? null,
-        realPhotoUrl: item.realPhotoUrl ?? null,
-        categorySlug: item.categorySlug,
-        categoryNamePt: cat?.namePt ?? item.categorySlug,
-        iconKey: cat?.iconKey ?? "landmark",
-        colorHex: cat?.colorHex ?? "#ec4899",
-        regionSlug: item.regionSlug,
-        regionNamePt: reg?.namePt ?? item.regionSlug,
-        x: item.x,
-        y: item.y,
-        elevationHint: item.elevationHint,
-        verified: item.verified,
-        hasVideo: videos.length > 0,
-        videoCount: videos.length,
-        createdAt: now,
-        updatedAt: now,
-        videos,
-      };
-    });
-
-  const userChecklistsMap = new Map<number, Set<number>>();
-  const redisMap = new Map<string, string>();
-
-  const pinRepo: IPinRepository = {
-    listPublishedPins: async (): Promise<PinSummaryRecord[]> =>
-      detailRecords.map((item) => ({
-        id: item.id,
-        slug: item.slug,
-        titlePt: item.titlePt,
-        titleEn: item.titleEn,
-        descriptionPt: item.descriptionPt,
-        categorySlug: item.categorySlug,
-        categoryNamePt: item.categoryNamePt,
-        iconKey: item.iconKey,
-        colorHex: item.colorHex,
-        regionSlug: item.regionSlug,
-        regionNamePt: item.regionNamePt,
-        x: item.x,
-        y: item.y,
-        elevationHint: item.elevationHint,
-        verified: item.verified,
-        hasVideo: item.hasVideo,
-        videoCount: item.videoCount,
-      })),
-    findPublishedBySlug: async (slug) =>
-      detailRecords.find((item) => item.slug === slug) ?? null,
-    findExistingPinIds: async (ids) => {
-      const valid = new Set(detailRecords.map((item) => item.id));
-      return ids.filter((id) => valid.has(id));
-    },
-    listCategoryCounts: async (): Promise<CategoryCountRecord[]> => {
-      const counts = new Map<string, number>();
-      for (const item of detailRecords) {
-        counts.set(item.categorySlug, (counts.get(item.categorySlug) ?? 0) + 1);
-      }
-      return registry.getCategoriesConfig().categories.map((cat) => ({
-        slug: cat.slug,
-        count: counts.get(cat.slug) ?? 0,
-      }));
-    },
-    listRegionCounts: async (): Promise<RegionCountRecord[]> => {
-      const counts = new Map<string, number>();
-      for (const item of detailRecords) {
-        if (!item.regionSlug) continue;
-        counts.set(item.regionSlug, (counts.get(item.regionSlug) ?? 0) + 1);
-      }
-      return registry.getRegionsConfig().regions.map((reg) => ({
-        slug: reg.slug,
-        count: counts.get(reg.slug) ?? 0,
-      }));
-    },
-    updatePinMedia: async (input) => {
-      const target = detailRecords.find((item) => item.slug === input.slug);
-      if (!target) return null;
-      if (input.gamePhotoUrl !== undefined) target.gamePhotoUrl = input.gamePhotoUrl;
-      if (input.realPhotoUrl !== undefined) target.realPhotoUrl = input.realPhotoUrl;
-      if (input.screenshotUrl !== undefined) target.screenshotUrl = input.screenshotUrl;
-      return target;
-    },
-  };
-
-  const checklistRepo: IChecklistRepository = {
-    getFoundPinIds: async (userId) =>
-      [...(userChecklistsMap.get(userId) ?? [])].sort((a, b) => a - b),
-    addFoundPin: async (userId, pinId) => {
-      const set = userChecklistsMap.get(userId) ?? new Set<number>();
-      set.add(pinId);
-      userChecklistsMap.set(userId, set);
-    },
-    removeFoundPin: async (userId, pinId) => {
-      const set = userChecklistsMap.get(userId);
-      if (!set) return false;
-      return set.delete(pinId);
-    },
-    mergeFoundPins: async (userId, pinIds) => {
-      const set = userChecklistsMap.get(userId) ?? new Set<number>();
-      for (const id of pinIds) set.add(id);
-      userChecklistsMap.set(userId, set);
-      return [...set].sort((a, b) => a - b);
-    },
-    replaceFoundPins: async (userId, pinIds) => {
-      const set = new Set<number>(pinIds);
-      userChecklistsMap.set(userId, set);
-      return [...set].sort((a, b) => a - b);
-    },
-  };
-
-  const cache: ICacheService = {
-    key: (...parts) => `gta6maps:${parts.join(":")}`,
-    isCircuitOpen: () => false,
-    getJson: async <T>(k: string) => {
-      const v = redisMap.get(k);
-      return v ? (JSON.parse(v) as T) : null;
-    },
-    setJson: async (k, val) => {
-      redisMap.set(k, JSON.stringify(val));
-    },
-    del: async (k) => {
-      redisMap.delete(k);
-    },
-    deleteByPrefix: async () => 0,
-    checkRateLimit: async (_s, _id, limit) => ({
-      allowed: true,
-      remaining: limit - 1,
-      resetAtEpochMs: Date.now() + 60_000,
-    }),
-    ping: async () => ({ ok: true, latencyMs: 1 }),
-    close: async () => {},
-  };
-
-  return { registry, pinRepo, checklistRepo, cache, redisMap, detailRecords };
-}
+export { createInMemoryMapDeps };
 
 describe("PinService & ChecklistService", () => {
   it("generates GeoJSON pins with numeric IDs & planar coords and caches in Redis", async () => {
@@ -243,5 +64,78 @@ describe("PinService & ChecklistService", () => {
       code: "NOT_FOUND",
       messageKey: "map.pin.not_found",
     });
+  });
+
+  it("coalesces concurrent GeoJSON builds and skips redundant catalog SQL queries", async () => {
+    const deps = createInMemoryMapDeps();
+    let listPublishedCalls = 0;
+    let categoryCountCalls = 0;
+    const origListPublished = deps.pinRepo.listPublishedPins;
+
+    deps.pinRepo.listPublishedPins = async () => {
+      listPublishedCalls += 1;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      return origListPublished();
+    };
+    deps.pinRepo.listCategoryCounts = async () => {
+      categoryCountCalls += 1;
+      return [];
+    };
+
+    const pinService = new PinService(deps.pinRepo, deps.registry, deps.cache);
+    const [a, b, c] = await Promise.all([
+      pinService.getPublishedPinsGeoJson(),
+      pinService.getPublishedPinsGeoJson(),
+      pinService.getPublishedPinsGeoJson(),
+    ]);
+    expect(listPublishedCalls).toBe(1);
+    expect(a.totalCount).toBe(2836);
+    expect(b.contentHash).toBe(a.contentHash);
+    expect(c.contentHash).toBe(a.contentHash);
+
+    const summary = await pinService.getCatalogSummary();
+    expect(categoryCountCalls).toBe(0);
+    expect(summary.totalPins).toBe(2836);
+  });
+
+  it("skips pin validation in cloud_only mode, merges delta only, and invalidates via DEL", async () => {
+    const deps = createInMemoryMapDeps();
+    let findExistingCalls = 0;
+    let mergeCalls = 0;
+    let lastMergedIds: number[] = [];
+    const origFindExisting = deps.pinRepo.findExistingPinIds;
+    const origMerge = deps.checklistRepo.mergeFoundPins;
+
+    deps.pinRepo.findExistingPinIds = async (ids) => {
+      findExistingCalls += 1;
+      return origFindExisting(ids);
+    };
+    deps.checklistRepo.mergeFoundPins = async (userId, ids, foundAt) => {
+      mergeCalls += 1;
+      lastMergedIds = ids;
+      return origMerge(userId, ids, foundAt);
+    };
+
+    const checklistService = new ChecklistService(
+      deps.checklistRepo,
+      deps.pinRepo,
+      deps.cache
+    );
+    await deps.checklistRepo.addFoundPin(2, 3, Date.now());
+
+    const cloudOnly = await checklistService.syncChecklist(2, [1, 2], "cloud_only");
+    expect(cloudOnly.pinIds).toEqual([3]);
+    expect(findExistingCalls).toBe(0);
+
+    const merged = await checklistService.syncChecklist(2, [1, 2, 3], "merge");
+    expect(mergeCalls).toBe(1);
+    expect(lastMergedIds).toEqual([1, 2]);
+    expect(merged.pinIds).toEqual([1, 2, 3]);
+
+    await checklistService.markFound(2, 5);
+    expect(deps.redisMap.has("gta6maps:user:2:checklist")).toBe(false);
+
+    const cleared = await checklistService.clearChecklist(2);
+    expect(cleared.pinIds).toEqual([]);
   });
 });

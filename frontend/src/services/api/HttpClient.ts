@@ -13,14 +13,20 @@ export class ApiProblemError extends Error {
 export interface HttpRequestOptions extends Omit<RequestInit, "body"> {
   body?: unknown;
   bearerToken?: string;
+  timeoutMs?: number;
 }
+
+const DEFAULT_TIMEOUT_MS = 15_000;
 
 /**
  * POO REST client shared between Server Components and Client Components.
- * Enforces strict separation between Frontend and Backend APIs.
+ * Enforces strict separation between Frontend and Backend APIs, request timeouts,
+ * and centralized authenticated 401 session expiration handling.
  */
 export class HttpClient {
   private readonly baseUrl: string;
+  private onUnauthorizedHandler: ((problem: ProblemDetailsDto) => void) | null =
+    null;
 
   constructor(baseUrl?: string) {
     const resolved =
@@ -43,6 +49,12 @@ export class HttpClient {
     }
 
     this.baseUrl = clean;
+  }
+
+  public setOnUnauthorized(
+    handler: ((problem: ProblemDetailsDto) => void) | null
+  ): void {
+    this.onUnauthorizedHandler = handler;
   }
 
   public getBaseUrl(): string {
@@ -90,26 +102,52 @@ export class HttpClient {
   ): Promise<T> {
     const normalizedPath = path.startsWith("/") ? path : `/${path}`;
     const url = `${this.baseUrl}${normalizedPath}`;
-    const headers = new Headers(options.headers);
+    const {
+      body,
+      bearerToken,
+      timeoutMs = DEFAULT_TIMEOUT_MS,
+      signal: userSignal,
+      headers: userHeaders,
+      ...restInit
+    } = options;
 
-    if (options.body !== undefined && !headers.has("Content-Type")) {
+    const headers = new Headers(userHeaders);
+    if (body !== undefined && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
-    if (options.bearerToken) {
-      headers.set("Authorization", `Bearer ${options.bearerToken}`);
+    if (bearerToken) {
+      headers.set("Authorization", `Bearer ${bearerToken}`);
+    }
+
+    const timeoutSignal =
+      timeoutMs > 0 &&
+      typeof AbortSignal !== "undefined" &&
+      typeof AbortSignal.timeout === "function"
+        ? AbortSignal.timeout(timeoutMs)
+        : undefined;
+
+    let signal: AbortSignal | undefined = userSignal ?? timeoutSignal;
+    if (
+      userSignal &&
+      timeoutSignal &&
+      typeof AbortSignal.any === "function"
+    ) {
+      signal = AbortSignal.any([userSignal, timeoutSignal]);
     }
 
     const response = await fetch(url, {
-      ...options,
+      ...restInit,
       headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      signal,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
     });
 
     if (!response.ok) {
       const contentType = response.headers.get("content-type") ?? "";
+      let problem: ProblemDetailsDto;
       if (contentType.includes("json")) {
         const parsed = (await response.json()) as Partial<ProblemDetailsDto>;
-        throw new ApiProblemError({
+        problem = {
           type: parsed.type ?? "about:blank",
           title: parsed.title ?? response.statusText,
           status: parsed.status ?? response.status,
@@ -121,18 +159,25 @@ export class HttpClient {
           timestamp: parsed.timestamp ?? Date.now(),
           invalidParams: parsed.invalidParams,
           errors: parsed.errors,
-        });
+        };
+      } else {
+        problem = {
+          type: "about:blank",
+          title: response.statusText || "Erro HTTP",
+          status: response.status,
+          detail: `Falha na requisição para ${normalizedPath} (HTTP ${response.status})`,
+          code: "HTTP_ERROR",
+          instance: normalizedPath,
+          incidentId: "unknown",
+          timestamp: Date.now(),
+        };
       }
-      throw new ApiProblemError({
-        type: "about:blank",
-        title: response.statusText || "Erro HTTP",
-        status: response.status,
-        detail: `Falha na requisição para ${normalizedPath} (HTTP ${response.status})`,
-        code: "HTTP_ERROR",
-        instance: normalizedPath,
-        incidentId: "unknown",
-        timestamp: Date.now(),
-      });
+
+      if (problem.status === 401 && Boolean(bearerToken)) {
+        this.onUnauthorizedHandler?.(problem);
+      }
+
+      throw new ApiProblemError(problem);
     }
 
     if (

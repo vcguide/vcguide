@@ -1,13 +1,13 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { ValidationError } from "../../../domain/errors/AppError.js";
 import type {
-  ITokenVerifier,
+  IGeoIpResolver,
+  IMessageResponseBuilder,
+  ITelemetryService,
   ITranslationService,
 } from "../../../domain/interfaces/index.js";
-import type { GeoIpResolver } from "../../../services/GeoIpResolver.js";
-import type { TelemetryService } from "../../../services/TelemetryService.js";
 import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
+import { parseOrThrow } from "../helpers/parseOrThrow.js";
 import { resolveRequestLang } from "../helpers/resolveRequestLang.js";
 
 const TelemetryEventSchema = z.object({
@@ -25,84 +25,74 @@ const TelemetryEventSchema = z.object({
   createdAt: z.number().int().positive().optional(),
 });
 
-const IngestTelemetryBodySchema = z.object({
+export const IngestTelemetryBodySchema = z.object({
   sessionKey: z.string().trim().min(4).max(64),
   events: z.array(TelemetryEventSchema).min(1).max(50),
 });
 
 export class TelemetryController {
-  private readonly telemetryService: TelemetryService;
-  private readonly geoIpResolver: GeoIpResolver;
-  private readonly tokenVerifier: ITokenVerifier;
+  private readonly telemetryService: ITelemetryService;
+  private readonly geoIpResolver: IGeoIpResolver;
   private readonly translator: ITranslationService;
-  private readonly messages: MessageResponseBuilder;
+  private readonly messages: IMessageResponseBuilder;
 
   constructor(
-    telemetryService: TelemetryService,
-    geoIpResolver: GeoIpResolver,
-    tokenVerifier: ITokenVerifier,
-    translator: ITranslationService
+    telemetryService: ITelemetryService,
+    geoIpResolver: IGeoIpResolver,
+    translator: ITranslationService,
+    messages?: IMessageResponseBuilder
   ) {
     this.telemetryService = telemetryService;
     this.geoIpResolver = geoIpResolver;
-    this.tokenVerifier = tokenVerifier;
     this.translator = translator;
-    this.messages = new MessageResponseBuilder(translator);
+    this.messages = messages ?? new MessageResponseBuilder(translator);
   }
 
   public ingestEvents = async (request: FastifyRequest, reply: FastifyReply) => {
-    const parsed = IngestTelemetryBodySchema.safeParse(request.body ?? {});
-    if (!parsed.success) {
-      throw new ValidationError(
-        undefined,
-        parsed.error.issues.map((issue) => ({
-          name: issue.path.join(".") || "body",
-          reason: issue.message,
-        }))
-      );
-    }
-
-    const authUser = await this.tokenVerifier.verifyRequest(
-      request.headers.authorization
-    );
-    const headerCountry =
-      (request.headers["cf-ipcountry"] as string | undefined) ??
-      (request.headers["x-geo-country"] as string | undefined);
-    const headerCity =
-      (request.headers["cf-ipcity"] as string | undefined) ??
-      (request.headers["x-geo-city"] as string | undefined);
-    const headerLat = Number(
-      request.headers["cf-iplatitude"] ?? request.headers["x-geo-lat"]
-    );
-    const headerLon = Number(
-      request.headers["cf-iplongitude"] ?? request.headers["x-geo-lon"]
+    const lang = resolveRequestLang(request, this.translator);
+    const body = parseOrThrow(
+      IngestTelemetryBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
     );
 
-    const geo = headerCountry
+    const cfCountryRaw = request.headers["cf-ipcountry"] as string | undefined;
+    const cfCountry =
+      cfCountryRaw &&
+      /^[A-Za-z]{2}$/.test(cfCountryRaw.trim()) &&
+      !["XX", "T1"].includes(cfCountryRaw.trim().toUpperCase())
+        ? cfCountryRaw.trim().toUpperCase()
+        : null;
+    const headerCity = request.headers["cf-ipcity"] as string | undefined;
+    const headerLat = Number(request.headers["cf-iplatitude"]);
+    const headerLon = Number(request.headers["cf-iplongitude"]);
+
+    const geo = cfCountry
       ? {
-        countryCode: headerCountry.slice(0, 8).toUpperCase(),
-        city: headerCity ? headerCity.slice(0, 100) : null,
-        lat: Number.isFinite(headerLat) ? headerLat : null,
-        lon: Number.isFinite(headerLon) ? headerLon : null,
-      }
+          countryCode: cfCountry,
+          city: headerCity ? headerCity.slice(0, 100) : null,
+          lat: Number.isFinite(headerLat) ? headerLat : null,
+          lon: Number.isFinite(headerLon) ? headerLon : null,
+        }
       : await this.geoIpResolver.resolve(request.ip);
 
     const result = await this.telemetryService.ingestEvents({
-      sessionKey: parsed.data.sessionKey,
-      userId: authUser?.id ?? null,
+      sessionKey: body.sessionKey,
+      userId: request.authUser?.id ?? null,
       countryCode: geo.countryCode,
       city: geo.city,
       geoLat: geo.lat,
       geoLon: geo.lon,
       userAgent: request.headers["user-agent"],
-      events: parsed.data.events,
+      events: body.events,
     });
 
     return reply.code(202).send(
       this.messages.build({
         code: "TELEMETRY_ACCEPTED",
         messageKey: "telemetry.accepted",
-        lang: resolveRequestLang(request, this.translator),
+        lang,
         data: result,
       })
     );

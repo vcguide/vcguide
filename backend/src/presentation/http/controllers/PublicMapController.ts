@@ -1,13 +1,22 @@
 import { createHash } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { ValidationError } from "../../../domain/errors/AppError.js";
-import type { ITranslationService } from "../../../domain/interfaces/index.js";
-import type { PinService } from "../../../services/PinService.js";
+import type {
+  IConfigProvider,
+  IMessageResponseBuilder,
+  IPinService,
+  ITranslationService,
+} from "../../../domain/interfaces/index.js";
 import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
+import { isIfNoneMatchSatisfied } from "../helpers/httpCaching.js";
+import {
+  buildPaginationMeta,
+  resolvePaginationBounds,
+} from "../helpers/pagination.js";
+import { parseOrThrow } from "../helpers/parseOrThrow.js";
 import { resolveRequestLang } from "../helpers/resolveRequestLang.js";
 
-const PinsQuerySchema = z.object({
+export const PinsQuerySchema = z.object({
   category: z.string().trim().max(120).optional(),
   region: z.string().trim().max(120).optional(),
   q: z.string().trim().max(160).optional(),
@@ -17,20 +26,14 @@ const PinsQuerySchema = z.object({
     .regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?$/)
     .optional(),
   page: z.coerce.number().int().min(1).max(1000).optional(),
-  limit: z.coerce.number().int().min(1).max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(500).optional(),
 });
 
-const PinSlugParamSchema = z.object({
+export const PinSlugParamSchema = z.object({
   slug: z.string().trim().min(1).max(180),
 });
 
-const UpdatePinMediaBodySchema = z.object({
-  gamePhotoUrl: z.string().trim().max(4000000).nullable().optional(),
-  realPhotoUrl: z.string().trim().max(4000000).nullable().optional(),
-  screenshotUrl: z.string().trim().max(4000000).nullable().optional(),
-});
-
-const OptimizeRouteBodySchema = z.object({
+export const OptimizeRouteBodySchema = z.object({
   startX: z.number().finite().optional(),
   startY: z.number().finite().optional(),
   categorySlug: z.string().trim().max(120).optional(),
@@ -39,7 +42,7 @@ const OptimizeRouteBodySchema = z.object({
   maxStops: z.number().int().min(1).max(60).optional(),
 });
 
-const PlanStreetRouteBodySchema = z.object({
+export const PlanStreetRouteBodySchema = z.object({
   pinIds: z.array(z.number().int().positive()).min(1).max(60).optional(),
   startX: z.number().finite().optional(),
   startY: z.number().finite().optional(),
@@ -52,34 +55,39 @@ const PlanStreetRouteBodySchema = z.object({
 });
 
 export class PublicMapController {
-  private readonly pinService: PinService;
-  private readonly messages: MessageResponseBuilder;
+  private readonly pinService: IPinService;
   private readonly translator: ITranslationService;
+  private readonly messages: IMessageResponseBuilder;
+  private readonly configProvider?: IConfigProvider;
 
-  constructor(pinService: PinService, translator: ITranslationService) {
+  constructor(
+    pinService: IPinService,
+    translator: ITranslationService,
+    messages?: IMessageResponseBuilder,
+    configProvider?: IConfigProvider
+  ) {
     this.pinService = pinService;
     this.translator = translator;
-    this.messages = new MessageResponseBuilder(translator);
+    this.messages = messages ?? new MessageResponseBuilder(translator);
+    this.configProvider = configProvider;
   }
 
   public listPins = async (request: FastifyRequest, reply: FastifyReply) => {
-    const parsed = PinsQuerySchema.safeParse(request.query ?? {});
-    if (!parsed.success) {
-      throw new ValidationError(
-        undefined,
-        parsed.error.issues.map((issue) => ({
-          name: issue.path.join(".") || "query",
-          reason: issue.message,
-        }))
-      );
-    }
+    const lang = resolveRequestLang(request, this.translator);
+    const query = parseOrThrow(
+      PinsQuerySchema,
+      request.query ?? {},
+      this.translator,
+      lang,
+      "query"
+    );
 
     let bboxParsed:
       | { minX: number; minY: number; maxX: number; maxY: number }
       | undefined;
 
-    if (parsed.data.bbox) {
-      const [minX, minY, maxX, maxY] = parsed.data.bbox.split(",").map(Number);
+    if (query.bbox) {
+      const [minX, minY, maxX, maxY] = query.bbox.split(",").map(Number);
       if (
         minX !== undefined &&
         minY !== undefined &&
@@ -91,46 +99,44 @@ export class PublicMapController {
     }
 
     const collection = await this.pinService.getPublishedPinsGeoJson({
-      category: parsed.data.category,
-      region: parsed.data.region,
-      q: parsed.data.q,
+      category: query.category,
+      region: query.region,
+      q: query.q,
       bbox: bboxParsed,
     });
 
-    const isPaginated =
-      parsed.data.page !== undefined || parsed.data.limit !== undefined;
+    const paginationCfg = this.configProvider?.getAppConfig().pagination;
+    const defaultPageSize = paginationCfg?.defaultPageSize ?? 50;
+    const maxPageSize = paginationCfg?.maxPageSize ?? 250;
+
+    const isPaginated = query.page !== undefined || query.limit !== undefined;
     let responseData: Record<string, unknown> = collection as unknown as Record<
       string,
       unknown
     >;
 
     if (isPaginated) {
-      const page = parsed.data.page ?? 1;
-      const limit = parsed.data.limit ?? 50;
-      const start = (page - 1) * limit;
-      const sliced = collection.features.slice(start, start + limit);
+      const { page, limit, offset } = resolvePaginationBounds(
+        query.page,
+        query.limit,
+        defaultPageSize,
+        maxPageSize
+      );
+      const sliced = collection.features.slice(offset, offset + limit);
       const totalItems = collection.features.length;
-      const totalPages = Math.max(1, Math.ceil(totalItems / limit));
       responseData = {
         ...collection,
         features: sliced,
-        pagination: {
-          page,
-          limit,
-          totalItems,
-          totalPages,
-          hasNext: page < totalPages,
-        },
+        pagination: buildPaginationMeta(page, limit, totalItems),
       };
     }
 
-    const lang = resolveRequestLang(request, this.translator);
     const contentDigest =
       collection.contentHash ??
       `${collection.totalCount}:${collection.features.length}:${collection.features[0]?.id ?? 0}:${collection.features[collection.features.length - 1]?.id ?? 0}`;
     const etagHash = createHash("sha1")
       .update(
-        `${contentDigest}:${lang}:${parsed.data.category ?? ""}:${parsed.data.region ?? ""}:${parsed.data.q ?? ""}:${parsed.data.bbox ?? ""}:${parsed.data.page ?? ""}:${parsed.data.limit ?? ""}`
+        `${contentDigest}:${lang}:${query.category ?? ""}:${query.region ?? ""}:${query.q ?? ""}:${query.bbox ?? ""}:${query.page ?? ""}:${query.limit ?? ""}`
       )
       .digest("hex")
       .slice(0, 16);
@@ -140,7 +146,7 @@ export class PublicMapController {
       .header("Vary", "Accept-Language, X-Language")
       .header("ETag", etag);
 
-    if (request.headers["if-none-match"] === etag) {
+    if (isIfNoneMatchSatisfied(request.headers["if-none-match"], etag)) {
       return reply.code(304).send();
     }
 
@@ -158,17 +164,21 @@ export class PublicMapController {
     request: FastifyRequest<{ Params: { slug: string } }>,
     reply: FastifyReply
   ) => {
-    const parsed = PinSlugParamSchema.safeParse(request.params);
-    if (!parsed.success) {
-      throw new ValidationError();
-    }
+    const lang = resolveRequestLang(request, this.translator);
+    const params = parseOrThrow(
+      PinSlugParamSchema,
+      request.params,
+      this.translator,
+      lang,
+      "params"
+    );
 
-    const pin = await this.pinService.getPinBySlug(parsed.data.slug);
+    const pin = await this.pinService.getPinBySlug(params.slug);
     return reply.code(200).send(
       this.messages.build({
         code: "MAP_PIN_DETAIL",
         messageKey: "map.pin.loaded",
-        lang: this.resolveLang(request),
+        lang,
         data: { pin },
       })
     );
@@ -183,36 +193,8 @@ export class PublicMapController {
       this.messages.build({
         code: "MAP_CATALOG_SUMMARY",
         messageKey: "map.catalog.loaded",
-        lang: this.resolveLang(request),
+        lang: resolveRequestLang(request, this.translator),
         data: summary,
-      })
-    );
-  };
-
-  public updatePinMedia = async (
-    request: FastifyRequest<{ Params: { slug: string } }>,
-    reply: FastifyReply
-  ) => {
-    const parsedParams = PinSlugParamSchema.safeParse(request.params);
-    const parsedBody = UpdatePinMediaBodySchema.safeParse(request.body ?? {});
-    if (!parsedParams.success || !parsedBody.success) {
-      throw new ValidationError();
-    }
-
-    const pin = await this.pinService.updatePinMedia({
-      slug: parsedParams.data.slug,
-      gamePhotoUrl: parsedBody.data.gamePhotoUrl,
-      realPhotoUrl: parsedBody.data.realPhotoUrl,
-      screenshotUrl: parsedBody.data.screenshotUrl,
-      updatedByUserId: request.authUser?.id ?? null,
-    });
-
-    return reply.code(200).send(
-      this.messages.build({
-        code: "MAP_PIN_MEDIA_UPDATED",
-        messageKey: "map.pin.loaded",
-        lang: this.resolveLang(request),
-        data: { pin },
       })
     );
   };
@@ -221,23 +203,20 @@ export class PublicMapController {
     request: FastifyRequest,
     reply: FastifyReply
   ) => {
-    const parsed = OptimizeRouteBodySchema.safeParse(request.body ?? {});
-    if (!parsed.success) {
-      throw new ValidationError(
-        undefined,
-        parsed.error.issues.map((issue) => ({
-          name: issue.path.join(".") || "body",
-          reason: issue.message,
-        }))
-      );
-    }
+    const lang = resolveRequestLang(request, this.translator);
+    const body = parseOrThrow(
+      OptimizeRouteBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
 
-    const result = await this.pinService.optimizeRoute(parsed.data);
+    const result = await this.pinService.optimizeRoute(body);
     return reply.code(200).send(
       this.messages.build({
         code: "MAP_ROUTE_OPTIMIZED",
         messageKey: "map.route.optimized",
-        lang: this.resolveLang(request),
+        lang,
         messageParams: { stopsCount: result.stopsCount },
         data: result,
       })
@@ -248,30 +227,24 @@ export class PublicMapController {
     request: FastifyRequest,
     reply: FastifyReply
   ) => {
-    const parsed = PlanStreetRouteBodySchema.safeParse(request.body ?? {});
-    if (!parsed.success) {
-      throw new ValidationError(
-        undefined,
-        parsed.error.issues.map((issue) => ({
-          name: issue.path.join(".") || "body",
-          reason: issue.message,
-        }))
-      );
-    }
+    const lang = resolveRequestLang(request, this.translator);
+    const body = parseOrThrow(
+      PlanStreetRouteBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
 
-    const result = await this.pinService.planStreetRoute(parsed.data);
+    const result = await this.pinService.planStreetRoute(body);
+    const isOptimized = body.optimizeOrder !== false;
     return reply.code(200).send(
       this.messages.build({
-        code: "MAP_STREET_ROUTE_PLANNED",
-        messageKey: "map.route.optimized",
-        lang: this.resolveLang(request),
+        code: isOptimized ? "MAP_ROUTE_OPTIMIZED" : "MAP_STREET_ROUTE_PLANNED",
+        messageKey: isOptimized ? "map.route.optimized" : "map.route.planned",
+        lang,
         messageParams: { stopsCount: result.stopsCount },
         data: result,
       })
     );
   };
-
-  private resolveLang(request: FastifyRequest): string {
-    return resolveRequestLang(request, this.translator);
-  }
 }

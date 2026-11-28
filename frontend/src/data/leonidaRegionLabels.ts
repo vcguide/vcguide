@@ -13,6 +13,7 @@ export function buildRegionLabelsGeoJson(
       properties: {
         slug: reg.slug,
         namePt: reg.namePt,
+        nameEn: reg.nameEn,
       },
       geometry: {
         type: "Point",

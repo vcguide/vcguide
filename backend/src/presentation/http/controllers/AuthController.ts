@@ -1,20 +1,22 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { UnauthorizedError, ValidationError } from "../../../domain/errors/AppError.js";
-import type { ITranslationService } from "../../../domain/interfaces/index.js";
-import type { AuthService, RequestClientMeta } from "../../../services/AuthService.js";
+import type {
+  IAuthService,
+  IMessageResponseBuilder,
+  ISessionService,
+  ITranslationService,
+} from "../../../domain/interfaces/index.js";
 import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
+import { ClientMetadataParser } from "../helpers/ClientMetadataParser.js";
+import {
+  buildPaginationMeta,
+  resolvePaginationBounds,
+} from "../helpers/pagination.js";
+import { parseOrThrow } from "../helpers/parseOrThrow.js";
 import { resolveRequestLang } from "../helpers/resolveRequestLang.js";
 
-const ALLOWED_PLATFORMS = new Set([
-  "web_desktop",
-  "web_mobile",
-  "ios",
-  "android",
-  "api",
-]);
-
-const RegisterBodySchema = z.object({
+export const RegisterBodySchema = z.object({
   username: z
     .string()
     .trim()
@@ -35,7 +37,7 @@ const RegisterBodySchema = z.object({
     .optional(),
 });
 
-const LoginBodySchema = z.object({
+export const LoginBodySchema = z.object({
   login: z.string().trim().min(1).max(255),
   password: z.string().min(1).max(128),
   fastLogin: z.boolean().optional(),
@@ -45,50 +47,51 @@ const LoginBodySchema = z.object({
     .optional(),
 });
 
+export const SessionsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(1000).optional(),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+});
+
 export class AuthController {
-  private readonly authService: AuthService;
-  private readonly messages: MessageResponseBuilder;
+  private readonly authService: IAuthService;
+  private readonly sessionService: ISessionService;
   private readonly translator: ITranslationService;
+  private readonly messages: IMessageResponseBuilder;
   private readonly defaultVersion: string;
 
   constructor(
-    authService: AuthService,
+    authService: IAuthService,
+    sessionService: ISessionService,
     translator: ITranslationService,
-    defaultVersion: string
+    defaultVersion: string,
+    messages?: IMessageResponseBuilder
   ) {
     this.authService = authService;
+    this.sessionService = sessionService;
     this.translator = translator;
-    this.messages = new MessageResponseBuilder(translator);
+    this.messages = messages ?? new MessageResponseBuilder(translator);
     this.defaultVersion = defaultVersion;
   }
 
   public register = async (request: FastifyRequest, reply: FastifyReply) => {
-    const parsed = RegisterBodySchema.safeParse(request.body);
-    if (!parsed.success) {
-      throw new ValidationError(
-        undefined,
-        parsed.error.issues.map((issue) => ({
-          name: issue.path.join(".") || "body",
-          reason: this.translator.t(
-            issue.message,
-            this.resolveLang(request),
-            undefined,
-            issue.message
-          ),
-        }))
-      );
-    }
+    const lang = resolveRequestLang(request, this.translator);
+    const body = parseOrThrow(
+      RegisterBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
 
-    const lang = this.resolveLang(request);
-    const meta = this.extractClientMeta(
+    const meta = ClientMetadataParser.extractClientMeta(
       request,
-      parsed.data.version,
-      parsed.data.platform
+      this.defaultVersion,
+      body.version,
+      body.platform
     );
     const user = await this.authService.register(
       {
-        ...parsed.data,
-        preferredLanguage: parsed.data.preferredLanguage ?? lang,
+        ...body,
+        preferredLanguage: body.preferredLanguage ?? lang,
       },
       meta
     );
@@ -105,24 +108,21 @@ export class AuthController {
   };
 
   public login = async (request: FastifyRequest, reply: FastifyReply) => {
-    const parsed = LoginBodySchema.safeParse(request.body);
-    if (!parsed.success) {
-      throw new ValidationError(
-        undefined,
-        parsed.error.issues.map((issue) => ({
-          name: issue.path.join(".") || "body",
-          reason: issue.message,
-        }))
-      );
-    }
-
-    const lang = this.resolveLang(request);
-    const meta = this.extractClientMeta(
-      request,
-      parsed.data.version,
-      parsed.data.platform
+    const lang = resolveRequestLang(request, this.translator);
+    const body = parseOrThrow(
+      LoginBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
     );
-    const result = await this.authService.login(parsed.data, meta);
+
+    const meta = ClientMetadataParser.extractClientMeta(
+      request,
+      this.defaultVersion,
+      body.version,
+      body.platform
+    );
+    const result = await this.authService.login(body, meta);
 
     return reply.code(200).send(
       this.messages.build({
@@ -140,7 +140,7 @@ export class AuthController {
       throw new UnauthorizedError();
     }
 
-    const lang = this.resolveLang(request);
+    const lang = resolveRequestLang(request, this.translator);
     await this.authService.logout(request.authUser.sessionUuid);
 
     return reply.code(200).send(
@@ -158,8 +158,8 @@ export class AuthController {
       throw new UnauthorizedError();
     }
 
-    const lang = this.resolveLang(request);
-    const renewed = await this.authService.refreshSession(
+    const lang = resolveRequestLang(request, this.translator);
+    const renewed = await this.sessionService.refreshSession(
       request.authUser.sessionUuid
     );
 
@@ -178,8 +178,43 @@ export class AuthController {
       throw new UnauthorizedError();
     }
 
-    const lang = this.resolveLang(request);
-    const sessions = await this.authService.listUserSessions(request.authUser.id);
+    const lang = resolveRequestLang(request, this.translator);
+    const query = parseOrThrow(
+      SessionsQuerySchema,
+      request.query ?? {},
+      this.translator,
+      lang,
+      "query"
+    );
+
+    if (query.page !== undefined || query.limit !== undefined) {
+      const { page, limit, offset } = resolvePaginationBounds(
+        query.page,
+        query.limit,
+        20,
+        100
+      );
+      const paged = await this.sessionService.listUserSessionsPaginated(
+        request.authUser.id,
+        { limit, offset }
+      );
+      return reply.code(200).send(
+        this.messages.build({
+          code: "SESSIONS_LIST",
+          messageKey: "session.list.success",
+          lang,
+          data: {
+            sessions: paged.items,
+            totalCount: paged.total,
+            pagination: buildPaginationMeta(page, limit, paged.total),
+          },
+        })
+      );
+    }
+
+    const sessions = await this.sessionService.listUserSessions(
+      request.authUser.id
+    );
 
     return reply.code(200).send(
       this.messages.build({
@@ -204,8 +239,8 @@ export class AuthController {
       throw new ValidationError("ID de sessão inválido.");
     }
 
-    const lang = this.resolveLang(request);
-    await this.authService.revokeUserSession(request.authUser.id, sessionId);
+    const lang = resolveRequestLang(request, this.translator);
+    await this.sessionService.revokeUserSession(request.authUser.id, sessionId);
 
     return reply.code(200).send(
       this.messages.build({
@@ -217,47 +252,27 @@ export class AuthController {
     );
   };
 
-  private resolveLang(request: FastifyRequest): string {
-    return resolveRequestLang(request, this.translator);
-  }
-
-  private extractClientMeta(
+  public revokeOtherSessions = async (
     request: FastifyRequest,
-    bodyVersion?: string,
-    bodyPlatform?: string
-  ): RequestClientMeta {
-    const proxyHeader =
-      (request.headers["x-proxy-id"] as string | undefined) ??
-      (request.headers["cf-ray"] as string | undefined) ??
-      null;
-    const versionHeader = request.headers["x-app-version"] as string | undefined;
-    const platformHeader = request.headers["x-platform"] as string | undefined;
-    const userAgent =
-      typeof request.headers["user-agent"] === "string"
-        ? request.headers["user-agent"].slice(0, 250)
-        : null;
+    reply: FastifyReply
+  ) => {
+    if (!request.authUser) {
+      throw new UnauthorizedError();
+    }
+    const lang = resolveRequestLang(request, this.translator);
+    const revokedCount = await this.sessionService.revokeOtherSessions(
+      request.authUser.id,
+      request.authUser.sessionUuid
+    );
 
-    const rawPlatform =
-      bodyPlatform ??
-      platformHeader ??
-      (userAgent && /Mobile|Android|iPhone/i.test(userAgent)
-        ? "web_mobile"
-        : "web_desktop");
-    const safePlatform = ALLOWED_PLATFORMS.has(rawPlatform)
-      ? rawPlatform
-      : "web_desktop";
-
-    const safeProxy = proxyHeader ? proxyHeader.trim().slice(0, 120) : null;
-    const safeVersion = (bodyVersion ?? versionHeader ?? this.defaultVersion)
-      .trim()
-      .slice(0, 32) || this.defaultVersion;
-
-    return {
-      ip: (request.ip || "127.0.0.1").slice(0, 45),
-      proxy: safeProxy,
-      version: safeVersion,
-      platform: safePlatform,
-      userAgent,
-    };
-  }
+    return reply.code(200).send(
+      this.messages.build({
+        code: "SESSIONS_OTHERS_REVOKED",
+        messageKey: "session.others_revoked.success",
+        messageParams: { count: revokedCount },
+        lang,
+        data: { revokedCount },
+      })
+    );
+  };
 }

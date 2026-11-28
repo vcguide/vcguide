@@ -1,15 +1,19 @@
-import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "./schema.js";
-import type { HealthProbeResult, IDatabaseClient } from "../../domain/interfaces/index.js";
+import type {
+  AppDatabase,
+  HealthProbeResult,
+  IAppDatabase,
+} from "../../domain/interfaces/index.js";
 
-export type AppDatabase = NodePgDatabase<typeof schema>;
+export type { AppDatabase };
 
 /**
  * POO wrapper around `pg.Pool` and Drizzle ORM enforcing single pool lifecycle,
  * atomic transactions, raw DDL execution, and non-throwing health probes.
  */
-export class PostgresDatabase implements IDatabaseClient {
+export class PostgresDatabase implements IAppDatabase {
   private readonly pool: Pool;
   private readonly db: AppDatabase;
 
@@ -20,6 +24,9 @@ export class PostgresDatabase implements IDatabaseClient {
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 3_000,
       statement_timeout: 10_000,
+    });
+    this.pool.on("error", (err) => {
+      console.error("[PostgresDatabase] Unexpected idle client error:", err.message);
     });
     this.db = drizzle(this.pool, { schema });
   }

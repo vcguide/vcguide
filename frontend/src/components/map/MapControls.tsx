@@ -54,7 +54,9 @@ export function MapControls({
             className="font-gta inline-flex h-9 cursor-pointer items-center gap-1.5 rounded border border-white/20 bg-[#141026]/90 px-3 text-xs font-bold tracking-wider text-white uppercase shadow-lg backdrop-blur-xl transition hover:bg-white hover:text-[#141026]"
           >
             <MapPinPlus className="size-4 text-sky-300" />
-            <span className="hidden sm:inline">+ Marcador</span>
+            <span className="hidden sm:inline">
+              {t("ui.map.add_marker", "+ Marcador")}
+            </span>
           </button>
         )}
 
@@ -63,8 +65,8 @@ export function MapControls({
             <span
               title={
                 syncMode === "synced"
-                  ? "Progresso sincronizado na nuvem"
-                  : "Progresso salvo neste navegador"
+                  ? t("ui.map.cloud_synced_title", "Progresso sincronizado na nuvem")
+                  : t("ui.map.local_saved_title", "Progresso salvo neste navegador")
               }
               className="flex h-full items-center justify-center border-r border-white/10 px-2.5"
             >
@@ -77,7 +79,7 @@ export function MapControls({
 
             <Link
               href={`/perfil/${encodeURIComponent(user.username)}`}
-              title="Abrir perfil"
+              title={t("ui.map.open_profile", "Abrir perfil")}
               className="flex h-full items-center gap-2 px-2.5 text-xs font-bold text-white transition hover:bg-white hover:text-[#141026]"
             >
               <span className="font-gta flex size-5 items-center justify-center rounded bg-gradient-to-br from-[#6d4dd6] to-[#38bdf8] text-[10px] font-extrabold text-white">
@@ -92,8 +94,8 @@ export function MapControls({
               <button
                 type="button"
                 onClick={onLogout}
-                title="Sair da conta"
-                aria-label="Sair da conta"
+                title={t("ui.map.logout", "Sair da conta")}
+                aria-label={t("ui.map.logout", "Sair da conta")}
                 className="flex h-full cursor-pointer items-center justify-center border-l border-white/10 px-2 text-white/65 transition hover:bg-red-500/25 hover:text-red-200"
               >
                 <LogOut className="size-3.5" />
@@ -107,7 +109,7 @@ export function MapControls({
             className="font-gta inline-flex h-9 cursor-pointer items-center gap-1.5 rounded bg-white px-3.5 text-xs font-extrabold tracking-wider text-[#141026] uppercase shadow-lg transition hover:bg-sky-200"
           >
             <UserCircle2 className="size-4" />
-            <span>Entrar</span>
+            <span>{t("ui.auth.login_optional_cta", "Entrar")}</span>
           </button>
         )}
       </div>
@@ -117,7 +119,7 @@ export function MapControls({
         <button
           type="button"
           onClick={onZoomIn}
-          aria-label="Aproximar zoom"
+          aria-label={t("ui.map.zoom_in", "Aproximar zoom")}
           className="flex size-9 cursor-pointer items-center justify-center rounded text-white/85 transition hover:bg-white hover:text-[#141026]"
         >
           <Plus className="size-4" />
@@ -125,7 +127,7 @@ export function MapControls({
         <button
           type="button"
           onClick={onZoomOut}
-          aria-label="Afastar zoom"
+          aria-label={t("ui.map.zoom_out", "Afastar zoom")}
           className="flex size-9 cursor-pointer items-center justify-center rounded text-white/85 transition hover:bg-white hover:text-[#141026]"
         >
           <Minus className="size-4" />

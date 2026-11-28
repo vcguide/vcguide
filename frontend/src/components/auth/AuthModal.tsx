@@ -208,7 +208,7 @@ export function AuthModal({
                   htmlFor="auth-login-input"
                   className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase"
                 >
-                  @Usuário ou E-mail
+                  {t("ui.auth.login_label", "@Usuário ou E-mail")}
                 </label>
                 <div className="relative">
                   <User className="pointer-events-none absolute top-2.5 left-3 size-4 text-white/45" />
@@ -220,7 +220,10 @@ export function AuthModal({
                     autoComplete="username"
                     value={loginInput}
                     onChange={(e) => setLoginInput(e.target.value)}
-                    placeholder="@usuario ou email@exemplo.com"
+                    placeholder={t(
+                      "ui.auth.login_placeholder",
+                      "@usuario ou email@exemplo.com"
+                    )}
                     className="h-9 w-full rounded border border-white/20 bg-black/35 pr-3 pl-9 text-sm text-white placeholder:text-white/35 focus:border-white focus:outline-none"
                   />
                 </div>
@@ -232,7 +235,7 @@ export function AuthModal({
                     htmlFor="auth-register-username"
                     className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase"
                   >
-                    @Usuário
+                    {t("ui.auth.username_label", "@Usuário único")}
                   </label>
                   <div className="relative">
                     <User className="pointer-events-none absolute top-2.5 left-3 size-4 text-white/45" />
@@ -244,7 +247,10 @@ export function AuthModal({
                       autoComplete="username"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
-                      placeholder="@seu_nick"
+                      placeholder={t(
+                        "ui.auth.username_placeholder",
+                        "@seu_nick"
+                      )}
                       className="h-9 w-full rounded border border-white/20 bg-black/35 pr-3 pl-9 text-sm text-white placeholder:text-white/35 focus:border-white focus:outline-none"
                     />
                   </div>
@@ -255,7 +261,7 @@ export function AuthModal({
                     htmlFor="auth-register-email"
                     className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase"
                   >
-                    E-mail
+                    {t("ui.auth.email_label", "E-mail obrigatório")}
                   </label>
                   <div className="relative">
                     <Mail className="pointer-events-none absolute top-2.5 left-3 size-4 text-white/45" />
@@ -267,7 +273,10 @@ export function AuthModal({
                       autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="voce@email.com"
+                      placeholder={t(
+                        "ui.auth.email_placeholder",
+                        "voce@email.com"
+                      )}
                       className="h-9 w-full rounded border border-white/20 bg-black/35 pr-3 pl-9 text-sm text-white placeholder:text-white/35 focus:border-white focus:outline-none"
                     />
                   </div>
@@ -278,7 +287,7 @@ export function AuthModal({
                     htmlFor="auth-register-name"
                     className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase"
                   >
-                    Nome (opcional)
+                    {t("ui.auth.display_name_label", "Nome de exibição (opcional)")}
                   </label>
                   <input
                     id="auth-register-name"
@@ -287,7 +296,10 @@ export function AuthModal({
                     autoComplete="name"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="Ex: Lucia Caminos"
+                    placeholder={t(
+                      "ui.auth.name_placeholder",
+                      "Ex: Lucia Caminos"
+                    )}
                     className="h-9 w-full rounded border border-white/20 bg-black/35 px-3 text-sm text-white placeholder:text-white/35 focus:border-white focus:outline-none"
                   />
                 </div>
@@ -299,7 +311,7 @@ export function AuthModal({
                 htmlFor="auth-password-input"
                 className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase"
               >
-                Senha
+                {t("ui.auth.password_label", "Senha")}
               </label>
               <div className="relative">
                 <Lock className="pointer-events-none absolute top-2.5 left-3 size-4 text-white/45" />
@@ -320,7 +332,10 @@ export function AuthModal({
               </div>
               {tab === "register" && (
                 <p className="mt-1 text-[11px] text-white/50">
-                  Mínimo de 8 caracteres. Use a sugestão de senha forte do navegador.
+                  {t(
+                    "ui.auth.password_hint",
+                    "Mínimo de 8 caracteres. Use a sugestão de senha forte do navegador."
+                  )}
                 </p>
               )}
             </div>
@@ -332,7 +347,9 @@ export function AuthModal({
                 onChange={(e) => setRememberMe(e.target.checked)}
                 className="size-4 cursor-pointer rounded-sm border-white/30 accent-violet-400"
               />
-              <span>Manter conectado neste navegador</span>
+              <span>
+                {t("ui.auth.remember_me", "Manter conectado neste navegador")}
+              </span>
             </label>
 
             {tab === "register" && (
@@ -345,15 +362,17 @@ export function AuthModal({
                   className="mt-0.5 size-4 shrink-0 cursor-pointer rounded-sm border-white/30 accent-violet-400"
                 />
                 <span>
-                  Declaro ter 18 anos ou mais (ou autorização do responsável
-                  legal) e concordo com os{" "}
+                  {t(
+                    "ui.auth.terms_prefix",
+                    "Declaro ter 18 anos ou mais (ou autorização do responsável legal) e concordo com os"
+                  )}{" "}
                   <a
                     href="/termos"
                     target="_blank"
                     rel="noreferrer"
                     className="font-semibold text-sky-300 underline hover:text-white"
                   >
-                    Termos de Uso
+                    {t("ui.consent.terms_link", "Termos de Uso")}
                   </a>
                   ,{" "}
                   <a
@@ -362,16 +381,16 @@ export function AuthModal({
                     rel="noreferrer"
                     className="font-semibold text-sky-300 underline hover:text-white"
                   >
-                    Política de Privacidade
+                    {t("ui.consent.privacy_link", "Política de Privacidade")}
                   </a>{" "}
-                  e{" "}
+                  {t("ui.consent.and", "e")}{" "}
                   <a
                     href="/diretrizes"
                     target="_blank"
                     rel="noreferrer"
                     className="font-semibold text-sky-300 underline hover:text-white"
                   >
-                    Diretrizes da Comunidade
+                    {t("ui.auth.guidelines_link", "Diretrizes da Comunidade")}
                   </a>
                   .
                 </span>
@@ -384,10 +403,10 @@ export function AuthModal({
               className="font-gta mt-1 h-10 w-full cursor-pointer rounded bg-white text-sm font-extrabold tracking-wider text-[#141026] uppercase shadow transition hover:bg-sky-200 disabled:opacity-60"
             >
               {isSubmitting
-                ? "Aguarde..."
+                ? t("ui.common.wait", "Aguarde...")
                 : tab === "login"
-                  ? "Entrar"
-                  : "Criar Conta"}
+                  ? t("ui.auth.tab_login", "Entrar")
+                  : t("ui.auth.tab_register", "Criar Conta")}
             </Button>
           </form>
         </div>

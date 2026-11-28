@@ -1,4 +1,5 @@
-import { extractPgErrorCode } from "../domain/algorithms/SafeUrlValidator.js";
+import { CacheKeys } from "../config/CacheKeys.js";
+import { extractPgErrorCode } from "../infrastructure/database/pgErrors.js";
 import {
   ConflictError,
   ForbiddenError,
@@ -7,19 +8,18 @@ import {
 import type {
   ICacheService,
   IRoleRepository,
+  IRoleService,
   ISessionRepository,
   IUserRepository,
+  PaginatedResult,
+  RoleActorContextDto,
+  RoleHistoryRecord,
   RoleRecord,
 } from "../domain/interfaces/index.js";
 
-export interface RoleActorContext {
-  id: number;
-  roleCode: string;
-  roleWeight: number;
-  permissions: string[];
-}
+export type RoleActorContext = RoleActorContextDto;
 
-export class RoleService {
+export class RoleService implements IRoleService {
   private readonly roleRepo: IRoleRepository;
   private readonly userRepo: IUserRepository;
   private readonly sessionRepo?: ISessionRepository;
@@ -130,14 +130,111 @@ export class RoleService {
     });
 
     /* Immediately invalidate active Redis sessions so role/permission change applies in <1ms */
-    if (this.cache && this.sessionRepo?.listActiveUuidsByUserId) {
+    if (this.cache && this.sessionRepo) {
       const uuids = await this.sessionRepo.listActiveUuidsByUserId(user.id);
       await Promise.all(
-        uuids.map((uuid) => this.cache!.del(this.cache!.key("session", uuid)))
+        uuids.map((uuid) => this.cache!.del(CacheKeys.session(uuid)))
       );
     }
 
     return { username: user.username, roleCode: role.code };
+  }
+
+  public async updateRole(input: {
+    id: number;
+    namePt?: string;
+    nameEn?: string | null;
+    prefix?: string;
+    colorHex?: string;
+    weight?: number;
+    permissions?: string[];
+    isDefault?: boolean;
+    actor?: RoleActorContext;
+  }): Promise<RoleRecord> {
+    const existing = await this.roleRepo.findById(input.id);
+    if (!existing) {
+      throw new NotFoundError("role.error.not_found");
+    }
+    if (input.actor) {
+      this.assertRolePrivilegeBoundary(
+        input.actor,
+        input.weight ?? existing.weight,
+        input.permissions ?? existing.permissions
+      );
+    }
+    const updated = await this.roleRepo.updateRole(input.id, {
+      namePt: input.namePt?.trim(),
+      nameEn: input.nameEn !== undefined ? (input.nameEn?.trim() ?? null) : undefined,
+      prefix: input.prefix,
+      colorHex: input.colorHex,
+      weight: input.weight,
+      permissions: input.permissions,
+      isDefault: input.isDefault,
+    });
+    if (!updated) {
+      throw new NotFoundError("role.error.not_found");
+    }
+    return updated;
+  }
+
+  public async deleteCustomRole(id: number): Promise<void> {
+    const existing = await this.roleRepo.findById(id);
+    if (!existing) {
+      throw new NotFoundError("role.error.not_found");
+    }
+    if (existing.isSystem) {
+      throw new ForbiddenError("role.error.system_immutable");
+    }
+    const deleted = await this.roleRepo.deleteCustomRole(id);
+    if (!deleted) {
+      throw new ConflictError(
+        "role.error.in_use",
+        "Não é possível excluir um cargo que ainda possui usuários vinculados."
+      );
+    }
+  }
+
+  public async revokeRoleFromUser(input: {
+    userId: number;
+    roleCode: string;
+    actorUserId: number;
+    actor?: RoleActorContext;
+    reason?: string;
+  }): Promise<void> {
+    const user = await this.userRepo.findById(input.userId);
+    if (!user) {
+      throw new NotFoundError("user.error.not_found");
+    }
+    const role = await this.roleRepo.findByCode(input.roleCode.trim().toLowerCase());
+    if (!role) {
+      throw new NotFoundError("role.error.not_found");
+    }
+    if (input.actor) {
+      this.assertRolePrivilegeBoundary(input.actor, role.weight, role.permissions);
+    }
+    const revoked = await this.roleRepo.revokeRoleFromUser({
+      userId: user.id,
+      roleId: role.id,
+      actorUserId: input.actorUserId,
+      reason: input.reason ?? null,
+    });
+    if (!revoked) {
+      throw new NotFoundError("role.error.assignment_not_found");
+    }
+    if (this.cache && this.sessionRepo) {
+      const uuids = await this.sessionRepo.listActiveUuidsByUserId(user.id);
+      await Promise.all(
+        uuids.map((uuid) => this.cache!.del(CacheKeys.session(uuid)))
+      );
+    }
+  }
+
+  public async listRoleHistory(options?: {
+    userId?: number;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResult<RoleHistoryRecord>> {
+    return this.roleRepo.listRoleHistory(options);
   }
 
   private assertRolePrivilegeBoundary(

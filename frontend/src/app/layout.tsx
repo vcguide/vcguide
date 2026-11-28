@@ -21,76 +21,78 @@ const barlowCondensed = Barlow_Condensed({
   display: "swap",
 });
 
-const appUrl = (
-  process.env.NEXT_PUBLIC_APP_URL ?? "https://gta6maps.198.89.99.42.sslip.io"
-).replace(/\/+$/, "");
-const appConfig = LocalConfigLoader.getAppConfig();
-const themeConfig = LocalConfigLoader.getThemeConfig();
-const assetsConfig = LocalConfigLoader.getAssetsConfig();
-const availableLanguages = LocalConfigLoader.getAvailableLocales();
-const initialDictionaries = LocalConfigLoader.getAllLocaleDictionaries();
-const initialPinsCount = LocalConfigLoader.getPinsSeedConfig().pins.length;
+function resolveCanonicalUrl(appConfig: ReturnType<typeof LocalConfigLoader.getAppConfig>): string {
+  return (
+    process.env.NEXT_PUBLIC_APP_URL ??
+    appConfig.operationalUrls?.canonicalUrl ??
+    "https://gta6maps.com.br"
+  ).replace(/\/+$/, "");
+}
 
-export const metadata: Metadata = {
-  metadataBase: new URL(appUrl),
-  title: {
-    default: appConfig.seo.defaultTitle,
-    template: appConfig.seo.titleTemplate,
-  },
-  description: appConfig.seo.description,
-  keywords: appConfig.seo.keywords,
-  applicationName: appConfig.brand.name,
-  authors: [{ name: "GTA6 Maps" }],
-  creator: "GTA6 Maps",
-  publisher: "GTA6 Maps",
-  category: "games",
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
+export function generateMetadata(): Metadata {
+  const appUrl = resolveCanonicalUrl(LocalConfigLoader.getAppConfig());
+  const appConfig = LocalConfigLoader.getAppConfig();
+  const assetsConfig = LocalConfigLoader.getAssetsConfig();
+
+  return {
+    metadataBase: new URL(appUrl),
+    title: {
+      default: appConfig.seo.defaultTitle,
+      template: appConfig.seo.titleTemplate,
+    },
+    description: appConfig.seo.description,
+    keywords: appConfig.seo.keywords,
+    applicationName: appConfig.brand.name,
+    authors: [{ name: "GTA6 Maps" }],
+    creator: "GTA6 Maps",
+    publisher: "GTA6 Maps",
+    category: "games",
+    robots: {
       index: true,
       follow: true,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-      "max-video-preview": -1,
-    },
-  },
-  icons: {
-    icon: [
-      { url: assetsConfig.branding.favicon, type: "image/svg+xml" },
-    ],
-    apple: "/assets/brand/apple-touch-icon.png",
-  },
-  manifest: "/manifest.webmanifest",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: appConfig.brand.name,
-  },
-  openGraph: {
-    type: "website",
-    locale: "pt_BR",
-    alternateLocale: ["en_US"],
-    url: appUrl,
-    siteName: appConfig.brand.name,
-    title: appConfig.seo.defaultTitle,
-    description: appConfig.seo.description,
-    images: [
-      {
-        url: assetsConfig.branding.ogFallbackImage,
-        width: 1200,
-        height: 630,
-        alt: "GTA6 Maps — Mapa Interativo de Leonida e Vice City",
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
       },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: appConfig.seo.defaultTitle,
-    description: appConfig.seo.description,
-    images: [assetsConfig.branding.ogFallbackImage],
-  },
-};
+    },
+    icons: {
+      icon: [{ url: assetsConfig.branding.favicon, type: "image/svg+xml" }],
+      apple: "/assets/brand/apple-touch-icon.png",
+    },
+    manifest: "/manifest.webmanifest",
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "black-translucent",
+      title: appConfig.brand.name,
+    },
+    openGraph: {
+      type: "website",
+      locale: "pt_BR",
+      alternateLocale: ["en_US"],
+      url: appUrl,
+      siteName: appConfig.brand.name,
+      title: appConfig.seo.defaultTitle,
+      description: appConfig.seo.description,
+      images: [
+        {
+          url: assetsConfig.branding.ogFallbackImage,
+          width: 1200,
+          height: 630,
+          alt: "GTA6 Maps — Mapa Interativo de Leonida e Vice City",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: appConfig.seo.defaultTitle,
+      description: appConfig.seo.description,
+      images: [assetsConfig.branding.ogFallbackImage],
+    },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -104,6 +106,14 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const appConfig = LocalConfigLoader.getAppConfig();
+  const appUrl = resolveCanonicalUrl(appConfig);
+  const themeConfig = LocalConfigLoader.getThemeConfig();
+  const assetsConfig = LocalConfigLoader.getAssetsConfig();
+  const availableLanguages = LocalConfigLoader.getAvailableLocales();
+  const initialDictionaries = LocalConfigLoader.getAllLocaleDictionaries();
+  const initialPinsCount = LocalConfigLoader.getPinsSeedConfig().pins.length;
+
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [

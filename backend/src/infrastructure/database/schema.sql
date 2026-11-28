@@ -58,6 +58,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_users_username_lower ON users (LOWER(userna
 CREATE UNIQUE INDEX IF NOT EXISTS uq_users_email_lower ON users (LOWER(email));
 CREATE INDEX IF NOT EXISTS idx_users_role_id ON users(role_id);
 CREATE INDEX IF NOT EXISTS idx_users_status_plan ON users(status, plan);
+CREATE INDEX IF NOT EXISTS idx_users_created_at ON users(created_at DESC);
 
 -- 3. USERS_SESSIONS
 CREATE TABLE IF NOT EXISTS users_sessions (
@@ -79,6 +80,7 @@ CREATE TABLE IF NOT EXISTS users_sessions (
     updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
 );
 CREATE INDEX IF NOT EXISTS idx_users_sessions_user_status ON users_sessions(user_id, status);
+CREATE INDEX IF NOT EXISTS idx_users_sessions_user_login ON users_sessions(user_id, login_time DESC);
 CREATE INDEX IF NOT EXISTS idx_users_sessions_expires_at ON users_sessions(expires_at);
 
 DO $$
@@ -225,6 +227,7 @@ CREATE TABLE IF NOT EXISTS pin_videos (
     updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
 );
 CREATE INDEX IF NOT EXISTS idx_pin_videos_pin_status ON pin_videos(pin_id, status);
+CREATE INDEX IF NOT EXISTS idx_pin_videos_pin_approved ON pin_videos(pin_id) WHERE status = 'approved';
 
 CREATE TABLE IF NOT EXISTS pin_submissions (
     id BIGSERIAL PRIMARY KEY,
@@ -241,6 +244,7 @@ CREATE TABLE IF NOT EXISTS pin_submissions (
     reviewed_at BIGINT
 );
 CREATE INDEX IF NOT EXISTS idx_pin_submissions_status_created ON pin_submissions(status, created_at);
+CREATE INDEX IF NOT EXISTS idx_pin_submissions_target_pin_id ON pin_submissions(target_pin_id);
 
 CREATE TABLE IF NOT EXISTS user_checklists (
     id BIGSERIAL PRIMARY KEY,
@@ -249,7 +253,8 @@ CREATE TABLE IF NOT EXISTS user_checklists (
     found_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_user_checklists_user_pin ON user_checklists(user_id, pin_id);
-CREATE INDEX IF NOT EXISTS idx_user_checklists_user_id ON user_checklists(user_id);
+DROP INDEX IF EXISTS idx_user_checklists_user_id;
+CREATE INDEX IF NOT EXISTS idx_user_checklists_pin_id ON user_checklists(pin_id);
 
 CREATE TABLE IF NOT EXISTS cheat_codes (
     id BIGSERIAL PRIMARY KEY,
@@ -359,6 +364,7 @@ CREATE TABLE IF NOT EXISTS user_video_votes (
     created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
     CONSTRAINT uq_user_video_votes_user_video UNIQUE (user_id, video_id)
 );
+CREATE INDEX IF NOT EXISTS idx_user_video_votes_video_id ON user_video_votes(video_id);
 
 CREATE TABLE IF NOT EXISTS user_tip_votes (
     id BIGSERIAL PRIMARY KEY,
@@ -367,3 +373,4 @@ CREATE TABLE IF NOT EXISTS user_tip_votes (
     created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
     CONSTRAINT uq_user_tip_votes_user_tip UNIQUE (user_id, tip_id)
 );
+CREATE INDEX IF NOT EXISTS idx_user_tip_votes_tip_id ON user_tip_votes(tip_id);

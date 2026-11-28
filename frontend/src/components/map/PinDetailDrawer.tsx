@@ -33,6 +33,7 @@ import { ErrorMapper } from "@/services/errors/ErrorMapper";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useMapStore } from "@/store/useMapStore";
 import type {
+  CategoryConfigItemDto,
   PinDetailDto,
   PinFeatureDto,
   PinTipDto,
@@ -42,6 +43,7 @@ import type {
 interface PinDetailDrawerProps {
   selectedFeature: PinFeatureDto | null;
   allPins?: PinFeatureDto[];
+  categories?: CategoryConfigItemDto[];
   foundPinIds: number[];
   providersConfig: VideoProvidersConfigDto;
   onClose: () => void;
@@ -62,6 +64,7 @@ export function buildPinCanonicalPath(feature: PinFeatureDto): string {
 export function PinDetailDrawer({
   selectedFeature,
   allPins = [],
+  categories = [],
   foundPinIds,
   providersConfig,
   onClose,
@@ -74,7 +77,16 @@ export function PinDetailDrawer({
   const { language, t } = useTranslation();
   const queryClient = useQueryClient();
   const token = useAuthStore((s) => s.token);
-  const clearSession = useAuthStore((s) => s.clearSession);
+  const authUser = useAuthStore((s) => s.user);
+  const storedRole = useAuthStore((s) => s.role);
+  const effectivePermissions = storedRole?.permissions ?? authUser?.role?.permissions ?? [];
+  const canModerate = Boolean(
+    token &&
+      (effectivePermissions.includes("*") ||
+        effectivePermissions.includes("moderation:review") ||
+        effectivePermissions.includes("tips:manage") ||
+        effectivePermissions.includes("videos:manage"))
+  );
 
   const customPinPhotos = useMapStore((s) => s.customPinPhotos);
 
@@ -97,6 +109,8 @@ export function PinDetailDrawer({
   const [showTipForm, setShowTipForm] = useState(false);
   const [tipContentInput, setTipContentInput] = useState("");
   const [isSubmittingTip, setIsSubmittingTip] = useState(false);
+  const [votedTipIds, setVotedTipIds] = useState<Set<number>>(() => new Set());
+  const [votedVideoIds, setVotedVideoIds] = useState<Set<number>>(() => new Set());
 
   const slug = selectedFeature?.properties.slug ?? null;
 
@@ -116,7 +130,6 @@ export function PinDetailDrawer({
 
   const handleApiError = (err: unknown, fallback: string) => {
     if (err instanceof ApiProblemError && err.problem.status === 401) {
-      clearSession();
       onOpenAuthModal?.();
     }
     const normalized = ErrorMapper.normalize(err, t);
@@ -144,18 +157,48 @@ export function PinDetailDrawer({
     }
   };
 
-  const handleVoteTip = async (tipId: number) => {
+  const handleToggleVoteTip = async (tipId: number) => {
     if (!token) {
       onOpenAuthModal?.();
       return;
     }
     try {
-      await mapApi.votePinTip(tipId, token);
+      if (votedTipIds.has(tipId)) {
+        await mapApi.unvotePinTip(tipId, token);
+        setVotedTipIds((prev) => {
+          const next = new Set(prev);
+          next.delete(tipId);
+          return next;
+        });
+      } else {
+        await mapApi.votePinTip(tipId, token);
+        setVotedTipIds((prev) => new Set(prev).add(tipId));
+      }
       await queryClient.invalidateQueries({ queryKey: ["pin-tips", slug] });
     } catch (err) {
-      if (err instanceof ApiProblemError && err.problem.status === 401) {
-        clearSession();
-      }
+      handleApiError(err, "Erro ao atualizar voto na dica.");
+    }
+  };
+
+  const handleUpdateTip = async (tipId: number, content: string) => {
+    if (!token) return;
+    try {
+      await mapApi.updatePinTip(tipId, content, token);
+      await queryClient.invalidateQueries({ queryKey: ["pin-tips", slug] });
+      onNotify?.("success", t("pin.tip.updated", "Dica atualizada com sucesso."));
+    } catch (err) {
+      handleApiError(err, "Erro ao atualizar dica.");
+    }
+  };
+
+  const handleDeleteTip = async (tipId: number) => {
+    if (!token) return;
+    try {
+      await mapApi.deletePinTip(tipId, token);
+      await queryClient.invalidateQueries({ queryKey: ["pin-tips", slug] });
+      onNotify?.("success", t("pin.tip.deleted", "Dica removida com sucesso."));
+    } catch (err) {
+      handleApiError(err, "Erro ao excluir dica.");
     }
   };
 
@@ -225,6 +268,7 @@ export function PinDetailDrawer({
   const openingHours = resolvePinOpeningHours({
     categorySlug: props.categorySlug,
     descriptionPt: resolved?.descriptionPt ?? props.descriptionPt,
+    categories,
   });
 
   const handleOpenPhotoEditor = () => {
@@ -309,12 +353,44 @@ export function PinDetailDrawer({
     }
     try {
       await mapApi.voteVideo(videoId, token);
+      setVotedVideoIds((prev) => new Set(prev).add(videoId));
       await queryClient.invalidateQueries({
         queryKey: ["pin-detail", props.slug],
       });
       onNotify?.("success", t("video.voted.success", "Voto registrado!"));
     } catch (err) {
       handleApiError(err, "Não foi possível votar agora.");
+    }
+  };
+
+  const handleUnvoteVideo = async (videoId: number) => {
+    if (!token) return;
+    try {
+      await mapApi.unvoteVideo(videoId, token);
+      setVotedVideoIds((prev) => {
+        const next = new Set(prev);
+        next.delete(videoId);
+        return next;
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["pin-detail", props.slug],
+      });
+      onNotify?.("info", t("video.unvoted.success", "Voto removido do guia."));
+    } catch (err) {
+      handleApiError(err, "Erro ao remover voto.");
+    }
+  };
+
+  const handleDeleteVideo = async (videoId: number) => {
+    if (!token) return;
+    try {
+      await mapApi.deleteVideo(videoId, token);
+      await queryClient.invalidateQueries({
+        queryKey: ["pin-detail", props.slug],
+      });
+      onNotify?.("success", t("video.deleted.success", "Guia em vídeo excluído."));
+    } catch (err) {
+      handleApiError(err, "Erro ao excluir guia em vídeo.");
     }
   };
 
@@ -632,6 +708,8 @@ export function PinDetailDrawer({
                   videos={resolved?.videos ?? []}
                   fallbackCount={props.videoCount}
                   providersConfig={providersConfig}
+                  canDeleteVideos={canModerate}
+                  votedVideoIds={votedVideoIds}
                   showForm={showVideoForm}
                   urlInput={videoUrlInput}
                   titleInput={videoTitleInput}
@@ -651,10 +729,15 @@ export function PinDetailDrawer({
                   onChangeStartSec={setVideoStartSecInput}
                   onSubmitVideo={(e) => void handleSubmitVideoGuide(e)}
                   onVoteVideo={handleVoteVideo}
+                  onUnvoteVideo={handleUnvoteVideo}
+                  onDeleteVideo={handleDeleteVideo}
                 />
 
                 <PinTipsSection
                   tips={pinTips}
+                  currentUsername={authUser?.username}
+                  canModerate={canModerate}
+                  votedTipIds={votedTipIds}
                   showForm={showTipForm}
                   contentInput={tipContentInput}
                   isSubmitting={isSubmittingTip}
@@ -667,7 +750,9 @@ export function PinDetailDrawer({
                   }}
                   onChangeContent={setTipContentInput}
                   onSubmitTip={(e) => void handleSubmitTip(e)}
-                  onVoteTip={(id) => void handleVoteTip(id)}
+                  onToggleVoteTip={(id) => void handleToggleVoteTip(id)}
+                  onUpdateTip={handleUpdateTip}
+                  onDeleteTip={handleDeleteTip}
                 />
               </>
             )}

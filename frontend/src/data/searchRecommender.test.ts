@@ -1,106 +1,80 @@
 import { describe, expect, it } from "vitest";
-import type { PinFeatureDto, RegionConfigItemDto } from "@/types/config";
+import type { PinFeatureDto } from "@/types/config";
 import {
+  computeDecayScore,
   createEmptyBehaviorProfile,
+  matchesPinSearchQuery,
   rankPinsForPlayer,
-  rankRegionsForPlayer,
   recordAffinityInteraction,
 } from "./searchRecommender";
 
+const SAMPLE_PIN: PinFeatureDto = {
+  type: "Feature",
+  id: 10,
+  geometry: { type: "Point", coordinates: [0, 0] },
+  properties: {
+    id: 10,
+    slug: "ocean-view-bar",
+    titlePt: "Bar Ocean View",
+    titleEn: "Ocean View Lounge",
+    descriptionPt: "Bar clássico na avenida principal",
+    categorySlug: "bars",
+    categoryNamePt: "Bares",
+    iconKey: "bars",
+    colorHex: "#ec4899",
+    regionSlug: "vice-beach",
+    regionNamePt: "Vice Beach",
+    x: 2600,
+    y: 1200,
+    elevationHint: "ground",
+    verified: true,
+    hasVideo: false,
+    videoCount: 0,
+  },
+};
+
 describe("searchRecommender", () => {
-  const regions: RegionConfigItemDto[] = [
-    {
-      slug: "vice-city",
-      namePt: "Vice City",
-      nameEn: "Vice City",
-      descriptionPt: "Centro",
-      centerX: 1000,
-      centerY: 1000,
-      defaultZoom: 4,
-      sortOrder: 1,
-    },
-    {
-      slug: "port-gellhorn",
-      namePt: "Port Gellhorn",
-      nameEn: "Port Gellhorn",
-      descriptionPt: "Oeste",
-      centerX: -4500,
-      centerY: 2000,
-      defaultZoom: 4,
-      sortOrder: 2,
-    },
-  ];
+  it("prevents stale affinity count resurrection after long inactivity", () => {
+    const t0 = 1_700_000_000_000;
+    const thirtyDaysLater = t0 + 30 * 24 * 3_600_000;
 
-  const pins: PinFeatureDto[] = [
-    {
-      type: "Feature",
-      id: 1,
-      geometry: { type: "Point", coordinates: [0, 0] },
-      properties: {
-        id: 1,
-        slug: "bar-vice",
-        titlePt: "Vice Lounge Bar",
-        titleEn: "Vice Lounge Bar",
-        descriptionPt: null,
-        categorySlug: "bars",
-        categoryNamePt: "Bares",
-        iconKey: "bars",
-        colorHex: "#ec4899",
-        regionSlug: "vice-city",
-        regionNamePt: "Vice City",
-        x: 1000,
-        y: 1000,
-        elevationHint: "ground",
-        verified: true,
-        hasVideo: false,
-        videoCount: 0,
+    const initial = {
+      ...createEmptyBehaviorProfile(),
+      categoryAffinity: {
+        bars: { count: 25, lastUsedAt: t0 },
       },
-    },
-    {
-      type: "Feature",
+    };
+
+    const decayedBefore = computeDecayScore(
+      initial.categoryAffinity.bars,
+      thirtyDaysLater
+    );
+    expect(decayedBefore).toBeLessThan(0.05);
+
+    const updated = recordAffinityInteraction(initial, {
+      categorySlug: "bars",
+      now: thirtyDaysLater,
+    });
+    expect(updated.categoryAffinity.bars!.count).toBeGreaterThanOrEqual(1);
+    expect(updated.categoryAffinity.bars!.count).toBeLessThan(1.1);
+  });
+
+  it("supports typo tolerance (<=1 edit on tokens >=4 chars) and deterministic tie-breaking", () => {
+    expect(
+      matchesPinSearchQuery(SAMPLE_PIN, "ocena baech", ["ocena", "baech"])
+    ).toBe(true);
+
+    const pin2: PinFeatureDto = {
+      ...SAMPLE_PIN,
       id: 2,
-      geometry: { type: "Point", coordinates: [0, 0] },
-      properties: {
-        id: 2,
-        slug: "gun-gellhorn",
-        titlePt: "Gellhorn Outfitters",
-        titleEn: "Gellhorn Outfitters",
-        descriptionPt: null,
-        categorySlug: "ammu-nation",
-        categoryNamePt: "Lojas de Armas",
-        iconKey: "ammu-nation",
-        colorHex: "#ef4444",
-        regionSlug: "port-gellhorn",
-        regionNamePt: "Port Gellhorn",
-        x: -4500,
-        y: 2000,
-        elevationHint: "ground",
-        verified: true,
-        hasVideo: false,
-        videoCount: 0,
-      },
-    },
-  ];
-
-  it("ranks player's frequently visited regions and recommends unfound pins in favorite categories", () => {
-    const now = Date.now();
-    let profile = createEmptyBehaviorProfile();
-    profile = recordAffinityInteraction(profile, {
-      regionSlug: "port-gellhorn",
-      categorySlug: "ammu-nation",
-      query: "armas",
-      now,
-    });
-    profile = recordAffinityInteraction(profile, {
-      regionSlug: "port-gellhorn",
-      categorySlug: "ammu-nation",
-      now,
-    });
-
-    const rankedRegions = rankRegionsForPlayer(regions, profile, "", now);
-    expect(rankedRegions[0]?.region.slug).toBe("port-gellhorn");
-
-    const recommended = rankPinsForPlayer(pins, [], profile, "", now);
-    expect(recommended[0]?.properties.slug).toBe("gun-gellhorn");
+      properties: { ...SAMPLE_PIN.properties, id: 2, slug: "ocean-view-2" },
+    };
+    const ranked = rankPinsForPlayer(
+      [SAMPLE_PIN, pin2],
+      [],
+      createEmptyBehaviorProfile(),
+      "ocena"
+    );
+    expect(ranked.map((p) => p.id)).toEqual([2, 10]);
   });
 });

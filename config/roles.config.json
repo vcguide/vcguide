@@ -8,7 +8,13 @@
       "prefix": "",
       "colorHex": "#94a3b8",
       "weight": 10,
-      "permissions": ["pins:read", "checklist:own"],
+      "permissions": [
+        "pins:read",
+        "checklist:own",
+        "pins:submit",
+        "videos:submit",
+        "tips:submit"
+      ],
       "isSystem": true,
       "isDefault": true
     },
@@ -24,7 +30,8 @@
         "checklist:own",
         "routes:optimize",
         "pins:submit",
-        "videos:submit"
+        "videos:submit",
+        "tips:submit"
       ],
       "isSystem": true,
       "isDefault": false
@@ -41,6 +48,7 @@
         "checklist:own",
         "pins:submit",
         "videos:submit",
+        "tips:submit",
         "videos:featured",
         "submissions:auto_approve"
       ],
@@ -59,6 +67,7 @@
         "checklist:own",
         "pins:submit",
         "videos:submit",
+        "tips:submit",
         "pins:verify",
         "submissions:auto_approve"
       ],
@@ -77,10 +86,12 @@
         "checklist:own",
         "pins:submit",
         "videos:submit",
+        "tips:submit",
         "moderation:review",
         "pins:verify",
         "pins:manage",
         "videos:manage",
+        "tips:manage",
         "admin:ops"
       ],
       "isSystem": true,
@@ -93,7 +104,22 @@
       "prefix": "[ADMIN]",
       "colorHex": "#ef4444",
       "weight": 90,
-      "permissions": ["*"],
+      "permissions": [
+        "*",
+        "roles:manage",
+        "redis:manage",
+        "pins:publish_direct",
+        "users:manage",
+        "cheats:manage",
+        "tips:manage",
+        "videos:manage",
+        "admin:ops",
+        "moderation:review",
+        "pins:verify",
+        "pins:submit",
+        "videos:submit",
+        "tips:submit"
+      ],
       "isSystem": true,
       "isDefault": false
     },
@@ -104,7 +130,22 @@
       "prefix": "[FUNDADOR]",
       "colorHex": "#c026d3",
       "weight": 100,
-      "permissions": ["*"],
+      "permissions": [
+        "*",
+        "roles:manage",
+        "redis:manage",
+        "pins:publish_direct",
+        "users:manage",
+        "cheats:manage",
+        "tips:manage",
+        "videos:manage",
+        "admin:ops",
+        "moderation:review",
+        "pins:verify",
+        "pins:submit",
+        "videos:submit",
+        "tips:submit"
+      ],
       "isSystem": true,
       "isDefault": false
     }

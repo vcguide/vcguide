@@ -1,6 +1,6 @@
 "use client";
 
-import { HttpClient } from "@/services/api/HttpClient";
+import { httpClient } from "@/services/api/clients";
 
 export interface TelemetryEventPayload {
   eventType:
@@ -81,10 +81,11 @@ export class TelemetryClient {
   private bearerToken: string | null = null;
   private initialized = false;
   private consentListenerAttached = false;
+  private lifecycleListenersAttached = false;
   private readonly apiBaseUrl: string;
 
   constructor(apiBaseUrl?: string) {
-    this.apiBaseUrl = (apiBaseUrl ?? new HttpClient().getBaseUrl()).replace(
+    this.apiBaseUrl = (apiBaseUrl ?? httpClient.getBaseUrl()).replace(
       /\/+$/,
       ""
     );
@@ -161,27 +162,34 @@ export class TelemetryClient {
       });
     }
 
+    if (!this.lifecycleListenersAttached) {
+      this.lifecycleListenersAttached = true;
+      window.addEventListener("pagehide", () => {
+        if (!hasAnalyticsConsent()) return;
+        this.flush(true);
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (!hasAnalyticsConsent()) return;
+        if (document.visibilityState === "hidden") {
+          this.flush(true);
+        } else if (document.visibilityState === "visible") {
+          void this.sendHeartbeat();
+        }
+      });
+      window.addEventListener("error", (ev) => {
+        if (!hasAnalyticsConsent()) return;
+        this.track({
+          eventType: "js_error",
+          metadata: {
+            message: ev.message?.slice(0, 200) ?? "Unknown error",
+            filename: ev.filename?.slice(0, 120) ?? "",
+          },
+        });
+      });
+    }
+
     if (!hasAnalyticsConsent() || this.initialized) return;
     this.initialized = true;
-
-    window.addEventListener("pagehide", () => this.flush(true));
-    document.addEventListener("visibilitychange", () => {
-      if (!hasAnalyticsConsent()) return;
-      if (document.visibilityState === "hidden") {
-        this.flush(true);
-      } else if (document.visibilityState === "visible") {
-        void this.sendHeartbeat();
-      }
-    });
-    window.addEventListener("error", (ev) => {
-      this.track({
-        eventType: "js_error",
-        metadata: {
-          message: ev.message?.slice(0, 200) ?? "Unknown error",
-          filename: ev.filename?.slice(0, 120) ?? "",
-        },
-      });
-    });
 
     /* Initial presence + RTT ping shortly after mount, then every 30s while tab is visible */
     this.initialHeartbeatTimer = window.setTimeout(() => {

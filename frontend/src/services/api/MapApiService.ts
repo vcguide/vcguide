@@ -2,6 +2,7 @@ import type {
   ApiEnvelopeDto,
   CheatCodeDto,
   OptimizedRouteResponseDto,
+  PaginationMetaDto,
   PinDetailDto,
   PinFeatureCollectionDto,
   PinSubmissionDto,
@@ -28,7 +29,7 @@ export interface CatalogSummaryDto {
 
 /**
  * POO REST API service for public map pins, route optimization, cheats,
- * community video guides, voting, and moderation.
+ * community video guides, tips, voting, and moderation.
  */
 export class MapApiService {
   private readonly httpClient: HttpClient;
@@ -48,11 +49,17 @@ export class MapApiService {
     category?: string;
     region?: string;
     q?: string;
+    bbox?: string;
+    page?: number;
+    limit?: number;
   }): Promise<PinFeatureCollectionDto> {
     const params = new URLSearchParams();
     if (filters?.category) params.set("category", filters.category);
     if (filters?.region) params.set("region", filters.region);
     if (filters?.q) params.set("q", filters.q);
+    if (filters?.bbox) params.set("bbox", filters.bbox);
+    if (filters?.page) params.set("page", String(filters.page));
+    if (filters?.limit) params.set("limit", String(filters.limit));
     const qs = params.toString();
     const path = qs ? `/v1/public/pins?${qs}` : "/v1/public/pins";
 
@@ -150,6 +157,12 @@ export class MapApiService {
     };
   }
 
+  public async deleteVideo(videoId: number, token: string): Promise<void> {
+    await this.httpClient.delete(`/v1/videos/${videoId}`, {
+      bearerToken: token,
+    });
+  }
+
   public async voteVideo(
     videoId: number,
     token: string
@@ -160,13 +173,27 @@ export class MapApiService {
     return response.data;
   }
 
+  public async unvoteVideo(
+    videoId: number,
+    token: string
+  ): Promise<{ videoId: number; votesCount: number }> {
+    const response = await this.httpClient.delete<
+      ApiEnvelopeDto<{ videoId: number; votesCount: number }>
+    >(`/v1/videos/${videoId}/vote`, { bearerToken: token });
+    return response.data;
+  }
+
   public async listCheats(filters?: {
     category?: string;
     q?: string;
+    page?: number;
+    limit?: number;
   }): Promise<CheatCodeDto[]> {
     const params = new URLSearchParams();
     if (filters?.category) params.set("category", filters.category);
     if (filters?.q) params.set("q", filters.q);
+    if (filters?.page) params.set("page", String(filters.page));
+    if (filters?.limit) params.set("limit", String(filters.limit));
     const qs = params.toString();
     const path = qs ? `/v1/public/cheats?${qs}` : "/v1/public/cheats";
     const response =
@@ -187,11 +214,52 @@ export class MapApiService {
     return response.data.submissions;
   }
 
+  public async listSubmissionsPaged(
+    token: string,
+    options?: { status?: string; page?: number; limit?: number }
+  ): Promise<{
+    submissions: PinSubmissionDto[];
+    totalCount: number;
+    pagination: PaginationMetaDto;
+  }> {
+    const params = new URLSearchParams();
+    if (options?.status) params.set("status", options.status);
+    params.set("page", String(options?.page ?? 1));
+    params.set("limit", String(options?.limit ?? 20));
+    const response = await this.httpClient.get<
+      ApiEnvelopeDto<{
+        submissions: PinSubmissionDto[];
+        totalCount: number;
+        pagination: PaginationMetaDto;
+      }>
+    >(`/v1/admin/submissions?${params.toString()}`, { bearerToken: token });
+    return response.data;
+  }
+
+  public async getSubmissionById(
+    submissionId: number,
+    token: string
+  ): Promise<PinSubmissionDto> {
+    const response = await this.httpClient.get<
+      ApiEnvelopeDto<{ submission: PinSubmissionDto }>
+    >(`/v1/admin/submissions/${submissionId}`, { bearerToken: token });
+    return response.data.submission;
+  }
+
   public async listMySubmissions(token: string): Promise<PinSubmissionDto[]> {
     const response = await this.httpClient.get<
       ApiEnvelopeDto<{ submissions: PinSubmissionDto[] }>
     >("/v1/me/submissions", { bearerToken: token });
     return response.data.submissions;
+  }
+
+  public async cancelMySubmission(
+    submissionId: number,
+    token: string
+  ): Promise<void> {
+    await this.httpClient.delete(`/v1/me/submissions/${submissionId}`, {
+      bearerToken: token,
+    });
   }
 
   public async reviewSubmission(
@@ -249,6 +317,15 @@ export class MapApiService {
     status: "pending" | "published";
     pinId?: number;
     pinSlug?: string;
+    possibleDuplicates?: Array<{
+      id: number;
+      slug: string;
+      titlePt: string;
+      categorySlug: string;
+      x: number;
+      y: number;
+      distance: number;
+    }>;
   }> {
     const response = await this.httpClient.post<
       ApiEnvelopeDto<{
@@ -256,6 +333,15 @@ export class MapApiService {
         status: "pending" | "published";
         pinId?: number;
         pinSlug?: string;
+        possibleDuplicates?: Array<{
+          id: number;
+          slug: string;
+          titlePt: string;
+          categorySlug: string;
+          x: number;
+          y: number;
+          distance: number;
+        }>;
       }>
     >("/v1/pins/submissions", payload, { bearerToken: token });
     return response.data;
@@ -284,8 +370,27 @@ export class MapApiService {
   ): Promise<PinTipDto> {
     const response = await this.httpClient.post<
       ApiEnvelopeDto<{ tip: PinTipDto }>
-    >(`/v1/pins/${encodeURIComponent(slug)}/tips`, { content }, { bearerToken: token });
+    >(
+      `/v1/pins/${encodeURIComponent(slug)}/tips`,
+      { content },
+      { bearerToken: token }
+    );
     return response.data.tip;
+  }
+
+  public async updatePinTip(
+    tipId: number,
+    content: string,
+    token: string
+  ): Promise<PinTipDto> {
+    const response = await this.httpClient.patch<
+      ApiEnvelopeDto<{ tip: PinTipDto }>
+    >(`/v1/tips/${tipId}`, { content }, { bearerToken: token });
+    return response.data.tip;
+  }
+
+  public async deletePinTip(tipId: number, token: string): Promise<void> {
+    await this.httpClient.delete(`/v1/tips/${tipId}`, { bearerToken: token });
   }
 
   public async votePinTip(
@@ -295,6 +400,16 @@ export class MapApiService {
     const response = await this.httpClient.post<
       ApiEnvelopeDto<{ tipId: number; votesCount: number }>
     >(`/v1/tips/${tipId}/vote`, {}, { bearerToken: token });
+    return response.data;
+  }
+
+  public async unvotePinTip(
+    tipId: number,
+    token: string
+  ): Promise<{ tipId: number; votesCount: number }> {
+    const response = await this.httpClient.delete<
+      ApiEnvelopeDto<{ tipId: number; votesCount: number }>
+    >(`/v1/tips/${tipId}/vote`, { bearerToken: token });
     return response.data;
   }
 }

@@ -11,12 +11,43 @@ describe("CoordinateUtils", () => {
     expect(CoordinateUtils.isWithinBounds({ x: 9000, y: 100 }, bounds)).toBe(false);
   });
 
+  it("clamps lat inside [-89.9, 89.9], handles explicit orientation, and rejects invalid spans", () => {
+    const topLeft = CoordinateUtils.toPlanarIdentity({ x: 0, y: 0 }, bounds, extent);
+    expect(topLeft).toEqual({ lon: -90, lat: 89.9 });
+
+    const gtadbBounds = { minX: -16384, maxX: 16384, minY: -16384, maxY: 16384 };
+    expect(
+      CoordinateUtils.toPlanarIdentity(
+        { x: Number.NaN, y: Number.POSITIVE_INFINITY },
+        gtadbBounds,
+        extent
+      )
+    ).toEqual({ lon: -90, lat: -89.9 });
+
+    expect(
+      CoordinateUtils.toPlanarIdentity(
+        { x: 0, y: 0 },
+        bounds,
+        extent,
+        "cartesian"
+      )
+    ).toEqual({ lon: -90, lat: -89.9 });
+
+    expect(() =>
+      CoordinateUtils.toPlanarIdentity(
+        { x: 0, y: 0 },
+        { minX: 10, maxX: 10, minY: 0, maxY: 100 },
+        extent
+      )
+    ).toThrow(RangeError);
+  });
+
   it("converts game coordinates to planar identity [-90, 90] and back accurately", () => {
     const center = CoordinateUtils.toPlanarIdentity({ x: 4096, y: 4096 }, bounds, extent);
     expect(center).toEqual({ lon: 0, lat: 0 });
 
     const topLeft = CoordinateUtils.toPlanarIdentity({ x: 0, y: 0 }, bounds, extent);
-    expect(topLeft).toEqual({ lon: -90, lat: 90 });
+    expect(topLeft).toEqual({ lon: -90, lat: 89.9 });
 
     const roundTrip = CoordinateUtils.fromPlanarIdentity(
       CoordinateUtils.toPlanarIdentity({ x: 5400, y: 5200 }, bounds, extent),
@@ -33,7 +64,7 @@ describe("CoordinateUtils", () => {
       gtadbBounds,
       extent
     );
-    expect(northEast).toEqual({ lon: 90, lat: 90 });
+    expect(northEast).toEqual({ lon: 90, lat: 89.9 });
     const roundTripGtadb = CoordinateUtils.fromPlanarIdentity(
       CoordinateUtils.toPlanarIdentity({ x: 1409.4, y: 2803.2 }, gtadbBounds, extent),
       gtadbBounds,

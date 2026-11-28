@@ -1,0 +1,646 @@
+import type {
+  AssetsConfig,
+  EnumsConfig,
+  PublicConfigSnapshot,
+} from "../../config/ConfigSchemas.js";
+import type { MapBounds } from "../algorithms/CoordinateUtils.js";
+import type { HealthProbeResult } from "./database.js";
+import type {
+  AdminDatabaseDiagnostics,
+  AdminErrorLogItem,
+  AdminOverviewCounts,
+  AdminPinListFilter,
+  AdminPinRecord,
+  AdminUserDetailRecord,
+  AdminUserItem,
+  CategoryCountRecord,
+  CheatCodeRecord,
+  CreateAdminPinInput,
+  CreateCheatInput,
+  PaginatedResult,
+  PinDetailRecord,
+  PinSubmissionRecord,
+  PinTipRecord,
+  PinVideoRecord,
+  PublicUserProfileRecord,
+  RegionCountRecord,
+  RoleHistoryRecord,
+  RoleRecord,
+  SessionRecord,
+  UpdateAdminPinInput,
+  UpdateCheatInput,
+  UserPersonalDataExport,
+  UserPreferencesRecord,
+} from "./repositories.js";
+import type { AuthenticatedUser, RequestClientMeta } from "./security.js";
+
+export interface HealthReportDto {
+  status: "ok" | "degraded";
+  service: string;
+  timestamp: number;
+  checks: {
+    postgres: HealthProbeResult;
+    redis: HealthProbeResult;
+  };
+}
+
+export interface IHealthService {
+  getHealthReport(): Promise<HealthReportDto>;
+}
+
+export interface IPublicCatalogService {
+  getConfigSnapshot(): Promise<PublicConfigSnapshot>;
+  getEnums(): Promise<EnumsConfig>;
+  getAssets(): Promise<AssetsConfig>;
+}
+
+export interface SafeUserDto {
+  id: number;
+  username: string;
+  displayName: string | null;
+  email: string;
+  plan: string;
+  status: string;
+  avatarUrl: string | null;
+  role: {
+    id: number;
+    code: string;
+    namePt: string;
+    prefix: string;
+    colorHex: string;
+    weight: number;
+  } | null;
+  firstLogin: number | null;
+  lastLogin: number | null;
+  firstIp: string;
+  lastIp: string;
+  registeredIp: string;
+  firstProxy: string | null;
+  lastProxy: string | null;
+  firstVersion: string;
+  lastVersion: string;
+  firstPlatform: string;
+  lastPlatform: string;
+  preferredLanguage: string;
+  registeredAt: number;
+}
+
+export interface CachedSessionPayload {
+  userId: number;
+  username: string;
+  email: string;
+  plan: string;
+  roleId: number;
+  roleCode: string;
+  roleWeight?: number;
+  permissions: string[];
+  roleExpiresAt?: number | null;
+  sessionId: number;
+  sessionUuid: string;
+  expiresAt: number;
+  loginTime: number;
+}
+
+export interface AuthLoginResult {
+  token: string;
+  expiresInSeconds: number;
+  expiresAt: number;
+  user: SafeUserDto;
+  role: {
+    id: number;
+    code: string;
+    namePt: string;
+    prefix: string;
+    colorHex: string;
+    weight: number;
+    permissions: string[];
+  } | null;
+  session: SessionRecord;
+  permissions: string[];
+}
+
+export interface IAuthService {
+  register(
+    input: {
+      username: string;
+      email: string;
+      password: string;
+      displayName?: string;
+      preferredLanguage?: string;
+      fastLogin?: boolean;
+    },
+    meta: RequestClientMeta
+  ): Promise<SafeUserDto>;
+  login(
+    input: {
+      login: string;
+      password: string;
+      fastLogin?: boolean;
+    },
+    meta: RequestClientMeta
+  ): Promise<AuthLoginResult>;
+  logout(sessionUuid: string): Promise<boolean>;
+  validateSession(sessionUuid: string): Promise<AuthenticatedUser | null>;
+}
+
+export interface ISessionService {
+  refreshSession(sessionUuid: string): Promise<{
+    token: string;
+    expiresInSeconds: number;
+    expiresAt: number;
+  }>;
+  listUserSessions(userId: number): Promise<SessionRecord[]>;
+  listUserSessionsPaginated(
+    userId: number,
+    options?: { limit?: number; offset?: number }
+  ): Promise<PaginatedResult<SessionRecord>>;
+  revokeUserSession(userId: number, sessionId: number): Promise<void>;
+  revokeOtherSessions(
+    userId: number,
+    currentSessionUuid: string
+  ): Promise<number>;
+  markExpiredSessions(): Promise<number>;
+}
+
+export interface UserProfileResult {
+  user: SafeUserDto;
+  roles: RoleRecord[];
+  permissions: string[];
+  preferences?: UserPreferencesRecord | null;
+}
+
+export interface IUserAccountService {
+  getProfile(userId: number, sessionUuid?: string): Promise<UserProfileResult>;
+  getUserPreferences(userId: number): Promise<UserPreferencesRecord>;
+  updateUserPreferences(
+    userId: number,
+    input: {
+      preferredLanguage?: string;
+      hideFoundPins?: boolean;
+      fastLogin?: boolean;
+      defaultMapLayer?: string;
+    }
+  ): Promise<SafeUserDto>;
+  updateProfile(
+    userId: number,
+    input: { displayName?: string; avatarUrl?: string | null }
+  ): Promise<SafeUserDto>;
+  changePassword(
+    userId: number,
+    input: { currentPassword: string; newPassword: string }
+  ): Promise<void>;
+  exportPersonalData(userId: number): Promise<UserPersonalDataExport>;
+  deleteAccount(userId: number, currentPassword: string): Promise<void>;
+}
+
+export interface RoleActorContextDto {
+  id: number;
+  roleCode: string;
+  roleWeight: number;
+  permissions: string[];
+}
+
+export interface IRoleService {
+  listRoles(): Promise<RoleRecord[]>;
+  createRole(input: {
+    code: string;
+    namePt: string;
+    nameEn?: string;
+    prefix?: string;
+    colorHex?: string;
+    weight: number;
+    permissions: string[];
+    actor?: RoleActorContextDto;
+  }): Promise<RoleRecord>;
+  updateRole(input: {
+    id: number;
+    namePt?: string;
+    nameEn?: string | null;
+    prefix?: string;
+    colorHex?: string;
+    weight?: number;
+    permissions?: string[];
+    isDefault?: boolean;
+    actor?: RoleActorContextDto;
+  }): Promise<RoleRecord>;
+  deleteCustomRole(id: number): Promise<void>;
+  assignRoleToUser(input: {
+    userId: number;
+    roleCode: string;
+    actorUserId: number;
+    actor?: RoleActorContextDto;
+    reason?: string;
+    expiresAt?: number;
+    makePrimary?: boolean;
+  }): Promise<{ username: string; roleCode: string }>;
+  revokeRoleFromUser(input: {
+    userId: number;
+    roleCode: string;
+    actorUserId: number;
+    actor?: RoleActorContextDto;
+    reason?: string;
+  }): Promise<void>;
+  listRoleHistory(options?: {
+    userId?: number;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResult<RoleHistoryRecord>>;
+}
+
+export interface GeoJsonPinPropertiesDto {
+  id: number;
+  slug: string;
+  titlePt: string;
+  titleEn: string | null;
+  descriptionPt: string | null;
+  categorySlug: string;
+  categoryNamePt: string;
+  iconKey: string;
+  colorHex: string;
+  regionSlug: string | null;
+  regionNamePt: string | null;
+  x: number;
+  y: number;
+  elevationHint: string;
+  verified: boolean;
+  hasVideo: boolean;
+  videoCount: number;
+}
+
+export interface GeoJsonPinFeatureDto {
+  type: "Feature";
+  id: number;
+  geometry: {
+    type: "Point";
+    coordinates: [number, number];
+  };
+  properties: GeoJsonPinPropertiesDto;
+}
+
+export interface GeoJsonPinCollectionDto {
+  type: "FeatureCollection";
+  totalCount: number;
+  features: GeoJsonPinFeatureDto[];
+  contentHash?: string;
+}
+
+export interface PinQueryFilterDto {
+  category?: string;
+  region?: string;
+  q?: string;
+  bbox?: MapBounds;
+}
+
+export interface StreetRouteResultDto {
+  totalDistance: number;
+  estimatedDriveSeconds: number;
+  usedDirectFallback: boolean;
+  stopsCount: number;
+  stops: Array<{
+    order: number;
+    id: number;
+    slug: string;
+    titlePt: string;
+    categorySlug: string;
+    categoryNamePt: string;
+    regionNamePt: string | null;
+    x: number;
+    y: number;
+    coordinates: [number, number];
+  }>;
+  lineCoordinates: Array<[number, number]>;
+  nearbySuggestions: Array<{
+    id: number;
+    slug: string;
+    titlePt: string;
+    categorySlug: string;
+    categoryNamePt: string;
+    regionNamePt: string | null;
+    x: number;
+    y: number;
+    coordinates: [number, number];
+    distanceToRoute: number;
+  }>;
+}
+
+export interface NearbyPinDuplicateDto {
+  id: number;
+  slug: string;
+  titlePt: string;
+  categorySlug: string;
+  x: number;
+  y: number;
+  distance: number;
+}
+
+export interface IPinService {
+  invalidatePublishedMemoryCache(): void;
+  getPublishedPinsGeoJson(
+    filters?: PinQueryFilterDto
+  ): Promise<GeoJsonPinCollectionDto>;
+  findNearbyDuplicatePins(
+    x: number,
+    y: number,
+    categorySlug?: string,
+    radius?: number
+  ): Promise<NearbyPinDuplicateDto[]>;
+  getPinBySlug(
+    slug: string
+  ): Promise<PinDetailRecord & { coordinates: [number, number] }>;
+  getCatalogSummary(): Promise<{
+    categories: CategoryCountRecord[];
+    regions: RegionCountRecord[];
+    totalPins: number;
+    pinsHash: string;
+  }>;
+  listAdminPins(filter?: AdminPinListFilter): Promise<PaginatedResult<AdminPinRecord>>;
+  createAdminPin(
+    input: CreateAdminPinInput
+  ): Promise<PinDetailRecord & { coordinates: [number, number] }>;
+  updateAdminPin(
+    id: number,
+    input: UpdateAdminPinInput
+  ): Promise<PinDetailRecord & { coordinates: [number, number] }>;
+  archiveAdminPin(id: number, actorUserId?: number | null): Promise<void>;
+  deleteAdminPinHard(id: number): Promise<void>;
+  optimizeRoute(input: {
+    startX?: number;
+    startY?: number;
+    categorySlug?: string;
+    regionSlug?: string;
+    excludePinIds?: number[];
+    maxStops?: number;
+  }): Promise<StreetRouteResultDto>;
+  planStreetRoute(input: {
+    pinIds?: number[];
+    startX?: number;
+    startY?: number;
+    categorySlug?: string;
+    regionSlug?: string;
+    excludePinIds?: number[];
+    maxStops?: number;
+    optimizeOrder?: boolean;
+    corridorRadius?: number;
+  }): Promise<StreetRouteResultDto>;
+}
+
+export type ChecklistSyncModeDto = "merge" | "replace_cloud" | "cloud_only";
+
+export interface CachedChecklistPayloadDto {
+  pinIds: number[];
+  updatedAt: number;
+}
+
+export interface ChecklistSyncResultDto {
+  pinIds: number[];
+  mode: ChecklistSyncModeDto;
+  addedCount: number;
+  totalCount: number;
+  syncedAt: number;
+}
+
+export interface IChecklistService {
+  getChecklist(userId: number): Promise<CachedChecklistPayloadDto>;
+  syncChecklist(
+    userId: number,
+    localPinIds: readonly number[],
+    mode: ChecklistSyncModeDto
+  ): Promise<ChecklistSyncResultDto>;
+  markFound(userId: number, pinId: number): Promise<CachedChecklistPayloadDto>;
+  unmarkFound(userId: number, pinId: number): Promise<CachedChecklistPayloadDto>;
+  clearChecklist(userId: number): Promise<CachedChecklistPayloadDto>;
+}
+
+export interface ICheatService {
+  listCheats(filters?: {
+    category?: string;
+    q?: string;
+  }): Promise<CheatCodeRecord[]>;
+  getCheatBySlug(slug: string): Promise<CheatCodeRecord>;
+  createCheat(input: CreateCheatInput): Promise<CheatCodeRecord>;
+  updateCheat(slug: string, input: UpdateCheatInput): Promise<CheatCodeRecord>;
+  deleteCheat(slug: string): Promise<void>;
+}
+
+export interface IVideoGuideService {
+  submitVideoGuide(input: {
+    pinSlug: string;
+    url: string;
+    titlePt: string;
+    creatorName: string;
+    creatorChannelUrl?: string | null;
+    startSeconds?: number;
+    actor: AuthenticatedUser;
+  }): Promise<{
+    video: PinVideoRecord;
+    submissionId: number;
+    status: "approved" | "pending";
+  }>;
+  voteVideo(
+    videoId: number,
+    actorId: number
+  ): Promise<{ videoId: number; votesCount: number }>;
+  unvoteVideo(
+    videoId: number,
+    actorId: number
+  ): Promise<{ videoId: number; votesCount: number }>;
+  deleteVideo(videoId: number, actor: AuthenticatedUser): Promise<void>;
+}
+
+export interface IPinMediaService {
+  submitPinPhoto(input: {
+    pinSlug: string;
+    kind: "game" | "real";
+    photoUrl: string;
+    actor: AuthenticatedUser;
+  }): Promise<{
+    submissionId: number;
+    status: "approved" | "pending";
+    kind: "game" | "real";
+    photoUrl: string;
+  }>;
+  updatePinMedia(input: {
+    slug: string;
+    gamePhotoUrl?: string | null;
+    realPhotoUrl?: string | null;
+    screenshotUrl?: string | null;
+    updatedByUserId?: number | null;
+  }): Promise<PinDetailRecord & { coordinates: [number, number] }>;
+}
+
+export interface IPinTipService {
+  listPinTips(pinSlug: string): Promise<PinTipRecord[]>;
+  createPinTip(input: {
+    pinSlug: string;
+    content: string;
+    actor: AuthenticatedUser;
+  }): Promise<PinTipRecord>;
+  updateTip(
+    tipId: number,
+    content: string,
+    actor: AuthenticatedUser
+  ): Promise<PinTipRecord>;
+  deleteTip(tipId: number, actor: AuthenticatedUser): Promise<void>;
+  votePinTip(
+    tipId: number,
+    actorId: number
+  ): Promise<{ tipId: number; votesCount: number }>;
+  unvotePinTip(
+    tipId: number,
+    actorId: number
+  ): Promise<{ tipId: number; votesCount: number }>;
+}
+
+export interface IModerationService {
+  submitNewPin(input: {
+    titlePt: string;
+    categorySlug: string;
+    regionSlug?: string | null;
+    descriptionPt?: string | null;
+    x: number;
+    y: number;
+    actor: AuthenticatedUser;
+  }): Promise<{
+    submissionId: number;
+    status: "pending" | "published";
+    pinId?: number;
+    pinSlug?: string;
+    possibleDuplicates?: NearbyPinDuplicateDto[];
+  }>;
+  listSubmissions(status?: string): Promise<PinSubmissionRecord[]>;
+  listSubmissionsPaginated(options?: {
+    status?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResult<PinSubmissionRecord>>;
+  getSubmissionById(id: number): Promise<PinSubmissionRecord>;
+  listUserSubmissions(userId: number): Promise<PinSubmissionRecord[]>;
+  cancelPendingSubmission(submissionId: number, userId: number): Promise<void>;
+  reviewSubmission(input: {
+    submissionId: number;
+    decision: "approved" | "rejected";
+    reviewerUserId: number;
+    moderatorNotes?: string | null;
+  }): Promise<PinSubmissionRecord>;
+}
+
+export interface IPublicProfileService {
+  getPublicUserProfile(username: string): Promise<PublicUserProfileRecord>;
+}
+
+export interface IAdminOpsService {
+  getOverview(): Promise<{
+    uptimeSeconds: number;
+    memoryRssMb: number;
+    postgres: { ok: boolean; latencyMs: number; error?: string };
+    redis: {
+      ok: boolean;
+      latencyMs: number;
+      circuitOpen: boolean;
+      error?: string;
+    };
+    counts: AdminOverviewCounts;
+  }>;
+  getRedisInspector(pattern?: string): Promise<{
+    stats: {
+      connected: boolean;
+      circuitOpen: boolean;
+      latencyMs: number;
+      version: string;
+      uptimeSeconds: number;
+      usedMemoryHuman: string;
+      usedMemoryPeakHuman: string;
+      connectedClients: number;
+      totalKeys: number;
+      keyspaceHits: number;
+      keyspaceMisses: number;
+      hitRatePercent: number;
+    };
+    keys: Array<{ key: string; ttlSeconds: number; type: string }>;
+  }>;
+  deleteRedisKey(key: string): Promise<void>;
+  flushRedisPrefix(prefix: string): Promise<{ deletedCount: number }>;
+  getDatabaseDiagnostics(): Promise<AdminDatabaseDiagnostics>;
+  listErrorLogs(status?: string): Promise<AdminErrorLogItem[]>;
+  listErrorLogsPaginated(options?: {
+    status?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResult<AdminErrorLogItem>>;
+  resolveErrorLog(id: number): Promise<void>;
+  updateErrorLogStatus(
+    id: number,
+    status: "OPEN" | "RESOLVED" | "IGNORED"
+  ): Promise<void>;
+  listUsers(query?: string): Promise<AdminUserItem[]>;
+  listUsersPaginated(options?: {
+    query?: string;
+    status?: string;
+    plan?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResult<AdminUserItem>>;
+  getUserDetail(userId: number): Promise<AdminUserDetailRecord>;
+  updateUserStatus(
+    userId: number,
+    status: "active" | "pending_verification" | "suspended" | "banned" | "deleted"
+  ): Promise<void>;
+  updateUserPlan(
+    userId: number,
+    plan: "free" | "vip" | "administration"
+  ): Promise<void>;
+}
+
+export interface IncomingTelemetryEventDto {
+  eventType: string;
+  categorySlug?: string | null;
+  regionSlug?: string | null;
+  pinSlug?: string | null;
+  routeId?: string | null;
+  durationMs?: number | null;
+  x?: number | null;
+  y?: number | null;
+  language?: string | null;
+  pagePath?: string | null;
+  metadata?: Record<string, unknown>;
+  createdAt?: number;
+}
+
+export interface ITelemetryService {
+  ingestEvents(input: {
+    sessionKey: string;
+    userId?: number | null;
+    countryCode?: string | null;
+    city?: string | null;
+    geoLat?: number | null;
+    geoLon?: number | null;
+    userAgent?: string;
+    events: IncomingTelemetryEventDto[];
+  }): Promise<{ accepted: number }>;
+  recordApiRequestNonBlocking(log: {
+    method: string;
+    route: string;
+    statusCode: number;
+    latencyMs: number;
+    userId?: number | null;
+    ip?: string | null;
+    countryCode?: string | null;
+    createdAt: number;
+  }): void;
+  flushApiRequestLogs(): Promise<void>;
+  pruneExpiredTelemetry(): Promise<{
+    deletedAnalytics: number;
+    deletedApiLogs: number;
+  }>;
+}
+
+export interface GeoIpLocationDto {
+  countryCode: string | null;
+  city: string | null;
+  lat: number | null;
+  lon: number | null;
+}
+
+export interface IGeoIpResolver {
+  resolve(rawIp?: string | null): Promise<GeoIpLocationDto>;
+}

@@ -1,16 +1,17 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gt, lte, ne, sql } from "drizzle-orm";
 import type {
+  IAppDatabase,
   ISessionRepository,
+  PaginatedResult,
   SessionRecord,
 } from "../domain/interfaces/index.js";
-import type { PostgresDatabase } from "../infrastructure/database/PostgresDatabase.js";
 import { usersSessions } from "../infrastructure/database/schema.js";
 
 export class SessionRepository implements ISessionRepository {
-  private readonly database: PostgresDatabase;
+  private readonly database: IAppDatabase;
 
-  constructor(database: PostgresDatabase) {
+  constructor(database: IAppDatabase) {
     this.database = database;
   }
 
@@ -63,7 +64,7 @@ export class SessionRepository implements ISessionRepository {
     return rows[0] ?? null;
   }
 
-  public async listByUserId(userId: number, limit = 25): Promise<SessionRecord[]> {
+  public async listByUserId(userId: number, limit = 20): Promise<SessionRecord[]> {
     return this.database
       .getDb()
       .select()
@@ -73,7 +74,40 @@ export class SessionRepository implements ISessionRepository {
       .limit(limit);
   }
 
-  public async revokeByUuid(sessionUuid: string, logoutTime: number): Promise<boolean> {
+  public async listByUserIdPaginated(
+    userId: number,
+    options?: { limit?: number; offset?: number }
+  ): Promise<PaginatedResult<SessionRecord>> {
+    const db = this.database.getDb();
+    const limit = Math.max(1, Math.min(options?.limit ?? 20, 100));
+    const offset = Math.max(0, options?.offset ?? 0);
+
+    const [items, [countRow]] = await Promise.all([
+      db
+        .select()
+        .from(usersSessions)
+        .where(eq(usersSessions.userId, userId))
+        .orderBy(desc(usersSessions.loginTime))
+        .limit(limit)
+        .offset(offset),
+      db
+        .select({ total: sql<number>`COUNT(*)::int` })
+        .from(usersSessions)
+        .where(eq(usersSessions.userId, userId)),
+    ]);
+
+    return {
+      items,
+      total: Number(countRow?.total ?? 0),
+      limit,
+      offset,
+    };
+  }
+
+  public async revokeByUuid(
+    sessionUuid: string,
+    logoutTime: number
+  ): Promise<boolean> {
     const updated = await this.database
       .getDb()
       .update(usersSessions)
@@ -121,6 +155,7 @@ export class SessionRepository implements ISessionRepository {
   }
 
   public async listActiveUuidsByUserId(userId: number): Promise<string[]> {
+    const now = Date.now();
     const rows = await this.database
       .getDb()
       .select({ sessionUuid: usersSessions.sessionUuid })
@@ -128,7 +163,8 @@ export class SessionRepository implements ISessionRepository {
       .where(
         and(
           eq(usersSessions.userId, userId),
-          eq(usersSessions.status, "active")
+          eq(usersSessions.status, "active"),
+          gt(usersSessions.expiresAt, now)
         )
       );
     return rows.map((r) => r.sessionUuid);
@@ -159,6 +195,51 @@ export class SessionRepository implements ISessionRepository {
       .returning({ sessionUuid: usersSessions.sessionUuid });
 
     return updated.map((r) => r.sessionUuid);
+  }
+
+  public async rotateSessionUuid(
+    sessionUuid: string,
+    now: number,
+    newExpiresAt: number
+  ): Promise<SessionRecord | null> {
+    const nextUuid = randomUUID();
+    const updated = await this.database
+      .getDb()
+      .update(usersSessions)
+      .set({
+        sessionUuid: nextUuid,
+        expiresAt: newExpiresAt,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(usersSessions.sessionUuid, sessionUuid),
+          eq(usersSessions.status, "active"),
+          gt(usersSessions.expiresAt, now)
+        )
+      )
+      .returning();
+
+    return updated[0] ?? null;
+  }
+
+  public async markExpiredSessions(now: number): Promise<number> {
+    const updated = await this.database
+      .getDb()
+      .update(usersSessions)
+      .set({
+        status: "expired",
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(usersSessions.status, "active"),
+          lte(usersSessions.expiresAt, now)
+        )
+      )
+      .returning({ id: usersSessions.id });
+
+    return updated.length;
   }
 
   public async extendExpiration(

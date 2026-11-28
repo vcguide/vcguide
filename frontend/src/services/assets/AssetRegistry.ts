@@ -58,6 +58,29 @@ export class AssetRegistry {
     return `pin-${resolvedKey}`;
   }
 
+  public getSpriteBaseUrl(origin?: string): string {
+    const base = this.config.sprites.baseUrl;
+    if (!origin || /^https?:\/\//i.test(base)) {
+      return base;
+    }
+    return `${origin.replace(/\/+$/, "")}${base.startsWith("/") ? base : `/${base}`}`;
+  }
+
+  public async registerSingleFallbackBadge(
+    map: MapLibreMap,
+    imageId: string
+  ): Promise<void> {
+    if (typeof window === "undefined" || map.hasImage(imageId)) return;
+    const rawKey = imageId.startsWith("pin-") ? imageId.slice(4) : imageId;
+    const icon = this.getIcon(rawKey);
+    const data = await this.rasterizeSvgBadge(icon.path, icon.colorHex, 56);
+    if (!map.hasImage(imageId)) {
+      map.addImage(imageId, data, {
+        pixelRatio: this.config.sprites.pixelRatio || 2,
+      });
+    }
+  }
+
   public listIcons(): Array<{ key: string } & AssetIconEntryDto> {
     return Object.entries(this.config.icons).map(([key, item]) => ({
       key,

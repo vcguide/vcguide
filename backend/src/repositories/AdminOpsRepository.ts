@@ -1,12 +1,13 @@
-import { desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import type {
   AdminDatabaseDiagnostics,
   AdminErrorLogItem,
   AdminOverviewCounts,
   AdminUserItem,
   IAdminOpsRepository,
+  IAppDatabase,
+  PaginatedResult,
 } from "../domain/interfaces/index.js";
-import type { PostgresDatabase } from "../infrastructure/database/PostgresDatabase.js";
 import {
   analyticsEvents,
   logErrors,
@@ -18,10 +19,14 @@ import {
   usersSessions,
 } from "../infrastructure/database/schema.js";
 
-export class AdminOpsRepository implements IAdminOpsRepository {
-  private readonly database: PostgresDatabase;
+function escapeLikePattern(raw: string): string {
+  return raw.replace(/[\\%_]/g, "\\$&");
+}
 
-  constructor(database: PostgresDatabase) {
+export class AdminOpsRepository implements IAdminOpsRepository {
+  private readonly database: IAppDatabase;
+
+  constructor(database: IAppDatabase) {
     this.database = database;
   }
 
@@ -145,85 +150,149 @@ export class AdminOpsRepository implements IAdminOpsRepository {
     status?: string,
     limit = 60
   ): Promise<AdminErrorLogItem[]> {
+    const result = await this.listErrorLogsPaginated({ status, limit, offset: 0 });
+    return result.items;
+  }
+
+  public async listErrorLogsPaginated(options?: {
+    status?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResult<AdminErrorLogItem>> {
     const db = this.database.getDb();
-    const base = db
-      .select({
-        id: logErrors.id,
-        incidentId: logErrors.incidentId,
-        userId: logErrors.userId,
-        username: users.username,
-        message: logErrors.message,
-        code: logErrors.code,
-        statusCode: logErrors.statusCode,
-        errorTrace: logErrors.errorTrace,
-        contextData: logErrors.contextData,
-        timestamp: logErrors.timestamp,
-        status: logErrors.status,
-      })
-      .from(logErrors)
-      .leftJoin(users, eq(logErrors.userId, users.id));
+    const limit = Math.max(1, Math.min(options?.limit ?? 60, 200));
+    const offset = Math.max(0, options?.offset ?? 0);
+    const whereClause =
+      options?.status && options.status !== "ALL"
+        ? eq(logErrors.status, options.status)
+        : undefined;
 
-    const rows =
-      status && status !== "ALL"
-        ? await base
-            .where(eq(logErrors.status, status))
-            .orderBy(desc(logErrors.timestamp))
-            .limit(limit)
-        : await base.orderBy(desc(logErrors.timestamp)).limit(limit);
+    const [items, [countRow]] = await Promise.all([
+      db
+        .select({
+          id: logErrors.id,
+          incidentId: logErrors.incidentId,
+          userId: logErrors.userId,
+          username: users.username,
+          message: logErrors.message,
+          code: logErrors.code,
+          statusCode: logErrors.statusCode,
+          errorTrace: logErrors.errorTrace,
+          contextData: logErrors.contextData,
+          timestamp: logErrors.timestamp,
+          status: logErrors.status,
+        })
+        .from(logErrors)
+        .leftJoin(users, eq(logErrors.userId, users.id))
+        .where(whereClause)
+        .orderBy(desc(logErrors.timestamp))
+        .limit(limit)
+        .offset(offset),
+      db
+        .select({ total: sql<number>`COUNT(*)::int` })
+        .from(logErrors)
+        .where(whereClause),
+    ]);
 
-    return rows;
+    return {
+      items,
+      total: Number(countRow?.total ?? 0),
+      limit,
+      offset,
+    };
   }
 
   public async resolveErrorLog(id: number): Promise<boolean> {
+    return this.updateErrorLogStatus(id, "RESOLVED");
+  }
+
+  public async updateErrorLogStatus(
+    id: number,
+    status: "OPEN" | "RESOLVED" | "IGNORED"
+  ): Promise<boolean> {
     const updated = await this.database
       .getDb()
       .update(logErrors)
-      .set({ status: "RESOLVED" })
+      .set({ status })
       .where(eq(logErrors.id, id))
       .returning({ id: logErrors.id });
     return updated.length > 0;
   }
 
   public async listUsers(query?: string, limit = 50): Promise<AdminUserItem[]> {
+    const result = await this.listUsersPaginated({ query, limit, offset: 0 });
+    return result.items;
+  }
+
+  public async listUsersPaginated(options?: {
+    query?: string;
+    status?: string;
+    plan?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResult<AdminUserItem>> {
     const db = this.database.getDb();
-    const q = query?.trim();
+    const limit = Math.max(1, Math.min(options?.limit ?? 50, 200));
+    const offset = Math.max(0, options?.offset ?? 0);
 
-    const base = db
-      .select({
-        id: users.id,
-        username: users.username,
-        displayName: users.displayName,
-        email: users.email,
-        status: users.status,
-        plan: users.plan,
-        roleCode: roles.code,
-        roleNamePt: roles.namePt,
-        roleColorHex: roles.colorHex,
-        lastIp: users.lastIp,
-        lastLogin: users.lastLogin,
-        registeredAt: users.registeredAt,
-      })
-      .from(users)
-      .leftJoin(roles, eq(users.roleId, roles.id));
+    const conditions: SQL[] = [];
+    const q = options?.query?.trim();
+    if (q) {
+      const escaped = `%${escapeLikePattern(q)}%`;
+      conditions.push(
+        or(
+          ilike(users.username, escaped),
+          ilike(users.email, escaped),
+          ilike(users.displayName, escaped)
+        ) as SQL
+      );
+    }
+    if (options?.status && options.status !== "ALL") {
+      conditions.push(eq(users.status, options.status));
+    }
+    if (options?.plan && options.plan !== "ALL") {
+      conditions.push(eq(users.plan, options.plan));
+    }
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-    const rows = q
-      ? await base
-          .where(
-            or(
-              ilike(users.username, `%${q}%`),
-              ilike(users.email, `%${q}%`),
-              ilike(users.displayName, `%${q}%`)
-            )
-          )
-          .orderBy(desc(users.createdAt))
-          .limit(limit)
-      : await base.orderBy(desc(users.createdAt)).limit(limit);
+    const [rows, [countRow]] = await Promise.all([
+      db
+        .select({
+          id: users.id,
+          username: users.username,
+          displayName: users.displayName,
+          email: users.email,
+          status: users.status,
+          plan: users.plan,
+          roleCode: roles.code,
+          roleNamePt: roles.namePt,
+          roleColorHex: roles.colorHex,
+          lastIp: users.lastIp,
+          lastLogin: users.lastLogin,
+          registeredAt: users.registeredAt,
+        })
+        .from(users)
+        .leftJoin(roles, eq(users.roleId, roles.id))
+        .where(whereClause)
+        .orderBy(desc(users.createdAt))
+        .limit(limit)
+        .offset(offset),
+      db
+        .select({ total: sql<number>`COUNT(*)::int` })
+        .from(users)
+        .where(whereClause),
+    ]);
 
-    return rows.map((r) => ({
-      ...r,
-      roleCode: r.roleCode ?? "member",
-      roleNamePt: r.roleNamePt ?? "Membro",
-      roleColorHex: r.roleColorHex ?? "#94a3b8",
-    }));
+    return {
+      items: rows.map((r) => ({
+        ...r,
+        roleCode: r.roleCode ?? "member",
+        roleNamePt: r.roleNamePt ?? "Membro",
+        roleColorHex: r.roleColorHex ?? "#94a3b8",
+      })),
+      total: Number(countRow?.total ?? 0),
+      limit,
+      offset,
+    };
   }
 }

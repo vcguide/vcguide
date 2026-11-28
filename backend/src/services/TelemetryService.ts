@@ -1,44 +1,32 @@
 import type {
   AnalyticsEventInput,
   ApiRequestLogInput,
+  IncomingTelemetryEventDto,
   ITelemetryRepository,
+  ITelemetryService,
 } from "../domain/interfaces/index.js";
+import { ClientMetadataParser } from "../presentation/http/helpers/ClientMetadataParser.js";
 
-export interface IncomingTelemetryEvent {
-  eventType: string;
-  categorySlug?: string | null;
-  regionSlug?: string | null;
-  pinSlug?: string | null;
-  routeId?: string | null;
-  durationMs?: number | null;
-  x?: number | null;
-  y?: number | null;
-  language?: string | null;
-  pagePath?: string | null;
-  metadata?: Record<string, unknown>;
-  createdAt?: number;
-}
+export type IncomingTelemetryEvent = IncomingTelemetryEventDto;
 
 const API_LOG_FLUSH_INTERVAL_MS = 3_000;
 const API_LOG_BATCH_SIZE = 100;
 const API_LOG_MAX_BUFFER = 2_000;
 
-export class TelemetryService {
+export class TelemetryService implements ITelemetryService {
   private readonly repo: ITelemetryRepository;
   private apiLogBuffer: ApiRequestLogInput[] = [];
   private flushTimer: NodeJS.Timeout | null = null;
+  private isFlushing = false;
 
   constructor(repo: ITelemetryRepository) {
     this.repo = repo;
   }
 
-  public static classifyDevice(userAgent?: string): "mobile" | "tablet" | "desktop" {
-    const ua = (userAgent ?? "").toLowerCase();
-    if (/ipad|tablet|playbook|silk/.test(ua)) return "tablet";
-    if (/mobile|iphone|ipod|android|blackberry|opera mini/.test(ua)) {
-      return "mobile";
-    }
-    return "desktop";
+  public static classifyDevice(
+    userAgent?: string
+  ): "mobile" | "tablet" | "desktop" {
+    return ClientMetadataParser.classifyDevice(userAgent);
   }
 
   public async ingestEvents(input: {
@@ -49,10 +37,10 @@ export class TelemetryService {
     geoLat?: number | null;
     geoLon?: number | null;
     userAgent?: string;
-    events: IncomingTelemetryEvent[];
+    events: IncomingTelemetryEventDto[];
   }): Promise<{ accepted: number }> {
     const now = Date.now();
-    const deviceType = TelemetryService.classifyDevice(input.userAgent);
+    const deviceType = ClientMetadataParser.classifyDevice(input.userAgent);
     const normalized: AnalyticsEventInput[] = input.events.slice(0, 50).map((e) => ({
       sessionKey: input.sessionKey.slice(0, 64),
       userId: input.userId ?? null,
@@ -67,10 +55,18 @@ export class TelemetryService {
           : null,
       x: typeof e.x === "number" && Number.isFinite(e.x) ? e.x : null,
       y: typeof e.y === "number" && Number.isFinite(e.y) ? e.y : null,
-      countryCode: input.countryCode ? input.countryCode.slice(0, 8).toUpperCase() : null,
+      countryCode: input.countryCode
+        ? input.countryCode.slice(0, 8).toUpperCase()
+        : null,
       city: input.city ? input.city.slice(0, 100) : null,
-      geoLat: typeof input.geoLat === "number" && Number.isFinite(input.geoLat) ? input.geoLat : null,
-      geoLon: typeof input.geoLon === "number" && Number.isFinite(input.geoLon) ? input.geoLon : null,
+      geoLat:
+        typeof input.geoLat === "number" && Number.isFinite(input.geoLat)
+          ? input.geoLat
+          : null,
+      geoLon:
+        typeof input.geoLon === "number" && Number.isFinite(input.geoLon)
+          ? input.geoLon
+          : null,
       deviceType,
       language: e.language ? e.language.slice(0, 16) : null,
       pagePath: e.pagePath ? e.pagePath.slice(0, 255) : null,
@@ -110,19 +106,18 @@ export class TelemetryService {
       clearTimeout(this.flushTimer);
       this.flushTimer = null;
     }
-    if (this.apiLogBuffer.length === 0) return;
+    if (this.isFlushing || this.apiLogBuffer.length === 0) return;
 
-    const batch = this.apiLogBuffer.splice(0, API_LOG_BATCH_SIZE * 5);
+    this.isFlushing = true;
     try {
-      if (this.repo.insertApiRequestLogsBatch) {
+      while (this.apiLogBuffer.length > 0) {
+        const batch = this.apiLogBuffer.splice(0, API_LOG_BATCH_SIZE * 5);
         await this.repo.insertApiRequestLogsBatch(batch);
-      } else {
-        for (const item of batch) {
-          await this.repo.insertApiRequestLog(item);
-        }
       }
     } catch {
       /* Never block or fail API responses due to telemetry storage issues */
+    } finally {
+      this.isFlushing = false;
     }
   }
 
@@ -130,9 +125,6 @@ export class TelemetryService {
     deletedAnalytics: number;
     deletedApiLogs: number;
   }> {
-    if (!this.repo.pruneOldLogs) {
-      return { deletedAnalytics: 0, deletedApiLogs: 0 };
-    }
     const now = Date.now();
     const DAY_MS = 24 * 60 * 60 * 1000;
     return this.repo.pruneOldLogs({

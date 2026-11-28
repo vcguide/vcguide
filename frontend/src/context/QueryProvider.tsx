@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { telemetry } from "@/services/analytics/TelemetryClient";
+import { httpClient } from "@/services/api/clients";
 import { useAuthStore } from "@/store/useAuthStore";
 
 export function QueryProvider({ children }: { children: React.ReactNode }) {
@@ -19,6 +20,15 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
         },
       })
   );
+
+  useEffect(() => {
+    httpClient.setOnUnauthorized(() => {
+      useAuthStore.getState().clearSession();
+    });
+    return () => {
+      httpClient.setOnUnauthorized(null);
+    };
+  }, []);
 
   useEffect(() => {
     telemetry.setBearerToken(token);

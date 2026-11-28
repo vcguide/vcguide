@@ -22,6 +22,10 @@ export interface AppConfigDto {
     description: string;
     keywords: string[];
   };
+  operationalUrls?: {
+    canonicalUrl: string;
+    grafanaUrl: string;
+  };
   features: {
     enableCloudSync: boolean;
     enableVideoGuides: boolean;
@@ -47,6 +51,8 @@ export interface AssetsConfigDto {
   sprites: {
     baseUrl: string;
     pixelRatio: number;
+    atlas1xJson?: string;
+    atlas1xImage?: string;
     atlasJson: string;
     atlasImage: string;
   };
@@ -146,6 +152,12 @@ export interface RegionsConfigDto {
   regions: RegionConfigItemDto[];
 }
 
+export interface CategoryOpeningHoursDto {
+  labelPt: string;
+  labelEn: string;
+  badgeType: "24h" | "day" | "night" | "commercial";
+}
+
 export interface CategoryConfigItemDto {
   slug: string;
   groupKey: string;
@@ -156,6 +168,7 @@ export interface CategoryConfigItemDto {
   colorHex: string;
   defaultVisible: boolean;
   sortOrder: number;
+  openingHours?: CategoryOpeningHoursDto;
 }
 
 export interface CategoriesConfigDto {
@@ -298,6 +311,40 @@ export interface AuthRoleDto {
   permissions?: string[];
 }
 
+export interface PaginationMetaDto {
+  page: number;
+  limit: number;
+  totalItems: number;
+  totalPages: number;
+  hasNext: boolean;
+}
+
+export interface UserPreferencesDto {
+  userId: number;
+  fastLogin: boolean;
+  hideFoundPins: boolean;
+  defaultMapLayer: string;
+  updatedAt: number;
+}
+
+export interface UserSessionDto {
+  id: number;
+  sessionUuid: string;
+  userId: number;
+  proxyId: string | null;
+  loginTime: number;
+  logoutTime: number | null;
+  duration: number | null;
+  status: string;
+  ip: string;
+  version: string;
+  platform: string;
+  userAgent: string | null;
+  expiresAt: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface AuthUserDto {
   id: number;
   username: string;
@@ -305,6 +352,7 @@ export interface AuthUserDto {
   email: string;
   plan: string;
   status: string;
+  avatarUrl?: string | null;
   roleId?: number;
   role?: AuthRoleDto | null;
   preferredLanguage: string;
@@ -399,6 +447,7 @@ export interface RouteNearbySuggestionDto {
 export interface OptimizedRouteResponseDto {
   totalDistance: number;
   estimatedDriveSeconds?: number;
+  usedDirectFallback?: boolean;
   stopsCount: number;
   stops: OptimizedRouteStopDto[];
   lineCoordinates: Array<[number, number]>;

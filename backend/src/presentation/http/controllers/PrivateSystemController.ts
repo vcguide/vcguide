@@ -4,38 +4,54 @@ import {
   UnauthorizedError,
   ValidationError,
 } from "../../../domain/errors/AppError.js";
-import type { ITranslationService } from "../../../domain/interfaces/index.js";
-import type { AuthService } from "../../../services/AuthService.js";
+import type {
+  IMessageResponseBuilder,
+  ITranslationService,
+  IUserAccountService,
+} from "../../../domain/interfaces/index.js";
 import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
+import { parseOrThrow } from "../helpers/parseOrThrow.js";
 import { resolveRequestLang } from "../helpers/resolveRequestLang.js";
 
-const UpdatePreferencesBodySchema = z.object({
+export const UpdatePreferencesBodySchema = z.object({
   preferredLanguage: z.string().trim().min(2).max(16).optional(),
   hideFoundPins: z.boolean().optional(),
+  fastLogin: z.boolean().optional(),
+  defaultMapLayer: z.string().trim().min(2).max(40).optional(),
 });
 
-const UpdateProfileBodySchema = z.object({
-  displayName: z.string().trim().min(2).max(60),
-});
+export const UpdateProfileBodySchema = z
+  .object({
+    displayName: z.string().trim().min(2).max(60).optional(),
+    avatarUrl: z.string().trim().max(2048).nullable().optional(),
+  })
+  .refine(
+    (data) => data.displayName !== undefined || data.avatarUrl !== undefined,
+    { message: "Informe ao menos um campo para atualizar." }
+  );
 
-const ChangePasswordBodySchema = z.object({
+export const ChangePasswordBodySchema = z.object({
   currentPassword: z.string().min(6).max(128),
   newPassword: z.string().min(8).max(128),
 });
 
-const DeleteAccountBodySchema = z.object({
+export const DeleteAccountBodySchema = z.object({
   password: z.string().min(1).max(128),
 });
 
 export class PrivateSystemController {
-  private readonly authService: AuthService;
+  private readonly accountService: IUserAccountService;
   private readonly translator: ITranslationService;
-  private readonly messages: MessageResponseBuilder;
+  private readonly messages: IMessageResponseBuilder;
 
-  constructor(authService: AuthService, translator: ITranslationService) {
-    this.authService = authService;
+  constructor(
+    accountService: IUserAccountService,
+    translator: ITranslationService,
+    messages?: IMessageResponseBuilder
+  ) {
+    this.accountService = accountService;
     this.translator = translator;
-    this.messages = new MessageResponseBuilder(translator);
+    this.messages = messages ?? new MessageResponseBuilder(translator);
   }
 
   public getMe = async (request: FastifyRequest, reply: FastifyReply) => {
@@ -44,7 +60,7 @@ export class PrivateSystemController {
     }
 
     const lang = resolveRequestLang(request, this.translator);
-    const profile = await this.authService.getProfile(
+    const profile = await this.accountService.getProfile(
       request.authUser.id,
       request.authUser.sessionUuid
     );
@@ -65,6 +81,35 @@ export class PrivateSystemController {
     );
   };
 
+  public getPreferences = async (
+    request: FastifyRequest,
+    reply: FastifyReply
+  ) => {
+    if (!request.authUser) {
+      throw new UnauthorizedError("auth.error.unauthorized");
+    }
+    const lang = resolveRequestLang(request, this.translator);
+    const [preferences, profile] = await Promise.all([
+      this.accountService.getUserPreferences(request.authUser.id),
+      this.accountService.getProfile(
+        request.authUser.id,
+        request.authUser.sessionUuid
+      ),
+    ]);
+
+    return reply.code(200).send(
+      this.messages.build({
+        code: "USER_PREFERENCES_LOADED",
+        messageKey: "preferences.loaded",
+        lang,
+        data: {
+          preferences,
+          preferredLanguage: profile.user.preferredLanguage,
+        },
+      })
+    );
+  };
+
   public updatePreferences = async (
     request: FastifyRequest,
     reply: FastifyReply
@@ -73,33 +118,27 @@ export class PrivateSystemController {
       throw new UnauthorizedError("auth.error.unauthorized");
     }
 
-    const parsed = UpdatePreferencesBodySchema.safeParse(request.body ?? {});
-    if (!parsed.success) {
-      throw new ValidationError(
-        undefined,
-        parsed.error.issues.map((issue) => ({
-          name: issue.path.join(".") || "body",
-          reason: issue.message,
-        }))
-      );
-    }
+    const initialLang = resolveRequestLang(request, this.translator);
+    const body = parseOrThrow(
+      UpdatePreferencesBodySchema,
+      request.body ?? {},
+      this.translator,
+      initialLang
+    );
 
     const available = this.translator.getAvailableLanguages();
-    if (
-      parsed.data.preferredLanguage &&
-      !available.includes(parsed.data.preferredLanguage)
-    ) {
+    if (body.preferredLanguage && !available.includes(body.preferredLanguage)) {
       throw new ValidationError(undefined, [
         { name: "preferredLanguage", reason: "Idioma não suportado." },
       ]);
     }
 
     const lang = this.translator.resolveLanguage(
-      parsed.data.preferredLanguage ?? resolveRequestLang(request, this.translator)
+      body.preferredLanguage ?? initialLang
     );
-    const user = await this.authService.updateUserPreferences(
+    const user = await this.accountService.updateUserPreferences(
       request.authUser.id,
-      parsed.data
+      body
     );
 
     return reply.code(200).send(
@@ -119,20 +158,16 @@ export class PrivateSystemController {
     if (!request.authUser) {
       throw new UnauthorizedError("auth.error.unauthorized");
     }
-    const parsed = UpdateProfileBodySchema.safeParse(request.body ?? {});
-    if (!parsed.success) {
-      throw new ValidationError(
-        undefined,
-        parsed.error.issues.map((issue) => ({
-          name: issue.path.join(".") || "body",
-          reason: issue.message,
-        }))
-      );
-    }
     const lang = resolveRequestLang(request, this.translator);
-    const user = await this.authService.updateProfile(
+    const body = parseOrThrow(
+      UpdateProfileBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
+    const user = await this.accountService.updateProfile(
       request.authUser.id,
-      parsed.data
+      body
     );
     return reply.code(200).send(
       this.messages.build({
@@ -151,18 +186,14 @@ export class PrivateSystemController {
     if (!request.authUser) {
       throw new UnauthorizedError("auth.error.unauthorized");
     }
-    const parsed = ChangePasswordBodySchema.safeParse(request.body ?? {});
-    if (!parsed.success) {
-      throw new ValidationError(
-        undefined,
-        parsed.error.issues.map((issue) => ({
-          name: issue.path.join(".") || "body",
-          reason: issue.message,
-        }))
-      );
-    }
     const lang = resolveRequestLang(request, this.translator);
-    await this.authService.changePassword(request.authUser.id, parsed.data);
+    const body = parseOrThrow(
+      ChangePasswordBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
+    await this.accountService.changePassword(request.authUser.id, body);
     return reply.code(200).send(
       this.messages.build({
         code: "USER_PASSWORD_UPDATED",
@@ -178,7 +209,7 @@ export class PrivateSystemController {
       throw new UnauthorizedError("auth.error.unauthorized");
     }
     const lang = resolveRequestLang(request, this.translator);
-    const exportData = await this.authService.exportPersonalData(
+    const exportData = await this.accountService.exportPersonalData(
       request.authUser.id
     );
     return reply.code(200).send(
@@ -195,20 +226,16 @@ export class PrivateSystemController {
     if (!request.authUser) {
       throw new UnauthorizedError("auth.error.unauthorized");
     }
-    const parsed = DeleteAccountBodySchema.safeParse(request.body ?? {});
-    if (!parsed.success) {
-      throw new ValidationError(
-        undefined,
-        parsed.error.issues.map((issue) => ({
-          name: issue.path.join(".") || "body",
-          reason: issue.message,
-        }))
-      );
-    }
     const lang = resolveRequestLang(request, this.translator);
-    await this.authService.deleteAccount(
+    const body = parseOrThrow(
+      DeleteAccountBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
+    await this.accountService.deleteAccount(
       request.authUser.id,
-      parsed.data.password
+      body.password
     );
     return reply.code(200).send(
       this.messages.build({

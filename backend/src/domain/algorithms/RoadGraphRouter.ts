@@ -1,5 +1,7 @@
 import type { RoadNetworkConfig } from "../../config/ConfigSchemas.js";
+import type { IRoadRouter } from "../interfaces/index.js";
 import { CoordinateUtils } from "./CoordinateUtils.js";
+import { SpatialGridIndex } from "./SpatialGridIndex.js";
 
 export interface PlanarPoint {
   x: number;
@@ -11,6 +13,16 @@ interface GraphEdge {
   distance: number;
   cost: number;
   type: string;
+}
+
+interface RoadEdgeRecord {
+  id: string;
+  from: string;
+  to: string;
+  a: PlanarPoint;
+  b: PlanarPoint;
+  weightFactor: number;
+  length: number;
 }
 
 interface SnappedPoint {
@@ -27,6 +39,7 @@ interface SnappedPoint {
 export interface RoadPathResult {
   points: PlanarPoint[];
   roadDistance: number;
+  usedDirectFallback: boolean;
 }
 
 export interface RouteStopInput {
@@ -40,6 +53,7 @@ export interface PlannedRoadRoute {
   roadPoints: PlanarPoint[];
   totalRoadDistance: number;
   estimatedDriveSeconds: number;
+  usedDirectFallback: boolean;
 }
 
 export interface CorridorSuggestion {
@@ -47,39 +61,38 @@ export interface CorridorSuggestion {
   distanceToRoute: number;
 }
 
-const DIRECT_SEGMENT_THRESHOLD = 380;
 const AVG_DRIVE_SPEED_UNITS_PER_SEC = 34;
+const MAX_2OPT_ITERATIONS = 500;
+const EDGE_GRID_CELL_SIZE = 512;
 
 /**
  * Pure deterministic GPS street-routing engine for Leonida.
- * Performs orthogonal segment snapping, weighted A* shortest path over the
- * configurable road graph, 2-opt stop ordering, and route-corridor proximity detection.
+ * Indexes road segments in a 2D SpatialGridIndex for fast orthogonal snapping,
+ * runs admissible weighted A* shortest path, TSP over real road costs
+ * (Nearest-Neighbor + bounded 2-opt), and corridor proximity search.
  */
-export class RoadGraphRouter {
+export class RoadGraphRouter implements IRoadRouter {
   private readonly nodesById = new Map<string, PlanarPoint>();
   private readonly adjacency = new Map<string, GraphEdge[]>();
   private readonly minWeightFactor: number;
-  private readonly edges: Array<{
-    from: string;
-    to: string;
-    a: PlanarPoint;
-    b: PlanarPoint;
-    weightFactor: number;
-    length: number;
-  }> = [];
+  private readonly edges: RoadEdgeRecord[] = [];
+  private readonly edgeGrid = new SpatialGridIndex<RoadEdgeRecord>(
+    EDGE_GRID_CELL_SIZE
+  );
 
   constructor(network: RoadNetworkConfig) {
-    let minW = 1;
+    let minW = Infinity;
     for (const node of network.nodes) {
       this.nodesById.set(node.id, { x: node.x, y: node.y });
       this.adjacency.set(node.id, []);
     }
 
-    for (const edge of network.edges) {
+    for (let idx = 0; idx < network.edges.length; idx += 1) {
+      const edge = network.edges[idx]!;
       const a = this.nodesById.get(edge.from);
       const b = this.nodesById.get(edge.to);
       if (!a || !b) continue;
-      if (edge.weightFactor < minW) {
+      if (edge.weightFactor > 0 && edge.weightFactor < minW) {
         minW = edge.weightFactor;
       }
 
@@ -98,46 +111,60 @@ export class RoadGraphRouter {
         cost,
         type: edge.type,
       });
-      this.edges.push({
+
+      const edgeRecord: RoadEdgeRecord = {
+        id: `${idx}:${edge.from}:${edge.to}`,
         from: edge.from,
         to: edge.to,
         a,
         b,
         weightFactor: edge.weightFactor,
         length,
-      });
+      };
+      this.edges.push(edgeRecord);
+      this.edgeGrid.insertSegment(edgeRecord, a.x, a.y, b.x, b.y, edgeRecord.id);
     }
-    this.minWeightFactor = Math.max(0.1, minW);
+
+    for (const edgeList of this.adjacency.values()) {
+      edgeList.sort((a, b) => a.to.localeCompare(b.to));
+    }
+
+    this.minWeightFactor = Number.isFinite(minW) && minW > 0 ? minW : 1;
   }
 
   public snapToRoad(point: PlanarPoint): SnappedPoint | null {
     if (this.edges.length === 0) return null;
 
-    let best: SnappedPoint | null = null;
-    for (const edge of this.edges) {
-      const proj = projectPointOnSegment(point, edge.a, edge.b);
-      if (!best || proj.distance < best.snapDistance) {
-        best = {
-          x: proj.x,
-          y: proj.y,
-          edgeFrom: edge.from,
-          edgeTo: edge.to,
-          distToFrom: CoordinateUtils.euclideanDistance(proj, edge.a),
-          distToTo: CoordinateUtils.euclideanDistance(proj, edge.b),
-          weightFactor: edge.weightFactor,
-          snapDistance: proj.distance,
-        };
-      }
-    }
-    return best;
+    const nearest = this.edgeGrid.queryNearest(
+      point,
+      8,
+      undefined,
+      (edge, target) => projectPointOnSegment(target, edge.a, edge.b).distance
+    );
+
+    const bestEdge = nearest[0]?.item;
+    if (!bestEdge) return null;
+
+    const proj = projectPointOnSegment(point, bestEdge.a, bestEdge.b);
+    return {
+      x: proj.x,
+      y: proj.y,
+      edgeFrom: bestEdge.from,
+      edgeTo: bestEdge.to,
+      distToFrom: CoordinateUtils.euclideanDistance(proj, bestEdge.a),
+      distToTo: CoordinateUtils.euclideanDistance(proj, bestEdge.b),
+      weightFactor: bestEdge.weightFactor,
+      snapDistance: proj.distance,
+    };
   }
 
   public findShortestPath(start: PlanarPoint, end: PlanarPoint): RoadPathResult {
     const directDist = CoordinateUtils.euclideanDistance(start, end);
-    if (directDist <= DIRECT_SEGMENT_THRESHOLD || this.edges.length === 0) {
+    if (this.edges.length === 0) {
       return {
         points: dedupePoints([start, end]),
         roadDistance: Number(directDist.toFixed(1)),
+        usedDirectFallback: true,
       };
     }
 
@@ -147,6 +174,17 @@ export class RoadGraphRouter {
       return {
         points: dedupePoints([start, end]),
         roadDistance: Number(directDist.toFixed(1)),
+        usedDirectFallback: true,
+      };
+    }
+
+    /* Smooth continuous short-hop check: skip road detour if direct walk is shorter than snapping onto/off roads */
+    const offRoadOverhead = startSnap.snapDistance + endSnap.snapDistance;
+    if (directDist <= offRoadOverhead) {
+      return {
+        points: dedupePoints([start, end]),
+        roadDistance: Number(directDist.toFixed(1)),
+        usedDirectFallback: true,
       };
     }
 
@@ -159,9 +197,17 @@ export class RoadGraphRouter {
     if (sameSegment) {
       const alongSeg = CoordinateUtils.euclideanDistance(startSnap, endSnap);
       const total = startSnap.snapDistance + alongSeg + endSnap.snapDistance;
+      if (directDist + 1e-6 < total && directDist <= offRoadOverhead * 1.25) {
+        return {
+          points: dedupePoints([start, end]),
+          roadDistance: Number(directDist.toFixed(1)),
+          usedDirectFallback: true,
+        };
+      }
       return {
         points: dedupePoints([start, startSnap, endSnap, end]),
         roadDistance: Number(total.toFixed(1)),
+        usedDirectFallback: false,
       };
     }
 
@@ -250,6 +296,7 @@ export class RoadGraphRouter {
       return {
         points: dedupePoints([start, end]),
         roadDistance: Number(directDist.toFixed(1)),
+        usedDirectFallback: true,
       };
     }
 
@@ -270,6 +317,7 @@ export class RoadGraphRouter {
     return {
       points: fullPoints,
       roadDistance: Number(roadDist.toFixed(1)),
+      usedDirectFallback: false,
     };
   }
 
@@ -285,6 +333,7 @@ export class RoadGraphRouter {
         roadPoints: [],
         totalRoadDistance: 0,
         estimatedDriveSeconds: 0,
+        usedDirectFallback: false,
       };
     }
 
@@ -300,6 +349,7 @@ export class RoadGraphRouter {
             5,
             Math.round(leg.roadDistance / AVG_DRIVE_SPEED_UNITS_PER_SEC)
           ),
+          usedDirectFallback: leg.usedDirectFallback,
         };
       }
       return {
@@ -307,30 +357,143 @@ export class RoadGraphRouter {
         roadPoints: [{ x: only.x, y: only.y }],
         totalRoadDistance: 0,
         estimatedDriveSeconds: 0,
+        usedDirectFallback: false,
       };
     }
 
+    /* Cache road legs keyed by canonical node keys so pairwise matrix + route stitch share A* runs */
+    const legCache = new Map<string, RoadPathResult>();
+    const getLeg = (
+      fromKey: string,
+      fromPt: PlanarPoint,
+      toKey: string,
+      toPt: PlanarPoint
+    ): RoadPathResult => {
+      const key = `${fromKey}->${toKey}`;
+      const existing = legCache.get(key);
+      if (existing) return existing;
+      const revKey = `${toKey}->${fromKey}`;
+      const revExisting = legCache.get(revKey);
+      if (revExisting) {
+        const reversed: RoadPathResult = {
+          points: [...revExisting.points].reverse(),
+          roadDistance: revExisting.roadDistance,
+          usedDirectFallback: revExisting.usedDirectFallback,
+        };
+        legCache.set(key, reversed);
+        return reversed;
+      }
+      const computed = this.findShortestPath(fromPt, toPt);
+      legCache.set(key, computed);
+      return computed;
+    };
+
+    const stopKey = (s: RouteStopInput) => `s:${s.id}`;
+    const anchorKey = "anchor";
+
     let orderedStops = [...stops];
-    if (optimizeOrder) {
-      const anchor = startPoint ?? { x: stops[0]!.x, y: stops[0]!.y };
-      const tsp = CoordinateUtils.optimizeCollectibleRoute(anchor, stops);
-      const byId = new Map(stops.map((s) => [s.id, s]));
-      orderedStops = tsp.orderedIds
-        .map((id) => byId.get(id))
-        .filter((s): s is RouteStopInput => s !== undefined);
+    if (optimizeOrder && stops.length >= 2) {
+      const anchorPt = startPoint ?? { x: stops[0]!.x, y: stops[0]!.y };
+      const unvisited = [...stops];
+      const tour: RouteStopInput[] = [];
+      let curKey = anchorKey;
+      let curPt: PlanarPoint = anchorPt;
+
+      while (unvisited.length > 0) {
+        let bestIndex = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < unvisited.length; i += 1) {
+          const candidate = unvisited[i]!;
+          const dist = getLeg(
+            curKey,
+            curPt,
+            stopKey(candidate),
+            { x: candidate.x, y: candidate.y }
+          ).roadDistance;
+          if (
+            dist + 1e-9 < bestDist ||
+            (Math.abs(dist - bestDist) <= 1e-9 &&
+              candidate.id < (unvisited[bestIndex]?.id ?? Infinity))
+          ) {
+            bestDist = dist;
+            bestIndex = i;
+          }
+        }
+        const chosen = unvisited.splice(bestIndex, 1)[0]!;
+        tour.push(chosen);
+        curKey = stopKey(chosen);
+        curPt = { x: chosen.x, y: chosen.y };
+      }
+
+      /* Bounded 2-opt refinement directly over the real road cost matrix */
+      let iterations = 0;
+      let improved = true;
+      while (
+        improved &&
+        tour.length >= 3 &&
+        iterations < MAX_2OPT_ITERATIONS
+      ) {
+        improved = false;
+        for (let i = 0; i < tour.length - 1; i += 1) {
+          const prevStop = i === 0 ? null : tour[i - 1]!;
+          const prevKey = prevStop ? stopKey(prevStop) : anchorKey;
+          const prevPt = prevStop
+            ? { x: prevStop.x, y: prevStop.y }
+            : anchorPt;
+          const a = tour[i]!;
+
+          for (let j = i + 1; j < tour.length; j += 1) {
+            iterations += 1;
+            const c = tour[j]!;
+            const next = tour[j + 1];
+
+            const currentCost =
+              getLeg(prevKey, prevPt, stopKey(a), { x: a.x, y: a.y })
+                .roadDistance +
+              (next
+                ? getLeg(
+                    stopKey(c),
+                    { x: c.x, y: c.y },
+                    stopKey(next),
+                    { x: next.x, y: next.y }
+                  ).roadDistance
+                : 0);
+            const swappedCost =
+              getLeg(prevKey, prevPt, stopKey(c), { x: c.x, y: c.y })
+                .roadDistance +
+              (next
+                ? getLeg(
+                    stopKey(a),
+                    { x: a.x, y: a.y },
+                    stopKey(next),
+                    { x: next.x, y: next.y }
+                  ).roadDistance
+                : 0);
+
+            if (swappedCost + 1e-6 < currentCost) {
+              const reversed = tour.slice(i, j + 1).reverse();
+              tour.splice(i, reversed.length, ...reversed);
+              improved = true;
+              break;
+            }
+            if (iterations >= MAX_2OPT_ITERATIONS) break;
+          }
+          if (improved || iterations >= MAX_2OPT_ITERATIONS) break;
+        }
+      }
+
+      orderedStops = tour;
     }
 
     const roadPoints: PlanarPoint[] = [];
     let totalRoadDistance = 0;
+    let usedDirectFallback = false;
 
-    for (let i = 0; i < orderedStops.length - 1; i++) {
-      const from = orderedStops[i]!;
-      const to = orderedStops[i + 1]!;
-      const leg = this.findShortestPath(
-        { x: from.x, y: from.y },
-        { x: to.x, y: to.y }
-      );
+    const appendLeg = (leg: RoadPathResult) => {
       totalRoadDistance += leg.roadDistance;
+      if (leg.usedDirectFallback) {
+        usedDirectFallback = true;
+      }
       for (const pt of leg.points) {
         if (
           roadPoints.length === 0 ||
@@ -342,6 +505,33 @@ export class RoadGraphRouter {
           roadPoints.push(pt);
         }
       }
+    };
+
+    if (
+      startPoint &&
+      orderedStops.length >= 2 &&
+      CoordinateUtils.euclideanDistance(startPoint, orderedStops[0]!) > 1
+    ) {
+      const firstStop = orderedStops[0]!;
+      appendLeg(
+        getLeg(anchorKey, startPoint, stopKey(firstStop), {
+          x: firstStop.x,
+          y: firstStop.y,
+        })
+      );
+    }
+
+    for (let i = 0; i < orderedStops.length - 1; i += 1) {
+      const from = orderedStops[i]!;
+      const to = orderedStops[i + 1]!;
+      appendLeg(
+        getLeg(
+          stopKey(from),
+          { x: from.x, y: from.y },
+          stopKey(to),
+          { x: to.x, y: to.y }
+        )
+      );
     }
 
     return {
@@ -352,6 +542,7 @@ export class RoadGraphRouter {
         10,
         Math.round(totalRoadDistance / AVG_DRIVE_SPEED_UNITS_PER_SEC)
       ),
+      usedDirectFallback,
     };
   }
 
@@ -375,23 +566,22 @@ export class RoadGraphRouter {
       if (pt.y < minY) minY = pt.y;
       if (pt.y > maxY) maxY = pt.y;
     }
-    minX -= corridorRadius;
-    maxX += corridorRadius;
-    minY -= corridorRadius;
-    maxY += corridorRadius;
+
+    const candidateGrid = SpatialGridIndex.fromPoints(
+      candidates,
+      Math.max(256, Math.min(1024, corridorRadius))
+    );
+    const localCandidates = candidateGrid.queryBounds({
+      minX: minX - corridorRadius,
+      maxX: maxX + corridorRadius,
+      minY: minY - corridorRadius,
+      maxY: maxY + corridorRadius,
+    });
 
     const matches: CorridorSuggestion[] = [];
-    for (const candidate of candidates) {
-      if (
-        candidate.x < minX ||
-        candidate.x > maxX ||
-        candidate.y < minY ||
-        candidate.y > maxY
-      ) {
-        continue;
-      }
+    for (const candidate of localCandidates) {
       let minDist = Infinity;
-      for (let i = 0; i < polyline.length - 1; i++) {
+      for (let i = 0; i < polyline.length - 1; i += 1) {
         const proj = projectPointOnSegment(
           candidate,
           polyline[i]!,
@@ -411,7 +601,12 @@ export class RoadGraphRouter {
       }
     }
 
-    matches.sort((a, b) => a.distanceToRoute - b.distanceToRoute);
+    matches.sort((a, b) => {
+      if (Math.abs(a.distanceToRoute - b.distanceToRoute) > 1e-9) {
+        return a.distanceToRoute - b.distanceToRoute;
+      }
+      return a.id - b.id;
+    });
     return matches.slice(0, maxSuggestions);
   }
 }
@@ -431,7 +626,10 @@ function projectPointOnSegment(
       distance: CoordinateUtils.euclideanDistance(p, a),
     };
   }
-  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq));
+  const t = Math.max(
+    0,
+    Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq)
+  );
   const projX = a.x + t * dx;
   const projY = a.y + t * dy;
   return {
@@ -460,8 +658,15 @@ function heapPush(
   let i = heap.length - 1;
   while (i > 0) {
     const parent = (i - 1) >> 1;
-    if (heap[parent]!.f <= heap[i]!.f) break;
-    [heap[parent], heap[i]] = [heap[i]!, heap[parent]!];
+    const parentItem = heap[parent]!;
+    if (
+      parentItem.f < item.f ||
+      (Math.abs(parentItem.f - item.f) <= 1e-9 &&
+        parentItem.id.localeCompare(item.id) <= 0)
+    ) {
+      break;
+    }
+    [heap[parent], heap[i]] = [item, parentItem];
     i = parent;
   }
 }
@@ -480,12 +685,26 @@ function heapPop(
       let smallest = i;
       const left = 2 * i + 1;
       const right = 2 * i + 2;
-      if (left < n && heap[left]!.f < heap[smallest]!.f) smallest = left;
-      if (right < n && heap[right]!.f < heap[smallest]!.f) smallest = right;
+      if (left < n && compareHeapItem(heap[left]!, heap[smallest]!) < 0) {
+        smallest = left;
+      }
+      if (right < n && compareHeapItem(heap[right]!, heap[smallest]!) < 0) {
+        smallest = right;
+      }
       if (smallest === i) break;
       [heap[i], heap[smallest]] = [heap[smallest]!, heap[i]!];
       i = smallest;
     }
   }
   return top;
+}
+
+function compareHeapItem(
+  a: { id: string; f: number },
+  b: { id: string; f: number }
+): number {
+  if (Math.abs(a.f - b.f) > 1e-9) {
+    return a.f - b.f;
+  }
+  return a.id.localeCompare(b.id);
 }

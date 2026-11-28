@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
   "specsDir": "specs",
-  "activeFeature": null,
-  "nextId": 1
+  "activeFeature": "001-platform-hardening-evolution",
+  "nextId": 2
 }

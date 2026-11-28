@@ -1,4 +1,9 @@
-import type { ApiEnvelopeDto } from "@/types/config";
+import type {
+  ApiEnvelopeDto,
+  CheatCodeDto,
+  PaginationMetaDto,
+  PinDetailDto,
+} from "@/types/config";
 import { HttpClient } from "./HttpClient";
 
 export interface AdminOverviewDto {
@@ -90,6 +95,67 @@ export interface AdminUserDto {
   registeredAt: number;
 }
 
+export interface AdminUserDetailDto extends AdminUserDto {
+  firstLogin: number | null;
+  firstIp: string;
+  registeredIp: string;
+  firstPlatform: string;
+  lastPlatform: string;
+  preferredLanguage: string;
+  avatarUrl: string | null;
+  stats: {
+    activeSessionsCount: number;
+    checklistCount: number;
+    submissionsCount: number;
+  };
+}
+
+export interface AdminRoleDto {
+  id: number;
+  code: string;
+  namePt: string;
+  nameEn: string | null;
+  prefix: string;
+  colorHex: string;
+  weight: number;
+  permissions: string[];
+  isSystem: boolean;
+  isDefault: boolean;
+}
+
+export interface RoleHistoryDto {
+  id: number;
+  userId: number;
+  username: string | null;
+  roleId: number;
+  roleCode: string;
+  roleNamePt: string;
+  action: string;
+  actorUserId: number | null;
+  actorUsername: string | null;
+  reason: string | null;
+  createdAt: number;
+}
+
+export interface AdminPinDto {
+  id: number;
+  slug: string;
+  titlePt: string;
+  titleEn: string | null;
+  descriptionPt: string | null;
+  categorySlug: string;
+  categoryNamePt: string;
+  regionSlug: string | null;
+  regionNamePt: string | null;
+  x: number;
+  y: number;
+  elevationHint: string;
+  verified: boolean;
+  status: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export class AdminApiService {
   private readonly httpClient: HttpClient;
 
@@ -117,11 +183,10 @@ export class AdminApiService {
   }
 
   public async deleteRedisKey(token: string, key: string): Promise<void> {
-    await this.httpClient.request("/v1/admin/redis/key", {
-      method: "DELETE",
-      body: { key },
-      bearerToken: token,
-    });
+    await this.httpClient.delete(
+      `/v1/admin/redis/key?key=${encodeURIComponent(key)}`,
+      { bearerToken: token }
+    );
   }
 
   public async flushRedisPrefix(
@@ -153,10 +218,46 @@ export class AdminApiService {
     return res.data.errors;
   }
 
+  public async listErrorsPaged(
+    token: string,
+    options?: { status?: string; page?: number; limit?: number }
+  ): Promise<{
+    errors: AdminErrorLogDto[];
+    totalCount: number;
+    pagination: PaginationMetaDto;
+  }> {
+    const params = new URLSearchParams();
+    if (options?.status) params.set("status", options.status);
+    params.set("page", String(options?.page ?? 1));
+    params.set("limit", String(options?.limit ?? 20));
+    const res = await this.httpClient.get<
+      ApiEnvelopeDto<{
+        errors: AdminErrorLogDto[];
+        totalCount: number;
+        pagination: PaginationMetaDto;
+      }>
+    >(`/v1/admin/errors?${params.toString()}`, { bearerToken: token });
+    return res.data;
+  }
+
   public async resolveError(token: string, id: number): Promise<void> {
-    await this.httpClient.patch(`/v1/admin/errors/${id}/resolve`, {}, {
-      bearerToken: token,
-    });
+    await this.httpClient.patch(
+      `/v1/admin/errors/${id}/resolve`,
+      {},
+      { bearerToken: token }
+    );
+  }
+
+  public async updateErrorStatus(
+    token: string,
+    id: number,
+    status: "OPEN" | "RESOLVED" | "IGNORED"
+  ): Promise<void> {
+    await this.httpClient.patch(
+      `/v1/admin/errors/${id}/status`,
+      { status },
+      { bearerToken: token }
+    );
   }
 
   public async listUsers(token: string, q?: string): Promise<AdminUserDto[]> {
@@ -167,15 +268,118 @@ export class AdminApiService {
     return res.data.users;
   }
 
-  public async listRoles(
-    token: string
-  ): Promise<Array<{ code: string; namePt: string; weight: number }>> {
+  public async listUsersPaged(
+    token: string,
+    options?: {
+      q?: string;
+      status?: string;
+      plan?: string;
+      page?: number;
+      limit?: number;
+    }
+  ): Promise<{
+    users: AdminUserDto[];
+    totalCount: number;
+    pagination: PaginationMetaDto;
+  }> {
+    const params = new URLSearchParams();
+    if (options?.q) params.set("q", options.q);
+    if (options?.status) params.set("status", options.status);
+    if (options?.plan) params.set("plan", options.plan);
+    params.set("page", String(options?.page ?? 1));
+    params.set("limit", String(options?.limit ?? 20));
     const res = await this.httpClient.get<
       ApiEnvelopeDto<{
-        roles: Array<{ code: string; namePt: string; weight: number }>;
+        users: AdminUserDto[];
+        totalCount: number;
+        pagination: PaginationMetaDto;
       }>
+    >(`/v1/admin/users?${params.toString()}`, { bearerToken: token });
+    return res.data;
+  }
+
+  public async getUserDetail(
+    token: string,
+    userId: number
+  ): Promise<AdminUserDetailDto> {
+    const res = await this.httpClient.get<
+      ApiEnvelopeDto<{ user: AdminUserDetailDto }>
+    >(`/v1/admin/users/${userId}`, { bearerToken: token });
+    return res.data.user;
+  }
+
+  public async updateUserStatus(
+    token: string,
+    userId: number,
+    status: "active" | "pending_verification" | "suspended" | "banned" | "deleted"
+  ): Promise<void> {
+    await this.httpClient.patch(
+      `/v1/admin/users/${userId}/status`,
+      { status },
+      { bearerToken: token }
+    );
+  }
+
+  public async updateUserPlan(
+    token: string,
+    userId: number,
+    plan: "free" | "vip" | "administration"
+  ): Promise<void> {
+    await this.httpClient.patch(
+      `/v1/admin/users/${userId}/plan`,
+      { plan },
+      { bearerToken: token }
+    );
+  }
+
+  public async listRoles(token: string): Promise<AdminRoleDto[]> {
+    const res = await this.httpClient.get<
+      ApiEnvelopeDto<{ roles: AdminRoleDto[] }>
     >("/v1/admin/roles", { bearerToken: token });
     return res.data.roles;
+  }
+
+  public async createRole(
+    token: string,
+    payload: {
+      code: string;
+      namePt: string;
+      nameEn?: string;
+      prefix?: string;
+      colorHex?: string;
+      weight: number;
+      permissions: string[];
+    }
+  ): Promise<AdminRoleDto> {
+    const res = await this.httpClient.post<
+      ApiEnvelopeDto<{ role: AdminRoleDto }>
+    >("/v1/admin/roles", payload, { bearerToken: token });
+    return res.data.role;
+  }
+
+  public async updateRole(
+    token: string,
+    id: number,
+    payload: Partial<{
+      namePt: string;
+      nameEn: string | null;
+      prefix: string;
+      colorHex: string;
+      weight: number;
+      permissions: string[];
+      isDefault: boolean;
+    }>
+  ): Promise<AdminRoleDto> {
+    const res = await this.httpClient.patch<
+      ApiEnvelopeDto<{ role: AdminRoleDto }>
+    >(`/v1/admin/roles/${id}`, payload, { bearerToken: token });
+    return res.data.role;
+  }
+
+  public async deleteRole(token: string, id: number): Promise<void> {
+    await this.httpClient.delete(`/v1/admin/roles/${id}`, {
+      bearerToken: token,
+    });
   }
 
   public async assignRole(
@@ -186,6 +390,148 @@ export class AdminApiService {
     await this.httpClient.post(
       `/v1/admin/users/${userId}/roles`,
       { roleCode, makePrimary: true },
+      { bearerToken: token }
+    );
+  }
+
+  public async revokeUserRole(
+    token: string,
+    userId: number,
+    roleCode: string
+  ): Promise<void> {
+    await this.httpClient.delete(
+      `/v1/admin/users/${userId}/roles/${encodeURIComponent(roleCode)}`,
+      { bearerToken: token }
+    );
+  }
+
+  public async listRoleHistory(
+    token: string,
+    options?: { userId?: number; page?: number; limit?: number }
+  ): Promise<{
+    history: RoleHistoryDto[];
+    totalCount: number;
+    pagination: PaginationMetaDto;
+  }> {
+    const params = new URLSearchParams();
+    if (options?.userId) params.set("userId", String(options.userId));
+    params.set("page", String(options?.page ?? 1));
+    params.set("limit", String(options?.limit ?? 20));
+    const res = await this.httpClient.get<
+      ApiEnvelopeDto<{
+        history: RoleHistoryDto[];
+        totalCount: number;
+        pagination: PaginationMetaDto;
+      }>
+    >(`/v1/admin/role-history?${params.toString()}`, { bearerToken: token });
+    return res.data;
+  }
+
+  public async listAdminPins(
+    token: string,
+    options?: {
+      status?: string;
+      category?: string;
+      region?: string;
+      q?: string;
+      page?: number;
+      limit?: number;
+    }
+  ): Promise<{
+    pins: AdminPinDto[];
+    totalCount: number;
+    pagination: PaginationMetaDto;
+  }> {
+    const params = new URLSearchParams();
+    if (options?.status) params.set("status", options.status);
+    if (options?.category) params.set("category", options.category);
+    if (options?.region) params.set("region", options.region);
+    if (options?.q) params.set("q", options.q);
+    params.set("page", String(options?.page ?? 1));
+    params.set("limit", String(options?.limit ?? 20));
+    const res = await this.httpClient.get<
+      ApiEnvelopeDto<{
+        pins: AdminPinDto[];
+        totalCount: number;
+        pagination: PaginationMetaDto;
+      }>
+    >(`/v1/admin/pins?${params.toString()}`, { bearerToken: token });
+    return res.data;
+  }
+
+  public async createAdminPin(
+    token: string,
+    payload: {
+      slug?: string;
+      titlePt: string;
+      titleEn?: string | null;
+      descriptionPt?: string | null;
+      categorySlug: string;
+      regionSlug?: string | null;
+      x: number;
+      y: number;
+      status?: "published" | "pending" | "archived";
+      verified?: boolean;
+    }
+  ): Promise<PinDetailDto> {
+    const res = await this.httpClient.post<ApiEnvelopeDto<{ pin: PinDetailDto }>>(
+      "/v1/admin/pins",
+      payload,
+      { bearerToken: token }
+    );
+    return res.data.pin;
+  }
+
+  public async updateAdminPin(
+    token: string,
+    id: number,
+    payload: Record<string, unknown>
+  ): Promise<PinDetailDto> {
+    const res = await this.httpClient.patch<ApiEnvelopeDto<{ pin: PinDetailDto }>>(
+      `/v1/admin/pins/${id}`,
+      payload,
+      { bearerToken: token }
+    );
+    return res.data.pin;
+  }
+
+  public async deleteAdminPin(
+    token: string,
+    id: number,
+    hard = false
+  ): Promise<void> {
+    const qs = hard ? "?hard=1" : "";
+    await this.httpClient.delete(`/v1/admin/pins/${id}${qs}`, {
+      bearerToken: token,
+    });
+  }
+
+  public async createCheat(
+    token: string,
+    payload: Omit<CheatCodeDto, "id">
+  ): Promise<CheatCodeDto> {
+    const res = await this.httpClient.post<
+      ApiEnvelopeDto<{ cheat: CheatCodeDto }>
+    >("/v1/admin/cheats", payload, { bearerToken: token });
+    return res.data.cheat;
+  }
+
+  public async updateCheat(
+    token: string,
+    slug: string,
+    payload: Partial<Omit<CheatCodeDto, "id" | "slug">>
+  ): Promise<CheatCodeDto> {
+    const res = await this.httpClient.patch<
+      ApiEnvelopeDto<{ cheat: CheatCodeDto }>
+    >(`/v1/admin/cheats/${encodeURIComponent(slug)}`, payload, {
+      bearerToken: token,
+    });
+    return res.data.cheat;
+  }
+
+  public async deleteCheat(token: string, slug: string): Promise<void> {
+    await this.httpClient.delete(
+      `/v1/admin/cheats/${encodeURIComponent(slug)}`,
       { bearerToken: token }
     );
   }

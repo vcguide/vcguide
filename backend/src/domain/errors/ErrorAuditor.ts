@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
-import { extractPgErrorCode } from "../algorithms/SafeUrlValidator.js";
+import { extractPgErrorCode } from "../../infrastructure/database/pgErrors.js";
 import type {
   ErrorAuditContext,
   IErrorAuditor,

@@ -1,8 +1,11 @@
 import type { MetadataRoute } from "next";
+import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
 
 export default function robots(): MetadataRoute.Robots {
   const baseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL ?? "https://gta6maps.198.89.99.42.sslip.io"
+    process.env.NEXT_PUBLIC_APP_URL ??
+    LocalConfigLoader.getAppConfig().operationalUrls?.canonicalUrl ??
+    "https://gta6maps.com.br"
   ).replace(/\/+$/, "");
 
   const disallowPaths = ["/admin", "/api/"];

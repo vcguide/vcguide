@@ -4,7 +4,7 @@ import { cache, Suspense } from "react";
 import { MapWorkspace } from "@/components/map/MapWorkspace";
 import { MapShellSkeleton } from "@/components/skeletons/MapShellSkeleton";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
-import { MapApiService } from "@/services/api/MapApiService";
+import { mapApi } from "@/services/api/clients";
 import type { PinDetailDto, PinFeatureDto } from "@/types/config";
 
 interface MapPinPageProps {
@@ -14,7 +14,6 @@ interface MapPinPageProps {
 const resolveLivePin = cache(
   async (slug: string): Promise<PinDetailDto | null> => {
     try {
-      const mapApi = new MapApiService();
       return await mapApi.getPinDetail(slug);
     } catch {
       return null;

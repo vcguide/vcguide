@@ -22,7 +22,11 @@ import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { authApi, mapApi } from "@/services/api/clients";
 import { useAuthStore } from "@/store/useAuthStore";
-import type { PinSubmissionDto, PublicUserProfileDto } from "@/types/config";
+import type {
+  PinSubmissionDto,
+  PublicUserProfileDto,
+  UserSessionDto,
+} from "@/types/config";
 
 interface UserProfileClientProps {
   username: string;
@@ -73,6 +77,68 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
     queryFn: () => mapApi.listMySubmissions(token!),
     enabled: isOwnProfile && activeTab === "submissions",
   });
+
+  const { data: sessionsPayload, isLoading: loadingSessions } = useQuery<{
+    sessions: UserSessionDto[];
+  }>({
+    queryKey: ["my-sessions", authUser?.id],
+    queryFn: () => authApi.listSessions(token!, { page: 1, limit: 15 }),
+    enabled: isOwnProfile && activeTab === "settings",
+  });
+
+  const handleCancelSubmission = async (submissionId: number) => {
+    if (!token) return;
+    setFeedback(null);
+    try {
+      await mapApi.cancelMySubmission(submissionId, token);
+      await queryClient.invalidateQueries({
+        queryKey: ["my-submissions", authUser?.id],
+      });
+      setFeedback({ kind: "ok", text: `Envio #${submissionId} cancelado.` });
+    } catch (err) {
+      setFeedback({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Erro ao cancelar envio.",
+      });
+    }
+  };
+
+  const handleRevokeSession = async (sessionId: number) => {
+    if (!token) return;
+    setFeedback(null);
+    try {
+      await authApi.revokeSession(token, sessionId);
+      await queryClient.invalidateQueries({
+        queryKey: ["my-sessions", authUser?.id],
+      });
+      setFeedback({ kind: "ok", text: `Sessão #${sessionId} encerrada.` });
+    } catch (err) {
+      setFeedback({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Erro ao encerrar sessão.",
+      });
+    }
+  };
+
+  const handleRevokeOtherSessions = async () => {
+    if (!token) return;
+    setFeedback(null);
+    try {
+      const res = await authApi.revokeOtherSessions(token);
+      await queryClient.invalidateQueries({
+        queryKey: ["my-sessions", authUser?.id],
+      });
+      setFeedback({
+        kind: "ok",
+        text: `${res.revokedCount} outra(s) sessão(ões) encerrada(s).`,
+      });
+    } catch (err) {
+      setFeedback({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Erro ao encerrar sessões.",
+      });
+    }
+  };
 
   const handleExportMyData = async () => {
     if (!token) return;
@@ -312,12 +378,23 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                               </div>
                             )}
                           </div>
-                          <span
-                            className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-[11px] font-bold ${badge.cls}`}
-                          >
-                            {badge.icon}
-                            {badge.label}
-                          </span>
+                          <div className="flex shrink-0 items-center gap-2">
+                            {item.status === "pending" && (
+                              <button
+                                type="button"
+                                onClick={() => void handleCancelSubmission(item.id)}
+                                className="cursor-pointer rounded border border-red-400/35 bg-red-500/10 px-2.5 py-1 text-[11px] font-semibold text-red-200 transition hover:bg-red-500 hover:text-white"
+                              >
+                                Cancelar envio
+                              </button>
+                            )}
+                            <span
+                              className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-[11px] font-bold ${badge.cls}`}
+                            >
+                              {badge.icon}
+                              {badge.label}
+                            </span>
+                          </div>
                         </div>
                       );
                     })}
@@ -462,6 +539,67 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                         : "Excluir Conta Definitivamente"}
                     </button>
                   </form>
+                </div>
+
+                {/* Active Sessions Management */}
+                <div className="rounded-lg border border-white/15 bg-[#141026]/70 p-6 backdrop-blur-xl md:col-span-2">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3">
+                    <h2 className="font-gta text-lg font-extrabold tracking-wider text-white uppercase">
+                      Sessões Recentes &amp; Dispositivos
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => void handleRevokeOtherSessions()}
+                      className="cursor-pointer rounded border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500 hover:text-[#141026]"
+                    >
+                      Encerrar outras sessões
+                    </button>
+                  </div>
+
+                  {loadingSessions ? (
+                    <div className="py-4 text-xs text-white/60">
+                      Carregando sessões...
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-2">
+                      {(sessionsPayload?.sessions ?? []).map((sess) => (
+                        <div
+                          key={sess.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded border border-white/10 bg-black/25 px-3 py-2 text-xs"
+                        >
+                          <div>
+                            <span className="font-mono font-bold text-sky-300">
+                              #{sess.id}
+                            </span>{" "}
+                            • {sess.platform} • {sess.ip} •{" "}
+                            <span className="text-white/65">
+                              {new Date(sess.loginTime).toLocaleString("pt-BR")}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`rounded px-2 py-0.5 font-mono text-[10px] font-bold ${
+                                sess.status === "active"
+                                  ? "bg-emerald-500/20 text-emerald-300"
+                                  : "bg-white/10 text-white/60"
+                              }`}
+                            >
+                              {sess.status}
+                            </span>
+                            {sess.status === "active" && (
+                              <button
+                                type="button"
+                                onClick={() => void handleRevokeSession(sess.id)}
+                                className="cursor-pointer rounded border border-red-400/35 bg-red-500/15 px-2 py-0.5 text-[10px] font-bold text-red-200 hover:bg-red-500 hover:text-white"
+                              >
+                                Encerrar
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </section>
             ) : (

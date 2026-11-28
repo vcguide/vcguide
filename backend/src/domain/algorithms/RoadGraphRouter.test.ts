@@ -62,4 +62,43 @@ describe("RoadGraphRouter", () => {
     expect(nearby.map((n) => n.id)).toContain(101);
     expect(nearby.map((n) => n.id)).not.toContain(102);
   });
+
+  it("preserves road edge classifications (`kind` -> `type`) and includes the startPoint first leg in multi-stop routes", () => {
+    const edgeTypes = new Set(network.edges.map((e) => e.type));
+    expect(edgeTypes.has("highway")).toBe(true);
+    expect(edgeTypes.has("bridge")).toBe(true);
+    expect(edgeTypes.has("street")).toBe(true);
+    expect(edgeTypes.has("dirt")).toBe(true);
+
+    const startPoint = { x: 2650, y: 1200 }; // Vice Beach
+    const stops = [
+      { id: 10, x: 1400, y: 1250 }, // Vice City Downtown
+      { id: 20, x: -4600, y: 2200 }, // Port Gellhorn
+    ];
+    const withoutStart = router.planRoute({ stops, optimizeOrder: false });
+    const withStart = router.planRoute({ stops, startPoint, optimizeOrder: false });
+
+    expect(withStart.roadPoints[0]).toEqual(startPoint);
+    expect(withStart.totalRoadDistance).toBeGreaterThan(withoutStart.totalRoadDistance);
+    expect(typeof withStart.usedDirectFallback).toBe("boolean");
+  });
+
+  it("exposes usedDirectFallback when routing without connected road network", () => {
+    const emptyRouter = new RoadGraphRouter({ version: "1", nodes: [], edges: [] });
+    const res = emptyRouter.findShortestPath({ x: 0, y: 0 }, { x: 1000, y: 0 });
+    expect(res.usedDirectFallback).toBe(true);
+    expect(res.roadDistance).toBe(1000);
+
+    const lowWeightRouter = new RoadGraphRouter({
+      version: "1",
+      nodes: [
+        { id: "n1", x: 0, y: 0 },
+        { id: "n2", x: 500, y: 0 },
+      ],
+      edges: [{ from: "n1", to: "n2", type: "highway", weightFactor: 0.05 }],
+    });
+    const path = lowWeightRouter.findShortestPath({ x: 10, y: 50 }, { x: 490, y: 50 });
+    expect(path.usedDirectFallback).toBe(false);
+    expect(path.roadDistance).toBeGreaterThan(400);
+  });
 });

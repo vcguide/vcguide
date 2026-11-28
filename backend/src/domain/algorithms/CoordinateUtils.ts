@@ -33,11 +33,58 @@ export interface RouteOptimizationResult {
   totalDistance: number;
 }
 
+export type YAxisOrientation = "cartesian" | "screen";
+
 /**
  * Pure deterministic 2D coordinate, spatial filtering, checklist set-union,
  * and nearest-neighbor + 2-opt collectible route optimization algorithms.
  */
 export class CoordinateUtils {
+  private static assertValidBoundsAndExtent(
+    bounds: MapBounds,
+    extent: PlanarExtent
+  ): { spanX: number; spanY: number; spanLon: number; spanLat: number } {
+    if (
+      !Number.isFinite(bounds.minX) ||
+      !Number.isFinite(bounds.maxX) ||
+      !Number.isFinite(bounds.minY) ||
+      !Number.isFinite(bounds.maxY)
+    ) {
+      throw new RangeError("Map bounds must contain finite numeric limits.");
+    }
+    if (
+      !Number.isFinite(extent.minLon) ||
+      !Number.isFinite(extent.maxLon) ||
+      !Number.isFinite(extent.minLat) ||
+      !Number.isFinite(extent.maxLat)
+    ) {
+      throw new RangeError("Planar extent must contain finite numeric limits.");
+    }
+    const spanX = bounds.maxX - bounds.minX;
+    const spanY = bounds.maxY - bounds.minY;
+    if (spanX <= 0 || spanY <= 0) {
+      throw new RangeError(
+        "Map bounds must have strictly positive width and height."
+      );
+    }
+    const spanLon = extent.maxLon - extent.minLon;
+    const spanLat = extent.maxLat - extent.minLat;
+    if (spanLon <= 0 || spanLat <= 0) {
+      throw new RangeError(
+        "Planar extent must have strictly positive longitude and latitude spans."
+      );
+    }
+    return { spanX, spanY, spanLon, spanLat };
+  }
+
+  public static resolveOrientation(
+    bounds: MapBounds,
+    explicit?: YAxisOrientation
+  ): YAxisOrientation {
+    if (explicit) return explicit;
+    return bounds.minY < 0 ? "cartesian" : "screen";
+  }
+
   public static isWithinBounds(point: Point2D, bounds: MapBounds): boolean {
     return (
       Number.isFinite(point.x) &&
@@ -50,19 +97,18 @@ export class CoordinateUtils {
   }
 
   /**
-   * Maps game world coordinates to MapLibre GL JS v6 planar `identity` bounds [-90, 90].
-   * Y is inverted so image top-left (y=minY) maps to northernmost latitude (maxLat).
+   * Maps game world coordinates to MapLibre GL JS v6 planar `identity` bounds.
+   * Screen-origin grids (`minY >= 0`) invert Y so image top-left (`y = minY`)
+   * maps to `maxLat`, while Cartesian grids (`minY < 0`) map `+Y` to North.
    */
   public static toPlanarIdentity(
     point: Point2D,
     bounds: MapBounds,
-    extent: PlanarExtent
+    extent: PlanarExtent,
+    orientation?: YAxisOrientation
   ): PlanarCoord {
-    const spanX = bounds.maxX - bounds.minX;
-    const spanY = bounds.maxY - bounds.minY;
-    if (spanX <= 0 || spanY <= 0) {
-      throw new RangeError("Map bounds must have strictly positive width and height.");
-    }
+    const { spanX, spanY, spanLon, spanLat } =
+      CoordinateUtils.assertValidBoundsAndExtent(bounds, extent);
 
     const safeX = Number.isFinite(point.x) ? point.x : bounds.minX;
     const safeY = Number.isFinite(point.y) ? point.y : bounds.minY;
@@ -72,12 +118,15 @@ export class CoordinateUtils {
     const ratioX = (clampedX - bounds.minX) / spanX;
     const ratioY = (clampedY - bounds.minY) / spanY;
 
-    const lon = extent.minLon + ratioX * (extent.maxLon - extent.minLon);
-    /* Cartesian center-origin grids (minY < 0, e.g. GTADB [-16384..16384]) have +Y = North */
-    const lat =
-      bounds.minY < 0
-        ? extent.minLat + ratioY * (extent.maxLat - extent.minLat)
-        : extent.maxLat - ratioY * (extent.maxLat - extent.minLat);
+    const rawLon = extent.minLon + ratioX * spanLon;
+    const axis = CoordinateUtils.resolveOrientation(bounds, orientation);
+    const rawLat =
+      axis === "cartesian"
+        ? extent.minLat + ratioY * spanLat
+        : extent.maxLat - ratioY * spanLat;
+
+    const lon = Math.min(180, Math.max(-180, rawLon));
+    const lat = Math.min(89.9, Math.max(-89.9, rawLat));
 
     return {
       lon: Number(lon.toFixed(6)),
@@ -88,23 +137,30 @@ export class CoordinateUtils {
   public static fromPlanarIdentity(
     coord: PlanarCoord,
     bounds: MapBounds,
-    extent: PlanarExtent
+    extent: PlanarExtent,
+    orientation?: YAxisOrientation
   ): Point2D {
-    const spanLon = extent.maxLon - extent.minLon;
-    const spanLat = extent.maxLat - extent.minLat;
-    if (spanLon <= 0 || spanLat <= 0) {
-      throw new RangeError("Planar extent must have strictly positive longitude and latitude spans.");
-    }
+    const { spanX, spanY, spanLon, spanLat } =
+      CoordinateUtils.assertValidBoundsAndExtent(bounds, extent);
 
-    const ratioX = (coord.lon - extent.minLon) / spanLon;
+    const safeLon = Number.isFinite(coord.lon) ? coord.lon : extent.minLon;
+    const safeLat = Number.isFinite(coord.lat) ? coord.lat : extent.minLat;
+    const clampedLon = Math.min(Math.max(safeLon, extent.minLon), extent.maxLon);
+    const clampedLat = Math.min(
+      Math.max(safeLat, Math.max(-89.9, extent.minLat)),
+      Math.min(89.9, extent.maxLat)
+    );
+
+    const ratioX = (clampedLon - extent.minLon) / spanLon;
+    const axis = CoordinateUtils.resolveOrientation(bounds, orientation);
     const ratioY =
-      bounds.minY < 0
-        ? (coord.lat - extent.minLat) / spanLat
-        : (extent.maxLat - coord.lat) / spanLat;
+      axis === "cartesian"
+        ? (clampedLat - extent.minLat) / spanLat
+        : (extent.maxLat - clampedLat) / spanLat;
 
     return {
-      x: Number((bounds.minX + ratioX * (bounds.maxX - bounds.minX)).toFixed(2)),
-      y: Number((bounds.minY + ratioY * (bounds.maxY - bounds.minY)).toFixed(2)),
+      x: Number((bounds.minX + ratioX * spanX).toFixed(2)),
+      y: Number((bounds.minY + ratioY * spanY).toFixed(2)),
     };
   }
 

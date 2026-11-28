@@ -2,6 +2,9 @@ import type {
   ApiEnvelopeDto,
   AuthUserDto,
   LoginResponseDto,
+  PaginationMetaDto,
+  UserPreferencesDto,
+  UserSessionDto,
 } from "@/types/config";
 import { HttpClient } from "./HttpClient";
 
@@ -66,9 +69,27 @@ export class AuthApiService {
     return res.data.user;
   }
 
+  public async getPreferences(bearerToken: string): Promise<{
+    preferences: UserPreferencesDto;
+    preferredLanguage: string;
+  }> {
+    const res = await this.httpClient.get<
+      ApiEnvelopeDto<{
+        preferences: UserPreferencesDto;
+        preferredLanguage: string;
+      }>
+    >("/v1/me/preferences", { bearerToken });
+    return res.data;
+  }
+
   public async updatePreferences(
     bearerToken: string,
-    payload: { preferredLanguage?: "pt-BR" | "en-US"; hideFoundPins?: boolean }
+    payload: {
+      preferredLanguage?: "pt-BR" | "en-US";
+      hideFoundPins?: boolean;
+      fastLogin?: boolean;
+      defaultMapLayer?: string;
+    }
   ): Promise<AuthUserDto> {
     const res = await this.httpClient.patch<
       ApiEnvelopeDto<{ user: AuthUserDto }>
@@ -78,7 +99,7 @@ export class AuthApiService {
 
   public async updateProfile(
     bearerToken: string,
-    payload: { displayName: string }
+    payload: { displayName?: string; avatarUrl?: string | null }
   ): Promise<AuthUserDto> {
     const res = await this.httpClient.patch<
       ApiEnvelopeDto<{ user: AuthUserDto }>
@@ -91,6 +112,44 @@ export class AuthApiService {
     payload: { currentPassword: string; newPassword: string }
   ): Promise<void> {
     await this.httpClient.patch("/v1/me/password", payload, { bearerToken });
+  }
+
+  public async listSessions(
+    bearerToken: string,
+    options?: { page?: number; limit?: number }
+  ): Promise<{
+    sessions: UserSessionDto[];
+    pagination?: PaginationMetaDto;
+  }> {
+    const params = new URLSearchParams();
+    if (options?.page) params.set("page", String(options.page));
+    if (options?.limit) params.set("limit", String(options.limit));
+    const qs = params.toString();
+    const res = await this.httpClient.get<
+      ApiEnvelopeDto<{
+        sessions: UserSessionDto[];
+        pagination?: PaginationMetaDto;
+      }>
+    >(qs ? `/v1/me/sessions?${qs}` : "/v1/me/sessions", { bearerToken });
+    return res.data;
+  }
+
+  public async revokeSession(
+    bearerToken: string,
+    sessionId: number
+  ): Promise<void> {
+    await this.httpClient.delete(`/v1/me/sessions/${sessionId}`, {
+      bearerToken,
+    });
+  }
+
+  public async revokeOtherSessions(
+    bearerToken: string
+  ): Promise<{ revokedCount: number }> {
+    const res = await this.httpClient.delete<
+      ApiEnvelopeDto<{ revokedCount: number }>
+    >("/v1/me/sessions", { bearerToken });
+    return res.data;
   }
 
   public async exportMyData(
@@ -106,9 +165,10 @@ export class AuthApiService {
     bearerToken: string,
     password: string
   ): Promise<void> {
-    await this.httpClient.delete("/v1/me", {
-      bearerToken,
-      body: { password },
-    });
+    await this.httpClient.post(
+      "/v1/me/delete",
+      { password },
+      { bearerToken }
+    );
   }
 }

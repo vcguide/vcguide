@@ -1,24 +1,128 @@
 import type { FastifyInstance } from "fastify";
-import type { AdminOpsController } from "../controllers/AdminOpsController.js";
-import type { AuthController } from "../controllers/AuthController.js";
-import type { ChecklistController } from "../controllers/ChecklistController.js";
-import type { CommunityController } from "../controllers/CommunityController.js";
-import type { PrivateSystemController } from "../controllers/PrivateSystemController.js";
-import type { PublicMapController } from "../controllers/PublicMapController.js";
-import type { RoleController } from "../controllers/RoleController.js";
+import {
+  type AdminOpsController,
+  AdminUsersQuerySchema,
+  ErrorLogStatusQuerySchema,
+  FlushRedisPrefixSchema,
+  UpdateErrorStatusBodySchema,
+  UpdateUserPlanBodySchema,
+  UpdateUserStatusBodySchema,
+} from "../controllers/AdminOpsController.js";
+import {
+  type AdminPinController,
+  AdminPinIdParamSchema,
+  AdminPinsQuerySchema,
+  CreateAdminPinBodySchema,
+  UpdateAdminPinBodySchema,
+} from "../controllers/AdminPinController.js";
+import {
+  type AuthController,
+  SessionsQuerySchema,
+} from "../controllers/AuthController.js";
+import {
+  type CheatController,
+  CheatSlugParamSchema,
+  CreateCheatBodySchema,
+  UpdateCheatBodySchema,
+} from "../controllers/CheatController.js";
+import {
+  type ChecklistController,
+  ChecklistPinIdParamSchema,
+  SyncChecklistBodySchema,
+} from "../controllers/ChecklistController.js";
+import {
+  type ModerationController,
+  ReviewSubmissionBodySchema,
+  SubmissionIdParamSchema,
+  SubmissionsQuerySchema,
+  SubmitNewPinBodySchema,
+} from "../controllers/ModerationController.js";
+import {
+  MediaPinSlugParamSchema,
+  type PinMediaController,
+  SubmitPhotoBodySchema,
+  UpdatePinMediaBodySchema,
+} from "../controllers/PinMediaController.js";
+import {
+  type PinTipController,
+  SubmitPinTipBodySchema,
+  TipIdParamSchema,
+  TipPinSlugParamSchema,
+  UpdatePinTipBodySchema,
+} from "../controllers/PinTipController.js";
+import {
+  ChangePasswordBodySchema,
+  DeleteAccountBodySchema,
+  type PrivateSystemController,
+  UpdatePreferencesBodySchema,
+  UpdateProfileBodySchema,
+} from "../controllers/PrivateSystemController.js";
+import {
+  AssignRoleSchema,
+  CreateRoleSchema,
+  type RoleController,
+  RoleHistoryQuerySchema,
+  UpdateRoleSchema,
+} from "../controllers/RoleController.js";
+import {
+  SubmitVideoBodySchema,
+  type VideoGuideController,
+  VideoIdParamSchema,
+  VideoPinSlugParamSchema,
+} from "../controllers/VideoGuideController.js";
+import {
+  apiEnvelopeSchema,
+  errorResponses,
+  zodToOpenApi,
+} from "../helpers/openapiSchema.js";
 import type { AuthGuard } from "../middlewares/AuthGuard.js";
+
+export interface PrivateRouteControllers {
+  authGuard: AuthGuard;
+  privateController: PrivateSystemController;
+  authController: AuthController;
+  roleController: RoleController;
+  checklistController: ChecklistController;
+  pinMediaController: PinMediaController;
+  videoGuideController: VideoGuideController;
+  pinTipController: PinTipController;
+  moderationController: ModerationController;
+  adminOpsController: AdminOpsController;
+  adminPinController: AdminPinController;
+  cheatController: CheatController;
+}
+
+const idempotencyHeaderDoc = {
+  type: "object",
+  properties: {
+    "idempotency-key": {
+      type: "string",
+      minLength: 1,
+      maxLength: 128,
+      description: "Chave opcional de idempotência válida por 24h",
+    },
+  },
+};
 
 export function registerPrivateRoutes(
   app: FastifyInstance,
-  authGuard: AuthGuard,
-  privateController: PrivateSystemController,
-  authController: AuthController,
-  roleController: RoleController,
-  checklistController: ChecklistController,
-  mapController?: PublicMapController,
-  communityController?: CommunityController,
-  adminOpsController?: AdminOpsController
+  controllers: PrivateRouteControllers
 ): void {
+  const {
+    authGuard,
+    privateController,
+    authController,
+    roleController,
+    checklistController,
+    pinMediaController,
+    videoGuideController,
+    pinTipController,
+    moderationController,
+    adminOpsController,
+    adminPinController,
+    cheatController,
+  } = controllers;
+
   app.get(
     "/v1/me",
     {
@@ -27,9 +131,30 @@ export function registerPrivateRoutes(
         tags: ["Privado"],
         summary: "Retorna perfil autenticado, cargos ativos e permissões",
         security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Perfil autenticado"),
+          ...errorResponses(401),
+        },
       },
     },
     privateController.getMe
+  );
+
+  app.get(
+    "/v1/me/preferences",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Privado"],
+        summary: "Retorna preferências salvas da conta autenticada",
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Preferências do usuário"),
+          ...errorResponses(401),
+        },
+      },
+    },
+    privateController.getPreferences
   );
 
   app.patch(
@@ -38,8 +163,14 @@ export function registerPrivateRoutes(
       preHandler: [authGuard.requireAuth],
       schema: {
         tags: ["Privado"],
-        summary: "Atualiza preferências da conta (idioma preferido, ocultar concluídos)",
+        summary:
+          "Atualiza preferências da conta (idioma preferido, ocultar concluídos)",
         security: [{ bearerAuth: [] }],
+        body: zodToOpenApi(UpdatePreferencesBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Preferências atualizadas"),
+          ...errorResponses(400, 401),
+        },
       },
     },
     privateController.updatePreferences
@@ -51,8 +182,13 @@ export function registerPrivateRoutes(
       preHandler: [authGuard.requireAuth],
       schema: {
         tags: ["Privado"],
-        summary: "Atualiza o nome de exibição do usuário autenticado",
+        summary: "Atualiza o nome de exibição e avatar do usuário autenticado",
         security: [{ bearerAuth: [] }],
+        body: zodToOpenApi(UpdateProfileBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Perfil atualizado"),
+          ...errorResponses(400, 401),
+        },
       },
     },
     privateController.updateProfile
@@ -64,8 +200,14 @@ export function registerPrivateRoutes(
       preHandler: [authGuard.requireAuth],
       schema: {
         tags: ["Privado"],
-        summary: "Altera a senha da conta autenticada mediante confirmação da senha atual",
+        summary:
+          "Altera a senha da conta autenticada mediante confirmação da senha atual",
         security: [{ bearerAuth: [] }],
+        body: zodToOpenApi(ChangePasswordBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Senha atualizada"),
+          ...errorResponses(400, 401, 429),
+        },
       },
     },
     privateController.changePassword
@@ -77,8 +219,13 @@ export function registerPrivateRoutes(
       preHandler: [authGuard.requireAuth],
       schema: {
         tags: ["Privado"],
-        summary: "Exporta os dados pessoais do titular autenticado em JSON (LGPD Art. 18)",
+        summary:
+          "Exporta os dados pessoais do titular autenticado em JSON (LGPD Art. 18)",
         security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Dados pessoais exportados"),
+          ...errorResponses(401, 429),
+        },
       },
     },
     privateController.exportMe
@@ -90,8 +237,33 @@ export function registerPrivateRoutes(
       preHandler: [authGuard.requireAuth],
       schema: {
         tags: ["Privado"],
-        summary: "Exclui permanentemente a conta autenticada mediante confirmação de senha (LGPD Art. 18)",
+        summary:
+          "Exclui permanentemente a conta autenticada mediante confirmação de senha (LGPD Art. 18)",
         security: [{ bearerAuth: [] }],
+        body: zodToOpenApi(DeleteAccountBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Conta excluída"),
+          ...errorResponses(400, 401, 429),
+        },
+      },
+    },
+    privateController.deleteMe
+  );
+
+  app.post(
+    "/v1/me/delete",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Privado"],
+        summary:
+          "Exclui permanentemente a conta via POST (compatível com proxies que restringem corpo em DELETE)",
+        security: [{ bearerAuth: [] }],
+        body: zodToOpenApi(DeleteAccountBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Conta excluída"),
+          ...errorResponses(400, 401, 429),
+        },
       },
     },
     privateController.deleteMe
@@ -105,6 +277,10 @@ export function registerPrivateRoutes(
         tags: ["Autenticação"],
         summary: "Encerra a sessão ativa (calcula duration e invalida Redis)",
         security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Sessão encerrada"),
+          ...errorResponses(401),
+        },
       },
     },
     authController.logout
@@ -116,8 +292,12 @@ export function registerPrivateRoutes(
       preHandler: [authGuard.requireAuth],
       schema: {
         tags: ["Autenticação"],
-        summary: "Renova janela deslizante da sessão ativa",
+        summary: "Rotaciona jti e renova janela deslizante da sessão ativa",
         security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Sessão renovada"),
+          ...errorResponses(401),
+        },
       },
     },
     authController.refresh
@@ -131,9 +311,31 @@ export function registerPrivateRoutes(
         tags: ["Privado"],
         summary: "Lista o histórico de sessões do usuário autenticado",
         security: [{ bearerAuth: [] }],
+        querystring: zodToOpenApi(SessionsQuerySchema),
+        response: {
+          200: apiEnvelopeSchema("Lista de sessões"),
+          ...errorResponses(400, 401),
+        },
       },
     },
     authController.listSessions
+  );
+
+  app.delete(
+    "/v1/me/sessions",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Privado"],
+        summary: "Revoga todas as outras sessões ativas mantendo a sessão atual",
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Outras sessões revogadas"),
+          ...errorResponses(401),
+        },
+      },
+    },
+    authController.revokeOtherSessions
   );
 
   app.delete<{ Params: { id: string } }>(
@@ -144,10 +346,16 @@ export function registerPrivateRoutes(
         tags: ["Privado"],
         summary: "Revoga uma sessão específica do próprio usuário",
         security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Sessão revogada"),
+          ...errorResponses(400, 401, 404),
+        },
       },
     },
     authController.revokeSession
   );
+
+  /* --- Admin Roles CRUD --- */
 
   app.get(
     "/v1/admin/roles",
@@ -157,6 +365,10 @@ export function registerPrivateRoutes(
         tags: ["Administração"],
         summary: "Lista todos os cargos cadastrados no sistema",
         security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Cargos listados"),
+          ...errorResponses(401, 403),
+        },
       },
     },
     roleController.list
@@ -170,9 +382,49 @@ export function registerPrivateRoutes(
         tags: ["Administração"],
         summary: "Cria um novo cargo customizado",
         security: [{ bearerAuth: [] }],
+        body: zodToOpenApi(CreateRoleSchema),
+        response: {
+          201: apiEnvelopeSchema("Cargo criado"),
+          ...errorResponses(400, 401, 403, 409),
+        },
       },
     },
     roleController.create
+  );
+
+  app.patch<{ Params: { id: string } }>(
+    "/v1/admin/roles/:id",
+    {
+      preHandler: [authGuard.requirePermission("roles:manage")],
+      schema: {
+        tags: ["Administração"],
+        summary: "Atualiza cargo (permissões, nome, cor, peso)",
+        security: [{ bearerAuth: [] }],
+        body: zodToOpenApi(UpdateRoleSchema),
+        response: {
+          200: apiEnvelopeSchema("Cargo atualizado"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    roleController.update
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    "/v1/admin/roles/:id",
+    {
+      preHandler: [authGuard.requirePermission("roles:manage")],
+      schema: {
+        tags: ["Administração"],
+        summary: "Remove cargo customizado não-sistema",
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Cargo removido"),
+          ...errorResponses(400, 401, 403, 404, 409),
+        },
+      },
+    },
+    roleController.remove
   );
 
   app.post<{ Params: { id: string } }>(
@@ -183,10 +435,52 @@ export function registerPrivateRoutes(
         tags: ["Administração"],
         summary: "Atribui cargo a um usuário com trilha de auditoria",
         security: [{ bearerAuth: [] }],
+        body: zodToOpenApi(AssignRoleSchema),
+        response: {
+          200: apiEnvelopeSchema("Cargo atribuído"),
+          ...errorResponses(400, 401, 403, 404),
+        },
       },
     },
     roleController.assignToUser
   );
+
+  app.delete<{ Params: { id: string; code: string } }>(
+    "/v1/admin/users/:id/roles/:code",
+    {
+      preHandler: [authGuard.requirePermission("roles:manage")],
+      schema: {
+        tags: ["Administração"],
+        summary: "Revoga cargo adicional ou primário de um usuário",
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Cargo revogado"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    roleController.revokeFromUser
+  );
+
+  app.get(
+    "/v1/admin/role-history",
+    {
+      preHandler: [authGuard.requirePermission("roles:manage")],
+      schema: {
+        tags: ["Administração"],
+        summary: "Lista histórico auditável de atribuições e revogações de cargo",
+        security: [{ bearerAuth: [] }],
+        querystring: zodToOpenApi(RoleHistoryQuerySchema),
+        response: {
+          200: apiEnvelopeSchema("Histórico de cargos"),
+          ...errorResponses(400, 401, 403),
+        },
+      },
+    },
+    roleController.listHistory
+  );
+
+  /* --- Checklist CRUD --- */
 
   app.get(
     "/v1/checklist",
@@ -194,11 +488,33 @@ export function registerPrivateRoutes(
       preHandler: [authGuard.requireAuth],
       schema: {
         tags: ["Checklist"],
-        summary: "Retorna IDs dos pinos marcados como encontrados pelo usuário (Redis + PostgreSQL)",
+        summary:
+          "Retorna IDs dos pinos marcados como encontrados pelo usuário (Redis + PostgreSQL)",
         security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Checklist carregado"),
+          ...errorResponses(401),
+        },
       },
     },
     checklistController.getChecklist
+  );
+
+  app.delete(
+    "/v1/checklist",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Checklist"],
+        summary: "Limpa todo o progresso de checklist na nuvem para a conta",
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Checklist zerado"),
+          ...errorResponses(401),
+        },
+      },
+    },
+    checklistController.clearChecklist
   );
 
   app.post(
@@ -207,8 +523,15 @@ export function registerPrivateRoutes(
       preHandler: [authGuard.requireAuth],
       schema: {
         tags: ["Checklist"],
-        summary: "Sincroniza progresso local do navegador com a nuvem (merge, replace_cloud ou cloud_only)",
+        summary:
+          "Sincroniza progresso local do navegador com a nuvem (merge, replace_cloud ou cloud_only)",
         security: [{ bearerAuth: [] }],
+        headers: idempotencyHeaderDoc,
+        body: zodToOpenApi(SyncChecklistBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Checklist sincronizado"),
+          ...errorResponses(400, 401, 409, 422),
+        },
       },
     },
     checklistController.syncChecklist
@@ -220,8 +543,14 @@ export function registerPrivateRoutes(
       preHandler: [authGuard.requireAuth],
       schema: {
         tags: ["Checklist"],
-        summary: "Marca um pino como encontrado na conta autenticada (PostgreSQL + Redis)",
+        summary:
+          "Marca um pino como encontrado na conta autenticada (PostgreSQL + Redis)",
         security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(ChecklistPinIdParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Pino marcado"),
+          ...errorResponses(400, 401, 404),
+        },
       },
     },
     checklistController.markPin
@@ -233,255 +562,703 @@ export function registerPrivateRoutes(
       preHandler: [authGuard.requireAuth],
       schema: {
         tags: ["Checklist"],
-        summary: "Desmarca um pino como encontrado na conta autenticada (PostgreSQL + Redis)",
+        summary:
+          "Desmarca um pino como encontrado na conta autenticada (PostgreSQL + Redis)",
         security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(ChecklistPinIdParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Pino desmarcado"),
+          ...errorResponses(400, 401),
+        },
       },
     },
     checklistController.unmarkPin
   );
 
-  if (mapController) {
-    app.patch<{ Params: { slug: string } }>(
-      "/v1/pins/:slug/media",
-      {
-        bodyLimit: 10 * 1024 * 1024,
-        preHandler: [authGuard.requirePermission("pins:verify")],
-        schema: {
-          tags: ["Mapa Privado"],
-          summary:
-            "Atualiza as imagens de alta resolução (GTA VI e Flórida Real) de um pino no PostgreSQL (RBAC: pins:verify)",
-          security: [{ bearerAuth: [] }],
-        },
-      },
-      mapController.updatePinMedia
-    );
-  }
+  /* --- Community Pins / Videos / Photos / Tips --- */
 
-  if (communityController) {
-    app.post<{ Params: { slug: string } }>(
-      "/v1/pins/:slug/videos",
-      {
-        preHandler: [authGuard.requireAuth],
-        schema: {
-          tags: ["Comunidade & Vídeos"],
-          summary:
-            "Envia guia curto em vídeo (YouTube, Shorts, TikTok ou Reels) com crédito ao criador BR",
-          security: [{ bearerAuth: [] }],
+  app.patch<{ Params: { slug: string } }>(
+    "/v1/pins/:slug/media",
+    {
+      bodyLimit: 10 * 1024 * 1024,
+      preHandler: [authGuard.requirePermission("pins:verify")],
+      schema: {
+        tags: ["Mapa Privado"],
+        summary:
+          "Atualiza as imagens de alta resolução (GTA VI e Flórida Real) de um pino no PostgreSQL (RBAC: pins:verify)",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(MediaPinSlugParamSchema),
+        body: zodToOpenApi(UpdatePinMediaBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Mídia atualizada"),
+          ...errorResponses(400, 401, 403, 404),
         },
       },
-      communityController.submitVideo
-    );
+    },
+    pinMediaController.updatePinMedia
+  );
 
-    app.post<{ Params: { slug: string } }>(
-      "/v1/pins/:slug/photos",
-      {
-        bodyLimit: 10 * 1024 * 1024,
-        preHandler: [authGuard.requireAuth],
-        schema: {
-          tags: ["Comunidade & Fotos"],
-          summary:
-            "Envia nova foto (GTA VI ou Flórida Real) para aprovação com crédito ao @usuário",
-          security: [{ bearerAuth: [] }],
+  app.post<{ Params: { slug: string } }>(
+    "/v1/pins/:slug/videos",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Comunidade & Vídeos"],
+        summary:
+          "Envia guia curto em vídeo (YouTube, Shorts, TikTok ou Reels) com crédito ao criador BR",
+        security: [{ bearerAuth: [] }],
+        headers: idempotencyHeaderDoc,
+        params: zodToOpenApi(VideoPinSlugParamSchema),
+        body: zodToOpenApi(SubmitVideoBodySchema),
+        response: {
+          201: apiEnvelopeSchema("Vídeo enviado"),
+          ...errorResponses(400, 401, 404, 409, 422, 429),
         },
       },
-      communityController.submitPhoto
-    );
+    },
+    videoGuideController.submitVideo
+  );
 
-    app.post(
-      "/v1/pins/submissions",
-      {
-        preHandler: [authGuard.requireAuth],
-        schema: {
-          tags: ["Comunidade"],
-          summary: "Sugere um novo marcador no mapa para análise da moderação",
-          security: [{ bearerAuth: [] }],
+  app.delete<{ Params: { id: string } }>(
+    "/v1/videos/:id",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Comunidade & Vídeos"],
+        summary: "Exclui um guia em vídeo (autor ou moderador)",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(VideoIdParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Vídeo removido"),
+          ...errorResponses(400, 401, 403, 404),
         },
       },
-      communityController.submitNewPin
-    );
+    },
+    videoGuideController.deleteVideo
+  );
 
-    app.post<{ Params: { id: string } }>(
-      "/v1/videos/:id/vote",
-      {
-        preHandler: [authGuard.requireAuth],
-        schema: {
-          tags: ["Comunidade & Vídeos"],
-          summary: "Registra voto útil em um guia em vídeo",
-          security: [{ bearerAuth: [] }],
+  app.post<{ Params: { id: string } }>(
+    "/v1/videos/:id/vote",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Comunidade & Vídeos"],
+        summary: "Registra voto útil em um guia em vídeo",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(VideoIdParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Voto registrado"),
+          ...errorResponses(400, 401, 404, 429),
         },
       },
-      communityController.voteVideo
-    );
+    },
+    videoGuideController.voteVideo
+  );
 
-    app.post<{ Params: { slug: string } }>(
-      "/v1/pins/:slug/tips",
-      {
-        preHandler: [authGuard.requireAuth],
-        schema: {
-          tags: ["Comunidade"],
-          summary: "Publica uma dica curta da comunidade em um pino do mapa",
-          security: [{ bearerAuth: [] }],
+  app.delete<{ Params: { id: string } }>(
+    "/v1/videos/:id/vote",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Comunidade & Vídeos"],
+        summary: "Remove voto útil de um guia em vídeo",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(VideoIdParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Voto removido"),
+          ...errorResponses(400, 401, 404),
         },
       },
-      communityController.submitPinTip
-    );
+    },
+    videoGuideController.unvoteVideo
+  );
 
-    app.post<{ Params: { id: string } }>(
-      "/v1/tips/:id/vote",
-      {
-        preHandler: [authGuard.requireAuth],
-        schema: {
-          tags: ["Comunidade"],
-          summary: "Registra voto útil em uma dica da comunidade",
-          security: [{ bearerAuth: [] }],
+  app.post<{ Params: { slug: string } }>(
+    "/v1/pins/:slug/photos",
+    {
+      bodyLimit: 10 * 1024 * 1024,
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Comunidade & Fotos"],
+        summary:
+          "Envia nova foto (GTA VI ou Flórida Real) para aprovação com crédito ao @usuário",
+        security: [{ bearerAuth: [] }],
+        headers: idempotencyHeaderDoc,
+        params: zodToOpenApi(MediaPinSlugParamSchema),
+        body: zodToOpenApi(SubmitPhotoBodySchema),
+        response: {
+          201: apiEnvelopeSchema("Foto enviada"),
+          ...errorResponses(400, 401, 404, 409, 422, 429),
         },
       },
-      communityController.votePinTip
-    );
+    },
+    pinMediaController.submitPhoto
+  );
 
-    app.get(
-      "/v1/me/submissions",
-      {
-        preHandler: [authGuard.requireAuth],
-        schema: {
-          tags: ["Privado"],
-          summary: "Lista os envios de fotos, vídeos e novos pinos feitos pelo usuário autenticado",
-          security: [{ bearerAuth: [] }],
+  app.post(
+    "/v1/pins/submissions",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Comunidade"],
+        summary: "Sugere um novo marcador no mapa para análise da moderação",
+        security: [{ bearerAuth: [] }],
+        headers: idempotencyHeaderDoc,
+        body: zodToOpenApi(SubmitNewPinBodySchema),
+        response: {
+          201: apiEnvelopeSchema("Submissão registrada"),
+          ...errorResponses(400, 401, 409, 422, 429),
         },
       },
-      communityController.listMySubmissions
-    );
+    },
+    moderationController.submitNewPin
+  );
 
-    app.get<{ Querystring: { status?: string } }>(
-      "/v1/admin/submissions",
-      {
-        preHandler: [authGuard.requirePermission("moderation:review")],
-        schema: {
-          tags: ["Moderação"],
-          summary: "Lista submissões da comunidade na fila de moderação",
-          security: [{ bearerAuth: [] }],
+  app.post<{ Params: { slug: string } }>(
+    "/v1/pins/:slug/tips",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Comunidade"],
+        summary: "Publica uma dica curta da comunidade em um pino do mapa",
+        security: [{ bearerAuth: [] }],
+        headers: idempotencyHeaderDoc,
+        params: zodToOpenApi(TipPinSlugParamSchema),
+        body: zodToOpenApi(SubmitPinTipBodySchema),
+        response: {
+          201: apiEnvelopeSchema("Dica publicada"),
+          ...errorResponses(400, 401, 404, 409, 422, 429),
         },
       },
-      communityController.listSubmissions
-    );
+    },
+    pinTipController.submitPinTip
+  );
 
-    app.post<{ Params: { id: string } }>(
-      "/v1/admin/submissions/:id/review",
-      {
-        preHandler: [authGuard.requirePermission("moderation:review")],
-        schema: {
-          tags: ["Moderação"],
-          summary: "Aprova ou rejeita uma submissão pendente (atualiza pin_videos e limpa cache Redis)",
-          security: [{ bearerAuth: [] }],
+  app.patch<{ Params: { id: string } }>(
+    "/v1/tips/:id",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Comunidade"],
+        summary: "Edita uma dica de autoria do usuário",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(TipIdParamSchema),
+        body: zodToOpenApi(UpdatePinTipBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Dica atualizada"),
+          ...errorResponses(400, 401, 404),
         },
       },
-      communityController.reviewSubmission
-    );
-  }
+    },
+    pinTipController.updateTip
+  );
 
-  if (adminOpsController) {
-    app.get(
-      "/v1/admin/overview",
-      {
-        preHandler: [authGuard.requirePermission("admin:ops")],
-        schema: {
-          tags: ["Administração"],
-          summary: "Resumo operacional ao vivo (PostgreSQL, Redis, sessões, envios e erros)",
-          security: [{ bearerAuth: [] }],
+  app.delete<{ Params: { id: string } }>(
+    "/v1/tips/:id",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Comunidade"],
+        summary: "Exclui uma dica (autor ou moderador)",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(TipIdParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Dica excluída"),
+          ...errorResponses(400, 401, 403, 404),
         },
       },
-      adminOpsController.getOverview
-    );
+    },
+    pinTipController.deleteTip
+  );
 
-    app.get<{ Querystring: { pattern?: string } }>(
-      "/v1/admin/redis",
-      {
-        preHandler: [authGuard.requirePermission("admin:ops")],
-        schema: {
-          tags: ["Administração"],
-          summary: "Inspeciona métricas do Redis e chaves gta6maps:* via SCAN seguro",
-          security: [{ bearerAuth: [] }],
+  app.post<{ Params: { id: string } }>(
+    "/v1/tips/:id/vote",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Comunidade"],
+        summary: "Registra voto útil em uma dica da comunidade",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(TipIdParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Voto registrado"),
+          ...errorResponses(400, 401, 404, 429),
         },
       },
-      adminOpsController.getRedis
-    );
+    },
+    pinTipController.votePinTip
+  );
 
-    app.delete(
-      "/v1/admin/redis/key",
-      {
-        preHandler: [authGuard.requirePermission("redis:manage")],
-        schema: {
-          tags: ["Administração"],
-          summary: "Remove uma chave específica do Redis (namespace gta6maps:*)",
-          security: [{ bearerAuth: [] }],
+  app.delete<{ Params: { id: string } }>(
+    "/v1/tips/:id/vote",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Comunidade"],
+        summary: "Remove voto útil de uma dica",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(TipIdParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Voto removido"),
+          ...errorResponses(400, 401, 404),
         },
       },
-      adminOpsController.deleteRedisKey
-    );
+    },
+    pinTipController.unvotePinTip
+  );
 
-    app.post(
-      "/v1/admin/redis/flush-prefix",
-      {
-        preHandler: [authGuard.requirePermission("redis:manage")],
-        schema: {
-          tags: ["Administração"],
-          summary: "Limpa chaves Redis por prefixo via SCAN + PIPELINE DEL",
-          security: [{ bearerAuth: [] }],
+  app.get(
+    "/v1/me/submissions",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Privado"],
+        summary:
+          "Lista os envios de fotos, vídeos e novos pinos feitos pelo usuário autenticado",
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Meus envios listados"),
+          ...errorResponses(401),
         },
       },
-      adminOpsController.flushRedisPrefix
-    );
+    },
+    moderationController.listMySubmissions
+  );
 
-    app.get(
-      "/v1/admin/database",
-      {
-        preHandler: [authGuard.requirePermission("admin:ops")],
-        schema: {
-          tags: ["Administração"],
-          summary: "Diagnóstico do PostgreSQL (tamanho, conexões, pool e tabelas)",
-          security: [{ bearerAuth: [] }],
+  app.delete<{ Params: { id: string } }>(
+    "/v1/me/submissions/:id",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Privado"],
+        summary: "Cancela/remove uma submissão pendente do próprio usuário",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(SubmissionIdParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Submissão cancelada"),
+          ...errorResponses(400, 401, 404),
         },
       },
-      adminOpsController.getDatabase
-    );
+    },
+    moderationController.cancelMySubmission
+  );
 
-    app.get<{ Querystring: { status?: string } }>(
-      "/v1/admin/errors",
-      {
-        preHandler: [authGuard.requirePermission("admin:ops")],
-        schema: {
-          tags: ["Administração"],
-          summary: "Lista incidentes registrados em log_errors pelo ErrorAuditor",
-          security: [{ bearerAuth: [] }],
-        },
-      },
-      adminOpsController.listErrors
-    );
+  /* --- Moderation --- */
 
-    app.patch<{ Params: { id: string } }>(
-      "/v1/admin/errors/:id/resolve",
-      {
-        preHandler: [authGuard.requirePermission("admin:ops")],
-        schema: {
-          tags: ["Administração"],
-          summary: "Marca um incidente de log_errors como RESOLVED",
-          security: [{ bearerAuth: [] }],
+  app.get<{
+    Querystring: { status?: string; page?: string; limit?: string };
+  }>(
+    "/v1/admin/submissions",
+    {
+      preHandler: [authGuard.requirePermission("moderation:review")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Lista submissões da comunidade na fila de moderação",
+        security: [{ bearerAuth: [] }],
+        querystring: zodToOpenApi(SubmissionsQuerySchema),
+        response: {
+          200: apiEnvelopeSchema("Fila de moderação"),
+          ...errorResponses(400, 401, 403),
         },
       },
-      adminOpsController.resolveError
-    );
+    },
+    moderationController.listSubmissions
+  );
 
-    app.get<{ Querystring: { q?: string } }>(
-      "/v1/admin/users",
-      {
-        preHandler: [authGuard.requirePermission("admin:ops")],
-        schema: {
-          tags: ["Administração"],
-          summary: "Lista e busca usuários cadastrados e seus cargos",
-          security: [{ bearerAuth: [] }],
+  app.get<{ Params: { id: string } }>(
+    "/v1/admin/submissions/:id",
+    {
+      preHandler: [authGuard.requirePermission("moderation:review")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Consulta detalhes de uma submissão específica",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(SubmissionIdParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Detalhes da submissão"),
+          ...errorResponses(400, 401, 403, 404),
         },
       },
-      adminOpsController.listUsers
-    );
-  }
+    },
+    moderationController.getSubmissionById
+  );
+
+  app.post<{ Params: { id: string } }>(
+    "/v1/admin/submissions/:id/review",
+    {
+      preHandler: [authGuard.requirePermission("moderation:review")],
+      schema: {
+        tags: ["Moderação"],
+        summary:
+          "Aprova ou rejeita uma submissão pendente (atualiza pin_videos e limpa cache Redis)",
+        security: [{ bearerAuth: [] }],
+        headers: idempotencyHeaderDoc,
+        params: zodToOpenApi(SubmissionIdParamSchema),
+        body: zodToOpenApi(ReviewSubmissionBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Submissão revisada"),
+          ...errorResponses(400, 401, 403, 404, 409, 422),
+        },
+      },
+    },
+    moderationController.reviewSubmission
+  );
+
+  /* --- Admin Pins CRUD --- */
+
+  app.get(
+    "/v1/admin/pins",
+    {
+      preHandler: [authGuard.requirePermission("pins:manage")],
+      schema: {
+        tags: ["Administração"],
+        summary: "Lista e filtra pinos administrativos (todos os status) paginados",
+        security: [{ bearerAuth: [] }],
+        querystring: zodToOpenApi(AdminPinsQuerySchema),
+        response: {
+          200: apiEnvelopeSchema("Pinos administrativos"),
+          ...errorResponses(400, 401, 403),
+        },
+      },
+    },
+    adminPinController.listPins
+  );
+
+  app.post(
+    "/v1/admin/pins",
+    {
+      preHandler: [authGuard.requirePermission("pins:manage")],
+      schema: {
+        tags: ["Administração"],
+        summary: "Cria um pino diretamente no catálogo",
+        security: [{ bearerAuth: [] }],
+        body: zodToOpenApi(CreateAdminPinBodySchema),
+        response: {
+          201: apiEnvelopeSchema("Pino criado"),
+          ...errorResponses(400, 401, 403, 409),
+        },
+      },
+    },
+    adminPinController.createPin
+  );
+
+  app.patch<{ Params: { id: string } }>(
+    "/v1/admin/pins/:id",
+    {
+      preHandler: [authGuard.requirePermission("pins:manage")],
+      schema: {
+        tags: ["Administração"],
+        summary: "Edita campos cadastrais, coordenadas ou status de um pino",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(AdminPinIdParamSchema),
+        body: zodToOpenApi(UpdateAdminPinBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Pino atualizado"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    adminPinController.updatePin
+  );
+
+  app.delete<{ Params: { id: string }; Querystring: { hard?: string } }>(
+    "/v1/admin/pins/:id",
+    {
+      preHandler: [authGuard.requirePermission("pins:manage")],
+      schema: {
+        tags: ["Administração"],
+        summary: "Arquiva (?hard omitido) ou remove permanentemente (?hard=1) um pino",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(AdminPinIdParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Pino arquivado ou excluído"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    adminPinController.deletePin
+  );
+
+  /* --- Admin Cheats CRUD --- */
+
+  app.post(
+    "/v1/admin/cheats",
+    {
+      preHandler: [authGuard.requirePermission("cheats:manage")],
+      schema: {
+        tags: ["Administração"],
+        summary: "Cria um novo código de trapaça e invalida cache",
+        security: [{ bearerAuth: [] }],
+        body: zodToOpenApi(CreateCheatBodySchema),
+        response: {
+          201: apiEnvelopeSchema("Código de trapaça criado"),
+          ...errorResponses(400, 401, 403, 409),
+        },
+      },
+    },
+    cheatController.createCheat
+  );
+
+  app.patch<{ Params: { slug: string } }>(
+    "/v1/admin/cheats/:slug",
+    {
+      preHandler: [authGuard.requirePermission("cheats:manage")],
+      schema: {
+        tags: ["Administração"],
+        summary: "Atualiza um código de trapaça pelo slug",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(CheatSlugParamSchema),
+        body: zodToOpenApi(UpdateCheatBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Código de trapaça atualizado"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    cheatController.updateCheat
+  );
+
+  app.delete<{ Params: { slug: string } }>(
+    "/v1/admin/cheats/:slug",
+    {
+      preHandler: [authGuard.requirePermission("cheats:manage")],
+      schema: {
+        tags: ["Administração"],
+        summary: "Remove um código de trapaça pelo slug",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(CheatSlugParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Código de trapaça removido"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    cheatController.deleteCheat
+  );
+
+  /* --- Admin Ops / Errors / Users --- */
+
+  app.get(
+    "/v1/admin/overview",
+    {
+      preHandler: [authGuard.requirePermission("admin:ops")],
+      schema: {
+        tags: ["Administração"],
+        summary:
+          "Resumo operacional ao vivo (PostgreSQL, Redis, sessões, envios e erros)",
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Resumo operacional"),
+          ...errorResponses(401, 403),
+        },
+      },
+    },
+    adminOpsController.getOverview
+  );
+
+  app.get<{ Querystring: { pattern?: string } }>(
+    "/v1/admin/redis",
+    {
+      preHandler: [authGuard.requirePermission("admin:ops")],
+      schema: {
+        tags: ["Administração"],
+        summary:
+          "Inspeciona métricas do Redis e chaves gta6maps:* via SCAN seguro",
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Inspeção Redis"),
+          ...errorResponses(400, 401, 403),
+        },
+      },
+    },
+    adminOpsController.getRedis
+  );
+
+  app.delete(
+    "/v1/admin/redis/key",
+    {
+      preHandler: [authGuard.requirePermission("redis:manage")],
+      schema: {
+        tags: ["Administração"],
+        summary:
+          "Remove uma chave específica do Redis (via ?key= ou corpo JSON, namespace gta6maps:*)",
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Chave removida"),
+          ...errorResponses(400, 401, 403),
+        },
+      },
+    },
+    adminOpsController.deleteRedisKey
+  );
+
+  app.post(
+    "/v1/admin/redis/flush-prefix",
+    {
+      preHandler: [authGuard.requirePermission("redis:manage")],
+      schema: {
+        tags: ["Administração"],
+        summary: "Limpa chaves Redis por prefixo via SCAN + PIPELINE UNLINK",
+        security: [{ bearerAuth: [] }],
+        body: zodToOpenApi(FlushRedisPrefixSchema),
+        response: {
+          200: apiEnvelopeSchema("Prefixo limpo"),
+          ...errorResponses(400, 401, 403),
+        },
+      },
+    },
+    adminOpsController.flushRedisPrefix
+  );
+
+  app.get(
+    "/v1/admin/database",
+    {
+      preHandler: [authGuard.requirePermission("admin:ops")],
+      schema: {
+        tags: ["Administração"],
+        summary:
+          "Diagnóstico do PostgreSQL (tamanho, conexões, pool e tabelas)",
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Diagnóstico PostgreSQL"),
+          ...errorResponses(401, 403),
+        },
+      },
+    },
+    adminOpsController.getDatabase
+  );
+
+  app.get<{ Querystring: { status?: string; page?: string; limit?: string } }>(
+    "/v1/admin/errors",
+    {
+      preHandler: [authGuard.requirePermission("admin:ops")],
+      schema: {
+        tags: ["Administração"],
+        summary:
+          "Lista incidentes registrados em log_errors pelo ErrorAuditor",
+        security: [{ bearerAuth: [] }],
+        querystring: zodToOpenApi(ErrorLogStatusQuerySchema),
+        response: {
+          200: apiEnvelopeSchema("Logs de erro"),
+          ...errorResponses(400, 401, 403),
+        },
+      },
+    },
+    adminOpsController.listErrors
+  );
+
+  app.patch<{ Params: { id: string } }>(
+    "/v1/admin/errors/:id/resolve",
+    {
+      preHandler: [authGuard.requirePermission("admin:ops")],
+      schema: {
+        tags: ["Administração"],
+        summary: "Marca um incidente de log_errors como RESOLVED",
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Incidente resolvido"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    adminOpsController.resolveError
+  );
+
+  app.patch<{ Params: { id: string } }>(
+    "/v1/admin/errors/:id/status",
+    {
+      preHandler: [authGuard.requirePermission("admin:ops")],
+      schema: {
+        tags: ["Administração"],
+        summary: "Atualiza o status de um incidente (OPEN, RESOLVED, IGNORED)",
+        security: [{ bearerAuth: [] }],
+        body: zodToOpenApi(UpdateErrorStatusBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Status do incidente atualizado"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    adminOpsController.updateErrorStatus
+  );
+
+  app.get<{
+    Querystring: {
+      q?: string;
+      status?: string;
+      plan?: string;
+      page?: string;
+      limit?: string;
+    };
+  }>(
+    "/v1/admin/users",
+    {
+      preHandler: [authGuard.requirePermission("admin:ops")],
+      schema: {
+        tags: ["Administração"],
+        summary: "Lista e busca usuários cadastrados e seus cargos",
+        security: [{ bearerAuth: [] }],
+        querystring: zodToOpenApi(AdminUsersQuerySchema),
+        response: {
+          200: apiEnvelopeSchema("Usuários listados"),
+          ...errorResponses(400, 401, 403),
+        },
+      },
+    },
+    adminOpsController.listUsers
+  );
+
+  app.get<{ Params: { id: string } }>(
+    "/v1/admin/users/:id",
+    {
+      preHandler: [authGuard.requirePermission("users:manage")],
+      schema: {
+        tags: ["Administração"],
+        summary: "Retorna ficha administrativa completa de um usuário",
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: apiEnvelopeSchema("Detalhes do usuário"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    adminOpsController.getUserDetail
+  );
+
+  app.patch<{ Params: { id: string } }>(
+    "/v1/admin/users/:id/status",
+    {
+      preHandler: [authGuard.requirePermission("users:manage")],
+      schema: {
+        tags: ["Administração"],
+        summary:
+          "Atualiza status da conta (revogando sessões quando suspensa/banida/excluída)",
+        security: [{ bearerAuth: [] }],
+        body: zodToOpenApi(UpdateUserStatusBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Status do usuário atualizado"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    adminOpsController.updateUserStatus
+  );
+
+  app.patch<{ Params: { id: string } }>(
+    "/v1/admin/users/:id/plan",
+    {
+      preHandler: [authGuard.requirePermission("users:manage")],
+      schema: {
+        tags: ["Administração"],
+        summary: "Atualiza plano da conta (free, vip, administration)",
+        security: [{ bearerAuth: [] }],
+        body: zodToOpenApi(UpdateUserPlanBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Plano do usuário atualizado"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    adminOpsController.updateUserPlan
+  );
 }

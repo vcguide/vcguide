@@ -1,6 +1,6 @@
 import type { StyleSpecification } from "maplibre-gl";
 import type { BasemapMode } from "@/store/useMapStore";
-import type { MapConfigDto } from "@/types/config";
+import type { MapConfigDto, ThemeConfigDto } from "@/types/config";
 
 export interface BasemapPalette {
   ocean: string;
@@ -20,10 +20,17 @@ export const BASEMAP_PALETTES: Record<BasemapMode, BasemapPalette> = {
 export function buildLeonidaMapStyle(options: {
   mode: BasemapMode;
   mapConfig: MapConfigDto;
+  themeConfig?: ThemeConfigDto;
+  spriteUrl?: string;
   regionLabels: GeoJSON.FeatureCollection;
   pins: GeoJSON.FeatureCollection;
 }): StyleSpecification {
-  const palette = BASEMAP_PALETTES[options.mode] ?? BASEMAP_PALETTES.satellite;
+  const oceanColor =
+    options.themeConfig?.gradients.oceanWater ??
+    BASEMAP_PALETTES[options.mode]?.ocean ??
+    BASEMAP_PALETTES.satellite.ocean;
+  const foundOpacity =
+    options.themeConfig?.semantics.foundPinOpacity ?? 0.32;
   const activeLayer =
     options.mapConfig.tileLayers.find(
       (layer) => layer.enabled && layer.id === options.mode
@@ -39,6 +46,7 @@ export function buildLeonidaMapStyle(options: {
   return {
     version: 8,
     projection: { type: "identity" },
+    ...(options.spriteUrl ? { sprite: options.spriteUrl } : {}),
     sources: {
       "tiles-satellite": {
         type: "raster",
@@ -88,7 +96,7 @@ export function buildLeonidaMapStyle(options: {
       {
         id: "bg-ocean",
         type: "background",
-        paint: { "background-color": palette.ocean },
+        paint: { "background-color": oceanColor },
       },
       {
         id: "raster-satellite",
@@ -265,7 +273,7 @@ export function buildLeonidaMapStyle(options: {
           "icon-opacity": [
             "case",
             ["boolean", ["feature-state", "found"], false],
-            0.32,
+            foundOpacity,
             1,
           ],
         },

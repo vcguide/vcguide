@@ -1,8 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { eq, sql } from "drizzle-orm";
-import type { IConfigProvider } from "../../domain/interfaces/index.js";
-import type { PostgresDatabase } from "./PostgresDatabase.js";
+import type { IAppDatabase, IConfigProvider } from "../../domain/interfaces/index.js";
 import {
   categories,
   cheatCodes,
@@ -26,13 +25,13 @@ export interface DatabaseInitOptions {
  * `config/*.config.json` and `config/pins.seed.json`.
  */
 export class DatabaseInitializer {
-  private readonly database: PostgresDatabase;
+  private readonly database: IAppDatabase;
   private readonly configProvider: IConfigProvider;
   private readonly ownerUsernames: string[];
   private readonly pruneRemovedSeeds: boolean;
 
   constructor(
-    database: PostgresDatabase,
+    database: IAppDatabase,
     configProvider: IConfigProvider,
     options: DatabaseInitOptions = {}
   ) {
@@ -182,18 +181,12 @@ export class DatabaseInitializer {
       if (this.pruneRemovedSeeds && pinsSeed.length > 0 && pinsSeed[0]?.slug.startsWith("gps-")) {
         const activeSeedSlugs = pinsSeed.map((p) => p.slug);
         await tx.execute(
-          sql`DELETE FROM pins WHERE slug NOT LIKE 'community-%' AND slug NOT LIKE 'custom-%' AND slug NOT IN (${sql.join(
-            activeSeedSlugs.map((s) => sql`${s}`),
-            sql`, `
-          )})`
+          sql`DELETE FROM pins WHERE slug NOT LIKE 'community-%' AND slug NOT LIKE 'custom-%' AND slug <> ALL(ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(activeSeedSlugs)}::jsonb)))`
         );
         const activeCategorySlugs = categoriesCfg.map((c) => c.slug);
         if (activeCategorySlugs.length > 0) {
           await tx.execute(
-            sql`DELETE FROM categories WHERE slug NOT IN (${sql.join(
-              activeCategorySlugs.map((s) => sql`${s}`),
-              sql`, `
-            )}) AND id NOT IN (SELECT DISTINCT category_id FROM pins)`
+            sql`DELETE FROM categories WHERE slug <> ALL(ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(activeCategorySlugs)}::jsonb))) AND id NOT IN (SELECT DISTINCT category_id FROM pins)`
           );
         }
       }
@@ -250,6 +243,37 @@ export class DatabaseInitializer {
               realPhotoUrl: sql`COALESCE(pins.real_photo_url, EXCLUDED.real_photo_url)`,
               updatedAt: now,
             },
+            setWhere: sql`(
+              pins.title_pt,
+              pins.title_en,
+              pins.description_pt,
+              pins.how_to_reach_pt,
+              pins.florida_ref_pt,
+              pins.category_id,
+              pins.region_id,
+              pins.x,
+              pins.y,
+              pins.elevation_hint,
+              pins.verified,
+              pins.screenshot_url,
+              pins.game_photo_url,
+              pins.real_photo_url
+            ) IS DISTINCT FROM (
+              EXCLUDED.title_pt,
+              EXCLUDED.title_en,
+              EXCLUDED.description_pt,
+              EXCLUDED.how_to_reach_pt,
+              EXCLUDED.florida_ref_pt,
+              EXCLUDED.category_id,
+              EXCLUDED.region_id,
+              EXCLUDED.x,
+              EXCLUDED.y,
+              EXCLUDED.elevation_hint,
+              EXCLUDED.verified,
+              EXCLUDED.screenshot_url,
+              COALESCE(pins.game_photo_url, EXCLUDED.game_photo_url),
+              COALESCE(pins.real_photo_url, EXCLUDED.real_photo_url)
+            )`,
           });
       }
 
@@ -297,13 +321,10 @@ export class DatabaseInitializer {
       }
 
       const cheatsSeed = this.configProvider.getCheatsSeedConfig().cheats;
-      if (cheatsSeed.length > 0) {
+      if (this.pruneRemovedSeeds && cheatsSeed.length > 0) {
         const activeCheatSlugs = cheatsSeed.map((c) => c.slug);
         await tx.execute(
-          sql`DELETE FROM cheat_codes WHERE slug NOT IN (${sql.join(
-            activeCheatSlugs.map((s) => sql`${s}`),
-            sql`, `
-          )})`
+          sql`DELETE FROM cheat_codes WHERE slug <> ALL(ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(activeCheatSlugs)}::jsonb)))`
         );
       }
       for (const cheat of cheatsSeed) {

@@ -1,6 +1,8 @@
 import { and, asc, eq, notInArray } from "drizzle-orm";
-import type { IChecklistRepository } from "../domain/interfaces/index.js";
-import type { PostgresDatabase } from "../infrastructure/database/PostgresDatabase.js";
+import type {
+  IAppDatabase,
+  IChecklistRepository,
+} from "../domain/interfaces/index.js";
 import { userChecklists } from "../infrastructure/database/schema.js";
 
 /**
@@ -8,9 +10,9 @@ import { userChecklists } from "../infrastructure/database/schema.js";
  * transactional multi-pin merge/replace operations (`user_checklists`).
  */
 export class ChecklistRepository implements IChecklistRepository {
-  private readonly database: PostgresDatabase;
+  private readonly database: IAppDatabase;
 
-  constructor(database: PostgresDatabase) {
+  constructor(database: IAppDatabase) {
     this.database = database;
   }
 
