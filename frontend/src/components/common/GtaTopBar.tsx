@@ -5,6 +5,7 @@ import { ChevronDown, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { BrandLogo } from "@/components/assets/BrandLogo";
 import { useTranslation } from "@/context/TranslationContext";
 import { authApi } from "@/services/api/clients";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -41,11 +42,11 @@ export function GtaTopBar({
   const effectivePermissions = effectiveRole?.permissions ?? [];
   const isStaff = Boolean(
     token &&
-      effectiveRole &&
-      (effectivePermissions.includes("*") ||
-        effectivePermissions.includes("admin:ops") ||
-        effectivePermissions.includes("moderation:review") ||
-        (effectivePermissions.length === 0 && (effectiveRole.weight ?? 0) >= 60))
+    effectiveRole &&
+    (effectivePermissions.includes("*") ||
+      effectivePermissions.includes("admin:ops") ||
+      effectivePermissions.includes("moderation:review") ||
+      (effectivePermissions.length === 0 && (effectiveRole.weight ?? 0) >= 60))
   );
   const profileHref = user ? `/perfil/${encodeURIComponent(user.username)}` : null;
 
@@ -95,11 +96,10 @@ export function GtaTopBar({
       <Link
         href="/"
         onClick={() => setMobileOpen(false)}
-        className={`font-gta text-sm tracking-wider uppercase transition ${
-          activeTab === "map"
-            ? "border-b-2 border-white pb-0.5 font-extrabold text-white"
-            : "font-bold text-white/60 hover:text-white"
-        }`}
+        className={`font-gta text-sm tracking-wider uppercase transition ${activeTab === "map"
+          ? "border-b-2 border-white pb-0.5 font-extrabold text-white"
+          : "font-bold text-white/60 hover:text-white"
+          }`}
       >
         {t("ui.nav.map_short", "Mapa")}
       </Link>
@@ -108,11 +108,10 @@ export function GtaTopBar({
         <Link
           href={profileHref}
           onClick={() => setMobileOpen(false)}
-          className={`font-gta text-sm tracking-wider uppercase transition ${
-            activeTab === "profile"
-              ? "border-b-2 border-white pb-0.5 font-extrabold text-white"
-              : "font-bold text-white/60 hover:text-white"
-          }`}
+          className={`font-gta text-sm tracking-wider uppercase transition ${activeTab === "profile"
+            ? "border-b-2 border-white pb-0.5 font-extrabold text-white"
+            : "font-bold text-white/60 hover:text-white"
+            }`}
         >
           {t("ui.nav.profile", "Perfil")}
         </Link>
@@ -120,11 +119,10 @@ export function GtaTopBar({
         <button
           type="button"
           onClick={handleOpenProfileOrAuth}
-          className={`font-gta cursor-pointer text-sm tracking-wider uppercase transition ${
-            activeTab === "profile"
-              ? "border-b-2 border-white pb-0.5 font-extrabold text-white"
-              : "font-bold text-white/60 hover:text-white"
-          }`}
+          className={`font-gta cursor-pointer text-sm tracking-wider uppercase transition ${activeTab === "profile"
+            ? "border-b-2 border-white pb-0.5 font-extrabold text-white"
+            : "font-bold text-white/60 hover:text-white"
+            }`}
         >
           {t("ui.nav.profile", "Perfil")}
         </button>
@@ -133,11 +131,10 @@ export function GtaTopBar({
       <Link
         href="/codigos"
         onClick={() => setMobileOpen(false)}
-        className={`font-gta text-sm tracking-wider uppercase transition ${
-          activeTab === "cheats"
-            ? "border-b-2 border-white pb-0.5 font-extrabold text-white"
-            : "font-bold text-white/60 hover:text-white"
-        }`}
+        className={`font-gta text-sm tracking-wider uppercase transition ${activeTab === "cheats"
+          ? "border-b-2 border-white pb-0.5 font-extrabold text-white"
+          : "font-bold text-white/60 hover:text-white"
+          }`}
       >
         {t("ui.nav.cheats", "Códigos")}
       </Link>
@@ -146,11 +143,10 @@ export function GtaTopBar({
         <Link
           href="/admin"
           onClick={() => setMobileOpen(false)}
-          className={`font-gta inline-flex items-center gap-1 text-sm tracking-wider uppercase transition ${
-            activeTab === "admin"
-              ? "border-b-2 border-sky-300 pb-0.5 font-extrabold text-sky-300"
-              : "font-bold text-sky-300/75 hover:text-sky-200"
-          }`}
+          className={`font-gta inline-flex items-center gap-1 text-sm tracking-wider uppercase transition ${activeTab === "admin"
+            ? "border-b-2 border-sky-300 pb-0.5 font-extrabold text-sky-300"
+            : "font-bold text-sky-300/75 hover:text-sky-200"
+            }`}
         >
           <ShieldCheck className="size-3.5" />
           {t("ui.nav.admin", "Admin")}
@@ -161,12 +157,13 @@ export function GtaTopBar({
 
   /* Identical symmetric 3-column inner layout so nav is mathematically centered on ALL pages */
   const barContent = (
-    <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center px-5 py-3">
+    <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center px-5 py-2.5">
       <Link
         href="/"
-        className="font-gta hidden justify-self-start text-xs font-extrabold tracking-widest text-sky-300 uppercase transition hover:text-white sm:inline-block"
+        aria-label="GTA6 Maps"
+        className="hidden items-center justify-self-start transition hover:opacity-90 sm:inline-flex"
       >
-        GTA6 MAPS
+        <BrandLogo brandName="GTA6 Maps" variant="dark" className="h-6" />
       </Link>
       <div className="sm:hidden" />
 
@@ -196,9 +193,8 @@ export function GtaTopBar({
         onMouseLeave={closeHoverDelayed}
         onFocus={openHover}
         aria-label={t("ui.nav.show_topbar", "Mostrar barra de navegação superior")}
-        className={`fixed top-0 left-1/2 z-40 hidden -translate-x-1/2 cursor-pointer px-6 pt-1.5 pb-2 transition-opacity duration-200 md:block ${
-          hovered ? "pointer-events-none opacity-0" : "opacity-100"
-        }`}
+        className={`fixed top-0 left-1/2 z-40 hidden -translate-x-1/2 cursor-pointer px-6 pt-1.5 pb-2 transition-opacity duration-200 md:block ${hovered ? "pointer-events-none opacity-0" : "opacity-100"
+          }`}
       >
         <div className="flex items-center gap-1.5 rounded-full border border-white/20 bg-[#141026]/80 px-4 py-1 shadow-lg backdrop-blur-md transition hover:border-white/40 hover:bg-[#141026]">
           <span className="h-1 w-10 rounded-full bg-white/65" />
@@ -215,11 +211,10 @@ export function GtaTopBar({
             closeHoverDelayed();
           }
         }}
-        className={`fixed inset-x-0 top-0 z-40 hidden border-b border-white/15 bg-[#141026]/94 shadow-2xl backdrop-blur-xl transition-all duration-200 focus-within:pointer-events-auto focus-within:translate-y-0 focus-within:opacity-100 md:block ${
-          hovered
-            ? "translate-y-0 opacity-100"
-            : "pointer-events-none -translate-y-full opacity-0"
-        }`}
+        className={`fixed inset-x-0 top-0 z-40 hidden border-b border-white/15 bg-[#141026]/94 shadow-2xl backdrop-blur-xl transition-all duration-200 focus-within:pointer-events-auto focus-within:translate-y-0 focus-within:opacity-100 md:block ${hovered
+          ? "translate-y-0 opacity-100"
+          : "pointer-events-none -translate-y-full opacity-0"
+          }`}
       >
         {barContent}
       </header>
