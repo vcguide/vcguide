@@ -1,0 +1,320 @@
+{
+  "version": "1.0.0",
+  "categories": [
+    { "code": "myth", "labelPt": "Lendas & Mitos", "labelEn": "Myths & Legends", "colorHex": "#A855F7" },
+    { "code": "reference", "labelPt": "Referências & Cultura Pop", "labelEn": "Pop Culture References", "colorHex": "#EC4899" },
+    { "code": "ufo", "labelPt": "OVNIs & Sinais Estranhos", "labelEn": "UFOs & Signals", "colorHex": "#38BDF8" },
+    { "code": "secret_event", "labelPt": "Eventos Secretos", "labelEn": "Secret Events", "colorHex": "#F59E0B" },
+    { "code": "underwater", "labelPt": "Segredos Subaquáticos", "labelEn": "Underwater Secrets", "colorHex": "#06B6D4" }
+  ],
+  "difficulties": [
+    { "code": "easy", "labelPt": "Fácil", "labelEn": "Easy", "colorHex": "#22C55E" },
+    { "code": "medium", "labelPt": "Médio", "labelEn": "Medium", "colorHex": "#EAB308" },
+    { "code": "hard", "labelPt": "Difícil", "labelEn": "Hard", "colorHex": "#F97316" },
+    { "code": "secret", "labelPt": "Secreto / Complexo", "labelEn": "Secret / Complex", "colorHex": "#EC4899" }
+  ],
+  "guides": [
+    {
+      "slug": "torre-sinal-vice",
+      "pinSlug": "gps-gamersky-917858",
+      "categoryCode": "ufo",
+      "difficulty": "hard",
+      "titlePt": "Transmissão da Torre de Vice",
+      "titleEn": "Vice Tower Broadcast Mystery",
+      "summaryPt": "Durante madrugadas de tempestade, a torre transmite uma sequência numérica codificada visível com binóculos ou câmera.",
+      "summaryEn": "During stormy early mornings, the tower emits a coded numeric broadcast visible with binoculars or camera zoom.",
+      "triggerTimeWindow": "02:00 - 04:00",
+      "triggerWeather": "Storm / Rain",
+      "chapterRequirementPt": "Livre após Capítulo 1",
+      "chapterRequirementEn": "Available after Chapter 1",
+      "rewardDescriptionPt": "Desbloqueia gravação oculta no celular e entrada especial no diário de mistérios.",
+      "rewardDescriptionEn": "Unlocks a hidden phone audio log and mystery journal entry.",
+      "spoilerWarning": true,
+      "verified": true,
+      "status": "approved",
+      "steps": [
+        {
+          "stepOrder": 1,
+          "titlePt": "Aproximar-se da base da torre",
+          "titleEn": "Reach the tower base",
+          "instructionPt": "Marque o pino da torre no mapa e chegue ao perímetro antes das 02:00 da madrugada.",
+          "instructionEn": "Mark the tower pin on the map and arrive at the perimeter before 02:00 AM.",
+          "actionVerb": "visit",
+          "requiredItemPt": "Nenhum",
+          "requiredItemEn": "None",
+          "pinSlug": "gps-gamersky-917858"
+        },
+        {
+          "stepOrder": 2,
+          "titlePt": "Sintonizar o rádio ou olhar para o topo",
+          "titleEn": "Tune the radio or inspect the apex",
+          "instructionPt": "Durante chuva forte, use o zoom da câmera na antena vermelha para observar o padrão de flashes.",
+          "instructionEn": "During heavy rain, zoom in with your camera toward the red beacon to catch the flash pattern.",
+          "actionVerb": "photograph",
+          "requiredItemPt": "Câmera do Celular",
+          "requiredItemEn": "Phone Camera",
+          "pinSlug": "gps-gamersky-917858"
+        },
+        {
+          "stepOrder": 3,
+          "titlePt": "Registrar a anomalia antes do amanhecer",
+          "titleEn": "Log the anomaly before dawn",
+          "instructionPt": "Aguarde a estática cessar às 04:00 para confirmar o registro do easter egg.",
+          "instructionEn": "Wait until the static clears at 04:00 AM to confirm the easter egg discovery.",
+          "actionVerb": "wait_time",
+          "requiredItemPt": null,
+          "requiredItemEn": null,
+          "pinSlug": "gps-gamersky-917858"
+        }
+      ]
+    },
+    {
+      "slug": "meteorito-colina-leonida",
+      "pinSlug": "gps-gamersky-917861",
+      "categoryCode": "secret_event",
+      "difficulty": "easy",
+      "titlePt": "Cratera do Meteorito na Colina",
+      "titleEn": "Hilltop Meteorite Crater",
+      "summaryPt": "Uma pequena cratera fumegante no topo da colina abriga fragmentos metálicos luminescentes ligados a eventos espaciais da série.",
+      "summaryEn": "A smoking hilltop crater houses glowing metallic fragments referencing recurring spatial anomalies.",
+      "triggerTimeWindow": "Qualquer horário",
+      "triggerWeather": "Qualquer clima",
+      "chapterRequirementPt": "Livre desde o início",
+      "chapterRequirementEn": "Available from start",
+      "rewardDescriptionPt": "Registro fotográfico único e fragmento colecionável na mochila.",
+      "rewardDescriptionEn": "Unique photo opportunity and rare collectible fragment.",
+      "spoilerWarning": false,
+      "verified": true,
+      "status": "approved",
+      "steps": [
+        {
+          "stepOrder": 1,
+          "titlePt": "Escalar a trilha até o cume",
+          "titleEn": "Climb the trail to the summit",
+          "instructionPt": "Siga o acesso de terra próximo ao topo da colina usando um veículo off-road ou a pé.",
+          "instructionEn": "Follow the dirt access trail to the hilltop either on foot or in an off-road vehicle.",
+          "actionVerb": "visit",
+          "requiredItemPt": "Veículo Off-Road recomendado",
+          "requiredItemEn": "Off-Road vehicle recommended",
+          "pinSlug": "gps-gamersky-917861"
+        },
+        {
+          "stepOrder": 2,
+          "titlePt": "Inspecionar o núcleo incandescente",
+          "titleEn": "Inspect the glowing core",
+          "instructionPt": "Aproxime-se do centro da cratera para ouvir o som ambiente distinto e tirar uma foto.",
+          "instructionEn": "Approach the crater center to hear the distinct ambient hum and snap a photo.",
+          "actionVerb": "interact",
+          "requiredItemPt": null,
+          "requiredItemEn": null,
+          "pinSlug": "gps-gamersky-917861"
+        }
+      ]
+    },
+    {
+      "slug": "ilha-sinal-sos",
+      "pinSlug": "gps-gamersky-917864",
+      "categoryCode": "reference",
+      "difficulty": "medium",
+      "titlePt": "Ilha do Sinal S.O.S.",
+      "titleEn": "S.O.S. Signal Island",
+      "summaryPt": "Uma ilhota isolada exibe letras enormes montadas com troncos e destroços na areia — referência clássica de sobrevivência na Flórida.",
+      "summaryEn": "An isolated cay displays giant driftwood S.O.S. lettering along the shoreline.",
+      "triggerTimeWindow": "Luz do dia (recomendado)",
+      "triggerWeather": "Clear",
+      "chapterRequirementPt": "Acesso a barco ou aeronave",
+      "chapterRequirementEn": "Boat or aircraft access",
+      "rewardDescriptionPt": "Caixa de suprimentos oculta entre as pedras próximas ao acampamento abandonado.",
+      "rewardDescriptionEn": "Hidden supply stash tucked beside the abandoned beach camp.",
+      "spoilerWarning": false,
+      "verified": true,
+      "status": "approved",
+      "steps": [
+        {
+          "stepOrder": 1,
+          "titlePt": "Cruzar as águas até a ilhota",
+          "titleEn": "Cross the water to the cay",
+          "instructionPt": "Use um barco, jet-ski ou helicóptero para alcançar o banco de areia indicado no mapa.",
+          "instructionEn": "Use a boat, jet ski, or helicopter to reach the marked sandbar.",
+          "actionVerb": "visit",
+          "requiredItemPt": "Barco ou Helicóptero",
+          "requiredItemEn": "Boat or Helicopter",
+          "pinSlug": "gps-gamersky-917864"
+        },
+        {
+          "stepOrder": 2,
+          "titlePt": "Ler o bilhete preso à garrafa",
+          "titleEn": "Read the note inside the bottle",
+          "instructionPt": "Examine os destroços ao lado da fogueira apagada próximo às letras S.O.S.",
+          "instructionEn": "Check the debris next to the cold campfire beside the S.O.S. lettering.",
+          "actionVerb": "interact",
+          "requiredItemPt": null,
+          "requiredItemEn": null,
+          "pinSlug": "gps-gamersky-917864"
+        },
+        {
+          "stepOrder": 3,
+          "titlePt": "Coletar o estoque na encosta",
+          "titleEn": "Collect the coastal stash",
+          "instructionPt": "Contorne as rochas ao norte da ilha para abrir o baú escondido.",
+          "instructionEn": "Circle around the northern rocks on the island to open the hidden cache.",
+          "actionVerb": "collect",
+          "requiredItemPt": null,
+          "requiredItemEn": null,
+          "pinSlug": "gps-gamersky-917864"
+        }
+      ]
+    },
+    {
+      "slug": "kraken-costa-leonida",
+      "pinSlug": "gps-gamersky-917865",
+      "categoryCode": "myth",
+      "difficulty": "hard",
+      "titlePt": "O Kraken da Costa de Leonida",
+      "titleEn": "The Leonida Coast Kraken",
+      "summaryPt": "Silhuetas colossais e sons profundos emergem na neblina noturna próxima às águas abertas — mito clássico reinterpretado em Leonida.",
+      "summaryEn": "Colossal silhouettes and deep ocean calls echo through nocturnal fog offshore.",
+      "triggerTimeWindow": "21:00 - 05:00",
+      "triggerWeather": "Fog / Overcast",
+      "chapterRequirementPt": "Equipamento de mergulho ou barco rápido",
+      "chapterRequirementEn": "Scuba gear or speedboat",
+      "rewardDescriptionPt": "Encontro lendário + pista visual que conecta ao naufrágio de Meerwunder.",
+      "rewardDescriptionEn": "Mythic encounter plus visual clue linking to the Meerwunder wreck.",
+      "spoilerWarning": true,
+      "verified": true,
+      "status": "approved",
+      "steps": [
+        {
+          "stepOrder": 1,
+          "titlePt": "Navegar para águas profundas à noite",
+          "titleEn": "Sail into deep water at night",
+          "instructionPt": "Siga até o ponto marcado no oceano após as 21:00, de preferência sob neblina.",
+          "instructionEn": "Head out to the marked deep-water coordinate after 21:00, ideally in foggy weather.",
+          "actionVerb": "visit",
+          "requiredItemPt": "Embarcação",
+          "requiredItemEn": "Watercraft",
+          "pinSlug": "gps-gamersky-917865"
+        },
+        {
+          "stepOrder": 2,
+          "titlePt": "Desligar o motor e observar as bolhas",
+          "titleEn": "Cut the engine and watch the surface",
+          "instructionPt": "Permaneça imóvel por 20 segundos até que a água comece a agitar abaixo do casco.",
+          "instructionEn": "Stay stationary for 20 seconds until bubbling stirs directly below the hull.",
+          "actionVerb": "wait_time",
+          "requiredItemPt": null,
+          "requiredItemEn": null,
+          "pinSlug": "gps-gamersky-917865"
+        },
+        {
+          "stepOrder": 3,
+          "titlePt": "Investigar os destroços relacionados",
+          "titleEn": "Investigate the related wreck",
+          "instructionPt": "Compare as marcas de ventosas nos destroços subaquáticos do Naufrágio do Meerwunder.",
+          "instructionEn": "Follow up by checking the suction scars on the sunken Meerwunder wreck.",
+          "actionVerb": "visit",
+          "requiredItemPt": "Roupa de Mergulho",
+          "requiredItemEn": "Scuba Gear",
+          "pinSlug": "gps-gamersky-917004"
+        }
+      ]
+    },
+    {
+      "slug": "experimento-caranguejos",
+      "pinSlug": "gps-gamersky-917867",
+      "categoryCode": "reference",
+      "difficulty": "medium",
+      "titlePt": "Casa do Experimento com Caranguejos",
+      "titleEn": "Crab Experiment House",
+      "summaryPt": "Uma residência isolada repleta de tanques improvisados, anotações bizarras e referências satíricas à cultura científica excêntrica.",
+      "summaryEn": "An isolated cabin packed with makeshift crustacean tanks and eccentric research logs.",
+      "triggerTimeWindow": "Qualquer horário",
+      "triggerWeather": "Qualquer clima",
+      "chapterRequirementPt": "Livre",
+      "chapterRequirementEn": "None",
+      "rewardDescriptionPt": "Documento humorístico colecionável sobre os caranguejos mutantes de Leonida.",
+      "rewardDescriptionEn": "Satirical collectible note detailing Leonida's giant crabs.",
+      "spoilerWarning": false,
+      "verified": true,
+      "status": "approved",
+      "steps": [
+        {
+          "stepOrder": 1,
+          "titlePt": "Localizar a varanda com tanques",
+          "titleEn": "Find the porch with tanks",
+          "instructionPt": "Vá até o pino indicado e observe os viveiros improvisados na lateral da casa.",
+          "instructionEn": "Head to the marked pin and inspect the makeshift enclosures along the side porch.",
+          "actionVerb": "visit",
+          "requiredItemPt": null,
+          "requiredItemEn": null,
+          "pinSlug": "gps-gamersky-917867"
+        },
+        {
+          "stepOrder": 2,
+          "titlePt": "Ler os quadros de anotações",
+          "titleEn": "Read the research corkboards",
+          "instructionPt": "Aproxime-se das janelas para revelar o diálogo e detalhes da cena.",
+          "instructionEn": "Inspect the window interior to uncover the full visual gag and notes.",
+          "actionVerb": "interact",
+          "requiredItemPt": null,
+          "requiredItemEn": null,
+          "pinSlug": "gps-gamersky-917867"
+        }
+      ]
+    },
+    {
+      "slug": "naufragio-meerwunder",
+      "pinSlug": "gps-gamersky-917004",
+      "categoryCode": "underwater",
+      "difficulty": "medium",
+      "titlePt": "Naufrágio do Meerwunder",
+      "titleEn": "Meerwunder Shipwreck",
+      "summaryPt": "Embarcação submersa cercada por baús afundados, marcas misteriosas no casco e equipamentos de exploração antiga.",
+      "summaryEn": "Submerged vessel surrounded by sunken crates, hull markings, and vintage diving gear.",
+      "triggerTimeWindow": "Dia (melhor visibilidade)",
+      "triggerWeather": "Clear",
+      "chapterRequirementPt": "Equipamento de mergulho",
+      "chapterRequirementEn": "Scuba Gear",
+      "rewardDescriptionPt": "Maleta submersa com recompensa em dinheiro e detalhe oculto do mapa marítimo.",
+      "rewardDescriptionEn": "Underwater cash briefcase and hidden maritime detail.",
+      "spoilerWarning": false,
+      "verified": true,
+      "status": "approved",
+      "steps": [
+        {
+          "stepOrder": 1,
+          "titlePt": "Mergulhar exatamente sobre a proa",
+          "titleEn": "Dive directly above the bow",
+          "instructionPt": "Estacione o barco sobre o marcador do naufrágio e equipe a roupa de mergulho.",
+          "instructionEn": "Anchor above the shipwreck marker and equip your scuba gear before diving.",
+          "actionVerb": "visit",
+          "requiredItemPt": "Roupa de Mergulho",
+          "requiredItemEn": "Scuba Gear",
+          "pinSlug": "gps-gamersky-917004"
+        },
+        {
+          "stepOrder": 2,
+          "titlePt": "Explorar o compartimento de carga",
+          "titleEn": "Search the cargo hold",
+          "instructionPt": "Nade pela abertura lateral do casco iluminando com a lanterna de mergulho.",
+          "instructionEn": "Swim through the side hull breach using your dive flashlight.",
+          "actionVerb": "collect",
+          "requiredItemPt": "Lanterna de Mergulho",
+          "requiredItemEn": "Dive Flashlight",
+          "pinSlug": "gps-gamersky-917004"
+        },
+        {
+          "stepOrder": 3,
+          "titlePt": "Examinar a placa de nome Meerwunder",
+          "titleEn": "Examine the Meerwunder nameplate",
+          "instructionPt": "Observe a inscrição na popa para desbloquear a curiosidade histórica.",
+          "instructionEn": "Inspect the stern engraving to register the maritime discovery.",
+          "actionVerb": "interact",
+          "requiredItemPt": null,
+          "requiredItemEn": null,
+          "pinSlug": "gps-gamersky-917004"
+        }
+      ]
+    }
+  ]
+}

@@ -13,7 +13,13 @@
         "checklist:own",
         "pins:submit",
         "videos:submit",
-        "tips:submit"
+        "tips:submit",
+        "fashion:submit_item",
+        "outfits:create",
+        "outfits:vote",
+        "vehicles:track",
+        "easter_eggs:track",
+        "easter_eggs:submit_step"
       ],
       "isSystem": true,
       "isDefault": true
@@ -31,7 +37,13 @@
         "routes:optimize",
         "pins:submit",
         "videos:submit",
-        "tips:submit"
+        "tips:submit",
+        "fashion:submit_item",
+        "outfits:create",
+        "outfits:vote",
+        "vehicles:track",
+        "easter_eggs:track",
+        "easter_eggs:submit_step"
       ],
       "isSystem": true,
       "isDefault": false
@@ -50,7 +62,13 @@
         "videos:submit",
         "tips:submit",
         "videos:featured",
-        "submissions:auto_approve"
+        "submissions:auto_approve",
+        "fashion:submit_item",
+        "outfits:create",
+        "outfits:vote",
+        "vehicles:track",
+        "easter_eggs:track",
+        "easter_eggs:submit_step"
       ],
       "isSystem": true,
       "isDefault": false
@@ -69,7 +87,13 @@
         "videos:submit",
         "tips:submit",
         "pins:verify",
-        "submissions:auto_approve"
+        "submissions:auto_approve",
+        "fashion:submit_item",
+        "outfits:create",
+        "outfits:vote",
+        "vehicles:track",
+        "easter_eggs:track",
+        "easter_eggs:submit_step"
       ],
       "isSystem": true,
       "isDefault": false
@@ -92,7 +116,17 @@
         "pins:manage",
         "videos:manage",
         "tips:manage",
-        "admin:ops"
+        "admin:ops",
+        "fashion:submit_item",
+        "fashion:moderate",
+        "outfits:create",
+        "outfits:vote",
+        "outfits:moderate",
+        "vehicles:track",
+        "vehicles:moderate",
+        "easter_eggs:track",
+        "easter_eggs:submit_step",
+        "easter_eggs:moderate"
       ],
       "isSystem": true,
       "isDefault": false
@@ -118,7 +152,17 @@
         "pins:verify",
         "pins:submit",
         "videos:submit",
-        "tips:submit"
+        "tips:submit",
+        "fashion:submit_item",
+        "fashion:moderate",
+        "outfits:create",
+        "outfits:vote",
+        "outfits:moderate",
+        "vehicles:track",
+        "vehicles:moderate",
+        "easter_eggs:track",
+        "easter_eggs:submit_step",
+        "easter_eggs:moderate"
       ],
       "isSystem": true,
       "isDefault": false
@@ -144,7 +188,17 @@
         "pins:verify",
         "pins:submit",
         "videos:submit",
-        "tips:submit"
+        "tips:submit",
+        "fashion:submit_item",
+        "fashion:moderate",
+        "outfits:create",
+        "outfits:vote",
+        "outfits:moderate",
+        "vehicles:track",
+        "vehicles:moderate",
+        "easter_eggs:track",
+        "easter_eggs:submit_step",
+        "easter_eggs:moderate"
       ],
       "isSystem": true,
       "isDefault": false

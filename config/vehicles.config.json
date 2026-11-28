@@ -1,0 +1,237 @@
+{
+  "version": "1.0.0",
+  "classes": [
+    { "code": "super", "labelPt": "Supercarro", "labelEn": "Super", "colorHex": "#EC4899" },
+    { "code": "sports", "labelPt": "Esportivo", "labelEn": "Sports", "colorHex": "#F97316" },
+    { "code": "muscle", "labelPt": "Muscle", "labelEn": "Muscle", "colorHex": "#EAB308" },
+    { "code": "suv", "labelPt": "SUV", "labelEn": "SUV", "colorHex": "#22C55E" },
+    { "code": "motorcycle", "labelPt": "Motocicleta", "labelEn": "Motorcycle", "colorHex": "#A855F7" },
+    { "code": "boat", "labelPt": "Embarcação / Aerobarco", "labelEn": "Boat / Airboat", "colorHex": "#0EA5E9" },
+    { "code": "aircraft", "labelPt": "Aeronave", "labelEn": "Aircraft", "colorHex": "#38BDF8" },
+    { "code": "offroad", "labelPt": "Off-Road", "labelEn": "Off-Road", "colorHex": "#84CC16" },
+    { "code": "compact", "labelPt": "Compacto / Bike", "labelEn": "Compact / Bike", "colorHex": "#94A3B8" }
+  ],
+  "acquisitionMethods": [
+    { "code": "street_steal", "labelPt": "Roubo nas Ruas (Key Cloner)", "labelEn": "Street Steal (Key Cloner)" },
+    { "code": "dealership", "labelPt": "Concessionária / Compra", "labelEn": "Dealership Purchase" },
+    { "code": "secret_spawn", "labelPt": "Spawn Secreto / Único", "labelEn": "Secret / Unique Spawn" },
+    { "code": "mission_reward", "labelPt": "Recompensa de Missão", "labelEn": "Mission Reward" },
+    { "code": "rental", "labelPt": "Aluguel", "labelEn": "Rental" }
+  ],
+  "vehicles": [
+    {
+      "slug": "lcc-midnight-sun-avarus",
+      "manufacturer": "LCC",
+      "modelName": "Midnight Sun Avarus",
+      "vehicleClass": "motorcycle",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 116000,
+      "topSpeedMph": 124,
+      "accelerationScore": 78,
+      "handlingScore": 74,
+      "keyClonerRequired": true,
+      "wainkCompatible": false,
+      "recommendedModShopPinSlug": "gps-mod-shops-5",
+      "imageUrl": null,
+      "descriptionPt": "Chopper customizada exclusiva Midnight Sun com pintura fosca e guidão alto. Requer Key Cloner se estiver trancada durante rondas noturnas.",
+      "descriptionEn": "Unique custom Midnight Sun chopper featuring matte trim and high ape hangers. Requires a Key Cloner when locked on night patrols.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916911",
+          "spawnType": "fixed",
+          "conditionPt": "Estacionada próxima à oficina de motocicletas ao entardecer.",
+          "conditionEn": "Parked near the biker workshop around dusk."
+        }
+      ]
+    },
+    {
+      "slug": "declasse-ghosts-exposed-parkland",
+      "manufacturer": "Declasse",
+      "modelName": "Ghosts Exposed Parkland",
+      "vehicleClass": "suv",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 89000,
+      "topSpeedMph": 108,
+      "accelerationScore": 66,
+      "handlingScore": 71,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": null,
+      "descriptionPt": "SUV temático equipado com sensores de frequência para caçadas paranormais em Leonida e antenas compatíveis com o scanner WAiNK.",
+      "descriptionEn": "Themed utility SUV fitted for paranormal hunting across Leonida, compatible with WAiNK frequency tracking.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916912",
+          "spawnType": "fixed",
+          "conditionPt": "Disponível próximo à área de investigação noturna.",
+          "conditionEn": "Spawns near the nocturnal investigation area."
+        }
+      ]
+    },
+    {
+      "slug": "airgator-dr-sheehan-airboat",
+      "manufacturer": "Airgator",
+      "modelName": "Dr. Sheehan's Airboat",
+      "vehicleClass": "boat",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 48000,
+      "topSpeedMph": 76,
+      "accelerationScore": 72,
+      "handlingScore": 80,
+      "keyClonerRequired": false,
+      "wainkCompatible": false,
+      "recommendedModShopPinSlug": "gps-mod-shops-3",
+      "imageUrl": null,
+      "descriptionPt": "Aerobarco de casco reforçado otimizado para os pântanos rasos de Grassrivers e canais infestados de jacarés.",
+      "descriptionEn": "Reinforced-hull swamp airboat built for shallow Grassrivers marshes and mangrove shortcuts.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916913",
+          "spawnType": "fixed",
+          "conditionPt": "Atracado na margem leste do pântano de Grassrivers.",
+          "conditionEn": "Moored along the eastern Grassrivers marsh bank."
+        },
+        {
+          "pinSlug": "gps-gamersky-916914",
+          "spawnType": "random_traffic",
+          "conditionPt": "Variante alternativa encontrada nas docas de madeira ao sul.",
+          "conditionEn": "Alternate variant found at the southern wooden docks."
+        }
+      ]
+    },
+    {
+      "slug": "declasse-cousin-carlos-akane",
+      "manufacturer": "Declasse",
+      "modelName": "Cousin Carlo's Akane",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 245000,
+      "topSpeedMph": 146,
+      "accelerationScore": 86,
+      "handlingScore": 84,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "Cupê esportivo modificado com aerofólio de pista e imobilizador digital. Utilize o Key Cloner para desbloquear sem disparar alerta.",
+      "descriptionEn": "Tuned sports coupe featuring track aero and a digital immobilizer. Use a Key Cloner for silent entry.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916915",
+          "spawnType": "fixed",
+          "conditionPt": "Estacionado junto ao pátio industrial de Port Gellhorn.",
+          "conditionEn": "Parked alongside the Port Gellhorn industrial yard."
+        }
+      ]
+    },
+    {
+      "slug": "bf-sludge-wraith-injection",
+      "manufacturer": "BF",
+      "modelName": "Sludge Wraith Injection",
+      "vehicleClass": "offroad",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 62000,
+      "topSpeedMph": 112,
+      "accelerationScore": 79,
+      "handlingScore": 85,
+      "keyClonerRequired": false,
+      "wainkCompatible": false,
+      "recommendedModShopPinSlug": "gps-mod-shops-4",
+      "imageUrl": null,
+      "descriptionPt": "Buggy off-road leve com suspensão de longo curso para dunas e estradas de terra vermelha ao redor do Lago Leonida.",
+      "descriptionEn": "Lightweight dune and trail buggy with long-travel suspension around Lake Leonida.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916917",
+          "spawnType": "fixed",
+          "conditionPt": "Junto à pista de barro próxima a Ambrosia.",
+          "conditionEn": "Alongside the dirt track near Ambrosia."
+        }
+      ]
+    },
+    {
+      "slug": "tuff-immortal-bmx",
+      "manufacturer": "Tuff",
+      "modelName": "Immortal BMX",
+      "vehicleClass": "compact",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 1450,
+      "topSpeedMph": 34,
+      "accelerationScore": 52,
+      "handlingScore": 96,
+      "keyClonerRequired": false,
+      "wainkCompatible": false,
+      "recommendedModShopPinSlug": null,
+      "imageUrl": null,
+      "descriptionPt": "BMX rara com acabamento cromado personalizada para manobras urbanas e saltos em rampas de Vice Beach.",
+      "descriptionEn": "Rare chrome-finished stunt BMX tuned for Vice Beach skateparks and urban rail tricks.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916918",
+          "spawnType": "fixed",
+          "conditionPt": "Encostada próxima às arquibancadas da pista.",
+          "conditionEn": "Leaning beside the park bleachers."
+        }
+      ]
+    },
+    {
+      "slug": "bf-blood-moon-bandito",
+      "manufacturer": "BF",
+      "modelName": "Blood Moon Bandito",
+      "vehicleClass": "offroad",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 154000,
+      "topSpeedMph": 118,
+      "accelerationScore": 88,
+      "handlingScore": 89,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-3",
+      "imageUrl": null,
+      "descriptionPt": "Variante exclusiva Blood Moon com pneus cravados de competição e chassi tubular visível no app WAiNK.",
+      "descriptionEn": "Exclusive Blood Moon trophy buggy with competition mud tires and WAiNK showcase metadata.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916919",
+          "spawnType": "fixed",
+          "conditionPt": "Spawn fixo na clareira ao norte de Grassrivers.",
+          "conditionEn": "Fixed spawn in the clearing north of Grassrivers."
+        }
+      ]
+    },
+    {
+      "slug": "leonida-highway-interceptor",
+      "manufacturer": "Vapid",
+      "modelName": "Highway Interceptor (Rare Spawn)",
+      "vehicleClass": "muscle",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 185000,
+      "topSpeedMph": 151,
+      "accelerationScore": 85,
+      "handlingScore": 77,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "Muscle preparado para perseguições interestaduais. Exige Key Cloner para clonagem rápida de chave e pode ser avaliado via scanner WAiNK.",
+      "descriptionEn": "Interstate pursuit-spec muscle coupe. Requires Key Cloner for fast break-in and appears on WAiNK vehicle scans.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-915680",
+          "spawnType": "random_traffic",
+          "conditionPt": "Circulação eventual ou estacionamento próximo ao entroncamento rodoviário.",
+          "conditionEn": "Periodic spawn or parked near the highway interchange."
+        }
+      ]
+    }
+  ]
+}
