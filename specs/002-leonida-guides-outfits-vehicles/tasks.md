@@ -34,33 +34,33 @@
 
 ## Wave 3 — Clientes REST & Integração no Mapa (`PinDrawer`)
 
-- [ ] **T017** Criar DTOs completos e clientes REST (`FashionApiService`, `VehicleApiService`, `EasterEggApiService`) no `frontend/src/services/api/`.
-- [ ] **T018** Criar seção contextual de **Catálogo da Loja** no `PinDrawer` para pinos `clothing`, `footwear`, `salons` e `tattoos`, com filtro por personagem/slot e sugestão de peça.
-- [ ] **T019** Criar seção contextual de **Veículo & Mod Shop** no `PinDrawer` para pinos `unique-vehicles`, `mod-shops` e `garages`, com badges `WAiNK` / `Key Cloner` e toggle **"Na Minha Garagem"**.
-- [ ] **T020** Criar seção contextual de **Guia Passo a Passo** no `PinDrawer` para pinos `easter-eggs`, `oddities`, `real-world-references` e `underwater-discoveries`, com switch anti-spoiler e passos sincronizados.
-- [ ] **T021** Integrar ação **"Traçar rota de compras"** (de outfit ou seleção) ao `MapWorkspaceClient` / `RoutePlanner`.
-- [ ] **T022** Atualizar telemetria LGPD-aware para registrar visualizações/uso de filtros sem dados pessoais sensíveis.
-- [ ] **T023** Garantir zero regressions de responsividade mobile-first no `PinDrawer` e controles de mapa.
+- [x] **T017** Criar DTOs completos e clientes REST (`FashionApiService`, `VehicleApiService`, `EasterEggApiService`) no `frontend/src/services/api/`.
+- [x] **T018** Criar seção contextual de **Catálogo da Loja** no `PinDrawer` para pinos `clothing`, `footwear`, `salons` e `tattoos`, com filtro por personagem/slot e sugestão de peça.
+- [x] **T019** Criar seção contextual de **Veículo & Mod Shop** no `PinDrawer` para pinos `unique-vehicles`, `mod-shops` e `garages`, com badges `WAiNK` / `Key Cloner` e toggle **"Na Minha Garagem"**.
+- [x] **T020** Criar seção contextual de **Guia Passo a Passo** no `PinDrawer` para pinos `easter-eggs`, `oddities`, `real-world-references` e `underwater-discoveries`, com switch anti-spoiler e passos sincronizados.
+- [x] **T021** Integrar ação **"Traçar rota de compras"** (de outfit ou seleção) ao `MapWorkspaceClient` / `RoutePlanner`.
+- [x] **T022** Atualizar telemetria LGPD-aware para registrar visualizações/uso de filtros sem dados pessoais sensíveis.
+- [x] **T023** Garantir zero regressions de responsividade mobile-first no `PinDrawer` e controles de mapa.
 
 ---
 
 ## Wave 4 — Páginas Dedicadas (`/outfits`, `/veiculos`, `/easter-eggs`) & Navegação
 
-- [ ] **T024** Atualizar navegação principal (`GtaTopBar` e `MobileBottomBar`) para expor `/outfits`, `/veiculos` e `/easter-eggs`.
-- [ ] **T025** Construir página `/outfits` (galeria estilo GTAFits, filtros por personagem/estilo, cards com peças, likes, salvos e rota no mapa).
-- [ ] **T026** Construir modal/drawer de **Criador de Outfit** em `/outfits` permitindo combinar peças reais das lojas de Leonida.
-- [ ] **T027** Construir página `/veiculos` (filtros por classe, método, WAiNK, Key Cloner, status da garagem pessoal e links diretos para o mapa).
-- [ ] **T028** Construir página `/easter-eggs` (filtros por categoria, dificuldade, janela de horário/clima, anti-spoiler global/individual e progresso).
-- [ ] **T029** Integrar visualização consolidada de salvos/garagem/guias no perfil do usuário (`/perfil`).
-- [ ] **T030** Aplicar polimento visual alinhado ao tema Dark Leonida / Vice City + acessibilidade WCAG 2.2.
+- [x] **T024** Atualizar navegação principal (`GtaTopBar` e `MobileBottomBar`) para expor `/outfits`, `/veiculos` e `/easter-eggs`.
+- [x] **T025** Construir página `/outfits` (galeria estilo GTAFits, filtros por personagem/estilo, cards com peças, likes, salvos e rota no mapa).
+- [x] **T026** Construir modal/drawer de **Criador de Outfit** em `/outfits` permitindo combinar peças reais das lojas de Leonida.
+- [x] **T027** Construir página `/veiculos` (filtros por classe, método, WAiNK, Key Cloner, status da garagem pessoal e links diretos para o mapa).
+- [x] **T028** Construir página `/easter-eggs` (filtros por categoria, dificuldade, janela de horário/clima, anti-spoiler global/individual e progresso).
+- [x] **T029** Integrar visualização consolidada de salvos/garagem/guias no perfil do usuário (`/perfil`).
+- [x] **T030** Aplicar polimento visual alinhado ao tema Dark Leonida / Vice City + acessibilidade WCAG 2.2.
 
 ---
 
 ## Wave 5 — i18n 1:1, Moderação, Testes E2E & Gate Final
 
-- [ ] **T031** Completar todas as chaves de tradução em `config/locales/pt-BR.json` e `config/locales/en-US.json` (paridade 1:1 estrita).
-- [ ] **T032** Expor fila de moderação de itens de loja e passos sugeridos no painel administrativo (`/admin`).
-- [ ] **T033** Escrever testes unitários Frontend (Vitest) para clientes API, hooks e algoritmos de filtro/progresso.
-- [ ] **T034** Escrever testes E2E Playwright cobrindo `/outfits`, `/veiculos`, `/easter-eggs` e abertura contextual no mapa.
-- [ ] **T035** Atualizar `docs/` e `specs/002-leonida-guides-outfits-vehicles/checklist.md` com resultados reais observados.
-- [ ] **T036** Executar gate completo do Artigo VIII (`validate:assets`, paridade locales, lint, typecheck, test, build backend & frontend).
+- [x] **T031** Completar todas as chaves de tradução em `config/locales/pt-BR.json` e `config/locales/en-US.json` (paridade 1:1 estrita).
+- [x] **T032** Expor fila de moderação de itens de loja e passos sugeridos no painel administrativo (`/admin`).
+- [x] **T033** Escrever testes unitários Frontend (Vitest) para clientes API, hooks e algoritmos de filtro/progresso.
+- [x] **T034** Escrever testes E2E Playwright cobrindo `/outfits`, `/veiculos`, `/easter-eggs` e abertura contextual no mapa.
+- [x] **T035** Atualizar `docs/` e `specs/002-leonida-guides-outfits-vehicles/checklist.md` com resultados reais observados.
+- [x] **T036** Executar gate completo do Artigo VIII (`validate:assets`, paridade locales, lint, typecheck, test, build backend & frontend).

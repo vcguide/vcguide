@@ -19,9 +19,12 @@ import {
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { AssetIcon } from "@/components/assets/AssetIcon";
+import { PinEasterEggGuideSection } from "@/components/map/pin-detail/PinEasterEggGuideSection";
 import { PinNearbyList } from "@/components/map/pin-detail/PinNearbyList";
 import { PinPhotoSection } from "@/components/map/pin-detail/PinPhotoSection";
+import { PinStoreCatalogSection } from "@/components/map/pin-detail/PinStoreCatalogSection";
 import { PinTipsSection } from "@/components/map/pin-detail/PinTipsSection";
+import { PinVehiclesSection } from "@/components/map/pin-detail/PinVehiclesSection";
 import { PinVideoSection } from "@/components/map/pin-detail/PinVideoSection";
 import { PinDetailSkeleton } from "@/components/skeletons/PinDetailSkeleton";
 import { Button } from "@/components/ui/button";
@@ -50,6 +53,7 @@ interface PinDetailDrawerProps {
   onToggleFound: (pinId: number) => void;
   onSelectPin?: (pin: PinFeatureDto) => void;
   onAddToRoute?: (pinId: number) => void;
+  onTracePinsRoute?: (pinIds: number[], label: string) => void;
   onOpenAuthModal?: () => void;
   onNotify?: (kind: "success" | "info" | "error", text: string) => void;
 }
@@ -71,6 +75,7 @@ export function PinDetailDrawer({
   onToggleFound,
   onSelectPin,
   onAddToRoute,
+  onTracePinsRoute,
   onOpenAuthModal,
   onNotify,
 }: PinDetailDrawerProps) {
@@ -697,6 +702,38 @@ export function PinDetailDrawer({
                     </p>
                   </div>
                 )}
+
+                <PinStoreCatalogSection
+                  pinSlug={props.slug}
+                  categorySlug={props.categorySlug}
+                  token={token}
+                  onOpenAuthModal={onOpenAuthModal}
+                  onNotify={onNotify}
+                />
+
+                <PinVehiclesSection
+                  pinId={props.id}
+                  pinSlug={props.slug}
+                  categorySlug={props.categorySlug}
+                  allPins={allPins}
+                  token={token}
+                  onSelectPin={onSelectPin}
+                  onTracePinsRoute={onTracePinsRoute}
+                  onOpenAuthModal={onOpenAuthModal}
+                  onNotify={onNotify}
+                />
+
+                <PinEasterEggGuideSection
+                  pinId={props.id}
+                  pinSlug={props.slug}
+                  categorySlug={props.categorySlug}
+                  allPins={allPins}
+                  token={token}
+                  onSelectPin={onSelectPin}
+                  onTracePinsRoute={onTracePinsRoute}
+                  onOpenAuthModal={onOpenAuthModal}
+                  onNotify={onNotify}
+                />
 
                 <PinNearbyList
                   nearbyPins={nearbyPins}

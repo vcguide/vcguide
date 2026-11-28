@@ -564,6 +564,61 @@ export class FashionRepository implements IFashionRepository {
     return { created, saved };
   }
 
+  public async listStoreItemsByStatus(
+    status: "pending" | "approved" | "rejected"
+  ): Promise<StoreItemRecord[]> {
+    const rows = await this.database
+      .getDb()
+      .select({
+        item: storeItems,
+        pinSlug: pins.slug,
+        pinTitlePt: pins.titlePt,
+      })
+      .from(storeItems)
+      .innerJoin(pins, eq(pins.id, storeItems.storePinId))
+      .where(eq(storeItems.status, status))
+      .orderBy(desc(storeItems.createdAt), desc(storeItems.id))
+      .limit(100);
+
+    return rows.map((row) => ({
+      ...row.item,
+      characterCode: row.item.characterCode as CharacterCode,
+      storePinSlug: row.pinSlug,
+      storePinTitlePt: row.pinTitlePt,
+    }));
+  }
+
+  public async reviewStoreItem(
+    id: number,
+    decision: "approved" | "rejected"
+  ): Promise<StoreItemRecord | null> {
+    const db = this.database.getDb();
+    const [updated] = await db
+      .update(storeItems)
+      .set({
+        status: decision,
+        verified: decision === "approved",
+        updatedAt: Date.now(),
+      })
+      .where(eq(storeItems.id, id))
+      .returning();
+
+    if (!updated) return null;
+
+    const [pinRow] = await db
+      .select({ slug: pins.slug, titlePt: pins.titlePt })
+      .from(pins)
+      .where(eq(pins.id, updated.storePinId))
+      .limit(1);
+
+    return {
+      ...updated,
+      characterCode: updated.characterCode as CharacterCode,
+      storePinSlug: pinRow?.slug ?? String(updated.storePinId),
+      storePinTitlePt: pinRow?.titlePt ?? "",
+    };
+  }
+
   private async hydrateOutfitSummaries(
     rows: Array<{
       outfit: typeof outfits.$inferSelect;

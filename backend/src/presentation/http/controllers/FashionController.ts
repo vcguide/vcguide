@@ -92,6 +92,18 @@ export const SubmitStoreItemBodySchema = z.object({
   unlockRequirementEn: z.string().trim().max(240).nullable().optional(),
 });
 
+export const ModerationFashionQuerySchema = z.object({
+  status: z.enum(["pending", "approved", "rejected"]).optional(),
+});
+
+export const FashionItemIdParamSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});
+
+export const ReviewFashionItemBodySchema = z.object({
+  decision: z.enum(["approved", "rejected"]),
+});
+
 export class FashionController {
   private readonly fashionService: IFashionService;
   private readonly translator: ITranslationService;
@@ -429,6 +441,63 @@ export class FashionController {
       this.messages.build({
         code: "FASHION_ITEM_SUBMITTED",
         messageKey: "fashion.item.created",
+        lang,
+        data: { item },
+      })
+    );
+  };
+
+  public listModerationStoreItems = async (
+    request: FastifyRequest,
+    reply: FastifyReply
+  ) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const query = parseOrThrow(
+      ModerationFashionQuerySchema,
+      request.query ?? {},
+      this.translator,
+      lang,
+      "query"
+    );
+    const items = await this.fashionService.listStoreItemsForModeration(
+      query.status ?? "pending"
+    );
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ADMIN_FASHION_ITEMS_LIST",
+        messageKey: "fashion.items.listed",
+        lang,
+        data: { items, totalCount: items.length },
+      })
+    );
+  };
+
+  public reviewStoreItem = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply
+  ) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const params = parseOrThrow(
+      FashionItemIdParamSchema,
+      request.params,
+      this.translator,
+      lang,
+      "params"
+    );
+    const body = parseOrThrow(
+      ReviewFashionItemBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
+    const item = await this.fashionService.reviewStoreItem(
+      params.id,
+      body.decision
+    );
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ADMIN_FASHION_ITEM_REVIEWED",
+        messageKey: "fashion.item.reviewed",
         lang,
         data: { item },
       })

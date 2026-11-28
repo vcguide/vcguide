@@ -728,6 +728,13 @@ export interface IFashionService {
     unlockRequirementEn?: string | null;
     actor: AuthenticatedUser;
   }): Promise<StoreItemRecord>;
+  listStoreItemsForModeration(
+    status?: "pending" | "approved" | "rejected"
+  ): Promise<StoreItemRecord[]>;
+  reviewStoreItem(
+    id: number,
+    decision: "approved" | "rejected"
+  ): Promise<StoreItemRecord>;
 }
 
 export interface IVehicleService {

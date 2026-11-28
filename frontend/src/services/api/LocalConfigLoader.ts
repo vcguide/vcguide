@@ -2,6 +2,21 @@ import fs from "node:fs";
 import path from "node:path";
 import { projectPointToPlanarIdentity } from "@/data/planarProjection";
 import type {
+  EasterEggGuideDetailDto,
+  EasterEggsMetaDto,
+  EasterEggStepDto,
+  FashionCharacterCode,
+  FashionMetaDto,
+  FashionSlotCode,
+  OutfitDetailDto,
+  OutfitItemDetailDto,
+  ShoppingStoreStopDto,
+  StoreItemDto,
+  VehicleDto,
+  VehicleLocationDto,
+  VehiclesMetaDto,
+} from "@/types/catalog";
+import type {
   AppConfigDto,
   AssetsConfigDto,
   CategoriesConfigDto,
@@ -198,5 +213,380 @@ export class LocalConfigLoader {
       );
     }
     return result;
+  }
+
+  public static buildFallbackFashionCatalog(): {
+    meta: FashionMetaDto;
+    items: StoreItemDto[];
+    outfits: OutfitDetailDto[];
+  } {
+    interface RawFashionFile extends FashionMetaDto {
+      items: Array<{
+        slug: string;
+        storePinSlug: string;
+        characterCode: FashionCharacterCode;
+        slotCode: FashionSlotCode;
+        namePt: string;
+        nameEn?: string | null;
+        brandName?: string | null;
+        priceUsd: number;
+        colorNamePt?: string | null;
+        colorNameEn?: string | null;
+        imageUrl?: string | null;
+        unlockRequirementPt?: string | null;
+        unlockRequirementEn?: string | null;
+        verified: boolean;
+      }>;
+      outfits: Array<{
+        slug: string;
+        characterCode: FashionCharacterCode;
+        titlePt: string;
+        titleEn?: string | null;
+        descriptionPt?: string | null;
+        descriptionEn?: string | null;
+        styleTag: string;
+        totalPriceUsd: number;
+        coverImageUrl?: string | null;
+        featured: boolean;
+        verified: boolean;
+        status: string;
+        items: Array<{
+          itemSlug: string;
+          slotCode: FashionSlotCode;
+          sortOrder: number;
+          notesPt?: string | null;
+          notesEn?: string | null;
+        }>;
+      }>;
+    }
+
+    const raw = LocalConfigLoader.readJson<RawFashionFile>("fashion.config.json");
+    const pinsSeed = LocalConfigLoader.getPinsSeedConfig().pins;
+    const pinLookup = new Map(
+      pinsSeed.map((p, idx) => [p.slug, { id: idx + 1, slug: p.slug, titlePt: p.titlePt }])
+    );
+    const now = 1764300000000;
+
+    const items: StoreItemDto[] = raw.items.map((item, idx) => {
+      const pin = pinLookup.get(item.storePinSlug);
+      return {
+        id: idx + 1,
+        slug: item.slug,
+        storePinId: pin?.id ?? idx + 1,
+        storePinSlug: item.storePinSlug,
+        storePinTitlePt: pin?.titlePt ?? item.storePinSlug,
+        characterCode: item.characterCode,
+        slotCode: item.slotCode,
+        namePt: item.namePt,
+        nameEn: item.nameEn ?? null,
+        brandName: item.brandName ?? null,
+        priceUsd: item.priceUsd,
+        colorNamePt: item.colorNamePt ?? null,
+        colorNameEn: item.colorNameEn ?? null,
+        imageUrl: item.imageUrl ?? null,
+        unlockRequirementPt: item.unlockRequirementPt ?? null,
+        unlockRequirementEn: item.unlockRequirementEn ?? null,
+        status: "approved",
+        verified: item.verified,
+        submittedByUserId: null,
+        createdAt: now,
+        updatedAt: now,
+      };
+    });
+
+    const itemBySlug = new Map(items.map((it) => [it.slug, it]));
+    const outfits: OutfitDetailDto[] = raw.outfits.map((outfit, idx) => {
+      const detailedItems: OutfitItemDetailDto[] = outfit.items
+        .map((piece, pIdx): OutfitItemDetailDto | null => {
+          const found = itemBySlug.get(piece.itemSlug);
+          if (!found) return null;
+          return {
+            id: pIdx + 1,
+            storeItemId: found.id,
+            itemSlug: found.slug,
+            slotCode: piece.slotCode,
+            sortOrder: piece.sortOrder,
+            namePt: found.namePt,
+            nameEn: found.nameEn,
+            brandName: found.brandName,
+            priceUsd: found.priceUsd,
+            colorNamePt: found.colorNamePt,
+            colorNameEn: found.colorNameEn,
+            imageUrl: found.imageUrl,
+            storePinId: found.storePinId,
+            storePinSlug: found.storePinSlug,
+            storePinTitlePt: found.storePinTitlePt,
+            notesPt: piece.notesPt ?? null,
+            notesEn: piece.notesEn ?? null,
+          };
+        })
+        .filter((x): x is OutfitItemDetailDto => x !== null);
+
+      const stopsMap = new Map<number, ShoppingStoreStopDto>();
+      for (const piece of detailedItems) {
+        const existing = stopsMap.get(piece.storePinId);
+        if (existing) {
+          existing.itemsCount += 1;
+          existing.subtotalUsd += piece.priceUsd;
+        } else {
+          stopsMap.set(piece.storePinId, {
+            order: stopsMap.size + 1,
+            storePinId: piece.storePinId,
+            storePinSlug: piece.storePinSlug,
+            storePinTitlePt: piece.storePinTitlePt,
+            itemsCount: 1,
+            subtotalUsd: piece.priceUsd,
+          });
+        }
+      }
+
+      const shoppingStops = Array.from(stopsMap.values());
+      return {
+        id: idx + 1,
+        slug: outfit.slug,
+        authorUserId: null,
+        authorUsername: null,
+        characterCode: outfit.characterCode,
+        titlePt: outfit.titlePt,
+        titleEn: outfit.titleEn ?? null,
+        descriptionPt: outfit.descriptionPt ?? null,
+        descriptionEn: outfit.descriptionEn ?? null,
+        styleTag: outfit.styleTag,
+        totalPriceUsd: outfit.totalPriceUsd,
+        coverImageUrl: outfit.coverImageUrl ?? null,
+        votesCount: 1,
+        savesCount: 0,
+        featured: outfit.featured,
+        verified: outfit.verified,
+        status: outfit.status,
+        itemsCount: detailedItems.length,
+        storePinSlugs: shoppingStops.map((s) => s.storePinSlug),
+        items: detailedItems,
+        shoppingStops,
+        createdAt: now,
+        updatedAt: now,
+      };
+    });
+
+    return {
+      meta: {
+        version: raw.version,
+        characters: raw.characters,
+        slots: raw.slots,
+        stores: raw.stores,
+      },
+      items,
+      outfits,
+    };
+  }
+
+  public static buildFallbackVehiclesCatalog(): {
+    meta: VehiclesMetaDto;
+    vehicles: VehicleDto[];
+  } {
+    interface RawVehiclesFile extends VehiclesMetaDto {
+      vehicles: Array<{
+        slug: string;
+        manufacturer: string;
+        modelName: string;
+        vehicleClass: string;
+        acquisitionMethod: string;
+        priceUsd?: number | null;
+        topSpeedMph?: number | null;
+        accelerationScore?: number | null;
+        handlingScore?: number | null;
+        keyClonerRequired: boolean;
+        wainkCompatible: boolean;
+        recommendedModShopPinSlug?: string | null;
+        imageUrl?: string | null;
+        descriptionPt: string;
+        descriptionEn?: string | null;
+        verified: boolean;
+        locations: Array<{
+          pinSlug: string;
+          spawnType: string;
+          conditionPt?: string | null;
+          conditionEn?: string | null;
+        }>;
+      }>;
+    }
+
+    const raw = LocalConfigLoader.readJson<RawVehiclesFile>("vehicles.config.json");
+    const pinsSeed = LocalConfigLoader.getPinsSeedConfig().pins;
+    const pinLookup = new Map(
+      pinsSeed.map((p, idx) => [
+        p.slug,
+        {
+          id: idx + 1,
+          slug: p.slug,
+          titlePt: p.titlePt,
+          regionSlug: p.regionSlug,
+          x: p.x,
+          y: p.y,
+        },
+      ])
+    );
+    const now = 1764300000000;
+
+    const vehicles: VehicleDto[] = raw.vehicles.map((v, idx) => {
+      const modShop = v.recommendedModShopPinSlug
+        ? pinLookup.get(v.recommendedModShopPinSlug)
+        : undefined;
+      const locations: VehicleLocationDto[] = v.locations.map((loc, lIdx) => {
+        const pin = pinLookup.get(loc.pinSlug);
+        return {
+          id: lIdx + 1,
+          pinId: pin?.id ?? lIdx + 1,
+          pinSlug: loc.pinSlug,
+          pinTitlePt: pin?.titlePt ?? loc.pinSlug,
+          regionSlug: pin?.regionSlug ?? null,
+          x: pin?.x ?? 0,
+          y: pin?.y ?? 0,
+          spawnType: loc.spawnType,
+          conditionPt: loc.conditionPt ?? null,
+          conditionEn: loc.conditionEn ?? null,
+        };
+      });
+
+      return {
+        id: idx + 1,
+        slug: v.slug,
+        manufacturer: v.manufacturer,
+        modelName: v.modelName,
+        vehicleClass: v.vehicleClass,
+        acquisitionMethod: v.acquisitionMethod,
+        priceUsd: v.priceUsd ?? null,
+        topSpeedMph: v.topSpeedMph ?? null,
+        accelerationScore: v.accelerationScore ?? null,
+        handlingScore: v.handlingScore ?? null,
+        keyClonerRequired: v.keyClonerRequired,
+        wainkCompatible: v.wainkCompatible,
+        recommendedModShopPinId: modShop?.id ?? null,
+        recommendedModShopPinSlug: modShop?.slug ?? null,
+        recommendedModShopTitlePt: modShop?.titlePt ?? null,
+        imageUrl: v.imageUrl ?? null,
+        descriptionPt: v.descriptionPt,
+        descriptionEn: v.descriptionEn ?? null,
+        verified: v.verified,
+        locations,
+        createdAt: now,
+        updatedAt: now,
+      };
+    });
+
+    return {
+      meta: {
+        version: raw.version,
+        classes: raw.classes,
+        acquisitionMethods: raw.acquisitionMethods,
+      },
+      vehicles,
+    };
+  }
+
+  public static buildFallbackEasterEggsCatalog(): {
+    meta: EasterEggsMetaDto;
+    guides: EasterEggGuideDetailDto[];
+  } {
+    interface RawEasterEggsFile extends EasterEggsMetaDto {
+      guides: Array<{
+        slug: string;
+        pinSlug: string;
+        categoryCode: string;
+        difficulty: string;
+        titlePt: string;
+        titleEn?: string | null;
+        summaryPt: string;
+        summaryEn?: string | null;
+        triggerTimeWindow?: string | null;
+        triggerWeather?: string | null;
+        chapterRequirementPt?: string | null;
+        chapterRequirementEn?: string | null;
+        rewardDescriptionPt?: string | null;
+        rewardDescriptionEn?: string | null;
+        spoilerWarning: boolean;
+        verified: boolean;
+        status: string;
+        steps: Array<{
+          stepOrder: number;
+          titlePt: string;
+          titleEn?: string | null;
+          instructionPt: string;
+          instructionEn?: string | null;
+          actionVerb: string;
+          requiredItemPt?: string | null;
+          requiredItemEn?: string | null;
+          pinSlug?: string | null;
+        }>;
+      }>;
+    }
+
+    const raw = LocalConfigLoader.readJson<RawEasterEggsFile>("easter-eggs.config.json");
+    const pinsSeed = LocalConfigLoader.getPinsSeedConfig().pins;
+    const pinLookup = new Map(
+      pinsSeed.map((p, idx) => [p.slug, { id: idx + 1, slug: p.slug, titlePt: p.titlePt }])
+    );
+    const now = 1764300000000;
+    let stepSeq = 1;
+
+    const guides: EasterEggGuideDetailDto[] = raw.guides.map((g, idx) => {
+      const guideId = idx + 1;
+      const pin = pinLookup.get(g.pinSlug);
+      const steps: EasterEggStepDto[] = g.steps.map((s) => {
+        const stepPin = s.pinSlug ? pinLookup.get(s.pinSlug) : undefined;
+        return {
+          id: stepSeq++,
+          guideId,
+          stepOrder: s.stepOrder,
+          titlePt: s.titlePt,
+          titleEn: s.titleEn ?? null,
+          instructionPt: s.instructionPt,
+          instructionEn: s.instructionEn ?? null,
+          actionVerb: s.actionVerb,
+          requiredItemPt: s.requiredItemPt ?? null,
+          requiredItemEn: s.requiredItemEn ?? null,
+          pinId: stepPin?.id ?? null,
+          pinSlug: s.pinSlug ?? null,
+          pinTitlePt: stepPin?.titlePt ?? null,
+          createdAt: now,
+        };
+      });
+
+      return {
+        id: guideId,
+        slug: g.slug,
+        pinId: pin?.id ?? guideId,
+        pinSlug: g.pinSlug,
+        pinTitlePt: pin?.titlePt ?? g.pinSlug,
+        categoryCode: g.categoryCode,
+        difficulty: g.difficulty,
+        titlePt: g.titlePt,
+        titleEn: g.titleEn ?? null,
+        summaryPt: g.summaryPt,
+        summaryEn: g.summaryEn ?? null,
+        triggerTimeWindow: g.triggerTimeWindow ?? null,
+        triggerWeather: g.triggerWeather ?? null,
+        chapterRequirementPt: g.chapterRequirementPt ?? null,
+        chapterRequirementEn: g.chapterRequirementEn ?? null,
+        rewardDescriptionPt: g.rewardDescriptionPt ?? null,
+        rewardDescriptionEn: g.rewardDescriptionEn ?? null,
+        spoilerWarning: g.spoilerWarning,
+        verified: g.verified,
+        status: g.status,
+        stepsCount: steps.length,
+        steps,
+        createdAt: now,
+        updatedAt: now,
+      };
+    });
+
+    return {
+      meta: {
+        version: raw.version,
+        categories: raw.categories,
+        difficulties: raw.difficulties,
+      },
+      guides,
+    };
   }
 }

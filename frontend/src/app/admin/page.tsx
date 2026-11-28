@@ -23,7 +23,7 @@ import type {
   AdminUserDto,
 } from "@/services/api/AdminApiService";
 import { ApiProblemError } from "@/services/api/HttpClient";
-import { adminApi, mapApi, publicApi } from "@/services/api/clients";
+import { adminApi, fashionApi, mapApi, publicApi } from "@/services/api/clients";
 import { useAuthStore } from "@/store/useAuthStore";
 
 type AdminTab =
@@ -145,6 +145,16 @@ export default function AdminOperationsPage() {
         page: subsPage,
         limit: 20,
       }),
+    enabled: isAuthorized && activeTab === "moderation",
+  });
+
+  const { data: fashionModerationItems = [] } = useQuery({
+    queryKey: ["admin-fashion-items", statusFilter],
+    queryFn: () =>
+      fashionApi.listModerationStoreItems(
+        token!,
+        statusFilter as "pending" | "approved" | "rejected"
+      ),
     enabled: isAuthorized && activeTab === "moderation",
   });
 
@@ -279,6 +289,30 @@ export default function AdminOperationsPage() {
       );
     } catch (err) {
       handleApiError(err, "Erro ao revisar.");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleReviewFashionItem = async (
+    id: number,
+    decision: "approved" | "rejected"
+  ) => {
+    if (!token) return;
+    setBusyKey(`fashion-${id}`);
+    try {
+      await fashionApi.reviewStoreItem(id, decision, token);
+      await queryClient.invalidateQueries({
+        queryKey: ["admin-fashion-items"],
+      });
+      notify(
+        "ok",
+        decision === "approved"
+          ? `Peça #${id} aprovada no catálogo da loja.`
+          : `Peça #${id} rejeitada.`
+      );
+    } catch (err) {
+      handleApiError(err, "Erro ao revisar peça.");
     } finally {
       setBusyKey(null);
     }
@@ -588,6 +622,7 @@ export default function AdminOperationsPage() {
           <AdminModerationTab
             statusFilter={statusFilter}
             submissions={subsPaged?.submissions ?? []}
+            fashionItems={fashionModerationItems}
             pagination={subsPaged?.pagination}
             isLoading={loadingSubs}
             busyKey={busyKey}
@@ -601,6 +636,9 @@ export default function AdminOperationsPage() {
               setModNotes((prev) => ({ ...prev, [id]: note }))
             }
             onReview={(id, decision) => void handleReview(id, decision)}
+            onReviewFashionItem={(id, decision) =>
+              void handleReviewFashionItem(id, decision)
+            }
           />
         )}
 

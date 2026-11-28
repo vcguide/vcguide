@@ -1,0 +1,583 @@
+"use client";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  BadgeCheck,
+  Check,
+  Clock,
+  CloudRain,
+  Eye,
+  EyeOff,
+  MapPin,
+  Route,
+  Search,
+  Sparkles,
+  Trophy,
+} from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import React, { useMemo, useState } from "react";
+import { GtaFooter } from "@/components/common/GtaFooter";
+import { GtaTopBar } from "@/components/common/GtaTopBar";
+import { useTranslation } from "@/context/TranslationContext";
+import { telemetry } from "@/services/analytics/TelemetryClient";
+import { easterEggApi } from "@/services/api/clients";
+import { ErrorMapper } from "@/services/errors/ErrorMapper";
+import { useAuthStore } from "@/store/useAuthStore";
+import type {
+  EasterEggGuideDetailDto,
+  EasterEggGuideSummaryDto,
+  EasterEggsMetaDto,
+} from "@/types/catalog";
+
+interface EasterEggsClientProps {
+  initialMeta: EasterEggsMetaDto;
+  initialGuides: EasterEggGuideDetailDto[];
+}
+
+export function EasterEggsClient({
+  initialMeta,
+  initialGuides,
+}: EasterEggsClientProps) {
+  const { language, t } = useTranslation();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const token = useAuthStore((s) => s.token);
+
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<string>("all");
+  const [difficulty, setDifficulty] = useState<string>("all");
+  const [revealAllSpoilers, setRevealAllSpoilers] = useState(false);
+  const [revealedSlugs, setRevealedSlugs] = useState<Set<string>>(
+    () => new Set()
+  );
+  const [busyStepId, setBusyStepId] = useState<number | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const fallbackDetailMap = useMemo(
+    () => new Map(initialGuides.map((g) => [g.slug, g])),
+    [initialGuides]
+  );
+
+  const { data: guidesData } = useQuery({
+    queryKey: ["easter-eggs-catalog"],
+    queryFn: async () => {
+      try {
+        return await easterEggApi.listGuides({ limit: 100 });
+      } catch {
+        return {
+          guides: initialGuides as EasterEggGuideSummaryDto[],
+          totalCount: initialGuides.length,
+          pagination: {
+            page: 1,
+            limit: 100,
+            total: initialGuides.length,
+            totalPages: 1,
+            hasNext: false,
+            hasPrev: false,
+          },
+        };
+      }
+    },
+    initialData: {
+      guides: initialGuides as EasterEggGuideSummaryDto[],
+      totalCount: initialGuides.length,
+      pagination: {
+        page: 1,
+        limit: 100,
+        total: initialGuides.length,
+        totalPages: 1,
+        hasNext: false,
+        hasPrev: false,
+      },
+    },
+  });
+
+  const { data: progressData } = useQuery({
+    queryKey: ["my-easter-eggs", token],
+    queryFn: () => easterEggApi.listMyProgress(token!),
+    enabled: Boolean(token),
+    retry: false,
+  });
+
+  const completedStepIds = useMemo(
+    () => new Set(progressData?.completedStepIds ?? []),
+    [progressData]
+  );
+
+  const guides = guidesData?.guides ?? initialGuides;
+
+  const filteredGuides = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return guides.filter((g) => {
+      if (category !== "all" && g.categoryCode !== category) return false;
+      if (difficulty !== "all" && g.difficulty !== difficulty) return false;
+      if (q) {
+        const hay = `${g.titlePt} ${g.titleEn ?? ""} ${g.summaryPt} ${g.pinTitlePt}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [guides, category, difficulty, query]);
+
+  const catMeta = (code: string) =>
+    initialMeta.categories.find((c) => c.code === code);
+  const diffMeta = (code: string) =>
+    initialMeta.difficulties.find((d) => d.code === code);
+
+  const handleToggleSpoiler = (slug: string, guideId: number) => {
+    setRevealedSlugs((prev) => {
+      const next = new Set(prev);
+      if (next.has(slug)) {
+        next.delete(slug);
+      } else {
+        next.add(slug);
+        telemetry.track({
+          eventType: "spoiler_revealed",
+          metadata: { guideId },
+        });
+      }
+      return next;
+    });
+  };
+
+  const handleToggleStep = async (guideId: number, stepId: number) => {
+    if (!token) {
+      router.push("/?auth=login");
+      return;
+    }
+    setErrorMsg(null);
+    const done = completedStepIds.has(stepId);
+    setBusyStepId(stepId);
+    try {
+      const res = done
+        ? await easterEggApi.unmarkStepCompleted(guideId, stepId, token)
+        : await easterEggApi.markStepCompleted(guideId, stepId, token);
+
+      telemetry.track({
+        eventType: "easter_egg_step_toggled",
+        metadata: {
+          guideId,
+          stepId,
+          completed: !done,
+          completionPercent: res.summary.completionPercent,
+        },
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["my-easter-eggs", token],
+      });
+    } catch (err) {
+      setErrorMsg(ErrorMapper.normalize(err, t).message);
+    } finally {
+      setBusyStepId(null);
+    }
+  };
+
+  return (
+    <div
+      className="flex h-[100dvh] flex-col overflow-y-auto text-white"
+      style={{
+        backgroundImage:
+          "linear-gradient(155deg, #17112b 0%, #342366 48%, #5b3da8 100%)",
+      }}
+    >
+      <GtaTopBar activeTab="easter-eggs" />
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-white/15 pb-4">
+          <div>
+            <h1 className="font-gta flex items-center gap-2.5 text-2xl font-extrabold tracking-wider text-white uppercase md:text-3xl">
+              <Sparkles className="size-7 text-purple-400" />
+              {t("ui.easter_eggs.guides_title", "Guias & Easter Eggs de Leonida")}
+            </h1>
+            <p className="mt-1 text-sm text-white/70">
+              {t(
+                "ui.easter_eggs.page_subtitle",
+                "Roteiros completos para desvendar lendas, OVNIs, referências e segredos subaquáticos sem spoilers acidentais."
+              )}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            aria-pressed={revealAllSpoilers}
+            onClick={() => setRevealAllSpoilers((prev) => !prev)}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-bold transition ${
+              revealAllSpoilers
+                ? "border-purple-400 bg-purple-500/25 text-purple-200"
+                : "border-white/20 bg-[#141026]/80 text-white/80 hover:bg-white/10"
+            }`}
+          >
+            {revealAllSpoilers ? (
+              <EyeOff className="size-4" />
+            ) : (
+              <Eye className="size-4" />
+            )}
+            {revealAllSpoilers
+              ? t("ui.easter_eggs.hide_spoilers", "Ocultar Spoilers")
+              : t("ui.easter_eggs.reveal_all_spoilers", "Revelar Todos os Spoilers")}
+          </button>
+        </div>
+
+        {errorMsg && (
+          <div className="mb-4 rounded border border-red-400/40 bg-red-500/15 px-4 py-2.5 text-xs font-semibold text-red-200">
+            {errorMsg}
+          </div>
+        )}
+
+        {/* Filters */}
+        <div className="mb-6 flex flex-col gap-3 rounded-lg border border-white/15 bg-[#141026]/80 p-4 backdrop-blur-md">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative min-w-[220px] flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/45" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t(
+                  "ui.easter_eggs.search_placeholder",
+                  "Buscar mistério, mito ou local..."
+                )}
+                className="h-9 w-full rounded border border-white/15 bg-black/40 pr-3 pl-9 text-xs text-white placeholder:text-white/45 focus:border-purple-400 focus:outline-none"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setDifficulty("all")}
+                className={`cursor-pointer rounded px-2.5 py-1 text-[11px] font-bold uppercase ${
+                  difficulty === "all"
+                    ? "bg-white text-[#141026]"
+                    : "border border-white/15 bg-white/5 text-white/75"
+                }`}
+              >
+                {t("ui.easter_eggs.all_difficulties", "Todas dificuldades")}
+              </button>
+              {initialMeta.difficulties.map((d) => (
+                <button
+                  key={d.code}
+                  type="button"
+                  onClick={() => setDifficulty(d.code)}
+                  className={`cursor-pointer rounded px-2.5 py-1 text-[11px] font-bold uppercase ${
+                    difficulty === d.code
+                      ? "bg-purple-500 text-white"
+                      : "border border-white/15 bg-white/5 text-white/75"
+                  }`}
+                >
+                  {language === "en-US" ? d.labelEn : d.labelPt}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setCategory("all")}
+              className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold uppercase ${
+                category === "all"
+                  ? "bg-purple-500 text-white"
+                  : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
+              }`}
+            >
+              {t("ui.fashion.all_characters", "Todos")}
+            </button>
+            {initialMeta.categories.map((cat) => (
+              <button
+                key={cat.code}
+                type="button"
+                onClick={() => setCategory(cat.code)}
+                className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold uppercase ${
+                  category === cat.code
+                    ? "bg-white text-[#141026]"
+                    : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
+                }`}
+              >
+                {language === "en-US" ? cat.labelEn : cat.labelPt}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Guides List */}
+        <div className="flex flex-col gap-5">
+          {filteredGuides.map((summary) => {
+            const detail = fallbackDetailMap.get(summary.slug);
+            const steps = detail?.steps ?? [];
+            const cat = catMeta(summary.categoryCode);
+            const diff = diffMeta(summary.difficulty);
+            const isHidden =
+              summary.spoilerWarning &&
+              !revealAllSpoilers &&
+              !revealedSlugs.has(summary.slug);
+            const title =
+              language === "en-US" && summary.titleEn
+                ? summary.titleEn
+                : summary.titlePt;
+            const summaryText =
+              language === "en-US" && summary.summaryEn
+                ? summary.summaryEn
+                : summary.summaryPt;
+            const completedCount = steps.filter((s) =>
+              completedStepIds.has(s.id)
+            ).length;
+            const pct =
+              steps.length > 0
+                ? Math.round((completedCount / steps.length) * 100)
+                : 0;
+            const uniqueRouteSlugs = Array.from(
+              new Set([
+                summary.pinSlug,
+                ...steps
+                  .map((s) => s.pinSlug)
+                  .filter((s): s is string => Boolean(s)),
+              ])
+            );
+
+            return (
+              <section
+                key={summary.slug}
+                className="rounded-xl border border-white/15 bg-[#141026]/85 p-5 shadow-xl backdrop-blur-md"
+              >
+                <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                      <span
+                        className="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-[#141026] uppercase"
+                        style={{ backgroundColor: cat?.colorHex ?? "#A855F7" }}
+                      >
+                        {cat
+                          ? language === "en-US"
+                            ? cat.labelEn
+                            : cat.labelPt
+                          : summary.categoryCode}
+                      </span>
+                      <span
+                        className="rounded border px-2 py-0.5 text-[10px] font-bold uppercase"
+                        style={{
+                          borderColor: diff?.colorHex ?? "#EAB308",
+                          color: diff?.colorHex ?? "#EAB308",
+                        }}
+                      >
+                        {diff
+                          ? language === "en-US"
+                            ? diff.labelEn
+                            : diff.labelPt
+                          : summary.difficulty}
+                      </span>
+                      {summary.verified && (
+                        <BadgeCheck className="size-4 text-emerald-400" />
+                      )}
+                    </div>
+
+                    <h2 className="font-gta text-xl font-extrabold tracking-wide text-white uppercase">
+                      {title}
+                    </h2>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/?pin=${encodeURIComponent(summary.pinSlug)}`}
+                      className="inline-flex items-center gap-1 rounded border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-sky-200 hover:bg-sky-500/20"
+                    >
+                      <MapPin className="size-3.5" />
+                      {summary.pinTitlePt}
+                    </Link>
+
+                    {uniqueRouteSlugs.length > 1 && (
+                      <Link
+                        href={`/?routeSlugs=${encodeURIComponent(
+                          uniqueRouteSlugs.join(",")
+                        )}&routeLabel=${encodeURIComponent(title)}`}
+                        className="inline-flex items-center gap-1 rounded border border-purple-400/35 bg-purple-500/15 px-3 py-1.5 text-xs font-bold text-purple-200 hover:bg-purple-500/30"
+                      >
+                        <Route className="size-3.5" />
+                        {t("ui.easter_eggs.trace_steps_route", "Traçar rota dos passos")}
+                      </Link>
+                    )}
+                  </div>
+                </div>
+
+                <p className="text-xs leading-relaxed text-white/80">
+                  {summaryText}
+                </p>
+
+                {/* Triggers */}
+                {(summary.triggerTimeWindow ||
+                  summary.triggerWeather ||
+                  summary.chapterRequirementPt) && (
+                  <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
+                    {summary.triggerTimeWindow && (
+                      <span className="inline-flex items-center gap-1 rounded border border-sky-400/30 bg-sky-500/10 px-2.5 py-0.5 text-sky-200">
+                        <Clock className="size-3" />
+                        {summary.triggerTimeWindow}
+                      </span>
+                    )}
+                    {summary.triggerWeather && (
+                      <span className="inline-flex items-center gap-1 rounded border border-purple-400/30 bg-purple-500/10 px-2.5 py-0.5 text-purple-200">
+                        <CloudRain className="size-3" />
+                        {summary.triggerWeather}
+                      </span>
+                    )}
+                    {summary.chapterRequirementPt && (
+                      <span className="rounded border border-white/15 bg-white/5 px-2.5 py-0.5 text-white/75">
+                        {language === "en-US" && summary.chapterRequirementEn
+                          ? summary.chapterRequirementEn
+                          : summary.chapterRequirementPt}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* Progress Bar */}
+                {steps.length > 0 && (
+                  <div className="mt-4">
+                    <div className="mb-1 flex justify-between text-[11px] text-white/70">
+                      <span>
+                        {completedCount}/{steps.length}{" "}
+                        {t("ui.easter_eggs.steps_done_label", "passos concluídos")}
+                      </span>
+                      <span className="font-bold text-purple-300">{pct}%</span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                      <div
+                        className="h-full bg-gradient-to-r from-purple-400 to-pink-400"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Steps or Spoiler Curtain */}
+                {isHidden ? (
+                  <div className="mt-4 rounded-lg border border-dashed border-purple-400/35 bg-black/40 p-4 text-center">
+                    <p className="mb-2.5 text-xs text-white/75">
+                      {t(
+                        "ui.easter_eggs.spoiler_hidden_notice",
+                        "Este guia contém spoilers. Ative 'Revelar Spoilers' para visualizar os passos."
+                      )}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleSpoiler(summary.slug, summary.id)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-purple-400/45 bg-purple-500/20 px-3.5 py-1.5 text-xs font-bold text-purple-200 hover:bg-purple-500/35"
+                    >
+                      <Eye className="size-3.5" />
+                      {t("ui.easter_eggs.reveal_spoilers", "Revelar Spoilers")}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="mt-4 flex flex-col gap-2.5">
+                    {summary.spoilerWarning && !revealAllSpoilers && (
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleToggleSpoiler(summary.slug, summary.id)
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1 text-[11px] text-white/55 hover:text-white"
+                        >
+                          <EyeOff className="size-3" />
+                          {t("ui.easter_eggs.hide_spoilers", "Ocultar Spoilers")}
+                        </button>
+                      </div>
+                    )}
+
+                    <ol className="grid gap-2 md:grid-cols-2">
+                      {steps.map((step) => {
+                        const done = completedStepIds.has(step.id);
+                        return (
+                          <li
+                            key={step.id}
+                            className={`flex items-start gap-2.5 rounded-lg border p-3 text-xs ${
+                              done
+                                ? "border-emerald-400/35 bg-emerald-500/10"
+                                : "border-white/10 bg-black/30"
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              disabled={busyStepId === step.id}
+                              onClick={() =>
+                                void handleToggleStep(summary.id, step.id)
+                              }
+                              aria-label={`${t(
+                                "ui.easter_eggs.step_prefix",
+                                "Passo"
+                              )} ${step.stepOrder}`}
+                              className={`mt-0.5 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded border transition ${
+                                done
+                                  ? "border-emerald-400 bg-emerald-500 text-[#141026]"
+                                  : "border-white/30 bg-white/5 text-transparent hover:border-purple-300"
+                              }`}
+                            >
+                              <Check className="size-3.5" />
+                            </button>
+
+                            <div className="min-w-0 flex-1">
+                              <div className="font-bold text-white">
+                                {step.stepOrder}.{" "}
+                                {language === "en-US" && step.titleEn
+                                  ? step.titleEn
+                                  : step.titlePt}
+                              </div>
+                              <p className="mt-1 text-[11px] leading-relaxed text-white/75">
+                                {language === "en-US" && step.instructionEn
+                                  ? step.instructionEn
+                                  : step.instructionPt}
+                              </p>
+                              {(step.requiredItemPt || step.pinSlug) && (
+                                <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10px]">
+                                  {step.requiredItemPt && (
+                                    <span className="rounded bg-white/10 px-2 py-0.5 text-amber-200">
+                                      {language === "en-US" && step.requiredItemEn
+                                        ? step.requiredItemEn
+                                        : step.requiredItemPt}
+                                    </span>
+                                  )}
+                                  {step.pinSlug && (
+                                    <Link
+                                      href={`/?pin=${encodeURIComponent(
+                                        step.pinSlug
+                                      )}`}
+                                      className="inline-flex items-center gap-0.5 rounded bg-sky-500/15 px-2 py-0.5 font-semibold text-sky-200 hover:bg-sky-500/30"
+                                    >
+                                      <MapPin className="size-2.5" />
+                                      {step.pinTitlePt ?? step.pinSlug}
+                                    </Link>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ol>
+
+                    {(summary.rewardDescriptionPt ||
+                      summary.rewardDescriptionEn) && (
+                      <div className="flex items-start gap-2 rounded-lg border border-amber-400/25 bg-amber-500/10 p-3 text-xs text-amber-200">
+                        <Trophy className="mt-0.5 size-4 shrink-0" />
+                        <span>
+                          <strong>
+                            {t("ui.easter_eggs.reward", "Recompensa")}:
+                          </strong>{" "}
+                          {language === "en-US" && summary.rewardDescriptionEn
+                            ? summary.rewardDescriptionEn
+                            : summary.rewardDescriptionPt}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      </main>
+
+      <GtaFooter />
+    </div>
+  );
+}

@@ -1419,6 +1419,16 @@ export function createInMemoryFashionRepo(
       storeItemsList.filter(
         (item) => ids.includes(item.id) && item.status === "approved"
       ),
+    listStoreItemsByStatus: async (status) =>
+      storeItemsList.filter((item) => item.status === status),
+    reviewStoreItem: async (id, decision) => {
+      const found = storeItemsList.find((item) => item.id === id);
+      if (!found) return null;
+      found.status = decision;
+      found.verified = decision === "approved";
+      found.updatedAt = Date.now();
+      return found;
+    },
     createStoreItem: async (input) => {
       const pinInfo = Array.from(pinBySlug.values()).find(
         (p) => p.id === input.storePinId

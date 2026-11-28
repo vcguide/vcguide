@@ -1,0 +1,138 @@
+import type {
+  EasterEggGuideDetailDto,
+  EasterEggGuideSummaryDto,
+  EasterEggsMetaDto,
+  EasterEggStepDto,
+  GuideCompletionSummaryDto,
+  SubmitEasterEggStepPayload,
+  UserEasterEggStepProgressDto,
+} from "@/types/catalog";
+import type { ApiEnvelopeDto, PaginationMetaDto } from "@/types/config";
+import { HttpClient } from "./HttpClient";
+
+/**
+ * POO REST API service for Easter Eggs, step-by-step discovery guides,
+ * anti-spoiler metadata, and authenticated step checklist sync.
+ */
+export class EasterEggApiService {
+  private readonly httpClient: HttpClient;
+
+  constructor(httpClient: HttpClient = new HttpClient()) {
+    this.httpClient = httpClient;
+  }
+
+  public async getConfig(): Promise<EasterEggsMetaDto> {
+    const response = await this.httpClient.get<
+      ApiEnvelopeDto<EasterEggsMetaDto>
+    >("/v1/public/easter-eggs/config");
+    return response.data;
+  }
+
+  public async listGuides(filters?: {
+    category?: string;
+    difficulty?: string;
+    q?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{
+    guides: EasterEggGuideSummaryDto[];
+    totalCount: number;
+    pagination: PaginationMetaDto;
+  }> {
+    const params = new URLSearchParams();
+    if (filters?.category) params.set("category", filters.category);
+    if (filters?.difficulty) params.set("difficulty", filters.difficulty);
+    if (filters?.q) params.set("q", filters.q);
+    if (filters?.page) params.set("page", String(filters.page));
+    if (filters?.limit) params.set("limit", String(filters.limit));
+    const qs = params.toString();
+    const response = await this.httpClient.get<
+      ApiEnvelopeDto<{
+        guides: EasterEggGuideSummaryDto[];
+        totalCount: number;
+        pagination: PaginationMetaDto;
+      }>
+    >(qs ? `/v1/public/easter-eggs?${qs}` : "/v1/public/easter-eggs");
+    return response.data;
+  }
+
+  public async getGuideBySlug(slug: string): Promise<EasterEggGuideDetailDto> {
+    const response = await this.httpClient.get<
+      ApiEnvelopeDto<{ guide: EasterEggGuideDetailDto }>
+    >(`/v1/public/easter-eggs/${encodeURIComponent(slug)}`);
+    return response.data.guide;
+  }
+
+  public async getGuideByPin(pinSlug: string): Promise<EasterEggGuideDetailDto> {
+    const response = await this.httpClient.get<
+      ApiEnvelopeDto<{ guide: EasterEggGuideDetailDto }>
+    >(`/v1/public/easter-eggs/by-pin/${encodeURIComponent(pinSlug)}`);
+    return response.data.guide;
+  }
+
+  public async listMyProgress(token: string): Promise<{
+    entries: UserEasterEggStepProgressDto[];
+    completedStepIds: number[];
+    totalCount: number;
+  }> {
+    const response = await this.httpClient.get<
+      ApiEnvelopeDto<{
+        entries: UserEasterEggStepProgressDto[];
+        completedStepIds: number[];
+        totalCount: number;
+      }>
+    >("/v1/me/easter-eggs", { bearerToken: token });
+    return response.data;
+  }
+
+  public async markStepCompleted(
+    guideId: number,
+    stepId: number,
+    token: string
+  ): Promise<{
+    progress: UserEasterEggStepProgressDto;
+    summary: GuideCompletionSummaryDto;
+  }> {
+    const response = await this.httpClient.put<
+      ApiEnvelopeDto<{
+        progress: UserEasterEggStepProgressDto;
+        summary: GuideCompletionSummaryDto;
+      }>
+    >(`/v1/easter-eggs/${guideId}/steps/${stepId}`, undefined, {
+      bearerToken: token,
+    });
+    return response.data;
+  }
+
+  public async unmarkStepCompleted(
+    guideId: number,
+    stepId: number,
+    token: string
+  ): Promise<{
+    guideId: number;
+    stepId: number;
+    summary: GuideCompletionSummaryDto;
+  }> {
+    const response = await this.httpClient.delete<
+      ApiEnvelopeDto<{
+        guideId: number;
+        stepId: number;
+        summary: GuideCompletionSummaryDto;
+      }>
+    >(`/v1/easter-eggs/${guideId}/steps/${stepId}`, {
+      bearerToken: token,
+    });
+    return response.data;
+  }
+
+  public async submitStep(
+    guideId: number,
+    payload: SubmitEasterEggStepPayload,
+    token: string
+  ): Promise<EasterEggStepDto> {
+    const response = await this.httpClient.post<
+      ApiEnvelopeDto<{ step: EasterEggStepDto }>
+    >(`/v1/easter-eggs/${guideId}/steps`, payload, { bearerToken: token });
+    return response.data.step;
+  }
+}

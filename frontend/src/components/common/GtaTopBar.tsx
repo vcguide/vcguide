@@ -10,7 +10,14 @@ import { useTranslation } from "@/context/TranslationContext";
 import { authApi } from "@/services/api/clients";
 import { useAuthStore } from "@/store/useAuthStore";
 
-export type GtaTopBarTab = "map" | "profile" | "cheats" | "admin";
+export type GtaTopBarTab =
+  | "map"
+  | "outfits"
+  | "vehicles"
+  | "easter-eggs"
+  | "cheats"
+  | "profile"
+  | "admin";
 
 interface GtaTopBarProps {
   activeTab: GtaTopBarTab;
@@ -92,11 +99,11 @@ export function GtaTopBar({
   };
 
   const navItems = (
-    <nav className="flex items-center justify-center gap-6 sm:gap-8">
+    <nav className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 sm:gap-x-5">
       <Link
         href="/"
         onClick={() => setMobileOpen(false)}
-        className={`font-gta text-sm tracking-wider uppercase transition ${activeTab === "map"
+        className={`font-gta text-xs tracking-wider uppercase transition sm:text-[13px] ${activeTab === "map"
           ? "border-b-2 border-white pb-0.5 font-extrabold text-white"
           : "font-bold text-white/60 hover:text-white"
           }`}
@@ -104,11 +111,55 @@ export function GtaTopBar({
         {t("ui.nav.map_short", "Mapa")}
       </Link>
 
+      <Link
+        href="/outfits"
+        onClick={() => setMobileOpen(false)}
+        className={`font-gta text-xs tracking-wider uppercase transition sm:text-[13px] ${activeTab === "outfits"
+          ? "border-b-2 border-pink-400 pb-0.5 font-extrabold text-pink-300"
+          : "font-bold text-white/65 hover:text-pink-200"
+          }`}
+      >
+        {t("nav.outfits", "Outfits")}
+      </Link>
+
+      <Link
+        href="/veiculos"
+        onClick={() => setMobileOpen(false)}
+        className={`font-gta text-xs tracking-wider uppercase transition sm:text-[13px] ${activeTab === "vehicles"
+          ? "border-b-2 border-amber-400 pb-0.5 font-extrabold text-amber-300"
+          : "font-bold text-white/65 hover:text-amber-200"
+          }`}
+      >
+        {t("nav.vehicles", "Veículos")}
+      </Link>
+
+      <Link
+        href="/easter-eggs"
+        onClick={() => setMobileOpen(false)}
+        className={`font-gta text-xs tracking-wider uppercase transition sm:text-[13px] ${activeTab === "easter-eggs"
+          ? "border-b-2 border-purple-400 pb-0.5 font-extrabold text-purple-300"
+          : "font-bold text-white/65 hover:text-purple-200"
+          }`}
+      >
+        {t("nav.easter_eggs", "Easter Eggs")}
+      </Link>
+
+      <Link
+        href="/codigos"
+        onClick={() => setMobileOpen(false)}
+        className={`font-gta text-xs tracking-wider uppercase transition sm:text-[13px] ${activeTab === "cheats"
+          ? "border-b-2 border-white pb-0.5 font-extrabold text-white"
+          : "font-bold text-white/60 hover:text-white"
+          }`}
+      >
+        {t("ui.nav.cheats", "Códigos")}
+      </Link>
+
       {profileHref ? (
         <Link
           href={profileHref}
           onClick={() => setMobileOpen(false)}
-          className={`font-gta text-sm tracking-wider uppercase transition ${activeTab === "profile"
+          className={`font-gta text-xs tracking-wider uppercase transition sm:text-[13px] ${activeTab === "profile"
             ? "border-b-2 border-white pb-0.5 font-extrabold text-white"
             : "font-bold text-white/60 hover:text-white"
             }`}
@@ -119,7 +170,7 @@ export function GtaTopBar({
         <button
           type="button"
           onClick={handleOpenProfileOrAuth}
-          className={`font-gta cursor-pointer text-sm tracking-wider uppercase transition ${activeTab === "profile"
+          className={`font-gta cursor-pointer text-xs tracking-wider uppercase transition sm:text-[13px] ${activeTab === "profile"
             ? "border-b-2 border-white pb-0.5 font-extrabold text-white"
             : "font-bold text-white/60 hover:text-white"
             }`}
@@ -128,22 +179,11 @@ export function GtaTopBar({
         </button>
       )}
 
-      <Link
-        href="/codigos"
-        onClick={() => setMobileOpen(false)}
-        className={`font-gta text-sm tracking-wider uppercase transition ${activeTab === "cheats"
-          ? "border-b-2 border-white pb-0.5 font-extrabold text-white"
-          : "font-bold text-white/60 hover:text-white"
-          }`}
-      >
-        {t("ui.nav.cheats", "Códigos")}
-      </Link>
-
       {isStaff && (
         <Link
           href="/admin"
           onClick={() => setMobileOpen(false)}
-          className={`font-gta inline-flex items-center gap-1 text-sm tracking-wider uppercase transition ${activeTab === "admin"
+          className={`font-gta inline-flex items-center gap-1 text-xs tracking-wider uppercase transition sm:text-[13px] ${activeTab === "admin"
             ? "border-b-2 border-sky-300 pb-0.5 font-extrabold text-sky-300"
             : "font-bold text-sky-300/75 hover:text-sky-200"
             }`}
@@ -237,7 +277,7 @@ export function GtaTopBar({
               onClick={() => setMobileOpen(false)}
               className="fixed inset-0 -z-10 bg-black/40 backdrop-blur-[2px]"
             />
-            <div className="flex items-center gap-4 rounded-full border border-white/20 bg-[#141026]/95 px-4 py-2 shadow-2xl backdrop-blur-xl">
+            <div className="flex max-w-[94vw] items-center gap-3 rounded-2xl border border-white/20 bg-[#141026]/95 px-4 py-2.5 shadow-2xl backdrop-blur-xl">
               {navItems}
               <button
                 type="button"

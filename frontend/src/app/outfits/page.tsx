@@ -1,0 +1,55 @@
+import type { Metadata } from "next";
+import { OutfitsClient } from "@/components/fashion/OutfitsClient";
+import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
+import type { OutfitDetailDto } from "@/types/catalog";
+import type { ApiEnvelopeDto } from "@/types/config";
+
+export const metadata: Metadata = {
+  title: "Outfits & Lojas de Roupas em Leonida — GTA 6",
+  description:
+    "Explore e monte outfits completos para Lucia Caminos e Jason Duval com preços in-game e rotas de compras diretas no mapa de Leonida.",
+  alternates: { canonical: "/outfits" },
+};
+
+export default async function OutfitsPage() {
+  const fallback = LocalConfigLoader.buildFallbackFashionCatalog();
+
+  const internalApi = (
+    process.env.INTERNAL_API_URL ??
+    process.env.NEXT_PUBLIC_API_URL ??
+    "http://localhost:3401"
+  ).replace(/\/+$/, "");
+
+  let liveOutfits: OutfitDetailDto[] | null = null;
+  try {
+    const res = await fetch(`${internalApi}/v1/public/outfits?limit=48`, {
+      next: { revalidate: 300 },
+    });
+    if (res.ok) {
+      const json = (await res.json()) as ApiEnvelopeDto<{
+        outfits: OutfitDetailDto[];
+      }>;
+      if (Array.isArray(json.data?.outfits) && json.data.outfits.length > 0) {
+        const fallbackBySlug = new Map(fallback.outfits.map((o) => [o.slug, o]));
+        liveOutfits = json.data.outfits.map((o) => ({
+          ...o,
+          items: o.items ?? fallbackBySlug.get(o.slug)?.items ?? [],
+          shoppingStops:
+            o.shoppingStops ??
+            fallbackBySlug.get(o.slug)?.shoppingStops ??
+            [],
+        }));
+      }
+    }
+  } catch {
+    /* Fallback cleanly to LocalConfigLoader JSON catalog during build/SSR */
+  }
+
+  return (
+    <OutfitsClient
+      initialMeta={fallback.meta}
+      initialItems={fallback.items}
+      initialOutfits={liveOutfits ?? fallback.outfits}
+    />
+  );
+}

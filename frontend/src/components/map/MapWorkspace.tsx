@@ -213,6 +213,7 @@ export function MapWorkspace({
     setOnlyRoutePins,
     isUpdatingRoute,
     handleTraceRouteForCategory,
+    handleTraceRouteForPins,
     handleAddStopToRoute,
     handleMoveRouteStop,
     handleRemoveRouteStop,
@@ -293,8 +294,9 @@ export function MapWorkspace({
     }
 
     const routeParam = params.get("route");
+    const routeLabelParam = params.get("routeLabel");
     if (routeParam) {
-      hydrateSharedRoute(routeParam);
+      hydrateSharedRoute(routeParam, routeLabelParam);
     }
 
     return () => {
@@ -403,6 +405,25 @@ export function MapWorkspace({
   }, [catalogSummary, liveCollection.totalCount, queryClient]);
 
   const allPins = liveCollection.features;
+
+  const hydratedRouteSlugsRef = useRef(false);
+  useEffect(() => {
+    if (hydratedRouteSlugsRef.current || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const slugsParam = params.get("routeSlugs");
+    if (!slugsParam || allPins.length === 0) return;
+
+    hydratedRouteSlugsRef.current = true;
+    const idBySlug = new Map(allPins.map((p) => [p.properties.slug, p.id]));
+    const resolvedIds = slugsParam
+      .split(",")
+      .map((s) => idBySlug.get(s.trim()))
+      .filter((id): id is number => typeof id === "number" && id > 0);
+    if (resolvedIds.length === 0) return;
+
+    const routeLabel = params.get("routeLabel");
+    hydrateSharedRoute(resolvedIds.join(","), routeLabel);
+  }, [allPins, hydrateSharedRoute]);
 
   const activeFoundIdsForFilter = hideFound ? foundPinIds : EMPTY_FOUND_IDS;
 
@@ -824,6 +845,9 @@ export function MapWorkspace({
           focusCoords(pin.properties.x, pin.properties.y, 5.2);
         }}
         onAddToRoute={(pinId) => void handleAddStopToRoute(pinId)}
+        onTracePinsRoute={(pinIds, label) =>
+          void handleTraceRouteForPins(pinIds, label, true)
+        }
         onOpenAuthModal={() => setAuthModalOpen(true)}
         onNotify={showToast}
       />

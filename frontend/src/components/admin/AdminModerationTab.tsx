@@ -1,7 +1,9 @@
 "use client";
 
-import { Check, X } from "lucide-react";
+import { Check, Shirt, X } from "lucide-react";
 import { AdminPaginationBar } from "@/components/admin/AdminPaginationBar";
+import { useTranslation } from "@/context/TranslationContext";
+import type { StoreItemDto } from "@/types/catalog";
 import type { PaginationMetaDto, PinSubmissionDto } from "@/types/config";
 
 function isSafeExternalUrl(raw: unknown): raw is string {
@@ -21,6 +23,7 @@ function isSafeImageSrc(raw: unknown): raw is string {
 interface AdminModerationTabProps {
   statusFilter: string;
   submissions: PinSubmissionDto[];
+  fashionItems?: StoreItemDto[];
   pagination?: PaginationMetaDto;
   isLoading: boolean;
   busyKey: string | null;
@@ -29,11 +32,13 @@ interface AdminModerationTabProps {
   onChangePage?: (page: number) => void;
   onChangeModNote: (id: number, note: string) => void;
   onReview: (id: number, decision: "approved" | "rejected") => void;
+  onReviewFashionItem?: (id: number, decision: "approved" | "rejected") => void;
 }
 
 export function AdminModerationTab({
   statusFilter,
   submissions,
+  fashionItems = [],
   pagination,
   isLoading,
   busyKey,
@@ -42,7 +47,9 @@ export function AdminModerationTab({
   onChangePage,
   onChangeModNote,
   onReview,
+  onReviewFashionItem,
 }: AdminModerationTabProps) {
+  const { t } = useTranslation();
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -203,6 +210,73 @@ export function AdminModerationTab({
           )}
         </div>
       )}
+
+      {/* Store Items Community Queue */}
+      <div className="mt-4 border-t border-white/15 pt-5">
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="font-gta flex items-center gap-2 text-base font-extrabold tracking-wider text-pink-300 uppercase">
+            <Shirt className="size-4" />
+            {t("ui.admin.fashion_queue_title", "Peças de Lojas na Moderação")}
+          </h3>
+          <span className="font-mono text-xs text-white/60">
+            {fashionItems.length}
+          </span>
+        </div>
+
+        {fashionItems.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-white/15 bg-[#141026]/55 p-6 text-center text-xs text-white/60">
+            {t(
+              "ui.admin.fashion_queue_empty",
+              "Nenhuma peça de loja com este status."
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2.5">
+            {fashionItems.map((item) => (
+              <article
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-pink-400/20 bg-[#141026]/80 px-4 py-3"
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-pink-200">
+                    #{item.id} • {item.storePinTitlePt} ({item.characterCode} •{" "}
+                    {item.slotCode})
+                  </div>
+                  <div className="text-sm font-bold text-white">
+                    {item.namePt}{" "}
+                    <span className="font-mono text-xs text-emerald-300">
+                      (${item.priceUsd.toLocaleString("en-US")})
+                    </span>
+                  </div>
+                </div>
+
+                {item.status === "pending" && onReviewFashionItem && (
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={busyKey === `fashion-${item.id}`}
+                      onClick={() => onReviewFashionItem(item.id, "approved")}
+                      className="font-gta inline-flex h-8 cursor-pointer items-center gap-1 rounded bg-white px-3 text-xs font-extrabold tracking-wider text-[#141026] uppercase hover:bg-emerald-300 disabled:opacity-50"
+                    >
+                      <Check className="size-3.5" />
+                      {t("ui.admin.approve_btn", "Aprovar")}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyKey === `fashion-${item.id}`}
+                      onClick={() => onReviewFashionItem(item.id, "rejected")}
+                      className="font-gta inline-flex h-8 cursor-pointer items-center gap-1 rounded border border-red-400/40 bg-red-500/20 px-3 text-xs font-extrabold tracking-wider text-red-200 uppercase hover:bg-red-500 hover:text-white disabled:opacity-50"
+                    >
+                      <X className="size-3.5" />
+                      {t("ui.admin.reject_btn", "Rejeitar")}
+                    </button>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

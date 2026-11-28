@@ -346,4 +346,22 @@ export class FashionService implements IFashionService {
 
     return created;
   }
+
+  public async listStoreItemsForModeration(
+    status: "pending" | "approved" | "rejected" = "pending"
+  ): Promise<StoreItemRecord[]> {
+    return this.fashionRepo.listStoreItemsByStatus(status);
+  }
+
+  public async reviewStoreItem(
+    id: number,
+    decision: "approved" | "rejected"
+  ): Promise<StoreItemRecord> {
+    const updated = await this.fashionRepo.reviewStoreItem(id, decision);
+    if (!updated) {
+      throw new NotFoundError("fashion.error.items_not_found");
+    }
+    await this.cache.deleteByPrefix(CacheKeys.prefixes.fashion);
+    return updated;
+  }
 }

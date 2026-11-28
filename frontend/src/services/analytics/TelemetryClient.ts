@@ -22,6 +22,13 @@ export interface TelemetryEventPayload {
     | "auth_register"
     | "marker_personal_created"
     | "marker_public_submitted"
+    | "store_catalog_view"
+    | "store_item_submitted"
+    | "outfit_view"
+    | "outfit_created"
+    | "vehicle_garage_toggled"
+    | "easter_egg_step_toggled"
+    | "spoiler_revealed"
     | "js_error";
   categorySlug?: string | null;
   regionSlug?: string | null;

@@ -34,7 +34,10 @@ import {
 import {
   CreateOutfitBodySchema,
   type FashionController,
+  FashionItemIdParamSchema,
+  ModerationFashionQuerySchema,
   OutfitSlugParamSchema,
+  ReviewFashionItemBodySchema,
   SubmitStoreItemBodySchema,
 } from "../controllers/FashionController.js";
 import {
@@ -1392,6 +1395,43 @@ export function registerPrivateRoutes(
       },
     },
     fashionController.submitStoreItem
+  );
+
+  app.get(
+    "/v1/admin/fashion/items",
+    {
+      preHandler: [authGuard.requirePermission("fashion:moderate")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Lista peças de lojas pendentes ou revisadas para moderação",
+        security: [{ bearerAuth: [] }],
+        querystring: zodToOpenApi(ModerationFashionQuerySchema),
+        response: {
+          200: apiEnvelopeSchema("Fila de peças de lojas"),
+          ...errorResponses(400, 401, 403),
+        },
+      },
+    },
+    fashionController.listModerationStoreItems
+  );
+
+  app.post<{ Params: { id: string } }>(
+    "/v1/admin/fashion/items/:id/review",
+    {
+      preHandler: [authGuard.requirePermission("fashion:moderate")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Aprova ou rejeita uma peça de loja sugerida pela comunidade",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(FashionItemIdParamSchema),
+        body: zodToOpenApi(ReviewFashionItemBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Peça revisada"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    fashionController.reviewStoreItem
   );
 
   /* --- Vehicles & Garage (Privado) --- */

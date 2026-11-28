@@ -12,6 +12,6 @@
 ## 2. Gates por Wave
 - [x] **Wave 1 Gate**: `validate:assets`, paridade `pt-BR`/`en-US`, backend `lint && typecheck && test && build`, frontend `lint && typecheck && test && build`.
 - [x] **Wave 2 Gate**: Suíte backend completa + validação Swagger/RFC 9457.
-- [ ] **Wave 3 Gate**: Testes frontend + checagem responsiva `PinDrawer`.
-- [ ] **Wave 4 Gate**: Build SSR Next.js de `/outfits`, `/veiculos` e `/easter-eggs`.
-- [ ] **Wave 5 Gate**: Playwright E2E + revisão final completa.
+- [x] **Wave 3 Gate**: Testes frontend + checagem responsiva `PinDrawer`.
+- [x] **Wave 4 Gate**: Build SSR Next.js de `/outfits`, `/veiculos` e `/easter-eggs`.
+- [x] **Wave 5 Gate**: Playwright E2E + revisão final completa.

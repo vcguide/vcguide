@@ -145,5 +145,19 @@ describe("FashionService", () => {
       actor: moderatorActor,
     });
     expect(approvedItem.status).toBe("approved");
+
+    const pendingList = await service.listStoreItemsForModeration("pending");
+    expect(pendingList.some((it) => it.id === pendingItem.id)).toBe(true);
+
+    const reviewed = await service.reviewStoreItem(pendingItem.id, "approved");
+    expect(reviewed.status).toBe("approved");
+    expect(reviewed.verified).toBe(true);
+
+    const afterStore = await service.listStoreItemsByPinSlug("gps-clothing-3");
+    expect(afterStore.items.some((it) => it.id === pendingItem.id)).toBe(true);
+
+    await expect(
+      service.reviewStoreItem(999999, "rejected")
+    ).rejects.toThrowError(NotFoundError);
   });
 });

@@ -34,3 +34,15 @@ Cada pino possui suporte completo a imagens em alta resolução do jogo (`GTA VI
 - **Mapa Padrão Único**: utiliza exclusivamente o modelo padrão de Leonida (`satellite`), sem botões de troca de modelo nem pílula de atribuição no canto inferior direito.
 - **Tecla `ESC`**: fecha modais (`SyncProgressDialog`, `AuthModal`), fecha a gaveta de detalhes do pino (`PinDetailDrawer`) ou minimiza o menu lateral.
 - **Responsividade de Clique em Zoom-Out (`LeonidaMap.tsx`)**: ao clicar em uma região densa com zoom afastado (`zoom < 4.4`) onde múltiplos ícones estão próximos (raio de `14px`), o mapa aproxima suavemente a câmera e abre um popup de escolha rápida listando os locais daquele ponto.
+
+---
+
+## 4. Lojas, Outfits, Veículos & Guias de Easter Eggs (`002-leonida-guides-outfits-vehicles`)
+
+- **Configuração JSON Zero-Hardcoding**: metadados e seeds iniciais definidos em `config/fashion.config.json`, `config/vehicles.config.json` e `config/easter-eggs.config.json` (validados via Zod em `ConfigRegistry.ts`), com permissões granulares em `config/roles.config.json` (`fashion:*`, `outfits:*`, `vehicles:*`, `easter_eggs:*`).
+- **Schema Numérico PostgreSQL & LGPD Art. 18**: 11 novas tabelas (`store_items`, `outfits`, `outfit_items`, `user_saved_outfits`, `user_outfit_votes`, `vehicles`, `vehicle_locations`, `user_garage_vehicles`, `easter_egg_guides`, `easter_egg_steps`, `user_easter_egg_progress`) incluídas no `schema.sql`/`schema.ts`, seed transacional idempotente e exportação em `/v1/me/export`.
+- **Integração Contextual no Mapa (`PinDetailDrawer`)**:
+  - Lojas (`clothing`, `footwear`, `salons`, `tattoos`) exibem **Catálogo da Loja** e envio de peças sujeitas a moderação (`AdminModerationTab`).
+  - Pinos de veículos (`unique-vehicles`, `mod-shops`, `garages`) exibem especificações, compatibilidade **WAiNK** / **Key Cloner**, rota **Spawn → Oficina** e checklist **"Na Minha Garagem"**.
+  - Pinos de mistérios (`easter-eggs`, `oddities`, `real-world-references`, `underwater-discoveries`) exibem janela de horário/clima, **anti-spoiler** e passos sincronizados.
+- **Páginas Dedicadas & Navegação**: rotas `/outfits` (galeria + `OutfitBuilderModal` + botão **"Traçar rota de compras"** via `/?routeSlugs=...`), `/veiculos`, `/easter-eggs` e aba **"Minha Coleção"** em `/perfil/[username]`.

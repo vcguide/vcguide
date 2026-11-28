@@ -170,4 +170,49 @@ describe("useRouteController", () => {
     });
     expect(hook.activeRoute).toBeNull();
   });
+
+  it("traces multi-stop shopping/guide routes and hydrates labeled shared routes", async () => {
+    mockPlanStreetRoute.mockResolvedValueOnce(sampleRoute([10, 20, 30]));
+    resetSlotCursor();
+    let hook = useRenderRouteHook({
+      foundPinIds: [],
+      onClearSelectedPin,
+      onFocusCoords,
+      onNotify,
+    });
+
+    await hook.handleTraceRouteForPins(
+      [10, 20, 10, 30, -5],
+      "Vice Beach Sunset",
+      true
+    );
+    expect(mockPlanStreetRoute).toHaveBeenCalledWith({
+      pinIds: [10, 20, 30],
+      optimizeOrder: true,
+    });
+    expect(onFocusCoords).toHaveBeenCalledWith(1000, 2000, 4.5);
+
+    resetSlotCursor();
+    hook = useRenderRouteHook({
+      foundPinIds: [],
+      onClearSelectedPin,
+      onFocusCoords,
+      onNotify,
+    });
+    expect(hook.activeRoute?.label).toBe("Vice Beach Sunset");
+
+    mockPlanStreetRoute.mockResolvedValueOnce(sampleRoute([7, 9]));
+    hook.hydrateSharedRoute("7,9", "Rota Lojinhas");
+    await new Promise((r) => setTimeout(r, 0));
+
+    resetSlotCursor();
+    hook = useRenderRouteHook({
+      foundPinIds: [],
+      onClearSelectedPin,
+      onFocusCoords,
+      onNotify,
+    });
+    expect(hook.activeRoute?.label).toBe("Rota Lojinhas");
+    expect(hook.activeRoute?.data.stops.map((s) => s.id)).toEqual([7, 9]);
+  });
 });

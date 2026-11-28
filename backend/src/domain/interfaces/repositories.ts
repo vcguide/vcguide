@@ -1039,6 +1039,13 @@ export interface IFashionRepository {
   }): Promise<StoreItemRecord[]>;
   findStoreItemsByIds(ids: number[]): Promise<StoreItemRecord[]>;
   createStoreItem(input: CreateStoreItemRepoInput): Promise<StoreItemRecord>;
+  listStoreItemsByStatus(
+    status: "pending" | "approved" | "rejected"
+  ): Promise<StoreItemRecord[]>;
+  reviewStoreItem(
+    id: number,
+    decision: "approved" | "rejected"
+  ): Promise<StoreItemRecord | null>;
   listOutfits(query: OutfitListQuery): Promise<PaginatedResult<OutfitRecord>>;
   findOutfitBySlug(slug: string): Promise<OutfitDetailRecord | null>;
   createOutfit(input: CreateOutfitRepoInput): Promise<OutfitDetailRecord>;

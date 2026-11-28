@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Camera,
+  Car,
   Check,
   Clock,
   Download,
@@ -10,6 +11,8 @@ import {
   MapPin,
   Send,
   ShieldCheck,
+  Shirt,
+  Sparkles,
   Trash2,
   UserCog,
   Video,
@@ -20,7 +23,13 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
-import { authApi, mapApi } from "@/services/api/clients";
+import {
+  authApi,
+  easterEggApi,
+  fashionApi,
+  mapApi,
+  vehicleApi,
+} from "@/services/api/clients";
 import { useAuthStore } from "@/store/useAuthStore";
 import type {
   PinSubmissionDto,
@@ -32,7 +41,7 @@ interface UserProfileClientProps {
   username: string;
 }
 
-type ProfileTab = "sheet" | "submissions" | "settings";
+type ProfileTab = "sheet" | "collection" | "submissions" | "settings";
 
 export function UserProfileClient({ username }: UserProfileClientProps) {
   const queryClient = useQueryClient();
@@ -84,6 +93,24 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
     queryKey: ["my-sessions", authUser?.id],
     queryFn: () => authApi.listSessions(token!, { page: 1, limit: 15 }),
     enabled: isOwnProfile && activeTab === "settings",
+  });
+
+  const { data: myOutfitsData } = useQuery({
+    queryKey: ["profile-my-outfits", authUser?.id],
+    queryFn: () => fashionApi.listMyOutfits(token!),
+    enabled: isOwnProfile && activeTab === "collection",
+  });
+
+  const { data: myGarageData } = useQuery({
+    queryKey: ["profile-my-garage", authUser?.id],
+    queryFn: () => vehicleApi.listGarage(token!),
+    enabled: isOwnProfile && activeTab === "collection",
+  });
+
+  const { data: myEasterEggData } = useQuery({
+    queryKey: ["profile-my-easter-eggs", authUser?.id],
+    queryFn: () => easterEggApi.listMyProgress(token!),
+    enabled: isOwnProfile && activeTab === "collection",
   });
 
   const handleCancelSubmission = async (submissionId: number) => {
@@ -283,6 +310,7 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                 {(
                   [
                     { id: "sheet", label: "Ficha do Jogador" },
+                    { id: "collection", label: "Minha Coleção" },
                     { id: "submissions", label: "Meus Envios" },
                     { id: "settings", label: "Editar Conta" },
                   ] as const
@@ -311,7 +339,103 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
               </div>
             )}
 
-            {activeTab === "submissions" && isOwnProfile ? (
+            {activeTab === "collection" && isOwnProfile ? (
+              <section className="flex flex-col gap-5 rounded-lg border border-white/15 bg-[#141026]/70 p-6 backdrop-blur-xl">
+                <div className="border-b border-white/20 pb-2.5">
+                  <h2 className="font-gta text-lg font-extrabold tracking-wider text-white uppercase">
+                    Minha Coleção em Leonida
+                  </h2>
+                  <p className="mt-1 text-xs text-white/65">
+                    Outfits salvos e criados, veículos na sua garagem e progresso em Easter Eggs.
+                  </p>
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-3">
+                  <Link
+                    href="/outfits"
+                    className="rounded-lg border border-pink-400/25 bg-pink-500/10 p-4 transition hover:border-pink-400/50"
+                  >
+                    <div className="flex items-center gap-2 text-xs font-bold text-pink-300 uppercase">
+                      <Shirt className="size-4" />
+                      Outfits
+                    </div>
+                    <div className="mt-2 font-mono text-2xl font-extrabold text-white">
+                      {(myOutfitsData?.created.length ?? 0) +
+                        (myOutfitsData?.saved.length ?? 0)}
+                    </div>
+                    <div className="mt-1 text-[11px] text-white/65">
+                      {myOutfitsData?.created.length ?? 0} criado(s) •{" "}
+                      {myOutfitsData?.saved.length ?? 0} salvo(s)
+                    </div>
+                  </Link>
+
+                  <Link
+                    href="/veiculos"
+                    className="rounded-lg border border-amber-400/25 bg-amber-500/10 p-4 transition hover:border-amber-400/50"
+                  >
+                    <div className="flex items-center gap-2 text-xs font-bold text-amber-300 uppercase">
+                      <Car className="size-4" />
+                      Garagem
+                    </div>
+                    <div className="mt-2 font-mono text-2xl font-extrabold text-white">
+                      {myGarageData?.totalCount ?? 0}
+                    </div>
+                    <div className="mt-1 text-[11px] text-white/65">
+                      Veículo(s) marcados na garagem
+                    </div>
+                  </Link>
+
+                  <Link
+                    href="/easter-eggs"
+                    className="rounded-lg border border-purple-400/25 bg-purple-500/10 p-4 transition hover:border-purple-400/50"
+                  >
+                    <div className="flex items-center gap-2 text-xs font-bold text-purple-300 uppercase">
+                      <Sparkles className="size-4" />
+                      Easter Eggs
+                    </div>
+                    <div className="mt-2 font-mono text-2xl font-extrabold text-white">
+                      {myEasterEggData?.totalCount ?? 0}
+                    </div>
+                    <div className="mt-1 text-[11px] text-white/65">
+                      Passo(s) de guias concluído(s)
+                    </div>
+                  </Link>
+                </div>
+
+                {((myOutfitsData?.saved.length ?? 0) > 0 ||
+                  (myOutfitsData?.created.length ?? 0) > 0) && (
+                  <div className="rounded-lg border border-white/10 bg-black/25 p-4">
+                    <h3 className="font-gta mb-3 text-sm font-bold tracking-wider text-pink-200 uppercase">
+                      Seus Outfits Salvos &amp; Criados
+                    </h3>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {[
+                        ...(myOutfitsData?.created ?? []),
+                        ...(myOutfitsData?.saved ?? []),
+                      ]
+                        .filter(
+                          (item, idx, arr) =>
+                            arr.findIndex((x) => x.slug === item.slug) === idx
+                        )
+                        .map((outfit) => (
+                          <Link
+                            key={outfit.slug}
+                            href="/outfits"
+                            className="flex items-center justify-between rounded border border-white/10 bg-white/[0.03] px-3 py-2 text-xs hover:border-pink-400/40"
+                          >
+                            <span className="truncate font-semibold text-white">
+                              {outfit.titlePt}
+                            </span>
+                            <span className="font-mono text-emerald-300">
+                              ${outfit.totalPriceUsd.toLocaleString("en-US")}
+                            </span>
+                          </Link>
+                        ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            ) : activeTab === "submissions" && isOwnProfile ? (
               <section className="rounded-lg border border-white/15 bg-[#141026]/70 p-6 backdrop-blur-xl">
                 <div className="mb-4 flex items-center justify-between border-b border-white/20 pb-2.5">
                   <h2 className="font-gta flex items-center gap-2 text-lg font-extrabold tracking-wider text-white uppercase">

@@ -213,8 +213,54 @@ export function useRouteController({
     setOnlyRoutePins(false);
   }, [activeRoute, foundPinIds]);
 
+  const handleTraceRouteForPins = useCallback(
+    async (pinIds: number[], label: string, optimizeOrder = true) => {
+      const uniqueIds = Array.from(
+        new Set(pinIds.filter((id) => Number.isInteger(id) && id > 0))
+      ).slice(0, 60);
+      if (uniqueIds.length === 0) return;
+
+      setIsUpdatingRoute(true);
+      try {
+        const result = await mapApi.planStreetRoute({
+          pinIds: uniqueIds,
+          optimizeOrder,
+        });
+        if (result.stopsCount === 0) return;
+        const routeId = `rt-${Date.now()}`;
+        onClearSelectedPin();
+        setActiveRoute({ id: routeId, label, data: result });
+        telemetry.track({
+          eventType: "route_started",
+          routeId,
+          metadata: { stopsCount: result.stopsCount, label },
+        });
+        const firstStop = result.stops[0];
+        if (firstStop) {
+          onFocusCoords(firstStop.x, firstStop.y, 4.5);
+        }
+        onNotify(
+          "success",
+          t(
+            "ui.route.traced_success",
+            `Rota pelas ruas traçada: ${result.stopsCount} paradas em ${label}.`,
+            { count: result.stopsCount, name: label }
+          )
+        );
+      } catch {
+        onNotify(
+          "error",
+          t("ui.route.error_calculate", "Não foi possível calcular a rota agora.")
+        );
+      } finally {
+        setIsUpdatingRoute(false);
+      }
+    },
+    [onClearSelectedPin, onFocusCoords, onNotify, t]
+  );
+
   const hydrateSharedRoute = useCallback(
-    (routeParam: string) => {
+    (routeParam: string, customLabel?: string | null) => {
       const routeIds = routeParam
         .split(",")
         .map((s) => Number(s.trim()))
@@ -231,7 +277,9 @@ export function useRouteController({
           if (result.stops.length > 0) {
             setActiveRoute({
               id: `shared-${Date.now()}`,
-              label: t("ui.route.shared_label", "Rota Compartilhada"),
+              label:
+                customLabel?.trim() ||
+                t("ui.route.shared_label", "Rota Compartilhada"),
               data: result,
             });
           }
@@ -249,6 +297,7 @@ export function useRouteController({
     setOnlyRoutePins,
     isUpdatingRoute,
     handleTraceRouteForCategory,
+    handleTraceRouteForPins,
     handleAddStopToRoute,
     handleMoveRouteStop,
     handleRemoveRouteStop,
