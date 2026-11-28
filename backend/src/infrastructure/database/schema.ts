@@ -642,3 +642,388 @@ export const userTipVotes = pgTable(
     index("idx_user_tip_votes_tip_id").on(table.tipId),
   ]
 );
+
+export const storeItems = pgTable(
+  "store_items",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    slug: varchar("slug", { length: 160 }).notNull().unique(),
+    storePinId: bigint("store_pin_id", { mode: "number" })
+      .notNull()
+      .references(() => pins.id, { onDelete: "cascade" }),
+    characterCode: varchar("character_code", { length: 20 }).notNull(),
+    slotCode: varchar("slot_code", { length: 30 }).notNull(),
+    namePt: varchar("name_pt", { length: 160 }).notNull(),
+    nameEn: varchar("name_en", { length: 160 }),
+    brandName: varchar("brand_name", { length: 120 }),
+    priceUsd: integer("price_usd").notNull().default(0),
+    colorNamePt: varchar("color_name_pt", { length: 80 }),
+    colorNameEn: varchar("color_name_en", { length: 80 }),
+    imageUrl: text("image_url"),
+    unlockRequirementPt: text("unlock_requirement_pt"),
+    unlockRequirementEn: text("unlock_requirement_en"),
+    status: varchar("status", { length: 20 }).notNull().default("approved"),
+    verified: boolean("verified").notNull().default(false),
+    submittedByUserId: bigint("submitted_by_user_id", {
+      mode: "number",
+    }).references(() => users.id, { onDelete: "set null" }),
+    createdAt: bigint("created_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+    updatedAt: bigint("updated_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    check(
+      "chk_store_items_character",
+      sql`${table.characterCode} IN ('lucia', 'jason', 'unisex')`
+    ),
+    check(
+      "chk_store_items_slot",
+      sql`${table.slotCode} IN ('head', 'eyewear', 'top', 'outerwear', 'bottom', 'footwear', 'accessory', 'hair', 'tattoo')`
+    ),
+    check("chk_store_items_price", sql`${table.priceUsd} >= 0`),
+    check(
+      "chk_store_items_status",
+      sql`${table.status} IN ('pending', 'approved', 'rejected')`
+    ),
+    index("idx_store_items_store_pin").on(table.storePinId),
+    index("idx_store_items_char_slot").on(table.characterCode, table.slotCode),
+    index("idx_store_items_status").on(table.status),
+  ]
+);
+
+export const outfits = pgTable(
+  "outfits",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    slug: varchar("slug", { length: 160 }).notNull().unique(),
+    authorUserId: bigint("author_user_id", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
+    characterCode: varchar("character_code", { length: 20 }).notNull(),
+    titlePt: varchar("title_pt", { length: 160 }).notNull(),
+    titleEn: varchar("title_en", { length: 160 }),
+    descriptionPt: text("description_pt"),
+    descriptionEn: text("description_en"),
+    styleTag: varchar("style_tag", { length: 40 })
+      .notNull()
+      .default("streetwear"),
+    totalPriceUsd: integer("total_price_usd").notNull().default(0),
+    coverImageUrl: text("cover_image_url"),
+    votesCount: integer("votes_count").notNull().default(1),
+    savesCount: integer("saves_count").notNull().default(0),
+    featured: boolean("featured").notNull().default(false),
+    verified: boolean("verified").notNull().default(false),
+    status: varchar("status", { length: 20 }).notNull().default("approved"),
+    createdAt: bigint("created_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+    updatedAt: bigint("updated_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    check(
+      "chk_outfits_character",
+      sql`${table.characterCode} IN ('lucia', 'jason', 'unisex')`
+    ),
+    check("chk_outfits_total_price", sql`${table.totalPriceUsd} >= 0`),
+    check(
+      "chk_outfits_status",
+      sql`${table.status} IN ('pending', 'approved', 'rejected')`
+    ),
+    index("idx_outfits_char_status").on(table.characterCode, table.status),
+    index("idx_outfits_votes").on(table.votesCount.desc(), table.createdAt.desc()),
+    index("idx_outfits_author").on(table.authorUserId),
+  ]
+);
+
+export const outfitItems = pgTable(
+  "outfit_items",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    outfitId: bigint("outfit_id", { mode: "number" })
+      .notNull()
+      .references(() => outfits.id, { onDelete: "cascade" }),
+    storeItemId: bigint("store_item_id", { mode: "number" })
+      .notNull()
+      .references(() => storeItems.id, { onDelete: "cascade" }),
+    slotCode: varchar("slot_code", { length: 30 }).notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    notesPt: text("notes_pt"),
+    notesEn: text("notes_en"),
+    createdAt: bigint("created_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    check(
+      "chk_outfit_items_slot",
+      sql`${table.slotCode} IN ('head', 'eyewear', 'top', 'outerwear', 'bottom', 'footwear', 'accessory', 'hair', 'tattoo')`
+    ),
+    unique("uq_outfit_items_outfit_item").on(table.outfitId, table.storeItemId),
+    index("idx_outfit_items_outfit_id").on(table.outfitId),
+  ]
+);
+
+export const userSavedOutfits = pgTable(
+  "user_saved_outfits",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    outfitId: bigint("outfit_id", { mode: "number" })
+      .notNull()
+      .references(() => outfits.id, { onDelete: "cascade" }),
+    createdAt: bigint("created_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    unique("uq_user_saved_outfits_user_outfit").on(table.userId, table.outfitId),
+    index("idx_user_saved_outfits_outfit_id").on(table.outfitId),
+  ]
+);
+
+export const userOutfitVotes = pgTable(
+  "user_outfit_votes",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    outfitId: bigint("outfit_id", { mode: "number" })
+      .notNull()
+      .references(() => outfits.id, { onDelete: "cascade" }),
+    createdAt: bigint("created_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    unique("uq_user_outfit_votes_user_outfit").on(table.userId, table.outfitId),
+    index("idx_user_outfit_votes_outfit_id").on(table.outfitId),
+  ]
+);
+
+export const vehicles = pgTable(
+  "vehicles",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    slug: varchar("slug", { length: 160 }).notNull().unique(),
+    manufacturer: varchar("manufacturer", { length: 100 }).notNull(),
+    modelName: varchar("model_name", { length: 160 }).notNull(),
+    vehicleClass: varchar("vehicle_class", { length: 30 }).notNull(),
+    acquisitionMethod: varchar("acquisition_method", { length: 30 })
+      .notNull()
+      .default("street_steal"),
+    priceUsd: integer("price_usd"),
+    topSpeedMph: integer("top_speed_mph"),
+    accelerationScore: integer("acceleration_score"),
+    handlingScore: integer("handling_score"),
+    keyClonerRequired: boolean("key_cloner_required").notNull().default(false),
+    wainkCompatible: boolean("waink_compatible").notNull().default(false),
+    recommendedModShopPinId: bigint("recommended_mod_shop_pin_id", {
+      mode: "number",
+    }).references(() => pins.id, { onDelete: "set null" }),
+    imageUrl: text("image_url"),
+    descriptionPt: text("description_pt").notNull(),
+    descriptionEn: text("description_en"),
+    verified: boolean("verified").notNull().default(false),
+    createdAt: bigint("created_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+    updatedAt: bigint("updated_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    check(
+      "chk_vehicles_class",
+      sql`${table.vehicleClass} IN ('super', 'sports', 'muscle', 'suv', 'motorcycle', 'boat', 'aircraft', 'offroad', 'compact')`
+    ),
+    check(
+      "chk_vehicles_acquisition",
+      sql`${table.acquisitionMethod} IN ('street_steal', 'dealership', 'secret_spawn', 'mission_reward', 'rental')`
+    ),
+    check(
+      "chk_vehicles_price",
+      sql`${table.priceUsd} IS NULL OR ${table.priceUsd} >= 0`
+    ),
+    check(
+      "chk_vehicles_speed",
+      sql`${table.topSpeedMph} IS NULL OR ${table.topSpeedMph} >= 0`
+    ),
+    check(
+      "chk_vehicles_accel",
+      sql`${table.accelerationScore} IS NULL OR (${table.accelerationScore} >= 1 AND ${table.accelerationScore} <= 100)`
+    ),
+    check(
+      "chk_vehicles_handling",
+      sql`${table.handlingScore} IS NULL OR (${table.handlingScore} >= 1 AND ${table.handlingScore} <= 100)`
+    ),
+    index("idx_vehicles_class").on(table.vehicleClass),
+    index("idx_vehicles_method").on(table.acquisitionMethod),
+    index("idx_vehicles_mod_shop").on(table.recommendedModShopPinId),
+  ]
+);
+
+export const vehicleLocations = pgTable(
+  "vehicle_locations",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    vehicleId: bigint("vehicle_id", { mode: "number" })
+      .notNull()
+      .references(() => vehicles.id, { onDelete: "cascade" }),
+    pinId: bigint("pin_id", { mode: "number" })
+      .notNull()
+      .references(() => pins.id, { onDelete: "cascade" }),
+    spawnType: varchar("spawn_type", { length: 30 })
+      .notNull()
+      .default("fixed"),
+    conditionPt: text("condition_pt"),
+    conditionEn: text("condition_en"),
+    createdAt: bigint("created_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    check(
+      "chk_vehicle_locations_spawn_type",
+      sql`${table.spawnType} IN ('fixed', 'random_traffic', 'dealership', 'mission', 'mod_shop')`
+    ),
+    unique("uq_vehicle_locations_vehicle_pin").on(table.vehicleId, table.pinId),
+    index("idx_vehicle_locations_pin_id").on(table.pinId),
+  ]
+);
+
+export const userGarageVehicles = pgTable(
+  "user_garage_vehicles",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    vehicleId: bigint("vehicle_id", { mode: "number" })
+      .notNull()
+      .references(() => vehicles.id, { onDelete: "cascade" }),
+    nickname: varchar("nickname", { length: 80 }),
+    ownedAt: bigint("owned_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    unique("uq_user_garage_user_vehicle").on(table.userId, table.vehicleId),
+    index("idx_user_garage_vehicle_id").on(table.vehicleId),
+  ]
+);
+
+export const easterEggGuides = pgTable(
+  "easter_egg_guides",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    slug: varchar("slug", { length: 160 }).notNull().unique(),
+    pinId: bigint("pin_id", { mode: "number" })
+      .notNull()
+      .references(() => pins.id, { onDelete: "cascade" }),
+    categoryCode: varchar("category_code", { length: 40 }).notNull(),
+    difficulty: varchar("difficulty", { length: 20 })
+      .notNull()
+      .default("medium"),
+    titlePt: varchar("title_pt", { length: 180 }).notNull(),
+    titleEn: varchar("title_en", { length: 180 }),
+    summaryPt: text("summary_pt").notNull(),
+    summaryEn: text("summary_en"),
+    triggerTimeWindow: varchar("trigger_time_window", { length: 60 }),
+    triggerWeather: varchar("trigger_weather", { length: 60 }),
+    chapterRequirementPt: varchar("chapter_requirement_pt", { length: 140 }),
+    chapterRequirementEn: varchar("chapter_requirement_en", { length: 140 }),
+    rewardDescriptionPt: text("reward_description_pt"),
+    rewardDescriptionEn: text("reward_description_en"),
+    spoilerWarning: boolean("spoiler_warning").notNull().default(false),
+    verified: boolean("verified").notNull().default(false),
+    status: varchar("status", { length: 20 }).notNull().default("approved"),
+    createdAt: bigint("created_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+    updatedAt: bigint("updated_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    check(
+      "chk_easter_egg_guides_cat",
+      sql`${table.categoryCode} IN ('myth', 'reference', 'ufo', 'secret_event', 'underwater')`
+    ),
+    check(
+      "chk_easter_egg_guides_diff",
+      sql`${table.difficulty} IN ('easy', 'medium', 'hard', 'secret')`
+    ),
+    check(
+      "chk_easter_egg_guides_status",
+      sql`${table.status} IN ('pending', 'approved', 'rejected')`
+    ),
+    index("idx_easter_egg_guides_pin_id").on(table.pinId),
+    index("idx_easter_egg_guides_cat_diff").on(
+      table.categoryCode,
+      table.difficulty
+    ),
+  ]
+);
+
+export const easterEggSteps = pgTable(
+  "easter_egg_steps",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    guideId: bigint("guide_id", { mode: "number" })
+      .notNull()
+      .references(() => easterEggGuides.id, { onDelete: "cascade" }),
+    stepOrder: integer("step_order").notNull(),
+    titlePt: varchar("title_pt", { length: 160 }).notNull(),
+    titleEn: varchar("title_en", { length: 160 }),
+    instructionPt: text("instruction_pt").notNull(),
+    instructionEn: text("instruction_en"),
+    actionVerb: varchar("action_verb", { length: 40 })
+      .notNull()
+      .default("visit"),
+    requiredItemPt: varchar("required_item_pt", { length: 120 }),
+    requiredItemEn: varchar("required_item_en", { length: 120 }),
+    pinId: bigint("pin_id", { mode: "number" }).references(() => pins.id, {
+      onDelete: "set null",
+    }),
+    createdAt: bigint("created_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    check("chk_easter_egg_steps_order", sql`${table.stepOrder} > 0`),
+    unique("uq_easter_egg_steps_guide_order").on(table.guideId, table.stepOrder),
+    index("idx_easter_egg_steps_pin_id").on(table.pinId),
+  ]
+);
+
+export const userEasterEggProgress = pgTable(
+  "user_easter_egg_progress",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    guideId: bigint("guide_id", { mode: "number" })
+      .notNull()
+      .references(() => easterEggGuides.id, { onDelete: "cascade" }),
+    stepId: bigint("step_id", { mode: "number" })
+      .notNull()
+      .references(() => easterEggSteps.id, { onDelete: "cascade" }),
+    completedAt: bigint("completed_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    unique("uq_user_ee_progress_user_step").on(table.userId, table.stepId),
+    index("idx_user_ee_progress_user_guide").on(table.userId, table.guideId),
+  ]
+);

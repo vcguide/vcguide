@@ -6,19 +6,24 @@ import {
   AssetsConfigSchema,
   CategoriesConfigSchema,
   CheatsSeedConfigSchema,
+  EasterEggsConfigSchema,
   EnumsConfigSchema,
+  FashionConfigSchema,
   MapConfigSchema,
   PinsSeedConfigSchema,
   RegionsConfigSchema,
   RoadNetworkConfigSchema,
   RolesConfigSchema,
   ThemeConfigSchema,
+  VehiclesConfigSchema,
   VideoProvidersConfigSchema,
   type AppConfig,
   type AssetsConfig,
   type CategoriesConfig,
   type CheatsSeedConfig,
+  type EasterEggsConfig,
   type EnumsConfig,
+  type FashionConfig,
   type MapConfig,
   type PinsSeedConfig,
   type PublicConfigSnapshot,
@@ -26,6 +31,7 @@ import {
   type RoadNetworkConfig,
   type RolesConfig,
   type ThemeConfig,
+  type VehiclesConfig,
   type VideoProvidersConfig,
 } from "./ConfigSchemas.js";
 import type { IConfigProvider } from "../domain/interfaces/index.js";
@@ -48,6 +54,9 @@ export class ConfigRegistry implements IConfigProvider {
   private pinsSeedConfig!: PinsSeedConfig;
   private cheatsSeedConfig!: CheatsSeedConfig;
   private roadNetworkConfig!: RoadNetworkConfig;
+  private fashionConfig!: FashionConfig;
+  private vehiclesConfig!: VehiclesConfig;
+  private easterEggsConfig!: EasterEggsConfig;
 
   constructor(configDir: string) {
     this.configDir = path.resolve(configDir);
@@ -83,6 +92,18 @@ export class ConfigRegistry implements IConfigProvider {
       "road-network.config.json",
       RoadNetworkConfigSchema
     );
+    this.fashionConfig = this.loadJson(
+      "fashion.config.json",
+      FashionConfigSchema
+    );
+    this.vehiclesConfig = this.loadJson(
+      "vehicles.config.json",
+      VehiclesConfigSchema
+    );
+    this.easterEggsConfig = this.loadJson(
+      "easter-eggs.config.json",
+      EasterEggsConfigSchema
+    );
   }
 
   public getSnapshot(): PublicConfigSnapshot {
@@ -93,7 +114,35 @@ export class ConfigRegistry implements IConfigProvider {
       regions: this.regionsConfig,
       categories: this.categoriesConfig,
       videoProviders: this.videoProvidersConfig,
+      fashionMeta: {
+        version: this.fashionConfig.version,
+        characters: this.fashionConfig.characters,
+        slots: this.fashionConfig.slots,
+        stores: this.fashionConfig.stores,
+      },
+      vehiclesMeta: {
+        version: this.vehiclesConfig.version,
+        classes: this.vehiclesConfig.classes,
+        acquisitionMethods: this.vehiclesConfig.acquisitionMethods,
+      },
+      easterEggsMeta: {
+        version: this.easterEggsConfig.version,
+        categories: this.easterEggsConfig.categories,
+        difficulties: this.easterEggsConfig.difficulties,
+      },
     };
+  }
+
+  public getFashionConfig(): FashionConfig {
+    return this.fashionConfig;
+  }
+
+  public getVehiclesConfig(): VehiclesConfig {
+    return this.vehiclesConfig;
+  }
+
+  public getEasterEggsConfig(): EasterEggsConfig {
+    return this.easterEggsConfig;
   }
 
   public getAppConfig(): AppConfig {

@@ -345,6 +345,26 @@ export interface UserPersonalDataExport {
     reason: string | null;
     createdAt: number;
   }>;
+  createdOutfits: Array<{
+    id: number;
+    slug: string;
+    titlePt: string;
+    characterCode: string;
+    status: string;
+    createdAt: number;
+  }>;
+  savedOutfitIds: number[];
+  outfitVotes: Array<{ outfitId: number; createdAt: number }>;
+  garageVehicleIds: Array<{
+    vehicleId: number;
+    nickname: string | null;
+    ownedAt: number;
+  }>;
+  easterEggProgress: Array<{
+    guideId: number;
+    stepId: number;
+    completedAt: number;
+  }>;
 }
 
 export interface IUserRepository {

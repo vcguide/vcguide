@@ -12,13 +12,18 @@ import type {
   UserRecord,
 } from "../domain/interfaces/index.js";
 import {
+  outfits,
   pinSubmissions,
   pinTips,
   roleHistory,
   roles,
   userChecklists,
+  userEasterEggProgress,
+  userGarageVehicles,
   userOauthAccounts,
+  userOutfitVotes,
   userRoles,
+  userSavedOutfits,
   users,
   usersPreferences,
   usersSessions,
@@ -466,6 +471,11 @@ export class UserRepository implements IUserRepository {
       tipVoteRows,
       oauthRows,
       roleHistoryRows,
+      createdOutfitRows,
+      savedOutfitRows,
+      outfitVoteRows,
+      garageVehicleRows,
+      easterEggProgressRows,
     ] = await Promise.all([
       db
         .select({
@@ -546,6 +556,46 @@ export class UserRepository implements IUserRepository {
         .where(eq(roleHistory.userId, userId))
         .orderBy(desc(roleHistory.createdAt))
         .limit(200),
+      db
+        .select({
+          id: outfits.id,
+          slug: outfits.slug,
+          titlePt: outfits.titlePt,
+          characterCode: outfits.characterCode,
+          status: outfits.status,
+          createdAt: outfits.createdAt,
+        })
+        .from(outfits)
+        .where(eq(outfits.authorUserId, userId))
+        .orderBy(desc(outfits.createdAt))
+        .limit(200),
+      db
+        .select({ outfitId: userSavedOutfits.outfitId })
+        .from(userSavedOutfits)
+        .where(eq(userSavedOutfits.userId, userId)),
+      db
+        .select({
+          outfitId: userOutfitVotes.outfitId,
+          createdAt: userOutfitVotes.createdAt,
+        })
+        .from(userOutfitVotes)
+        .where(eq(userOutfitVotes.userId, userId)),
+      db
+        .select({
+          vehicleId: userGarageVehicles.vehicleId,
+          nickname: userGarageVehicles.nickname,
+          ownedAt: userGarageVehicles.ownedAt,
+        })
+        .from(userGarageVehicles)
+        .where(eq(userGarageVehicles.userId, userId)),
+      db
+        .select({
+          guideId: userEasterEggProgress.guideId,
+          stepId: userEasterEggProgress.stepId,
+          completedAt: userEasterEggProgress.completedAt,
+        })
+        .from(userEasterEggProgress)
+        .where(eq(userEasterEggProgress.userId, userId)),
     ]);
 
     return {
@@ -560,6 +610,11 @@ export class UserRepository implements IUserRepository {
       tipVotes: tipVoteRows,
       oauthAccounts: oauthRows,
       roleHistory: roleHistoryRows,
+      createdOutfits: createdOutfitRows,
+      savedOutfitIds: savedOutfitRows.map((row) => row.outfitId),
+      outfitVotes: outfitVoteRows,
+      garageVehicleIds: garageVehicleRows,
+      easterEggProgress: easterEggProgressRows,
     };
   }
 

@@ -6,12 +6,15 @@ import type {
   AssetsConfigDto,
   CategoriesConfigDto,
   CheatsSeedConfigDto,
+  EasterEggsMetaSnapshotDto,
+  FashionMetaSnapshotDto,
   MapConfigDto,
   PinFeatureCollectionDto,
   PinFeatureDto,
   PinsSeedConfigDto,
   RegionsConfigDto,
   ThemeConfigDto,
+  VehiclesMetaSnapshotDto,
   VideoProvidersConfigDto,
 } from "@/types/config";
 
@@ -85,6 +88,34 @@ export class LocalConfigLoader {
 
   public static getCheatsSeedConfig(): CheatsSeedConfigDto {
     return LocalConfigLoader.readJson<CheatsSeedConfigDto>("cheats.seed.json");
+  }
+
+  public static getFashionMeta(): FashionMetaSnapshotDto {
+    const raw = LocalConfigLoader.readJson<FashionMetaSnapshotDto>("fashion.config.json");
+    return {
+      version: raw.version,
+      characters: raw.characters,
+      slots: raw.slots,
+      stores: raw.stores,
+    };
+  }
+
+  public static getVehiclesMeta(): VehiclesMetaSnapshotDto {
+    const raw = LocalConfigLoader.readJson<VehiclesMetaSnapshotDto>("vehicles.config.json");
+    return {
+      version: raw.version,
+      classes: raw.classes,
+      acquisitionMethods: raw.acquisitionMethods,
+    };
+  }
+
+  public static getEasterEggsMeta(): EasterEggsMetaSnapshotDto {
+    const raw = LocalConfigLoader.readJson<EasterEggsMetaSnapshotDto>("easter-eggs.config.json");
+    return {
+      version: raw.version,
+      categories: raw.categories,
+      difficulties: raw.difficulties,
+    };
   }
 
   public static buildFallbackPinCollection(): PinFeatureCollectionDto {

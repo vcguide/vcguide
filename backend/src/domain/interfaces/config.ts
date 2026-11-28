@@ -3,7 +3,9 @@ import type {
   AssetsConfig,
   CategoriesConfig,
   CheatsSeedConfig,
+  EasterEggsConfig,
   EnumsConfig,
+  FashionConfig,
   MapConfig,
   PinsSeedConfig,
   PublicConfigSnapshot,
@@ -11,6 +13,7 @@ import type {
   RoadNetworkConfig,
   RolesConfig,
   ThemeConfig,
+  VehiclesConfig,
   VideoProvidersConfig,
 } from "../../config/ConfigSchemas.js";
 
@@ -31,6 +34,9 @@ export interface IConfigProvider {
   getPinsSeedConfig(): PinsSeedConfig;
   getCheatsSeedConfig(): CheatsSeedConfig;
   getRoadNetworkConfig(): RoadNetworkConfig;
+  getFashionConfig(): FashionConfig;
+  getVehiclesConfig(): VehiclesConfig;
+  getEasterEggsConfig(): EasterEggsConfig;
   reload(): void;
 }
 

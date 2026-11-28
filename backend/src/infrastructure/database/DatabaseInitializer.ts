@@ -5,13 +5,20 @@ import type { IAppDatabase, IConfigProvider } from "../../domain/interfaces/inde
 import {
   categories,
   cheatCodes,
+  easterEggGuides,
+  easterEggSteps,
+  outfitItems,
+  outfits,
   pins,
   pinVideos,
   regions,
   roleHistory,
   roles,
+  storeItems,
   userRoles,
   users,
+  vehicleLocations,
+  vehicles,
 } from "./schema.js";
 
 export interface DatabaseInitOptions {
@@ -357,6 +364,298 @@ export class DatabaseInitializer {
               updatedAt: now,
             },
           });
+      }
+
+      /* Idempotent Fashion stores, clothing items, and curated outfits seed */
+      const fashionConfig = this.configProvider.getFashionConfig();
+      const storeItemIdBySlug = new Map<string, number>();
+
+      for (const item of fashionConfig.items) {
+        const storePinId = pinIdBySlug.get(item.storePinSlug);
+        if (!storePinId) continue;
+
+        const [upsertedItem] = await tx
+          .insert(storeItems)
+          .values({
+            slug: item.slug,
+            storePinId,
+            characterCode: item.characterCode,
+            slotCode: item.slotCode,
+            namePt: item.namePt,
+            nameEn: item.nameEn ?? null,
+            brandName: item.brandName ?? null,
+            priceUsd: item.priceUsd,
+            colorNamePt: item.colorNamePt ?? null,
+            colorNameEn: item.colorNameEn ?? null,
+            imageUrl: item.imageUrl ?? null,
+            unlockRequirementPt: item.unlockRequirementPt ?? null,
+            unlockRequirementEn: item.unlockRequirementEn ?? null,
+            status: "approved",
+            verified: item.verified,
+            submittedByUserId: null,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .onConflictDoUpdate({
+            target: storeItems.slug,
+            set: {
+              storePinId,
+              characterCode: item.characterCode,
+              slotCode: item.slotCode,
+              namePt: item.namePt,
+              nameEn: item.nameEn ?? null,
+              brandName: item.brandName ?? null,
+              priceUsd: item.priceUsd,
+              colorNamePt: item.colorNamePt ?? null,
+              colorNameEn: item.colorNameEn ?? null,
+              imageUrl: item.imageUrl ?? null,
+              unlockRequirementPt: item.unlockRequirementPt ?? null,
+              unlockRequirementEn: item.unlockRequirementEn ?? null,
+              verified: item.verified,
+              updatedAt: now,
+            },
+          })
+          .returning({ id: storeItems.id });
+
+        if (upsertedItem) {
+          storeItemIdBySlug.set(item.slug, upsertedItem.id);
+        }
+      }
+
+      for (const outfit of fashionConfig.outfits) {
+        const [upsertedOutfit] = await tx
+          .insert(outfits)
+          .values({
+            slug: outfit.slug,
+            authorUserId: null,
+            characterCode: outfit.characterCode,
+            titlePt: outfit.titlePt,
+            titleEn: outfit.titleEn ?? null,
+            descriptionPt: outfit.descriptionPt ?? null,
+            descriptionEn: outfit.descriptionEn ?? null,
+            styleTag: outfit.styleTag,
+            totalPriceUsd: outfit.totalPriceUsd,
+            coverImageUrl: outfit.coverImageUrl ?? null,
+            featured: outfit.featured,
+            verified: outfit.verified,
+            status: outfit.status,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .onConflictDoUpdate({
+            target: outfits.slug,
+            set: {
+              characterCode: outfit.characterCode,
+              titlePt: outfit.titlePt,
+              titleEn: outfit.titleEn ?? null,
+              descriptionPt: outfit.descriptionPt ?? null,
+              descriptionEn: outfit.descriptionEn ?? null,
+              styleTag: outfit.styleTag,
+              totalPriceUsd: outfit.totalPriceUsd,
+              coverImageUrl: outfit.coverImageUrl ?? null,
+              featured: outfit.featured,
+              verified: outfit.verified,
+              updatedAt: now,
+            },
+          })
+          .returning({ id: outfits.id });
+
+        if (!upsertedOutfit) continue;
+
+        for (const piece of outfit.items) {
+          const storeItemId = storeItemIdBySlug.get(piece.itemSlug);
+          if (!storeItemId) continue;
+
+          await tx
+            .insert(outfitItems)
+            .values({
+              outfitId: upsertedOutfit.id,
+              storeItemId,
+              slotCode: piece.slotCode,
+              sortOrder: piece.sortOrder,
+              notesPt: piece.notesPt ?? null,
+              notesEn: piece.notesEn ?? null,
+              createdAt: now,
+            })
+            .onConflictDoUpdate({
+              target: [outfitItems.outfitId, outfitItems.storeItemId],
+              set: {
+                slotCode: piece.slotCode,
+                sortOrder: piece.sortOrder,
+                notesPt: piece.notesPt ?? null,
+                notesEn: piece.notesEn ?? null,
+              },
+            });
+        }
+      }
+
+      /* Idempotent Vehicles & spawn locations seed */
+      const vehiclesConfig = this.configProvider.getVehiclesConfig();
+      for (const vehicle of vehiclesConfig.vehicles) {
+        const recommendedModShopPinId = vehicle.recommendedModShopPinSlug
+          ? (pinIdBySlug.get(vehicle.recommendedModShopPinSlug) ?? null)
+          : null;
+
+        const [upsertedVehicle] = await tx
+          .insert(vehicles)
+          .values({
+            slug: vehicle.slug,
+            manufacturer: vehicle.manufacturer,
+            modelName: vehicle.modelName,
+            vehicleClass: vehicle.vehicleClass,
+            acquisitionMethod: vehicle.acquisitionMethod,
+            priceUsd: vehicle.priceUsd ?? null,
+            topSpeedMph: vehicle.topSpeedMph ?? null,
+            accelerationScore: vehicle.accelerationScore ?? null,
+            handlingScore: vehicle.handlingScore ?? null,
+            keyClonerRequired: vehicle.keyClonerRequired,
+            wainkCompatible: vehicle.wainkCompatible,
+            recommendedModShopPinId,
+            imageUrl: vehicle.imageUrl ?? null,
+            descriptionPt: vehicle.descriptionPt,
+            descriptionEn: vehicle.descriptionEn ?? null,
+            verified: vehicle.verified,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .onConflictDoUpdate({
+            target: vehicles.slug,
+            set: {
+              manufacturer: vehicle.manufacturer,
+              modelName: vehicle.modelName,
+              vehicleClass: vehicle.vehicleClass,
+              acquisitionMethod: vehicle.acquisitionMethod,
+              priceUsd: vehicle.priceUsd ?? null,
+              topSpeedMph: vehicle.topSpeedMph ?? null,
+              accelerationScore: vehicle.accelerationScore ?? null,
+              handlingScore: vehicle.handlingScore ?? null,
+              keyClonerRequired: vehicle.keyClonerRequired,
+              wainkCompatible: vehicle.wainkCompatible,
+              recommendedModShopPinId,
+              imageUrl: vehicle.imageUrl ?? null,
+              descriptionPt: vehicle.descriptionPt,
+              descriptionEn: vehicle.descriptionEn ?? null,
+              verified: vehicle.verified,
+              updatedAt: now,
+            },
+          })
+          .returning({ id: vehicles.id });
+
+        if (!upsertedVehicle) continue;
+
+        for (const loc of vehicle.locations) {
+          const locPinId = pinIdBySlug.get(loc.pinSlug);
+          if (!locPinId) continue;
+
+          await tx
+            .insert(vehicleLocations)
+            .values({
+              vehicleId: upsertedVehicle.id,
+              pinId: locPinId,
+              spawnType: loc.spawnType,
+              conditionPt: loc.conditionPt ?? null,
+              conditionEn: loc.conditionEn ?? null,
+              createdAt: now,
+            })
+            .onConflictDoUpdate({
+              target: [vehicleLocations.vehicleId, vehicleLocations.pinId],
+              set: {
+                spawnType: loc.spawnType,
+                conditionPt: loc.conditionPt ?? null,
+                conditionEn: loc.conditionEn ?? null,
+              },
+            });
+        }
+      }
+
+      /* Idempotent Easter Egg guides & ordered steps seed */
+      const easterEggsConfig = this.configProvider.getEasterEggsConfig();
+      for (const guide of easterEggsConfig.guides) {
+        const guidePinId = pinIdBySlug.get(guide.pinSlug);
+        if (!guidePinId) continue;
+
+        const [upsertedGuide] = await tx
+          .insert(easterEggGuides)
+          .values({
+            slug: guide.slug,
+            pinId: guidePinId,
+            categoryCode: guide.categoryCode,
+            difficulty: guide.difficulty,
+            titlePt: guide.titlePt,
+            titleEn: guide.titleEn ?? null,
+            summaryPt: guide.summaryPt,
+            summaryEn: guide.summaryEn ?? null,
+            triggerTimeWindow: guide.triggerTimeWindow ?? null,
+            triggerWeather: guide.triggerWeather ?? null,
+            chapterRequirementPt: guide.chapterRequirementPt ?? null,
+            chapterRequirementEn: guide.chapterRequirementEn ?? null,
+            rewardDescriptionPt: guide.rewardDescriptionPt ?? null,
+            rewardDescriptionEn: guide.rewardDescriptionEn ?? null,
+            spoilerWarning: guide.spoilerWarning,
+            verified: guide.verified,
+            status: guide.status,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .onConflictDoUpdate({
+            target: easterEggGuides.slug,
+            set: {
+              pinId: guidePinId,
+              categoryCode: guide.categoryCode,
+              difficulty: guide.difficulty,
+              titlePt: guide.titlePt,
+              titleEn: guide.titleEn ?? null,
+              summaryPt: guide.summaryPt,
+              summaryEn: guide.summaryEn ?? null,
+              triggerTimeWindow: guide.triggerTimeWindow ?? null,
+              triggerWeather: guide.triggerWeather ?? null,
+              chapterRequirementPt: guide.chapterRequirementPt ?? null,
+              chapterRequirementEn: guide.chapterRequirementEn ?? null,
+              rewardDescriptionPt: guide.rewardDescriptionPt ?? null,
+              rewardDescriptionEn: guide.rewardDescriptionEn ?? null,
+              spoilerWarning: guide.spoilerWarning,
+              verified: guide.verified,
+              updatedAt: now,
+            },
+          })
+          .returning({ id: easterEggGuides.id });
+
+        if (!upsertedGuide) continue;
+
+        for (const step of guide.steps) {
+          const stepPinId = step.pinSlug
+            ? (pinIdBySlug.get(step.pinSlug) ?? null)
+            : null;
+
+          await tx
+            .insert(easterEggSteps)
+            .values({
+              guideId: upsertedGuide.id,
+              stepOrder: step.stepOrder,
+              titlePt: step.titlePt,
+              titleEn: step.titleEn ?? null,
+              instructionPt: step.instructionPt,
+              instructionEn: step.instructionEn ?? null,
+              actionVerb: step.actionVerb,
+              requiredItemPt: step.requiredItemPt ?? null,
+              requiredItemEn: step.requiredItemEn ?? null,
+              pinId: stepPinId,
+              createdAt: now,
+            })
+            .onConflictDoUpdate({
+              target: [easterEggSteps.guideId, easterEggSteps.stepOrder],
+              set: {
+                titlePt: step.titlePt,
+                titleEn: step.titleEn ?? null,
+                instructionPt: step.instructionPt,
+                instructionEn: step.instructionEn ?? null,
+                actionVerb: step.actionVerb,
+                requiredItemPt: step.requiredItemPt ?? null,
+                requiredItemEn: step.requiredItemEn ?? null,
+                pinId: stepPinId,
+              },
+            });
+        }
       }
 
       /* Ensure configured owner usernames (from EnvConfig OWNER_USERNAMES) hold the owner role */

@@ -390,6 +390,96 @@ export interface ApiEnvelopeDto<T> {
   timestamp: number;
 }
 
+export interface FashionCharacterMetaDto {
+  code: "lucia" | "jason" | "unisex";
+  labelPt: string;
+  labelEn: string;
+  colorHex: string;
+}
+
+export interface FashionSlotMetaDto {
+  code:
+    | "head"
+    | "eyewear"
+    | "top"
+    | "outerwear"
+    | "bottom"
+    | "footwear"
+    | "accessory"
+    | "hair"
+    | "tattoo";
+  labelPt: string;
+  labelEn: string;
+  sortOrder: number;
+}
+
+export interface FashionStoreMetaDto {
+  id: string;
+  pinSlug: string;
+  namePt: string;
+  nameEn: string;
+  storeType: "clothing" | "footwear" | "salons" | "tattoos";
+  brandTag: string;
+  priceTier: number;
+  specialtyPt: string;
+  specialtyEn: string;
+}
+
+export interface FashionMetaSnapshotDto {
+  version: string;
+  characters: FashionCharacterMetaDto[];
+  slots: FashionSlotMetaDto[];
+  stores: FashionStoreMetaDto[];
+}
+
+export interface VehicleClassMetaDto {
+  code:
+    | "super"
+    | "sports"
+    | "muscle"
+    | "suv"
+    | "motorcycle"
+    | "boat"
+    | "aircraft"
+    | "offroad"
+    | "compact";
+  labelPt: string;
+  labelEn: string;
+  colorHex: string;
+}
+
+export interface VehicleAcquisitionMethodMetaDto {
+  code: "street_steal" | "dealership" | "secret_spawn" | "mission_reward" | "rental";
+  labelPt: string;
+  labelEn: string;
+}
+
+export interface VehiclesMetaSnapshotDto {
+  version: string;
+  classes: VehicleClassMetaDto[];
+  acquisitionMethods: VehicleAcquisitionMethodMetaDto[];
+}
+
+export interface EasterEggCategoryMetaDto {
+  code: "myth" | "reference" | "ufo" | "secret_event" | "underwater";
+  labelPt: string;
+  labelEn: string;
+  colorHex: string;
+}
+
+export interface EasterEggDifficultyMetaDto {
+  code: "easy" | "medium" | "hard" | "secret";
+  labelPt: string;
+  labelEn: string;
+  colorHex: string;
+}
+
+export interface EasterEggsMetaSnapshotDto {
+  version: string;
+  categories: EasterEggCategoryMetaDto[];
+  difficulties: EasterEggDifficultyMetaDto[];
+}
+
 export interface PublicConfigSnapshotDto {
   app: AppConfigDto;
   theme: ThemeConfigDto;
@@ -397,6 +487,9 @@ export interface PublicConfigSnapshotDto {
   regions: RegionsConfigDto;
   categories: CategoriesConfigDto;
   videoProviders: VideoProvidersConfigDto;
+  fashionMeta?: FashionMetaSnapshotDto;
+  vehiclesMeta?: VehiclesMetaSnapshotDto;
+  easterEggsMeta?: EasterEggsMetaSnapshotDto;
 }
 
 export interface InvalidParamDto {

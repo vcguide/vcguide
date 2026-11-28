@@ -356,6 +356,240 @@ export const RoadNetworkConfigSchema = z.object({
   edges: z.array(RoadEdgeSchema),
 });
 
+export const FashionCharacterCodeEnum = z.enum(["lucia", "jason", "unisex"]);
+export const FashionSlotCodeEnum = z.enum([
+  "head",
+  "eyewear",
+  "top",
+  "outerwear",
+  "bottom",
+  "footwear",
+  "accessory",
+  "hair",
+  "tattoo",
+]);
+export const ModerationStatusEnum = z.enum(["pending", "approved", "rejected"]);
+
+export const FashionCharacterSchema = z.object({
+  code: FashionCharacterCodeEnum,
+  labelPt: z.string(),
+  labelEn: z.string(),
+  colorHex: z.string(),
+});
+
+export const FashionSlotSchema = z.object({
+  code: FashionSlotCodeEnum,
+  labelPt: z.string(),
+  labelEn: z.string(),
+  sortOrder: z.number().int().positive(),
+});
+
+export const FashionStoreSchema = z.object({
+  id: z.string(),
+  pinSlug: z.string(),
+  namePt: z.string(),
+  nameEn: z.string(),
+  storeType: z.enum(["clothing", "footwear", "salons", "tattoos"]),
+  brandTag: z.string(),
+  priceTier: z.number().int().min(1).max(3),
+  specialtyPt: z.string(),
+  specialtyEn: z.string(),
+});
+
+export const StoreItemSeedSchema = z.object({
+  slug: z.string(),
+  storePinSlug: z.string(),
+  characterCode: FashionCharacterCodeEnum,
+  slotCode: FashionSlotCodeEnum,
+  namePt: z.string(),
+  nameEn: z.string().nullable().optional(),
+  brandName: z.string().nullable().optional(),
+  priceUsd: z.number().int().nonnegative().default(0),
+  colorNamePt: z.string().nullable().optional(),
+  colorNameEn: z.string().nullable().optional(),
+  imageUrl: z.string().nullable().optional(),
+  unlockRequirementPt: z.string().nullable().optional(),
+  unlockRequirementEn: z.string().nullable().optional(),
+  verified: z.boolean().default(false),
+});
+
+export const OutfitItemSeedSchema = z.object({
+  itemSlug: z.string(),
+  slotCode: FashionSlotCodeEnum,
+  sortOrder: z.number().int().nonnegative().default(0),
+  notesPt: z.string().nullable().optional(),
+  notesEn: z.string().nullable().optional(),
+});
+
+export const OutfitSeedSchema = z.object({
+  slug: z.string(),
+  characterCode: FashionCharacterCodeEnum,
+  titlePt: z.string(),
+  titleEn: z.string().nullable().optional(),
+  descriptionPt: z.string().nullable().optional(),
+  descriptionEn: z.string().nullable().optional(),
+  styleTag: z.string().default("streetwear"),
+  totalPriceUsd: z.number().int().nonnegative().default(0),
+  coverImageUrl: z.string().nullable().optional(),
+  featured: z.boolean().default(false),
+  verified: z.boolean().default(false),
+  status: ModerationStatusEnum.default("approved"),
+  items: z.array(OutfitItemSeedSchema).min(1),
+});
+
+export const FashionConfigSchema = z.object({
+  version: z.string(),
+  characters: z.array(FashionCharacterSchema).min(1),
+  slots: z.array(FashionSlotSchema).min(1),
+  stores: z.array(FashionStoreSchema),
+  items: z.array(StoreItemSeedSchema),
+  outfits: z.array(OutfitSeedSchema),
+});
+
+export const VehicleClassEnum = z.enum([
+  "super",
+  "sports",
+  "muscle",
+  "suv",
+  "motorcycle",
+  "boat",
+  "aircraft",
+  "offroad",
+  "compact",
+]);
+
+export const VehicleAcquisitionMethodEnum = z.enum([
+  "street_steal",
+  "dealership",
+  "secret_spawn",
+  "mission_reward",
+  "rental",
+]);
+
+export const VehicleSpawnTypeEnum = z.enum([
+  "fixed",
+  "random_traffic",
+  "dealership",
+  "mission",
+  "mod_shop",
+]);
+
+export const VehicleClassMetaSchema = z.object({
+  code: VehicleClassEnum,
+  labelPt: z.string(),
+  labelEn: z.string(),
+  colorHex: z.string(),
+});
+
+export const VehicleAcquisitionMethodMetaSchema = z.object({
+  code: VehicleAcquisitionMethodEnum,
+  labelPt: z.string(),
+  labelEn: z.string(),
+});
+
+export const VehicleLocationSeedSchema = z.object({
+  pinSlug: z.string(),
+  spawnType: VehicleSpawnTypeEnum.default("fixed"),
+  conditionPt: z.string().nullable().optional(),
+  conditionEn: z.string().nullable().optional(),
+});
+
+export const VehicleSeedSchema = z.object({
+  slug: z.string(),
+  manufacturer: z.string(),
+  modelName: z.string(),
+  vehicleClass: VehicleClassEnum,
+  acquisitionMethod: VehicleAcquisitionMethodEnum.default("street_steal"),
+  priceUsd: z.number().int().nonnegative().nullable().optional(),
+  topSpeedMph: z.number().int().nonnegative().nullable().optional(),
+  accelerationScore: z.number().int().min(1).max(100).nullable().optional(),
+  handlingScore: z.number().int().min(1).max(100).nullable().optional(),
+  keyClonerRequired: z.boolean().default(false),
+  wainkCompatible: z.boolean().default(false),
+  recommendedModShopPinSlug: z.string().nullable().optional(),
+  imageUrl: z.string().nullable().optional(),
+  descriptionPt: z.string(),
+  descriptionEn: z.string().nullable().optional(),
+  verified: z.boolean().default(false),
+  locations: z.array(VehicleLocationSeedSchema),
+});
+
+export const VehiclesConfigSchema = z.object({
+  version: z.string(),
+  classes: z.array(VehicleClassMetaSchema).min(1),
+  acquisitionMethods: z.array(VehicleAcquisitionMethodMetaSchema).min(1),
+  vehicles: z.array(VehicleSeedSchema),
+});
+
+export const EasterEggCategoryEnum = z.enum([
+  "myth",
+  "reference",
+  "ufo",
+  "secret_event",
+  "underwater",
+]);
+
+export const EasterEggDifficultyEnum = z.enum([
+  "easy",
+  "medium",
+  "hard",
+  "secret",
+]);
+
+export const EasterEggCategoryMetaSchema = z.object({
+  code: EasterEggCategoryEnum,
+  labelPt: z.string(),
+  labelEn: z.string(),
+  colorHex: z.string(),
+});
+
+export const EasterEggDifficultyMetaSchema = z.object({
+  code: EasterEggDifficultyEnum,
+  labelPt: z.string(),
+  labelEn: z.string(),
+  colorHex: z.string(),
+});
+
+export const EasterEggStepSeedSchema = z.object({
+  stepOrder: z.number().int().positive(),
+  titlePt: z.string(),
+  titleEn: z.string().nullable().optional(),
+  instructionPt: z.string(),
+  instructionEn: z.string().nullable().optional(),
+  actionVerb: z.string().default("visit"),
+  requiredItemPt: z.string().nullable().optional(),
+  requiredItemEn: z.string().nullable().optional(),
+  pinSlug: z.string().nullable().optional(),
+});
+
+export const EasterEggGuideSeedSchema = z.object({
+  slug: z.string(),
+  pinSlug: z.string(),
+  categoryCode: EasterEggCategoryEnum,
+  difficulty: EasterEggDifficultyEnum.default("medium"),
+  titlePt: z.string(),
+  titleEn: z.string().nullable().optional(),
+  summaryPt: z.string(),
+  summaryEn: z.string().nullable().optional(),
+  triggerTimeWindow: z.string().nullable().optional(),
+  triggerWeather: z.string().nullable().optional(),
+  chapterRequirementPt: z.string().nullable().optional(),
+  chapterRequirementEn: z.string().nullable().optional(),
+  rewardDescriptionPt: z.string().nullable().optional(),
+  rewardDescriptionEn: z.string().nullable().optional(),
+  spoilerWarning: z.boolean().default(false),
+  verified: z.boolean().default(false),
+  status: ModerationStatusEnum.default("approved"),
+  steps: z.array(EasterEggStepSeedSchema).min(1),
+});
+
+export const EasterEggsConfigSchema = z.object({
+  version: z.string(),
+  categories: z.array(EasterEggCategoryMetaSchema).min(1),
+  difficulties: z.array(EasterEggDifficultyMetaSchema).min(1),
+  guides: z.array(EasterEggGuideSeedSchema),
+});
+
 export type AppConfig = z.infer<typeof AppConfigSchema>;
 export type MapConfig = z.infer<typeof MapConfigSchema>;
 export type AssetsConfig = z.infer<typeof AssetsConfigSchema>;
@@ -372,6 +606,39 @@ export type CheatsSeedConfig = z.infer<typeof CheatsSeedConfigSchema>;
 export type RoadNodeConfig = z.infer<typeof RoadNodeSchema>;
 export type RoadEdgeConfig = z.infer<typeof RoadEdgeSchema>;
 export type RoadNetworkConfig = z.infer<typeof RoadNetworkConfigSchema>;
+export type FashionCharacterMeta = z.infer<typeof FashionCharacterSchema>;
+export type FashionSlotMeta = z.infer<typeof FashionSlotSchema>;
+export type FashionStoreMeta = z.infer<typeof FashionStoreSchema>;
+export type StoreItemSeed = z.infer<typeof StoreItemSeedSchema>;
+export type OutfitSeed = z.infer<typeof OutfitSeedSchema>;
+export type FashionConfig = z.infer<typeof FashionConfigSchema>;
+export type VehicleClassMeta = z.infer<typeof VehicleClassMetaSchema>;
+export type VehicleAcquisitionMethodMeta = z.infer<typeof VehicleAcquisitionMethodMetaSchema>;
+export type VehicleSeed = z.infer<typeof VehicleSeedSchema>;
+export type VehiclesConfig = z.infer<typeof VehiclesConfigSchema>;
+export type EasterEggCategoryMeta = z.infer<typeof EasterEggCategoryMetaSchema>;
+export type EasterEggDifficultyMeta = z.infer<typeof EasterEggDifficultyMetaSchema>;
+export type EasterEggGuideSeed = z.infer<typeof EasterEggGuideSeedSchema>;
+export type EasterEggsConfig = z.infer<typeof EasterEggsConfigSchema>;
+
+export interface FashionMetaSnapshot {
+  version: string;
+  characters: FashionCharacterMeta[];
+  slots: FashionSlotMeta[];
+  stores: FashionStoreMeta[];
+}
+
+export interface VehiclesMetaSnapshot {
+  version: string;
+  classes: VehicleClassMeta[];
+  acquisitionMethods: VehicleAcquisitionMethodMeta[];
+}
+
+export interface EasterEggsMetaSnapshot {
+  version: string;
+  categories: EasterEggCategoryMeta[];
+  difficulties: EasterEggDifficultyMeta[];
+}
 
 export interface PublicConfigSnapshot {
   app: AppConfig;
@@ -380,4 +647,7 @@ export interface PublicConfigSnapshot {
   regions: RegionsConfig;
   categories: CategoriesConfig;
   videoProviders: VideoProvidersConfig;
+  fashionMeta: FashionMetaSnapshot;
+  vehiclesMeta: VehiclesMetaSnapshot;
+  easterEggsMeta: EasterEggsMetaSnapshot;
 }

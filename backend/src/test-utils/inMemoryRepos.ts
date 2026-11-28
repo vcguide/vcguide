@@ -634,6 +634,11 @@ export function createInMemoryAuthDeps() {
         tipVotes: [],
         oauthAccounts: [],
         roleHistory: [],
+        createdOutfits: [],
+        savedOutfitIds: [],
+        outfitVotes: [],
+        garageVehicleIds: [],
+        easterEggProgress: [],
       };
     },
     deleteUserById: async (userId) => {
