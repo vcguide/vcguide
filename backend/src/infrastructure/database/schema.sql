@@ -374,3 +374,198 @@ CREATE TABLE IF NOT EXISTS user_tip_votes (
     CONSTRAINT uq_user_tip_votes_user_tip UNIQUE (user_id, tip_id)
 );
 CREATE INDEX IF NOT EXISTS idx_user_tip_votes_tip_id ON user_tip_votes(tip_id);
+
+-- 13. STORE_ITEMS (Itens e Roupas de Lojas Conectadas ao Mapa)
+CREATE TABLE IF NOT EXISTS store_items (
+    id BIGSERIAL PRIMARY KEY,
+    slug VARCHAR(160) NOT NULL UNIQUE,
+    store_pin_id BIGINT NOT NULL REFERENCES pins(id) ON DELETE CASCADE,
+    character_code VARCHAR(20) NOT NULL
+        CHECK (character_code IN ('lucia', 'jason', 'unisex')),
+    slot_code VARCHAR(30) NOT NULL
+        CHECK (slot_code IN ('head', 'eyewear', 'top', 'outerwear', 'bottom', 'footwear', 'accessory', 'hair', 'tattoo')),
+    name_pt VARCHAR(160) NOT NULL,
+    name_en VARCHAR(160),
+    brand_name VARCHAR(120),
+    price_usd INTEGER NOT NULL DEFAULT 0 CHECK (price_usd >= 0),
+    color_name_pt VARCHAR(80),
+    color_name_en VARCHAR(80),
+    image_url TEXT,
+    unlock_requirement_pt TEXT,
+    unlock_requirement_en TEXT,
+    status VARCHAR(20) NOT NULL DEFAULT 'approved'
+        CHECK (status IN ('pending', 'approved', 'rejected')),
+    verified BOOLEAN NOT NULL DEFAULT false,
+    submitted_by_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_store_items_store_pin ON store_items(store_pin_id);
+CREATE INDEX IF NOT EXISTS idx_store_items_char_slot ON store_items(character_code, slot_code);
+CREATE INDEX IF NOT EXISTS idx_store_items_status ON store_items(status);
+
+-- 14. OUTFITS, OUTFIT_ITEMS, USER_SAVED_OUTFITS & USER_OUTFIT_VOTES
+CREATE TABLE IF NOT EXISTS outfits (
+    id BIGSERIAL PRIMARY KEY,
+    slug VARCHAR(160) NOT NULL UNIQUE,
+    author_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    character_code VARCHAR(20) NOT NULL
+        CHECK (character_code IN ('lucia', 'jason', 'unisex')),
+    title_pt VARCHAR(160) NOT NULL,
+    title_en VARCHAR(160),
+    description_pt TEXT,
+    description_en TEXT,
+    style_tag VARCHAR(40) NOT NULL DEFAULT 'streetwear',
+    total_price_usd INTEGER NOT NULL DEFAULT 0 CHECK (total_price_usd >= 0),
+    cover_image_url TEXT,
+    votes_count INTEGER NOT NULL DEFAULT 1,
+    saves_count INTEGER NOT NULL DEFAULT 0,
+    featured BOOLEAN NOT NULL DEFAULT false,
+    verified BOOLEAN NOT NULL DEFAULT false,
+    status VARCHAR(20) NOT NULL DEFAULT 'approved'
+        CHECK (status IN ('pending', 'approved', 'rejected')),
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_outfits_char_status ON outfits(character_code, status);
+CREATE INDEX IF NOT EXISTS idx_outfits_votes ON outfits(votes_count DESC, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_outfits_author ON outfits(author_user_id);
+
+CREATE TABLE IF NOT EXISTS outfit_items (
+    id BIGSERIAL PRIMARY KEY,
+    outfit_id BIGINT NOT NULL REFERENCES outfits(id) ON DELETE CASCADE,
+    store_item_id BIGINT NOT NULL REFERENCES store_items(id) ON DELETE CASCADE,
+    slot_code VARCHAR(30) NOT NULL
+        CHECK (slot_code IN ('head', 'eyewear', 'top', 'outerwear', 'bottom', 'footwear', 'accessory', 'hair', 'tattoo')),
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    notes_pt TEXT,
+    notes_en TEXT,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    CONSTRAINT uq_outfit_items_outfit_item UNIQUE (outfit_id, store_item_id)
+);
+CREATE INDEX IF NOT EXISTS idx_outfit_items_outfit_id ON outfit_items(outfit_id);
+
+CREATE TABLE IF NOT EXISTS user_saved_outfits (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    outfit_id BIGINT NOT NULL REFERENCES outfits(id) ON DELETE CASCADE,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    CONSTRAINT uq_user_saved_outfits_user_outfit UNIQUE (user_id, outfit_id)
+);
+CREATE INDEX IF NOT EXISTS idx_user_saved_outfits_outfit_id ON user_saved_outfits(outfit_id);
+
+CREATE TABLE IF NOT EXISTS user_outfit_votes (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    outfit_id BIGINT NOT NULL REFERENCES outfits(id) ON DELETE CASCADE,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    CONSTRAINT uq_user_outfit_votes_user_outfit UNIQUE (user_id, outfit_id)
+);
+CREATE INDEX IF NOT EXISTS idx_user_outfit_votes_outfit_id ON user_outfit_votes(outfit_id);
+
+-- 15. VEHICLES, VEHICLE_LOCATIONS & USER_GARAGE_VEHICLES
+CREATE TABLE IF NOT EXISTS vehicles (
+    id BIGSERIAL PRIMARY KEY,
+    slug VARCHAR(160) NOT NULL UNIQUE,
+    manufacturer VARCHAR(100) NOT NULL,
+    model_name VARCHAR(160) NOT NULL,
+    vehicle_class VARCHAR(30) NOT NULL
+        CHECK (vehicle_class IN ('super', 'sports', 'muscle', 'suv', 'motorcycle', 'boat', 'aircraft', 'offroad', 'compact')),
+    acquisition_method VARCHAR(30) NOT NULL DEFAULT 'street_steal'
+        CHECK (acquisition_method IN ('street_steal', 'dealership', 'secret_spawn', 'mission_reward', 'rental')),
+    price_usd INTEGER CHECK (price_usd IS NULL OR price_usd >= 0),
+    top_speed_mph INTEGER CHECK (top_speed_mph IS NULL OR top_speed_mph >= 0),
+    acceleration_score INTEGER CHECK (acceleration_score IS NULL OR (acceleration_score >= 1 AND acceleration_score <= 100)),
+    handling_score INTEGER CHECK (handling_score IS NULL OR (handling_score >= 1 AND handling_score <= 100)),
+    key_cloner_required BOOLEAN NOT NULL DEFAULT false,
+    waink_compatible BOOLEAN NOT NULL DEFAULT false,
+    recommended_mod_shop_pin_id BIGINT REFERENCES pins(id) ON DELETE SET NULL,
+    image_url TEXT,
+    description_pt TEXT NOT NULL,
+    description_en TEXT,
+    verified BOOLEAN NOT NULL DEFAULT false,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_vehicles_class ON vehicles(vehicle_class);
+CREATE INDEX IF NOT EXISTS idx_vehicles_method ON vehicles(acquisition_method);
+CREATE INDEX IF NOT EXISTS idx_vehicles_mod_shop ON vehicles(recommended_mod_shop_pin_id);
+
+CREATE TABLE IF NOT EXISTS vehicle_locations (
+    id BIGSERIAL PRIMARY KEY,
+    vehicle_id BIGINT NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
+    pin_id BIGINT NOT NULL REFERENCES pins(id) ON DELETE CASCADE,
+    spawn_type VARCHAR(30) NOT NULL DEFAULT 'fixed'
+        CHECK (spawn_type IN ('fixed', 'random_traffic', 'dealership', 'mission', 'mod_shop')),
+    condition_pt TEXT,
+    condition_en TEXT,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    CONSTRAINT uq_vehicle_locations_vehicle_pin UNIQUE (vehicle_id, pin_id)
+);
+CREATE INDEX IF NOT EXISTS idx_vehicle_locations_pin_id ON vehicle_locations(pin_id);
+
+CREATE TABLE IF NOT EXISTS user_garage_vehicles (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    vehicle_id BIGINT NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
+    nickname VARCHAR(80),
+    owned_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    CONSTRAINT uq_user_garage_user_vehicle UNIQUE (user_id, vehicle_id)
+);
+CREATE INDEX IF NOT EXISTS idx_user_garage_vehicle_id ON user_garage_vehicles(vehicle_id);
+
+-- 16. EASTER_EGG_GUIDES, EASTER_EGG_STEPS & USER_EASTER_EGG_PROGRESS
+CREATE TABLE IF NOT EXISTS easter_egg_guides (
+    id BIGSERIAL PRIMARY KEY,
+    slug VARCHAR(160) NOT NULL UNIQUE,
+    pin_id BIGINT NOT NULL REFERENCES pins(id) ON DELETE CASCADE,
+    category_code VARCHAR(40) NOT NULL
+        CHECK (category_code IN ('myth', 'reference', 'ufo', 'secret_event', 'underwater')),
+    difficulty VARCHAR(20) NOT NULL DEFAULT 'medium'
+        CHECK (difficulty IN ('easy', 'medium', 'hard', 'secret')),
+    title_pt VARCHAR(180) NOT NULL,
+    title_en VARCHAR(180),
+    summary_pt TEXT NOT NULL,
+    summary_en TEXT,
+    trigger_time_window VARCHAR(60),
+    trigger_weather VARCHAR(60),
+    chapter_requirement_pt VARCHAR(140),
+    chapter_requirement_en VARCHAR(140),
+    reward_description_pt TEXT,
+    reward_description_en TEXT,
+    spoiler_warning BOOLEAN NOT NULL DEFAULT false,
+    verified BOOLEAN NOT NULL DEFAULT false,
+    status VARCHAR(20) NOT NULL DEFAULT 'approved'
+        CHECK (status IN ('pending', 'approved', 'rejected')),
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_easter_egg_guides_pin_id ON easter_egg_guides(pin_id);
+CREATE INDEX IF NOT EXISTS idx_easter_egg_guides_cat_diff ON easter_egg_guides(category_code, difficulty);
+
+CREATE TABLE IF NOT EXISTS easter_egg_steps (
+    id BIGSERIAL PRIMARY KEY,
+    guide_id BIGINT NOT NULL REFERENCES easter_egg_guides(id) ON DELETE CASCADE,
+    step_order INTEGER NOT NULL CHECK (step_order > 0),
+    title_pt VARCHAR(160) NOT NULL,
+    title_en VARCHAR(160),
+    instruction_pt TEXT NOT NULL,
+    instruction_en TEXT,
+    action_verb VARCHAR(40) NOT NULL DEFAULT 'visit',
+    required_item_pt VARCHAR(120),
+    required_item_en VARCHAR(120),
+    pin_id BIGINT REFERENCES pins(id) ON DELETE SET NULL,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    CONSTRAINT uq_easter_egg_steps_guide_order UNIQUE (guide_id, step_order)
+);
+CREATE INDEX IF NOT EXISTS idx_easter_egg_steps_pin_id ON easter_egg_steps(pin_id);
+
+CREATE TABLE IF NOT EXISTS user_easter_egg_progress (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    guide_id BIGINT NOT NULL REFERENCES easter_egg_guides(id) ON DELETE CASCADE,
+    step_id BIGINT NOT NULL REFERENCES easter_egg_steps(id) ON DELETE CASCADE,
+    completed_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    CONSTRAINT uq_user_ee_progress_user_step UNIQUE (user_id, step_id)
+);
+CREATE INDEX IF NOT EXISTS idx_user_ee_progress_user_guide ON user_easter_egg_progress(user_id, guide_id);
