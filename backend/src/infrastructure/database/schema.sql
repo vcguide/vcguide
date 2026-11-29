@@ -483,13 +483,21 @@ CREATE TABLE IF NOT EXISTS vehicles (
     image_url TEXT,
     description_pt TEXT NOT NULL,
     description_en TEXT,
+    author_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
     verified BOOLEAN NOT NULL DEFAULT false,
+    status VARCHAR(20) NOT NULL DEFAULT 'approved'
+        CHECK (status IN ('pending', 'approved', 'rejected')),
     created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
     updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
 );
+ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS author_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'approved'
+    CHECK (status IN ('pending', 'approved', 'rejected'));
 CREATE INDEX IF NOT EXISTS idx_vehicles_class ON vehicles(vehicle_class);
 CREATE INDEX IF NOT EXISTS idx_vehicles_method ON vehicles(acquisition_method);
 CREATE INDEX IF NOT EXISTS idx_vehicles_mod_shop ON vehicles(recommended_mod_shop_pin_id);
+CREATE INDEX IF NOT EXISTS idx_vehicles_status ON vehicles(status);
+CREATE INDEX IF NOT EXISTS idx_vehicles_author_id ON vehicles(author_user_id);
 
 CREATE TABLE IF NOT EXISTS vehicle_locations (
     id BIGSERIAL PRIMARY KEY,
@@ -533,6 +541,8 @@ CREATE TABLE IF NOT EXISTS easter_egg_guides (
     chapter_requirement_en VARCHAR(140),
     reward_description_pt TEXT,
     reward_description_en TEXT,
+    cover_image_url TEXT,
+    author_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
     spoiler_warning BOOLEAN NOT NULL DEFAULT false,
     verified BOOLEAN NOT NULL DEFAULT false,
     status VARCHAR(20) NOT NULL DEFAULT 'approved'
@@ -540,8 +550,11 @@ CREATE TABLE IF NOT EXISTS easter_egg_guides (
     created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
     updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
 );
+ALTER TABLE easter_egg_guides ADD COLUMN IF NOT EXISTS cover_image_url TEXT;
+ALTER TABLE easter_egg_guides ADD COLUMN IF NOT EXISTS author_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS idx_easter_egg_guides_pin_id ON easter_egg_guides(pin_id);
 CREATE INDEX IF NOT EXISTS idx_easter_egg_guides_cat_diff ON easter_egg_guides(category_code, difficulty);
+CREATE INDEX IF NOT EXISTS idx_easter_egg_guides_author_id ON easter_egg_guides(author_user_id);
 
 CREATE TABLE IF NOT EXISTS easter_egg_steps (
     id BIGSERIAL PRIMARY KEY,

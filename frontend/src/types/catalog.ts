@@ -100,6 +100,18 @@ export interface OutfitDetailDto extends OutfitSummaryDto {
   shoppingStops: ShoppingStoreStopDto[];
 }
 
+export interface CreateOutfitCustomItemPayload {
+  storePinSlug: string;
+  slotCode: FashionSlotCode;
+  namePt: string;
+  nameEn?: string | null;
+  brandName?: string | null;
+  priceUsd: number;
+  colorNamePt?: string | null;
+  notesPt?: string | null;
+  notesEn?: string | null;
+}
+
 export interface CreateOutfitPayload {
   characterCode: FashionCharacterCode;
   titlePt: string;
@@ -113,6 +125,7 @@ export interface CreateOutfitPayload {
     notesPt?: string | null;
     notesEn?: string | null;
   }>;
+  customItems?: CreateOutfitCustomItemPayload[];
 }
 
 export interface SubmitStoreItemPayload {
@@ -162,10 +175,36 @@ export interface VehicleDto {
   imageUrl: string | null;
   descriptionPt: string;
   descriptionEn: string | null;
+  authorUserId: number | null;
+  authorUsername: string | null;
   verified: boolean;
+  status: string;
   locations: VehicleLocationDto[];
   createdAt: number;
   updatedAt: number;
+}
+
+export interface SubmitVehiclePayload {
+  manufacturer: string;
+  modelName: string;
+  vehicleClass: string;
+  acquisitionMethod: string;
+  priceUsd?: number | null;
+  topSpeedMph?: number | null;
+  accelerationScore?: number | null;
+  handlingScore?: number | null;
+  keyClonerRequired: boolean;
+  wainkCompatible: boolean;
+  recommendedModShopPinSlug?: string | null;
+  imageUrl?: string | null;
+  descriptionPt: string;
+  descriptionEn?: string | null;
+  locations: Array<{
+    pinSlug: string;
+    spawnType: string;
+    conditionPt?: string | null;
+    conditionEn?: string | null;
+  }>;
 }
 
 export interface GarageEntryDto {
@@ -209,6 +248,9 @@ export interface EasterEggGuideSummaryDto {
   chapterRequirementEn: string | null;
   rewardDescriptionPt: string | null;
   rewardDescriptionEn: string | null;
+  coverImageUrl: string | null;
+  authorUserId: number | null;
+  authorUsername: string | null;
   spoilerWarning: boolean;
   verified: boolean;
   status: string;
@@ -243,6 +285,25 @@ export interface SubmitEasterEggStepPayload {
   requiredItemPt?: string | null;
   requiredItemEn?: string | null;
   pinSlug?: string | null;
+}
+
+export interface SubmitEasterEggGuidePayload {
+  pinSlug: string;
+  categoryCode: string;
+  difficulty: string;
+  titlePt: string;
+  titleEn?: string | null;
+  summaryPt: string;
+  summaryEn?: string | null;
+  triggerTimeWindow?: string | null;
+  triggerWeather?: string | null;
+  chapterRequirementPt?: string | null;
+  chapterRequirementEn?: string | null;
+  rewardDescriptionPt?: string | null;
+  rewardDescriptionEn?: string | null;
+  coverImageUrl?: string | null;
+  spoilerWarning?: boolean;
+  steps: SubmitEasterEggStepPayload[];
 }
 
 export type FashionMetaDto = FashionMetaSnapshotDto;

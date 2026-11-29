@@ -607,7 +607,26 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
   });
 
   it("serves public and private Fashion, Outfits, Vehicles, and Easter Eggs HTTP routes", async () => {
-    const { app } = await buildTestApp(true);
+    const authDeps = createInMemoryAuthDeps();
+    const mapDeps = createInMemoryMapDeps(env.values.CONFIG_DIR);
+    const { app } = await new FastifyAppBuilder({
+      env,
+      database: createInMemoryDatabase(true),
+      cache: authDeps.cache,
+      passwordHasher: authDeps.passwordHasher,
+      userRepo: authDeps.userRepo,
+      sessionRepo: authDeps.sessionRepo,
+      roleRepo: authDeps.roleRepo,
+      pinRepo: mapDeps.pinRepo,
+      checklistRepo: mapDeps.checklistRepo,
+      cheatRepo: createInMemoryCheatRepo(mapDeps.registry),
+      communityRepo: createInMemoryCommunityRepo(),
+      fashionRepo: createInMemoryFashionRepo(mapDeps.registry),
+      vehicleRepo: createInMemoryVehicleRepo(mapDeps.registry),
+      easterEggRepo: createInMemoryEasterEggRepo(mapDeps.registry),
+      telemetryRepo: createInMemoryTelemetryRepo(),
+      adminOpsRepo: createInMemoryAdminOpsRepo(),
+    }).build();
 
     const [
       fashionCfgRes,
@@ -702,10 +721,133 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
         titlePt: "Look API Wave 2",
         styleTag: "streetwear",
         items: [{ storeItemId: firstStoreItemId }],
+        customItems: [
+          {
+            storePinSlug: "gps-clothing-3",
+            slotCode: "eyewear",
+            namePt: "Óculos Neon Ocean",
+            priceUsd: 180,
+          },
+        ],
       },
     });
     expect(createOutfitRes.statusCode).toBe(201);
-    const createdOutfitSlug = createOutfitRes.json().data.outfit.slug as string;
+    const createdOutfit = createOutfitRes.json().data.outfit;
+    expect(createdOutfit.status).toBe("pending");
+    const createdOutfitSlug = createdOutfit.slug as string;
+
+    // Regular member also submits a Vehicle and Easter Egg -> pending queue
+    const memberVehicleRes = await app.inject({
+      method: "POST",
+      url: "/v1/vehicles",
+      headers: authHeaders,
+      payload: {
+        manufacturer: "Grotti",
+        modelName: "Stinger Vice",
+        vehicleClass: "sports",
+        acquisitionMethod: "street_steal",
+        priceUsd: 320000,
+        keyClonerRequired: false,
+        wainkCompatible: true,
+        imageUrl: "https://cdn.gta6maps.com.br/stinger.webp",
+        descriptionPt: "Aparece estacionado na Ocean Drive à noite.",
+        locations: [{ pinSlug: "gps-gamersky-916915", spawnType: "fixed" }],
+      },
+    });
+    expect(memberVehicleRes.statusCode).toBe(201);
+    const memberVehicle = memberVehicleRes.json().data.vehicle;
+    expect(memberVehicle.status).toBe("pending");
+
+    const memberGuideRes = await app.inject({
+      method: "POST",
+      url: "/v1/easter-eggs",
+      headers: authHeaders,
+      payload: {
+        pinSlug: "gps-gamersky-917858",
+        categoryCode: "myth",
+        difficulty: "hard",
+        titlePt: "Sinal Secreto da Torre",
+        summaryPt: "Transmissão escondida captada na torre de rádio.",
+        steps: [
+          {
+            titlePt: "Suba até a antena",
+            instructionPt: "Aguarde o pulso verde surgir no topo.",
+            actionVerb: "visit",
+          },
+        ],
+      },
+    });
+    expect(memberGuideRes.statusCode).toBe(201);
+    const memberGuide = memberGuideRes.json().data.guide;
+    expect(memberGuide.status).toBe("pending");
+
+    // Promote user to admin and verify staff auto-approve + moderation endpoints
+    const adminRegRes = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/register",
+      payload: {
+        username: "SocialAdmin",
+        email: "social-admin@gta6maps.com.br",
+        password: "StrongPassword123!",
+      },
+    });
+    const adminUserId = adminRegRes.json().data.user.id as number;
+    await authDeps.roleRepo.assignRoleToUser({
+      userId: adminUserId,
+      roleId: 2,
+      actorUserId: null,
+      makePrimary: true,
+    });
+    const adminLoginRes = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/login",
+      payload: { login: "SocialAdmin", password: "StrongPassword123!" },
+    });
+    const adminHeaders = {
+      authorization: `Bearer ${adminLoginRes.json().data.token as string}`,
+    };
+
+    const approveOutfitRes = await app.inject({
+      method: "POST",
+      url: `/v1/admin/outfits/${createdOutfit.id}/review`,
+      headers: adminHeaders,
+      payload: { decision: "approved" },
+    });
+    expect(approveOutfitRes.statusCode).toBe(200);
+    expect(approveOutfitRes.json().data.outfit.status).toBe("approved");
+
+    const approveVehicleRes = await app.inject({
+      method: "POST",
+      url: `/v1/admin/vehicles/${memberVehicle.id}/review`,
+      headers: adminHeaders,
+      payload: { decision: "approved" },
+    });
+    expect(approveVehicleRes.statusCode).toBe(200);
+
+    const approveGuideRes = await app.inject({
+      method: "POST",
+      url: `/v1/admin/easter-eggs/${memberGuide.id}/review`,
+      headers: adminHeaders,
+      payload: { decision: "approved" },
+    });
+    expect(approveGuideRes.statusCode).toBe(200);
+
+    // Staff post publishes immediately without moderation
+    const staffVehicleRes = await app.inject({
+      method: "POST",
+      url: "/v1/vehicles",
+      headers: adminHeaders,
+      payload: {
+        manufacturer: "Dewbauchee",
+        modelName: "Staff Special GT",
+        vehicleClass: "super",
+        acquisitionMethod: "dealership",
+        descriptionPt: "Veículo catalogado diretamente por um administrador.",
+        locations: [{ pinSlug: "gps-gamersky-916915", spawnType: "dealership" }],
+      },
+    });
+    expect(staffVehicleRes.statusCode).toBe(201);
+    expect(staffVehicleRes.json().data.vehicle.status).toBe("approved");
 
     const voteRes = await app.inject({
       method: "POST",

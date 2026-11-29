@@ -117,3 +117,21 @@ export function slugifyCatalogTitle(raw: string, suffix?: string): string {
   const combined = suffix ? `${safeBase}-${suffix}` : safeBase;
   return combined.slice(0, 120).replace(/-+$/g, "");
 }
+
+/**
+ * Returns true when an authenticated actor holds staff/moderator/creator/admin
+ * privileges sufficient to publish social catalog submissions immediately without
+ * entering the human moderation queue.
+ */
+export function canAutoApproveCatalogSubmission(
+  permissions: readonly string[],
+  moduleModeratePermission: string
+): boolean {
+  return (
+    permissions.includes("*") ||
+    permissions.includes(moduleModeratePermission) ||
+    permissions.includes("moderation:review") ||
+    permissions.includes("admin:ops") ||
+    permissions.includes("submissions:auto_approve")
+  );
+}

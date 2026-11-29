@@ -1,5 +1,6 @@
 import type {
   GarageEntryDto,
+  SubmitVehiclePayload,
   VehicleDto,
   VehiclesMetaDto,
 } from "@/types/catalog";
@@ -115,5 +116,42 @@ export class VehicleApiService {
     await this.httpClient.delete(`/v1/garage/${vehicleId}`, {
       bearerToken: token,
     });
+  }
+
+  public async submitVehicle(
+    payload: SubmitVehiclePayload,
+    token: string
+  ): Promise<VehicleDto> {
+    const response = await this.httpClient.post<
+      ApiEnvelopeDto<{ vehicle: VehicleDto }>
+    >("/v1/vehicles", payload, { bearerToken: token });
+    return response.data.vehicle;
+  }
+
+  public async listModerationVehicles(
+    token: string,
+    status: "pending" | "approved" | "rejected" = "pending"
+  ): Promise<VehicleDto[]> {
+    const response = await this.httpClient.get<
+      ApiEnvelopeDto<{ vehicles: VehicleDto[]; totalCount: number }>
+    >(`/v1/admin/vehicles?status=${encodeURIComponent(status)}`, {
+      bearerToken: token,
+    });
+    return response.data.vehicles;
+  }
+
+  public async reviewVehicle(
+    id: number,
+    decision: "approved" | "rejected",
+    token: string
+  ): Promise<VehicleDto> {
+    const response = await this.httpClient.post<
+      ApiEnvelopeDto<{ vehicle: VehicleDto }>
+    >(
+      `/v1/admin/vehicles/${id}/review`,
+      { decision },
+      { bearerToken: token }
+    );
+    return response.data.vehicle;
   }
 }

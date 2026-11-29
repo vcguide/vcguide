@@ -236,7 +236,17 @@ export class FashionRepository implements IFashionRepository {
   }
 
   public async findOutfitBySlug(slug: string): Promise<OutfitDetailRecord | null> {
+    return this.findOutfitBySlugInternal(slug, false);
+  }
+
+  private async findOutfitBySlugInternal(
+    slug: string,
+    includeNonApproved: boolean
+  ): Promise<OutfitDetailRecord | null> {
     const db = this.database.getDb();
+    const whereCondition = includeNonApproved
+      ? eq(outfits.slug, slug)
+      : and(eq(outfits.slug, slug), eq(outfits.status, "approved"));
     const [row] = await db
       .select({
         outfit: outfits,
@@ -244,7 +254,7 @@ export class FashionRepository implements IFashionRepository {
       })
       .from(outfits)
       .leftJoin(users, eq(users.id, outfits.authorUserId))
-      .where(and(eq(outfits.slug, slug), eq(outfits.status, "approved")))
+      .where(whereCondition)
       .limit(1);
 
     if (!row) return null;
@@ -320,9 +330,51 @@ export class FashionRepository implements IFashionRepository {
         throw new Error("Failed to insert outfit.");
       }
 
-      if (input.items.length > 0) {
+      const itemsToInsert = [...input.items];
+      let nextOrder = itemsToInsert.length + 1;
+
+      if (input.customItems && input.customItems.length > 0) {
+        for (const custom of input.customItems) {
+          const [insertedStoreItem] = await tx
+            .insert(storeItems)
+            .values({
+              slug: custom.slug,
+              storePinId: custom.storePinId,
+              characterCode: input.characterCode,
+              slotCode: custom.slotCode,
+              namePt: custom.namePt,
+              nameEn: custom.nameEn ?? null,
+              brandName: custom.brandName ?? null,
+              priceUsd: custom.priceUsd,
+              colorNamePt: custom.colorNamePt ?? null,
+              colorNameEn: null,
+              imageUrl: null,
+              unlockRequirementPt: null,
+              unlockRequirementEn: null,
+              status: input.status,
+              verified: input.verified,
+              submittedByUserId: input.authorUserId,
+              createdAt: now,
+              updatedAt: now,
+            })
+            .returning({ id: storeItems.id });
+
+          if (!insertedStoreItem) {
+            throw new Error("Failed to insert custom store item for outfit.");
+          }
+          itemsToInsert.push({
+            storeItemId: insertedStoreItem.id,
+            slotCode: custom.slotCode,
+            sortOrder: nextOrder++,
+            notesPt: custom.notesPt ?? null,
+            notesEn: custom.notesEn ?? null,
+          });
+        }
+      }
+
+      if (itemsToInsert.length > 0) {
         await tx.insert(outfitItems).values(
-          input.items.map((piece) => ({
+          itemsToInsert.map((piece) => ({
             outfitId: created.id,
             storeItemId: piece.storeItemId,
             slotCode: piece.slotCode,
@@ -337,11 +389,88 @@ export class FashionRepository implements IFashionRepository {
       return created.slug;
     });
 
-    const detail = await this.findOutfitBySlug(slug);
+    const detail = await this.findOutfitBySlugInternal(slug, true);
     if (!detail) {
       throw new Error("Created outfit could not be reloaded.");
     }
     return detail;
+  }
+
+  public async listOutfitsByStatus(
+    status: "pending" | "approved" | "rejected"
+  ): Promise<OutfitRecord[]> {
+    const db = this.database.getDb();
+    const rows = await db
+      .select({
+        outfit: outfits,
+        authorUsername: users.username,
+      })
+      .from(outfits)
+      .leftJoin(users, eq(users.id, outfits.authorUserId))
+      .where(eq(outfits.status, status))
+      .orderBy(desc(outfits.createdAt), desc(outfits.id))
+      .limit(100);
+
+    return this.hydrateOutfitSummaries(rows);
+  }
+
+  public async reviewOutfit(
+    id: number,
+    decision: "approved" | "rejected"
+  ): Promise<OutfitRecord | null> {
+    const updatedId = await this.database.withTransaction(async (tx) => {
+      const now = Date.now();
+      const [updated] = await tx
+        .update(outfits)
+        .set({
+          status: decision,
+          verified: decision === "approved",
+          updatedAt: now,
+        })
+        .where(eq(outfits.id, id))
+        .returning({ id: outfits.id });
+
+      if (!updated) return null;
+
+      const linkedItems = await tx
+        .select({ storeItemId: outfitItems.storeItemId })
+        .from(outfitItems)
+        .where(eq(outfitItems.outfitId, updated.id));
+
+      const storeItemIds = linkedItems.map((l) => l.storeItemId);
+      if (storeItemIds.length > 0) {
+        await tx
+          .update(storeItems)
+          .set({
+            status: decision,
+            verified: decision === "approved",
+            updatedAt: now,
+          })
+          .where(
+            and(
+              inArray(storeItems.id, storeItemIds),
+              eq(storeItems.status, "pending")
+            )
+          );
+      }
+
+      return updated.id;
+    });
+
+    if (!updatedId) return null;
+    const rows = await this.database
+      .getDb()
+      .select({
+        outfit: outfits,
+        authorUsername: users.username,
+      })
+      .from(outfits)
+      .leftJoin(users, eq(users.id, outfits.authorUserId))
+      .where(eq(outfits.id, updatedId))
+      .limit(1);
+
+    const [summary] = await this.hydrateOutfitSummaries(rows);
+    return summary ?? null;
   }
 
   public async toggleOutfitVote(

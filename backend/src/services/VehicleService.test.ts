@@ -1,10 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { NotFoundError } from "../domain/errors/AppError.js";
+import { NotFoundError, ValidationError } from "../domain/errors/AppError.js";
+import type { AuthenticatedUser } from "../domain/interfaces/index.js";
 import {
   createInMemoryMapDeps,
   createInMemoryVehicleRepo,
 } from "../test-utils/inMemoryRepos.js";
 import { VehicleService } from "./VehicleService.js";
+
+const memberActor: AuthenticatedUser = {
+  id: 1,
+  username: "DriverMember",
+  email: "driver@gta6maps.com.br",
+  plan: "free",
+  roleId: 1,
+  roleCode: "member",
+  roleWeight: 10,
+  permissions: ["vehicles:track", "vehicles:submit"],
+  sessionId: 1,
+  sessionUuid: "sess-v1",
+};
+
+const staffActor: AuthenticatedUser = {
+  id: 2,
+  username: "CreatorStaff",
+  email: "creator@gta6maps.com.br",
+  plan: "administration",
+  roleId: 3,
+  roleCode: "creator",
+  roleWeight: 30,
+  permissions: ["vehicles:track", "vehicles:submit", "submissions:auto_approve"],
+  sessionId: 2,
+  sessionUuid: "sess-v2",
+};
 
 describe("VehicleService", () => {
   it("filters vehicles by class, WAiNK compatibility, Key Cloner and pin associations", async () => {
@@ -67,5 +94,78 @@ describe("VehicleService", () => {
     await expect(
       service.listVehiclesByPinSlug("missing-pin-slug")
     ).rejects.toThrowError(NotFoundError);
+  });
+
+  it("enforces pending moderation for regular players, auto-approve for staff, and rejects unsafe image URLs", async () => {
+    const mapDeps = createInMemoryMapDeps();
+    const vehicleRepo = createInMemoryVehicleRepo(mapDeps.registry);
+    const service = new VehicleService(
+      vehicleRepo,
+      mapDeps.pinRepo,
+      mapDeps.registry,
+      mapDeps.cache
+    );
+
+    await expect(
+      service.submitVehicle({
+        manufacturer: "Grotti",
+        modelName: "Unsafe Coupe",
+        vehicleClass: "sports",
+        acquisitionMethod: "street_steal",
+        keyClonerRequired: false,
+        wainkCompatible: false,
+        imageUrl: "javascript:alert(1)",
+        descriptionPt: "Teste com URL insegura.",
+        locations: [{ pinSlug: "gps-gamersky-916915", spawnType: "fixed" }],
+        actor: memberActor,
+      })
+    ).rejects.toThrowError(ValidationError);
+
+    const pending = await service.submitVehicle({
+      manufacturer: "Pegassi",
+      modelName: "Vice Tempesta",
+      vehicleClass: "super",
+      acquisitionMethod: "dealership",
+      priceUsd: 890000,
+      topSpeedMph: 205,
+      keyClonerRequired: true,
+      wainkCompatible: true,
+      recommendedModShopPinSlug: "gps-mod-shops-2",
+      imageUrl: "https://cdn.gta6maps.com.br/tempesta.webp",
+      descriptionPt: "Supercarro encontrado próximo ao centro financeiro de Vice City.",
+      locations: [{ pinSlug: "gps-gamersky-916915", spawnType: "dealership" }],
+      actor: memberActor,
+    });
+    expect(pending.status).toBe("pending");
+    expect(pending.verified).toBe(false);
+    await expect(service.getVehicleBySlug(pending.slug)).rejects.toThrowError(
+      NotFoundError
+    );
+
+    const queue = await service.listVehiclesForModeration("pending");
+    expect(queue.some((v) => v.id === pending.id)).toBe(true);
+
+    const approved = await service.reviewVehicle(pending.id, "approved");
+    expect(approved.status).toBe("approved");
+    expect(approved.verified).toBe(true);
+
+    const nowVisible = await service.getVehicleBySlug(pending.slug);
+    expect(nowVisible.modelName).toBe("Vice Tempesta");
+
+    const instant = await service.submitVehicle({
+      manufacturer: "Bravado",
+      modelName: "Leonida Interceptor",
+      vehicleClass: "muscle",
+      acquisitionMethod: "secret_spawn",
+      keyClonerRequired: false,
+      wainkCompatible: true,
+      descriptionPt: "Spawn oficial catalogado pela equipe do mapa.",
+      locations: [{ pinSlug: "gps-gamersky-916915", spawnType: "fixed" }],
+      actor: staffActor,
+    });
+    expect(instant.status).toBe("approved");
+    expect(instant.verified).toBe(true);
+    const instantVisible = await service.getVehicleBySlug(instant.slug);
+    expect(instantVisible.id).toBe(instant.id);
   });
 });

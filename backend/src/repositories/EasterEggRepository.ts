@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import type {
+  CreateEasterEggGuideRepoInput,
   CreateEasterEggStepRepoInput,
   EasterEggGuideDetailRecord,
   EasterEggGuideSummaryRecord,
@@ -15,6 +16,7 @@ import {
   easterEggSteps,
   pins,
   userEasterEggProgress,
+  users,
 } from "../infrastructure/database/schema.js";
 
 /**
@@ -63,36 +65,17 @@ export class EasterEggRepository implements IEasterEggRepository {
         guide: easterEggGuides,
         pinSlug: pins.slug,
         pinTitlePt: pins.titlePt,
+        authorUsername: users.username,
       })
       .from(easterEggGuides)
       .innerJoin(pins, eq(pins.id, easterEggGuides.pinId))
+      .leftJoin(users, eq(users.id, easterEggGuides.authorUserId))
       .where(whereClause)
       .orderBy(desc(easterEggGuides.verified), asc(easterEggGuides.id))
       .limit(query.limit)
       .offset(query.offset);
 
-    const guideIds = rows.map((r) => r.guide.id);
-    const stepCountRows =
-      guideIds.length > 0
-        ? await db
-            .select({
-              guideId: easterEggSteps.guideId,
-              count: sql<number>`count(*)::int`,
-            })
-            .from(easterEggSteps)
-            .where(inArray(easterEggSteps.guideId, guideIds))
-            .groupBy(easterEggSteps.guideId)
-        : [];
-    const stepsCountMap = new Map(
-      stepCountRows.map((row) => [row.guideId, row.count])
-    );
-
-    const items: EasterEggGuideSummaryRecord[] = rows.map((row) => ({
-      ...row.guide,
-      pinSlug: row.pinSlug,
-      pinTitlePt: row.pinTitlePt,
-      stepsCount: stepsCountMap.get(row.guide.id) ?? 0,
-    }));
+    const items = await this.hydrateSummaryRows(rows);
 
     return {
       items,
@@ -105,17 +88,28 @@ export class EasterEggRepository implements IEasterEggRepository {
   public async findGuideBySlug(
     slug: string
   ): Promise<EasterEggGuideDetailRecord | null> {
+    return this.findGuideBySlugInternal(slug, false);
+  }
+
+  private async findGuideBySlugInternal(
+    slug: string,
+    includeNonApproved: boolean
+  ): Promise<EasterEggGuideDetailRecord | null> {
     const db = this.database.getDb();
     const [row] = await db
       .select({
         guide: easterEggGuides,
         pinSlug: pins.slug,
         pinTitlePt: pins.titlePt,
+        authorUsername: users.username,
       })
       .from(easterEggGuides)
       .innerJoin(pins, eq(pins.id, easterEggGuides.pinId))
+      .leftJoin(users, eq(users.id, easterEggGuides.authorUserId))
       .where(
-        and(eq(easterEggGuides.slug, slug), eq(easterEggGuides.status, "approved"))
+        includeNonApproved
+          ? eq(easterEggGuides.slug, slug)
+          : and(eq(easterEggGuides.slug, slug), eq(easterEggGuides.status, "approved"))
       )
       .limit(1);
 
@@ -132,9 +126,11 @@ export class EasterEggRepository implements IEasterEggRepository {
         guide: easterEggGuides,
         pinSlug: pins.slug,
         pinTitlePt: pins.titlePt,
+        authorUsername: users.username,
       })
       .from(easterEggGuides)
       .innerJoin(pins, eq(pins.id, easterEggGuides.pinId))
+      .leftJoin(users, eq(users.id, easterEggGuides.authorUserId))
       .where(
         and(
           eq(easterEggGuides.pinId, pinId),
@@ -156,9 +152,11 @@ export class EasterEggRepository implements IEasterEggRepository {
         guide: easterEggGuides,
         pinSlug: pins.slug,
         pinTitlePt: pins.titlePt,
+        authorUsername: users.username,
       })
       .from(easterEggGuides)
       .innerJoin(pins, eq(pins.id, easterEggGuides.pinId))
+      .leftJoin(users, eq(users.id, easterEggGuides.authorUserId))
       .where(
         and(
           eq(easterEggGuides.id, guideId),
@@ -169,6 +167,125 @@ export class EasterEggRepository implements IEasterEggRepository {
 
     if (!row) return null;
     return this.hydrateGuideDetail(row);
+  }
+
+  public async createGuide(
+    input: CreateEasterEggGuideRepoInput
+  ): Promise<EasterEggGuideDetailRecord> {
+    const createdSlug = await this.database.withTransaction(async (tx) => {
+      const now = Date.now();
+      const [created] = await tx
+        .insert(easterEggGuides)
+        .values({
+          slug: input.slug,
+          pinId: input.pinId,
+          categoryCode: input.categoryCode,
+          difficulty: input.difficulty,
+          titlePt: input.titlePt,
+          titleEn: input.titleEn ?? null,
+          summaryPt: input.summaryPt,
+          summaryEn: input.summaryEn ?? null,
+          triggerTimeWindow: input.triggerTimeWindow ?? null,
+          triggerWeather: input.triggerWeather ?? null,
+          chapterRequirementPt: input.chapterRequirementPt ?? null,
+          chapterRequirementEn: input.chapterRequirementEn ?? null,
+          rewardDescriptionPt: input.rewardDescriptionPt ?? null,
+          rewardDescriptionEn: input.rewardDescriptionEn ?? null,
+          coverImageUrl: input.coverImageUrl ?? null,
+          authorUserId: input.authorUserId,
+          spoilerWarning: input.spoilerWarning,
+          verified: input.verified,
+          status: input.status,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning();
+
+      if (!created) {
+        throw new Error("Failed to insert easter egg guide.");
+      }
+
+      if (input.steps.length > 0) {
+        await tx.insert(easterEggSteps).values(
+          input.steps.map((step, index) => ({
+            guideId: created.id,
+            stepOrder: index + 1,
+            titlePt: step.titlePt,
+            titleEn: step.titleEn ?? null,
+            instructionPt: step.instructionPt,
+            instructionEn: step.instructionEn ?? null,
+            actionVerb: step.actionVerb,
+            requiredItemPt: step.requiredItemPt ?? null,
+            requiredItemEn: step.requiredItemEn ?? null,
+            pinId: step.pinId ?? null,
+            createdAt: now,
+          }))
+        );
+      }
+
+      return created.slug;
+    });
+
+    const reloaded = await this.findGuideBySlugInternal(createdSlug, true);
+    if (!reloaded) {
+      throw new Error("Created easter egg guide could not be reloaded.");
+    }
+    return reloaded;
+  }
+
+  public async listGuidesByStatus(
+    status: "pending" | "approved" | "rejected"
+  ): Promise<EasterEggGuideSummaryRecord[]> {
+    const rows = await this.database
+      .getDb()
+      .select({
+        guide: easterEggGuides,
+        pinSlug: pins.slug,
+        pinTitlePt: pins.titlePt,
+        authorUsername: users.username,
+      })
+      .from(easterEggGuides)
+      .innerJoin(pins, eq(pins.id, easterEggGuides.pinId))
+      .leftJoin(users, eq(users.id, easterEggGuides.authorUserId))
+      .where(eq(easterEggGuides.status, status))
+      .orderBy(desc(easterEggGuides.createdAt), desc(easterEggGuides.id))
+      .limit(100);
+
+    return this.hydrateSummaryRows(rows);
+  }
+
+  public async reviewGuide(
+    id: number,
+    decision: "approved" | "rejected"
+  ): Promise<EasterEggGuideSummaryRecord | null> {
+    const [updated] = await this.database
+      .getDb()
+      .update(easterEggGuides)
+      .set({
+        status: decision,
+        verified: decision === "approved",
+        updatedAt: Date.now(),
+      })
+      .where(eq(easterEggGuides.id, id))
+      .returning();
+
+    if (!updated) return null;
+    const rows = await this.database
+      .getDb()
+      .select({
+        guide: easterEggGuides,
+        pinSlug: pins.slug,
+        pinTitlePt: pins.titlePt,
+        authorUsername: users.username,
+      })
+      .from(easterEggGuides)
+      .innerJoin(pins, eq(pins.id, easterEggGuides.pinId))
+      .leftJoin(users, eq(users.id, easterEggGuides.authorUserId))
+      .where(eq(easterEggGuides.id, updated.id))
+      .limit(1);
+
+    const [summary] = await this.hydrateSummaryRows(rows);
+    return summary ?? null;
   }
 
   public async createStep(
@@ -281,10 +398,43 @@ export class EasterEggRepository implements IEasterEggRepository {
     return deleted.length > 0;
   }
 
+  private async hydrateSummaryRows(
+    rows: Array<{
+      guide: typeof easterEggGuides.$inferSelect;
+      pinSlug: string;
+      pinTitlePt: string;
+      authorUsername: string | null;
+    }>
+  ): Promise<EasterEggGuideSummaryRecord[]> {
+    if (rows.length === 0) return [];
+    const guideIds = rows.map((r) => r.guide.id);
+    const stepCountRows = await this.database
+      .getDb()
+      .select({
+        guideId: easterEggSteps.guideId,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(easterEggSteps)
+      .where(inArray(easterEggSteps.guideId, guideIds))
+      .groupBy(easterEggSteps.guideId);
+    const stepsCountMap = new Map(
+      stepCountRows.map((row) => [row.guideId, row.count])
+    );
+
+    return rows.map((row) => ({
+      ...row.guide,
+      authorUsername: row.authorUsername ?? null,
+      pinSlug: row.pinSlug,
+      pinTitlePt: row.pinTitlePt,
+      stepsCount: stepsCountMap.get(row.guide.id) ?? 0,
+    }));
+  }
+
   private async hydrateGuideDetail(row: {
     guide: typeof easterEggGuides.$inferSelect;
     pinSlug: string;
     pinTitlePt: string;
+    authorUsername: string | null;
   }): Promise<EasterEggGuideDetailRecord> {
     const stepsRows = await this.database
       .getDb()
@@ -306,6 +456,7 @@ export class EasterEggRepository implements IEasterEggRepository {
 
     return {
       ...row.guide,
+      authorUsername: row.authorUsername ?? null,
       pinSlug: row.pinSlug,
       pinTitlePt: row.pinTitlePt,
       stepsCount: steps.length,

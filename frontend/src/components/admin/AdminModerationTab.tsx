@@ -1,9 +1,15 @@
 "use client";
 
-import { Check, Shirt, X } from "lucide-react";
+import { Car, Check, Shirt, Sparkles, X } from "lucide-react";
+import type { ReactNode } from "react";
 import { AdminPaginationBar } from "@/components/admin/AdminPaginationBar";
 import { useTranslation } from "@/context/TranslationContext";
-import type { StoreItemDto } from "@/types/catalog";
+import type {
+  EasterEggGuideSummaryDto,
+  OutfitSummaryDto,
+  StoreItemDto,
+  VehicleDto,
+} from "@/types/catalog";
 import type { PaginationMetaDto, PinSubmissionDto } from "@/types/config";
 
 function isSafeExternalUrl(raw: unknown): raw is string {
@@ -24,6 +30,9 @@ interface AdminModerationTabProps {
   statusFilter: string;
   submissions: PinSubmissionDto[];
   fashionItems?: StoreItemDto[];
+  outfits?: OutfitSummaryDto[];
+  vehicles?: VehicleDto[];
+  easterEggGuides?: EasterEggGuideSummaryDto[];
   pagination?: PaginationMetaDto;
   isLoading: boolean;
   busyKey: string | null;
@@ -33,12 +42,129 @@ interface AdminModerationTabProps {
   onChangeModNote: (id: number, note: string) => void;
   onReview: (id: number, decision: "approved" | "rejected") => void;
   onReviewFashionItem?: (id: number, decision: "approved" | "rejected") => void;
+  onReviewOutfit?: (id: number, decision: "approved" | "rejected") => void;
+  onReviewVehicle?: (id: number, decision: "approved" | "rejected") => void;
+  onReviewEasterEgg?: (id: number, decision: "approved" | "rejected") => void;
+}
+
+interface CatalogQueueItem {
+  id: number;
+  status: string;
+  imageUrl?: string | null;
+  metaLine: string;
+  title: string;
+  subtitle?: string | null;
+}
+
+function CatalogModerationQueue({
+  title,
+  emptyLabel,
+  icon,
+  accentClass,
+  borderClass,
+  busyPrefix,
+  items,
+  busyKey,
+  onReview,
+  approveLabel,
+  rejectLabel,
+}: {
+  title: string;
+  emptyLabel: string;
+  icon: ReactNode;
+  accentClass: string;
+  borderClass: string;
+  busyPrefix: string;
+  items: CatalogQueueItem[];
+  busyKey: string | null;
+  onReview?: (id: number, decision: "approved" | "rejected") => void;
+  approveLabel: string;
+  rejectLabel: string;
+}) {
+  return (
+    <div className="mt-4 border-t border-white/15 pt-5">
+      <div className="mb-3 flex items-center justify-between">
+        <h3
+          className={`font-gta flex items-center gap-2 text-base font-extrabold tracking-wider uppercase ${accentClass}`}
+        >
+          {icon}
+          {title}
+        </h3>
+        <span className="font-mono text-xs text-white/60">{items.length}</span>
+      </div>
+
+      {items.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-white/15 bg-[#141026]/55 p-6 text-center text-xs text-white/60">
+          {emptyLabel}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2.5">
+          {items.map((item) => (
+            <article
+              key={`${busyPrefix}-${item.id}`}
+              className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-[#141026]/80 px-4 py-3 ${borderClass}`}
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                {isSafeImageSrc(item.imageUrl) && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={item.imageUrl}
+                    alt={item.title}
+                    className="h-14 w-20 shrink-0 rounded border border-white/15 object-cover"
+                  />
+                )}
+                <div className="min-w-0">
+                  <div className={`text-xs font-bold ${accentClass}`}>
+                    {item.metaLine}
+                  </div>
+                  <div className="truncate text-sm font-bold text-white">
+                    {item.title}
+                  </div>
+                  {item.subtitle && (
+                    <div className="truncate text-xs text-white/65">
+                      {item.subtitle}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {item.status === "pending" && onReview && (
+                <div className="flex shrink-0 gap-2">
+                  <button
+                    type="button"
+                    disabled={busyKey === `${busyPrefix}-${item.id}`}
+                    onClick={() => onReview(item.id, "approved")}
+                    className="font-gta inline-flex h-8 cursor-pointer items-center gap-1 rounded bg-white px-3 text-xs font-extrabold tracking-wider text-[#141026] uppercase hover:bg-emerald-300 disabled:opacity-50"
+                  >
+                    <Check className="size-3.5" />
+                    {approveLabel}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyKey === `${busyPrefix}-${item.id}`}
+                    onClick={() => onReview(item.id, "rejected")}
+                    className="font-gta inline-flex h-8 cursor-pointer items-center gap-1 rounded border border-red-400/40 bg-red-500/20 px-3 text-xs font-extrabold tracking-wider text-red-200 uppercase hover:bg-red-500 hover:text-white disabled:opacity-50"
+                  >
+                    <X className="size-3.5" />
+                    {rejectLabel}
+                  </button>
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function AdminModerationTab({
   statusFilter,
   submissions,
   fashionItems = [],
+  outfits = [],
+  vehicles = [],
+  easterEggGuides = [],
   pagination,
   isLoading,
   busyKey,
@@ -48,6 +174,9 @@ export function AdminModerationTab({
   onChangeModNote,
   onReview,
   onReviewFashionItem,
+  onReviewOutfit,
+  onReviewVehicle,
+  onReviewEasterEgg,
 }: AdminModerationTabProps) {
   const { t } = useTranslation();
   return (
@@ -277,6 +406,72 @@ export function AdminModerationTab({
           </div>
         )}
       </div>
+
+      {/* Outfits Community Queue */}
+      <CatalogModerationQueue
+        title={t("ui.admin.outfits_queue_title", "Outfits da Comunidade na Moderação")}
+        emptyLabel={t("ui.admin.outfits_queue_empty", "Nenhum outfit com este status.")}
+        icon={<Shirt className="size-4" />}
+        accentClass="text-pink-200"
+        borderClass="border-pink-400/20"
+        busyPrefix="outfit"
+        items={outfits.map((o) => ({
+          id: o.id,
+          status: o.status,
+          imageUrl: o.coverImageUrl,
+          metaLine: `#${o.id} • ${o.characterCode} • ${o.styleTag} • $${o.totalPriceUsd.toLocaleString("en-US")}${o.authorUsername ? ` • @${o.authorUsername}` : ""}`,
+          title: o.titlePt,
+          subtitle: o.descriptionPt,
+        }))}
+        busyKey={busyKey}
+        onReview={onReviewOutfit}
+        approveLabel={t("ui.admin.approve_btn", "Aprovar")}
+        rejectLabel={t("ui.admin.reject_btn", "Rejeitar")}
+      />
+
+      {/* Vehicles Community Queue */}
+      <CatalogModerationQueue
+        title={t("ui.admin.vehicles_queue_title", "Veículos da Comunidade na Moderação")}
+        emptyLabel={t("ui.admin.vehicles_queue_empty", "Nenhum veículo com este status.")}
+        icon={<Car className="size-4" />}
+        accentClass="text-amber-300"
+        borderClass="border-amber-400/20"
+        busyPrefix="vehicle"
+        items={vehicles.map((v) => ({
+          id: v.id,
+          status: v.status,
+          imageUrl: v.imageUrl,
+          metaLine: `#${v.id} • ${v.vehicleClass} • ${v.acquisitionMethod}${v.priceUsd !== null ? ` • $${v.priceUsd.toLocaleString("en-US")}` : ""}${v.authorUsername ? ` • @${v.authorUsername}` : ""}`,
+          title: `${v.manufacturer} ${v.modelName}`,
+          subtitle: v.descriptionPt,
+        }))}
+        busyKey={busyKey}
+        onReview={onReviewVehicle}
+        approveLabel={t("ui.admin.approve_btn", "Aprovar")}
+        rejectLabel={t("ui.admin.reject_btn", "Rejeitar")}
+      />
+
+      {/* Easter Eggs Community Queue */}
+      <CatalogModerationQueue
+        title={t("ui.admin.easter_eggs_queue_title", "Easter Eggs da Comunidade na Moderação")}
+        emptyLabel={t("ui.admin.easter_eggs_queue_empty", "Nenhum guia de Easter Egg com este status.")}
+        icon={<Sparkles className="size-4" />}
+        accentClass="text-purple-300"
+        borderClass="border-purple-400/20"
+        busyPrefix="easteregg"
+        items={easterEggGuides.map((g) => ({
+          id: g.id,
+          status: g.status,
+          imageUrl: g.coverImageUrl,
+          metaLine: `#${g.id} • ${g.categoryCode} • ${g.difficulty} • ${g.pinTitlePt} (${g.stepsCount} passos)${g.authorUsername ? ` • @${g.authorUsername}` : ""}`,
+          title: g.titlePt,
+          subtitle: g.summaryPt,
+        }))}
+        busyKey={busyKey}
+        onReview={onReviewEasterEgg}
+        approveLabel={t("ui.admin.approve_btn", "Aprovar")}
+        rejectLabel={t("ui.admin.reject_btn", "Rejeitar")}
+      />
     </section>
   );
 }

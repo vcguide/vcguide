@@ -18,7 +18,9 @@
         "outfits:create",
         "outfits:vote",
         "vehicles:track",
+        "vehicles:submit",
         "easter_eggs:track",
+        "easter_eggs:submit",
         "easter_eggs:submit_step"
       ],
       "isSystem": true,
@@ -42,7 +44,9 @@
         "outfits:create",
         "outfits:vote",
         "vehicles:track",
+        "vehicles:submit",
         "easter_eggs:track",
+        "easter_eggs:submit",
         "easter_eggs:submit_step"
       ],
       "isSystem": true,
@@ -67,7 +71,9 @@
         "outfits:create",
         "outfits:vote",
         "vehicles:track",
+        "vehicles:submit",
         "easter_eggs:track",
+        "easter_eggs:submit",
         "easter_eggs:submit_step"
       ],
       "isSystem": true,
@@ -92,7 +98,9 @@
         "outfits:create",
         "outfits:vote",
         "vehicles:track",
+        "vehicles:submit",
         "easter_eggs:track",
+        "easter_eggs:submit",
         "easter_eggs:submit_step"
       ],
       "isSystem": true,
@@ -123,8 +131,10 @@
         "outfits:vote",
         "outfits:moderate",
         "vehicles:track",
+        "vehicles:submit",
         "vehicles:moderate",
         "easter_eggs:track",
+        "easter_eggs:submit",
         "easter_eggs:submit_step",
         "easter_eggs:moderate"
       ],
@@ -159,8 +169,10 @@
         "outfits:vote",
         "outfits:moderate",
         "vehicles:track",
+        "vehicles:submit",
         "vehicles:moderate",
         "easter_eggs:track",
+        "easter_eggs:submit",
         "easter_eggs:submit_step",
         "easter_eggs:moderate"
       ],
@@ -195,8 +207,10 @@
         "outfits:vote",
         "outfits:moderate",
         "vehicles:track",
+        "vehicles:submit",
         "vehicles:moderate",
         "easter_eggs:track",
+        "easter_eggs:submit",
         "easter_eggs:submit_step",
         "easter_eggs:moderate"
       ],

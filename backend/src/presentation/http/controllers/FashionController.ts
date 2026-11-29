@@ -64,7 +64,7 @@ export const CreateOutfitBodySchema = z.object({
   descriptionPt: z.string().trim().max(600).nullable().optional(),
   descriptionEn: z.string().trim().max(600).nullable().optional(),
   styleTag: z.string().trim().min(2).max(40).default("streetwear"),
-  coverImageUrl: z.string().trim().max(2048).nullable().optional(),
+  coverImageUrl: z.string().trim().max(1_500_000).nullable().optional(),
   items: z
     .array(
       z.object({
@@ -73,8 +73,24 @@ export const CreateOutfitBodySchema = z.object({
         notesEn: z.string().trim().max(240).nullable().optional(),
       })
     )
-    .min(1)
-    .max(12),
+    .max(12)
+    .default([]),
+  customItems: z
+    .array(
+      z.object({
+        storePinSlug: z.string().trim().min(1).max(180),
+        slotCode: SlotCodeSchema,
+        namePt: z.string().trim().min(2).max(140),
+        nameEn: z.string().trim().max(140).nullable().optional(),
+        brandName: z.string().trim().max(100).nullable().optional(),
+        priceUsd: z.coerce.number().int().min(0).max(1_000_000).default(0),
+        colorNamePt: z.string().trim().max(80).nullable().optional(),
+        notesPt: z.string().trim().max(240).nullable().optional(),
+        notesEn: z.string().trim().max(240).nullable().optional(),
+      })
+    )
+    .max(12)
+    .optional(),
 });
 
 export const SubmitStoreItemBodySchema = z.object({
@@ -87,7 +103,7 @@ export const SubmitStoreItemBodySchema = z.object({
   priceUsd: z.coerce.number().int().min(0).max(1_000_000).default(0),
   colorNamePt: z.string().trim().max(80).nullable().optional(),
   colorNameEn: z.string().trim().max(80).nullable().optional(),
-  imageUrl: z.string().trim().max(2048).nullable().optional(),
+  imageUrl: z.string().trim().max(1_500_000).nullable().optional(),
   unlockRequirementPt: z.string().trim().max(240).nullable().optional(),
   unlockRequirementEn: z.string().trim().max(240).nullable().optional(),
 });
@@ -285,6 +301,7 @@ export class FashionController {
         styleTag: body.styleTag,
         coverImageUrl: body.coverImageUrl ?? null,
         items: body.items,
+        customItems: body.customItems,
         actor: request.authUser!,
       });
 
@@ -500,6 +517,63 @@ export class FashionController {
         messageKey: "fashion.item.reviewed",
         lang,
         data: { item },
+      })
+    );
+  };
+
+  public listModerationOutfits = async (
+    request: FastifyRequest,
+    reply: FastifyReply
+  ) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const query = parseOrThrow(
+      ModerationFashionQuerySchema,
+      request.query ?? {},
+      this.translator,
+      lang,
+      "query"
+    );
+    const outfits = await this.fashionService.listOutfitsForModeration(
+      query.status ?? "pending"
+    );
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ADMIN_OUTFITS_LIST",
+        messageKey: "outfit.listed",
+        lang,
+        data: { outfits, totalCount: outfits.length },
+      })
+    );
+  };
+
+  public reviewOutfit = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply
+  ) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const params = parseOrThrow(
+      FashionItemIdParamSchema,
+      request.params,
+      this.translator,
+      lang,
+      "params"
+    );
+    const body = parseOrThrow(
+      ReviewFashionItemBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
+    const outfit = await this.fashionService.reviewOutfit(
+      params.id,
+      body.decision
+    );
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ADMIN_OUTFIT_REVIEWED",
+        messageKey: "outfit.reviewed",
+        lang,
+        data: { outfit },
       })
     );
   };

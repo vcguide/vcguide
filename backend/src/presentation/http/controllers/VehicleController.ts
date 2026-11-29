@@ -62,6 +62,66 @@ export const AddGarageBodySchema = z.object({
   nickname: z.string().trim().max(80).nullable().optional(),
 });
 
+export const SubmitVehicleBodySchema = z.object({
+  manufacturer: z.string().trim().min(2).max(100),
+  modelName: z.string().trim().min(2).max(160),
+  vehicleClass: z.enum([
+    "super",
+    "sports",
+    "muscle",
+    "suv",
+    "motorcycle",
+    "boat",
+    "aircraft",
+    "offroad",
+    "compact",
+  ]),
+  acquisitionMethod: z
+    .enum([
+      "street_steal",
+      "dealership",
+      "secret_spawn",
+      "mission_reward",
+      "rental",
+    ])
+    .default("street_steal"),
+  priceUsd: z.coerce.number().int().min(0).max(50_000_000).nullable().optional(),
+  topSpeedMph: z.coerce.number().int().min(10).max(400).nullable().optional(),
+  accelerationScore: z.coerce.number().int().min(1).max(100).nullable().optional(),
+  handlingScore: z.coerce.number().int().min(1).max(100).nullable().optional(),
+  keyClonerRequired: z.boolean().default(false),
+  wainkCompatible: z.boolean().default(false),
+  recommendedModShopPinSlug: z.string().trim().max(180).nullable().optional(),
+  imageUrl: z.string().trim().max(1_500_000).nullable().optional(),
+  descriptionPt: z.string().trim().min(10).max(800),
+  descriptionEn: z.string().trim().max(800).nullable().optional(),
+  locations: z
+    .array(
+      z.object({
+        pinSlug: z.string().trim().min(1).max(180),
+        spawnType: z
+          .enum(["fixed", "random_traffic", "dealership", "mission", "mod_shop"])
+          .default("fixed"),
+        conditionPt: z.string().trim().max(240).nullable().optional(),
+        conditionEn: z.string().trim().max(240).nullable().optional(),
+      })
+    )
+    .min(1)
+    .max(10),
+});
+
+export const ModerationVehicleQuerySchema = z.object({
+  status: z.enum(["pending", "approved", "rejected"]).optional(),
+});
+
+export const VehicleModerationIdParamSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});
+
+export const ReviewVehicleBodySchema = z.object({
+  decision: z.enum(["approved", "rejected"]),
+});
+
 export class VehicleController {
   private readonly vehicleService: IVehicleService;
   private readonly translator: ITranslationService;
@@ -280,6 +340,122 @@ export class VehicleController {
         messageKey: "vehicle.garage.removed",
         lang,
         data: { removed: true, vehicleId },
+      })
+    );
+  };
+
+  public submitVehicle = async (request: FastifyRequest, reply: FastifyReply) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const body = parseOrThrow(
+      SubmitVehicleBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
+
+    const run = async () => {
+      const vehicle = await this.vehicleService.submitVehicle({
+        manufacturer: body.manufacturer,
+        modelName: body.modelName,
+        vehicleClass: body.vehicleClass,
+        acquisitionMethod: body.acquisitionMethod,
+        priceUsd: body.priceUsd ?? null,
+        topSpeedMph: body.topSpeedMph ?? null,
+        accelerationScore: body.accelerationScore ?? null,
+        handlingScore: body.handlingScore ?? null,
+        keyClonerRequired: body.keyClonerRequired,
+        wainkCompatible: body.wainkCompatible,
+        recommendedModShopPinSlug: body.recommendedModShopPinSlug ?? null,
+        imageUrl: body.imageUrl ?? null,
+        descriptionPt: body.descriptionPt,
+        descriptionEn: body.descriptionEn ?? null,
+        locations: body.locations,
+        actor: request.authUser!,
+      });
+
+      return {
+        statusCode: 201,
+        location: `/v1/public/vehicles/${encodeURIComponent(vehicle.slug)}`,
+        body: this.messages.build({
+          code: "VEHICLE_CREATED",
+          messageKey: "vehicle.created",
+          lang,
+          data: { vehicle },
+        }),
+      };
+    };
+
+    if (this.idempotency) {
+      await this.idempotency.execute(
+        request,
+        reply,
+        {
+          scope: "vehicle_submit",
+          actorKey: String(request.authUser!.id),
+          payload: body,
+        },
+        run
+      );
+      return;
+    }
+
+    const out = await run();
+    return reply.code(out.statusCode).header("Location", out.location).send(out.body);
+  };
+
+  public listModerationVehicles = async (
+    request: FastifyRequest,
+    reply: FastifyReply
+  ) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const query = parseOrThrow(
+      ModerationVehicleQuerySchema,
+      request.query ?? {},
+      this.translator,
+      lang,
+      "query"
+    );
+    const vehicles = await this.vehicleService.listVehiclesForModeration(
+      query.status ?? "pending"
+    );
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ADMIN_VEHICLES_LIST",
+        messageKey: "vehicle.listed",
+        lang,
+        data: { vehicles, totalCount: vehicles.length },
+      })
+    );
+  };
+
+  public reviewVehicle = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply
+  ) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const params = parseOrThrow(
+      VehicleModerationIdParamSchema,
+      request.params,
+      this.translator,
+      lang,
+      "params"
+    );
+    const body = parseOrThrow(
+      ReviewVehicleBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
+    const vehicle = await this.vehicleService.reviewVehicle(
+      params.id,
+      body.decision
+    );
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ADMIN_VEHICLE_REVIEWED",
+        messageKey: "vehicle.reviewed",
+        lang,
+        data: { vehicle },
       })
     );
   };

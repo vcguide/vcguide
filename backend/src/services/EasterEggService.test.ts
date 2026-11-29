@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NotFoundError } from "../domain/errors/AppError.js";
+import { NotFoundError, ValidationError } from "../domain/errors/AppError.js";
 import type { AuthenticatedUser } from "../domain/interfaces/index.js";
 import {
   createInMemoryEasterEggRepo,
@@ -15,9 +15,31 @@ const actor: AuthenticatedUser = {
   roleId: 1,
   roleCode: "member",
   roleWeight: 10,
-  permissions: ["easter_eggs:track", "easter_eggs:submit_step"],
+  permissions: [
+    "easter_eggs:track",
+    "easter_eggs:submit",
+    "easter_eggs:submit_step",
+  ],
   sessionId: 5,
   sessionUuid: "sess-ee",
+};
+
+const staffActor: AuthenticatedUser = {
+  id: 6,
+  username: "CartographerPro",
+  email: "carto@gta6maps.com.br",
+  plan: "administration",
+  roleId: 4,
+  roleCode: "cartographer",
+  roleWeight: 40,
+  permissions: [
+    "easter_eggs:track",
+    "easter_eggs:submit",
+    "easter_eggs:submit_step",
+    "submissions:auto_approve",
+  ],
+  sessionId: 6,
+  sessionUuid: "sess-ee-staff",
 };
 
 describe("EasterEggService", () => {
@@ -95,5 +117,91 @@ describe("EasterEggService", () => {
     await expect(service.getGuideBySlug("missing-guide")).rejects.toThrowError(
       NotFoundError
     );
+  });
+
+  it("queues player-submitted easter eggs for moderation while auto-approving staff guides", async () => {
+    const mapDeps = createInMemoryMapDeps();
+    const eeRepo = createInMemoryEasterEggRepo(mapDeps.registry);
+    const service = new EasterEggService(
+      eeRepo,
+      mapDeps.pinRepo,
+      mapDeps.registry,
+      mapDeps.cache
+    );
+
+    await expect(
+      service.submitGuide({
+        pinSlug: "gps-gamersky-917858",
+        categoryCode: "ufo",
+        difficulty: "hard",
+        titlePt: "OVNI com URL inválida",
+        summaryPt: "Resumo de teste com imagem bloqueada pelo validador.",
+        coverImageUrl: "http://localhost/bad.png",
+        steps: [
+          {
+            titlePt: "Passo 1",
+            instructionPt: "Observe o céu às 03:00 da manhã.",
+          },
+        ],
+        actor,
+      })
+    ).rejects.toThrowError(ValidationError);
+
+    const pendingGuide = await service.submitGuide({
+      pinSlug: "gps-gamersky-917858",
+      categoryCode: "myth",
+      difficulty: "secret",
+      titlePt: "Fantasma do Pântano de Grassrivers",
+      summaryPt: "Aparição noturna encontrada perto das docas abandonadas.",
+      triggerTimeWindow: "00:00 - 02:30",
+      triggerWeather: "Neblina",
+      coverImageUrl: "https://cdn.gta6maps.com.br/ghost-guide.webp",
+      spoilerWarning: true,
+      steps: [
+        {
+          titlePt: "Chegue às docas",
+          instructionPt: "Aproxime-se de barco silenciosamente durante a neblina.",
+          actionVerb: "visit",
+          pinSlug: "gps-gamersky-917861",
+        },
+      ],
+      actor,
+    });
+    expect(pendingGuide.status).toBe("pending");
+    expect(pendingGuide.verified).toBe(false);
+    expect(pendingGuide.steps).toHaveLength(1);
+    await expect(service.getGuideBySlug(pendingGuide.slug)).rejects.toThrowError(
+      NotFoundError
+    );
+
+    const queue = await service.listGuidesForModeration("pending");
+    expect(queue.some((g) => g.id === pendingGuide.id)).toBe(true);
+
+    const reviewed = await service.reviewGuide(pendingGuide.id, "approved");
+    expect(reviewed.status).toBe("approved");
+    expect(reviewed.verified).toBe(true);
+
+    const published = await service.getGuideBySlug(pendingGuide.slug);
+    expect(published.stepsCount).toBe(1);
+
+    const staffGuide = await service.submitGuide({
+      pinSlug: "gps-gamersky-917858",
+      categoryCode: "reference",
+      difficulty: "easy",
+      titlePt: "Homenagem Clássica Vice City 1986",
+      summaryPt: "Cartaz escondido no beco lateral documentado pela equipe.",
+      steps: [
+        {
+          titlePt: "Inspecione a parede",
+          instructionPt: "Use a câmera para dar zoom no pôster retrô.",
+          actionVerb: "photograph",
+        },
+      ],
+      actor: staffActor,
+    });
+    expect(staffGuide.status).toBe("approved");
+    expect(staffGuide.verified).toBe(true);
+    const loadedStaff = await service.getGuideBySlug(staffGuide.slug);
+    expect(loadedStaff.id).toBe(staffGuide.id);
   });
 });

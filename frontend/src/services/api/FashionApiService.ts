@@ -232,4 +232,31 @@ export class FashionApiService {
     );
     return response.data.item;
   }
+
+  public async listModerationOutfits(
+    token: string,
+    status: "pending" | "approved" | "rejected" = "pending"
+  ): Promise<OutfitSummaryDto[]> {
+    const response = await this.httpClient.get<
+      ApiEnvelopeDto<{ outfits: OutfitSummaryDto[]; totalCount: number }>
+    >(`/v1/admin/outfits?status=${encodeURIComponent(status)}`, {
+      bearerToken: token,
+    });
+    return response.data.outfits;
+  }
+
+  public async reviewOutfit(
+    id: number,
+    decision: "approved" | "rejected",
+    token: string
+  ): Promise<OutfitSummaryDto> {
+    const response = await this.httpClient.post<
+      ApiEnvelopeDto<{ outfit: OutfitSummaryDto }>
+    >(
+      `/v1/admin/outfits/${id}/review`,
+      { decision },
+      { bearerToken: token }
+    );
+    return response.data.outfit;
+  }
 }

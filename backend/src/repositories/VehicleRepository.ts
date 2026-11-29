@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import type {
+  CreateVehicleRepoInput,
   GarageEntryRecord,
   IAppDatabase,
   IVehicleRepository,
@@ -12,6 +13,7 @@ import {
   pins,
   regions,
   userGarageVehicles,
+  users,
   vehicleLocations,
   vehicles,
 } from "../infrastructure/database/schema.js";
@@ -30,7 +32,7 @@ export class VehicleRepository implements IVehicleRepository {
     query: VehicleListQuery
   ): Promise<PaginatedResult<VehicleRecord>> {
     const db = this.database.getDb();
-    const conditions = [];
+    const conditions = [eq(vehicles.status, "approved")];
 
     if (query.vehicleClass) {
       conditions.push(eq(vehicles.vehicleClass, query.vehicleClass));
@@ -55,7 +57,7 @@ export class VehicleRepository implements IVehicleRepository {
       );
     }
 
-    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    const whereClause = and(...conditions);
     const [countRow] = await db
       .select({ count: sql<number>`count(*)::int` })
       .from(vehicles)
@@ -79,11 +81,22 @@ export class VehicleRepository implements IVehicleRepository {
   }
 
   public async findVehicleBySlug(slug: string): Promise<VehicleRecord | null> {
+    return this.findVehicleBySlugInternal(slug, false);
+  }
+
+  private async findVehicleBySlugInternal(
+    slug: string,
+    includeNonApproved: boolean
+  ): Promise<VehicleRecord | null> {
     const db = this.database.getDb();
     const [row] = await db
       .select()
       .from(vehicles)
-      .where(eq(vehicles.slug, slug))
+      .where(
+        includeNonApproved
+          ? eq(vehicles.slug, slug)
+          : and(eq(vehicles.slug, slug), eq(vehicles.status, "approved"))
+      )
       .limit(1);
 
     if (!row) return null;
@@ -101,7 +114,12 @@ export class VehicleRepository implements IVehicleRepository {
       db
         .select({ id: vehicles.id })
         .from(vehicles)
-        .where(eq(vehicles.recommendedModShopPinId, pinId)),
+        .where(
+          and(
+            eq(vehicles.recommendedModShopPinId, pinId),
+            eq(vehicles.status, "approved")
+          )
+        ),
     ]);
 
     const vehicleIds = Array.from(
@@ -115,7 +133,7 @@ export class VehicleRepository implements IVehicleRepository {
     const rows = await db
       .select()
       .from(vehicles)
-      .where(inArray(vehicles.id, vehicleIds))
+      .where(and(inArray(vehicles.id, vehicleIds), eq(vehicles.status, "approved")))
       .orderBy(asc(vehicles.manufacturer), asc(vehicles.modelName));
 
     return this.hydrateVehicles(rows);
@@ -126,9 +144,101 @@ export class VehicleRepository implements IVehicleRepository {
       .getDb()
       .select({ id: vehicles.id })
       .from(vehicles)
-      .where(eq(vehicles.id, vehicleId))
+      .where(and(eq(vehicles.id, vehicleId), eq(vehicles.status, "approved")))
       .limit(1);
     return Boolean(row);
+  }
+
+  public async createVehicle(
+    input: CreateVehicleRepoInput
+  ): Promise<VehicleRecord> {
+    const createdSlug = await this.database.withTransaction(async (tx) => {
+      const now = Date.now();
+      const [created] = await tx
+        .insert(vehicles)
+        .values({
+          slug: input.slug,
+          manufacturer: input.manufacturer,
+          modelName: input.modelName,
+          vehicleClass: input.vehicleClass,
+          acquisitionMethod: input.acquisitionMethod,
+          priceUsd: input.priceUsd ?? null,
+          topSpeedMph: input.topSpeedMph ?? null,
+          accelerationScore: input.accelerationScore ?? null,
+          handlingScore: input.handlingScore ?? null,
+          keyClonerRequired: input.keyClonerRequired,
+          wainkCompatible: input.wainkCompatible,
+          recommendedModShopPinId: input.recommendedModShopPinId ?? null,
+          imageUrl: input.imageUrl ?? null,
+          descriptionPt: input.descriptionPt,
+          descriptionEn: input.descriptionEn ?? null,
+          authorUserId: input.authorUserId,
+          verified: input.verified,
+          status: input.status,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning();
+
+      if (!created) {
+        throw new Error("Failed to insert vehicle.");
+      }
+
+      if (input.locations.length > 0) {
+        await tx.insert(vehicleLocations).values(
+          input.locations.map((loc) => ({
+            vehicleId: created.id,
+            pinId: loc.pinId,
+            spawnType: loc.spawnType,
+            conditionPt: loc.conditionPt ?? null,
+            conditionEn: loc.conditionEn ?? null,
+            createdAt: now,
+          }))
+        );
+      }
+
+      return created.slug;
+    });
+
+    const reloaded = await this.findVehicleBySlugInternal(createdSlug, true);
+    if (!reloaded) {
+      throw new Error("Created vehicle could not be reloaded.");
+    }
+    return reloaded;
+  }
+
+  public async listVehiclesByStatus(
+    status: "pending" | "approved" | "rejected"
+  ): Promise<VehicleRecord[]> {
+    const rows = await this.database
+      .getDb()
+      .select()
+      .from(vehicles)
+      .where(eq(vehicles.status, status))
+      .orderBy(desc(vehicles.createdAt), desc(vehicles.id))
+      .limit(100);
+
+    return this.hydrateVehicles(rows);
+  }
+
+  public async reviewVehicle(
+    id: number,
+    decision: "approved" | "rejected"
+  ): Promise<VehicleRecord | null> {
+    const [updated] = await this.database
+      .getDb()
+      .update(vehicles)
+      .set({
+        status: decision,
+        verified: decision === "approved",
+        updatedAt: Date.now(),
+      })
+      .where(eq(vehicles.id, id))
+      .returning();
+
+    if (!updated) return null;
+    const hydrated = await this.hydrateVehicles([updated]);
+    return hydrated[0] ?? null;
   }
 
   public async listUserGarage(userId: number): Promise<GarageEntryRecord[]> {
@@ -209,7 +319,15 @@ export class VehicleRepository implements IVehicleRepository {
       )
     );
 
-    const [locRows, modShopRows] = await Promise.all([
+    const authorIds = Array.from(
+      new Set(
+        rows
+          .map((r) => r.authorUserId)
+          .filter((id): id is number => typeof id === "number")
+      )
+    );
+
+    const [locRows, modShopRows, authorRows] = await Promise.all([
       db
         .select({
           id: vehicleLocations.id,
@@ -239,9 +357,19 @@ export class VehicleRepository implements IVehicleRepository {
             .from(pins)
             .where(inArray(pins.id, modShopIds))
         : Promise.resolve([]),
+      authorIds.length > 0
+        ? db
+            .select({
+              id: users.id,
+              username: users.username,
+            })
+            .from(users)
+            .where(inArray(users.id, authorIds))
+        : Promise.resolve([]),
     ]);
 
     const modShopById = new Map(modShopRows.map((p) => [p.id, p]));
+    const authorById = new Map(authorRows.map((u) => [u.id, u.username]));
     const locsByVehicleId = new Map<number, VehicleLocationRecord[]>();
 
     for (const loc of locRows) {
@@ -267,6 +395,9 @@ export class VehicleRepository implements IVehicleRepository {
         : undefined;
       return {
         ...row,
+        authorUsername: row.authorUserId
+          ? (authorById.get(row.authorUserId) ?? null)
+          : null,
         recommendedModShopPinSlug: modShop?.slug ?? null,
         recommendedModShopTitlePt: modShop?.titlePt ?? null,
         locations: locsByVehicleId.get(row.id) ?? [],

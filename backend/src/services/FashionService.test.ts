@@ -28,7 +28,13 @@ const moderatorActor: AuthenticatedUser = {
   roleId: 5,
   roleCode: "moderator",
   roleWeight: 80,
-  permissions: ["fashion:moderate", "outfits:create", "outfits:vote"],
+  permissions: [
+    "moderation:review",
+    "fashion:moderate",
+    "outfits:moderate",
+    "outfits:create",
+    "outfits:vote",
+  ],
   sessionId: 2,
   sessionUuid: "sess-2",
 };
@@ -83,33 +89,67 @@ describe("FashionService", () => {
     ).rejects.toThrowError(ValidationError);
 
     const chosen = approvedItems.slice(0, 2);
-    const expectedTotal = chosen.reduce((acc, item) => acc + item.priceUsd, 0);
+    const expectedTotal = chosen.reduce((acc, item) => acc + item.priceUsd, 0) + 220;
 
-    const created = await service.createOutfit({
+    // Regular member creating outfit with custom store piece enters pending moderation
+    const pendingOutfit = await service.createOutfit({
       characterCode: "lucia",
       titlePt: "Visual Neon Leonida",
       styleTag: "streetwear",
       items: chosen.map((item) => ({ storeItemId: item.id })),
+      customItems: [
+        {
+          storePinSlug: "gps-clothing-3",
+          slotCode: "accessory",
+          namePt: "Corrente Vice Neon",
+          priceUsd: 220,
+        },
+      ],
       actor: memberActor,
     });
-    expect(created.totalPriceUsd).toBe(expectedTotal);
-    expect(created.shoppingStops.length).toBeGreaterThanOrEqual(1);
+    expect(pendingOutfit.totalPriceUsd).toBe(expectedTotal);
+    expect(pendingOutfit.status).toBe("pending");
+    expect(pendingOutfit.verified).toBe(false);
+    expect(pendingOutfit.shoppingStops.length).toBeGreaterThanOrEqual(1);
 
-    const voteOn = await service.toggleVote(created.slug, memberActor.id);
+    // Pending outfit is hidden from public catalog until moderator approves it
+    await expect(service.getOutfitBySlug(pendingOutfit.slug)).rejects.toThrowError(
+      NotFoundError
+    );
+
+    const modQueue = await service.listOutfitsForModeration("pending");
+    expect(modQueue.some((o) => o.id === pendingOutfit.id)).toBe(true);
+
+    const approvedByMod = await service.reviewOutfit(pendingOutfit.id, "approved");
+    expect(approvedByMod.status).toBe("approved");
+    expect(approvedByMod.verified).toBe(true);
+
+    // Staff/moderator creates an outfit -> published & verified immediately without approval
+    const staffOutfit = await service.createOutfit({
+      characterCode: "lucia",
+      titlePt: "Look Oficial da Equipe",
+      styleTag: "luxury",
+      items: chosen.map((item) => ({ storeItemId: item.id })),
+      actor: moderatorActor,
+    });
+    expect(staffOutfit.status).toBe("approved");
+    expect(staffOutfit.verified).toBe(true);
+
+    const voteOn = await service.toggleVote(pendingOutfit.slug, memberActor.id);
     expect(voteOn.voted).toBe(true);
     expect(voteOn.votesCount).toBe(2);
 
-    const voteOff = await service.toggleVote(created.slug, memberActor.id);
+    const voteOff = await service.toggleVote(pendingOutfit.slug, memberActor.id);
     expect(voteOff.voted).toBe(false);
     expect(voteOff.votesCount).toBe(1);
 
-    const saved = await service.saveOutfit(created.slug, memberActor.id);
+    const saved = await service.saveOutfit(pendingOutfit.slug, memberActor.id);
     expect(saved.saved).toBe(true);
     expect(saved.savesCount).toBe(1);
 
     const myOutfits = await service.listUserOutfits(memberActor.id);
-    expect(myOutfits.created.some((o) => o.slug === created.slug)).toBe(true);
-    expect(myOutfits.saved.some((o) => o.slug === created.slug)).toBe(true);
+    expect(myOutfits.created.some((o) => o.slug === pendingOutfit.slug)).toBe(true);
+    expect(myOutfits.saved.some((o) => o.slug === pendingOutfit.slug)).toBe(true);
   });
 
   it("handles store item moderation status and missing pin errors", async () => {

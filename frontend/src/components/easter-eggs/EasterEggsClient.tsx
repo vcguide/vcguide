@@ -9,6 +9,7 @@ import {
   Eye,
   EyeOff,
   MapPin,
+  Plus,
   Route,
   Search,
   Sparkles,
@@ -19,6 +20,7 @@ import { useRouter } from "next/navigation";
 import React, { useMemo, useState } from "react";
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
+import { EasterEggSubmitModal } from "@/components/easter-eggs/EasterEggSubmitModal";
 import { useTranslation } from "@/context/TranslationContext";
 import { telemetry } from "@/services/analytics/TelemetryClient";
 import { easterEggApi } from "@/services/api/clients";
@@ -29,6 +31,7 @@ import type {
   EasterEggGuideSummaryDto,
   EasterEggsMetaDto,
 } from "@/types/catalog";
+import { canAutoApproveClient } from "@/utils/staffPermissions";
 
 interface EasterEggsClientProps {
   initialMeta: EasterEggsMetaDto;
@@ -43,6 +46,12 @@ export function EasterEggsClient({
   const router = useRouter();
   const queryClient = useQueryClient();
   const token = useAuthStore((s) => s.token);
+  const role = useAuthStore((s) => s.role);
+  const user = useAuthStore((s) => s.user);
+  const isStaffAutoApprove = canAutoApproveClient(
+    (role ?? user?.role)?.permissions,
+    "easter_eggs:moderate"
+  );
 
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>("all");
@@ -52,7 +61,15 @@ export function EasterEggsClient({
     () => new Set()
   );
   const [busyStepId, setBusyStepId] = useState<number | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submitOpen, setSubmitOpen] = useState(false);
+  const [extraDetailsMap, setExtraDetailsMap] = useState<
+    Record<string, EasterEggGuideDetailDto>
+  >({});
+  const [loadingSlug, setLoadingSlug] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{
+    kind: "success" | "info" | "error";
+    text: string;
+  } | null>(null);
 
   const fallbackDetailMap = useMemo(
     () => new Map(initialGuides.map((g) => [g.slug, g])),
@@ -141,12 +158,27 @@ export function EasterEggsClient({
     });
   };
 
+  const handleLoadGuideSteps = async (slug: string) => {
+    setLoadingSlug(slug);
+    try {
+      const detail = await easterEggApi.getGuideBySlug(slug);
+      setExtraDetailsMap((prev) => ({ ...prev, [slug]: detail }));
+    } catch (err) {
+      setFeedback({
+        kind: "error",
+        text: ErrorMapper.normalize(err, t).message,
+      });
+    } finally {
+      setLoadingSlug(null);
+    }
+  };
+
   const handleToggleStep = async (guideId: number, stepId: number) => {
     if (!token) {
       router.push("/?auth=login");
       return;
     }
-    setErrorMsg(null);
+    setFeedback(null);
     const done = completedStepIds.has(stepId);
     setBusyStepId(stepId);
     try {
@@ -167,7 +199,10 @@ export function EasterEggsClient({
         queryKey: ["my-easter-eggs", token],
       });
     } catch (err) {
-      setErrorMsg(ErrorMapper.normalize(err, t).message);
+      setFeedback({
+        kind: "error",
+        text: ErrorMapper.normalize(err, t).message,
+      });
     } finally {
       setBusyStepId(null);
     }
@@ -198,30 +233,55 @@ export function EasterEggsClient({
             </p>
           </div>
 
-          <button
-            type="button"
-            aria-pressed={revealAllSpoilers}
-            onClick={() => setRevealAllSpoilers((prev) => !prev)}
-            className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-bold transition ${
-              revealAllSpoilers
-                ? "border-purple-400 bg-purple-500/25 text-purple-200"
-                : "border-white/20 bg-[#141026]/80 text-white/80 hover:bg-white/10"
-            }`}
-          >
-            {revealAllSpoilers ? (
-              <EyeOff className="size-4" />
-            ) : (
-              <Eye className="size-4" />
-            )}
-            {revealAllSpoilers
-              ? t("ui.easter_eggs.hide_spoilers", "Ocultar Spoilers")
-              : t("ui.easter_eggs.reveal_all_spoilers", "Revelar Todos os Spoilers")}
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              aria-pressed={revealAllSpoilers}
+              onClick={() => setRevealAllSpoilers((prev) => !prev)}
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-bold transition ${
+                revealAllSpoilers
+                  ? "border-purple-400 bg-purple-500/25 text-purple-200"
+                  : "border-white/20 bg-[#141026]/80 text-white/80 hover:bg-white/10"
+              }`}
+            >
+              {revealAllSpoilers ? (
+                <EyeOff className="size-4" />
+              ) : (
+                <Eye className="size-4" />
+              )}
+              {revealAllSpoilers
+                ? t("ui.easter_eggs.hide_spoilers", "Ocultar Spoilers")
+                : t("ui.easter_eggs.reveal_all_spoilers", "Revelar Todos os Spoilers")}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (!token) {
+                  router.push("/?auth=login");
+                  return;
+                }
+                setSubmitOpen(true);
+              }}
+              className="font-gta inline-flex cursor-pointer items-center gap-1.5 rounded bg-purple-500 px-4 py-2 text-xs font-extrabold tracking-wider text-white uppercase shadow-lg transition hover:bg-purple-400"
+            >
+              <Plus className="size-4" />
+              {t("ui.easter_eggs.submit_btn", "Enviar Easter Egg")}
+            </button>
+          </div>
         </div>
 
-        {errorMsg && (
-          <div className="mb-4 rounded border border-red-400/40 bg-red-500/15 px-4 py-2.5 text-xs font-semibold text-red-200">
-            {errorMsg}
+        {feedback && (
+          <div
+            className={`mb-4 rounded border px-4 py-2.5 text-xs font-semibold ${
+              feedback.kind === "error"
+                ? "border-red-400/40 bg-red-500/15 text-red-200"
+                : feedback.kind === "info"
+                  ? "border-purple-400/40 bg-purple-500/15 text-purple-200"
+                  : "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
+            }`}
+          >
+            {feedback.text}
           </div>
         )}
 
@@ -303,7 +363,8 @@ export function EasterEggsClient({
         {/* Guides List */}
         <div className="flex flex-col gap-5">
           {filteredGuides.map((summary) => {
-            const detail = fallbackDetailMap.get(summary.slug);
+            const detail =
+              extraDetailsMap[summary.slug] ?? fallbackDetailMap.get(summary.slug);
             const steps = detail?.steps ?? [];
             const cat = catMeta(summary.categoryCode);
             const diff = diffMeta(summary.difficulty);
@@ -374,6 +435,11 @@ export function EasterEggsClient({
                     <h2 className="font-gta text-xl font-extrabold tracking-wide text-white uppercase">
                       {title}
                     </h2>
+                    {summary.authorUsername && (
+                      <div className="mt-0.5 text-[11px] text-white/55">
+                        {t("ui.social.author_prefix", "por")} @{summary.authorUsername}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -402,6 +468,17 @@ export function EasterEggsClient({
                 <p className="text-xs leading-relaxed text-white/80">
                   {summaryText}
                 </p>
+
+                {summary.coverImageUrl && !summary.spoilerWarning && (
+                  <div className="mt-3 overflow-hidden rounded-lg border border-white/10 bg-black/40">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={summary.coverImageUrl}
+                      alt={title}
+                      className="max-h-56 w-full object-cover"
+                    />
+                  </div>
+                )}
 
                 {/* Triggers */}
                 {(summary.triggerTimeWindow ||
@@ -484,6 +561,31 @@ export function EasterEggsClient({
                       </div>
                     )}
 
+                    {summary.coverImageUrl && summary.spoilerWarning && (
+                      <div className="overflow-hidden rounded-lg border border-white/10 bg-black/40">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={summary.coverImageUrl}
+                          alt={title}
+                          className="max-h-56 w-full object-cover"
+                        />
+                      </div>
+                    )}
+
+                    {steps.length === 0 && summary.stepsCount > 0 ? (
+                      <div className="rounded-lg border border-dashed border-purple-400/35 bg-black/30 p-3 text-center">
+                        <button
+                          type="button"
+                          disabled={loadingSlug === summary.slug}
+                          onClick={() => void handleLoadGuideSteps(summary.slug)}
+                          className="cursor-pointer rounded border border-purple-400/45 bg-purple-500/20 px-3.5 py-1.5 text-xs font-bold text-purple-200 hover:bg-purple-500/35 disabled:opacity-50"
+                        >
+                          {loadingSlug === summary.slug
+                            ? t("ui.common.loading", "Carregando...")
+                            : `${summary.stepsCount} passo(s) — Carregar guia`}
+                        </button>
+                      </div>
+                    ) : (
                     <ol className="grid gap-2 md:grid-cols-2">
                       {steps.map((step) => {
                         const done = completedStepIds.has(step.id);
@@ -554,6 +656,7 @@ export function EasterEggsClient({
                         );
                       })}
                     </ol>
+                    )}
 
                     {(summary.rewardDescriptionPt ||
                       summary.rewardDescriptionEn) && (
@@ -576,6 +679,28 @@ export function EasterEggsClient({
           })}
         </div>
       </main>
+
+      {token && (
+        <EasterEggSubmitModal
+          open={submitOpen}
+          meta={initialMeta}
+          token={token}
+          isStaffAutoApprove={isStaffAutoApprove}
+          onClose={() => setSubmitOpen(false)}
+          onCreated={(created) => {
+            if (created.status === "approved") {
+              setExtraDetailsMap((prev) => ({
+                ...prev,
+                [created.slug]: created,
+              }));
+            }
+            void queryClient.invalidateQueries({
+              queryKey: ["easter-eggs-catalog"],
+            });
+          }}
+          onNotify={(kind, text) => setFeedback({ kind, text })}
+        />
+      )}
 
       <GtaFooter />
     </div>

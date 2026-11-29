@@ -832,7 +832,12 @@ export const vehicles = pgTable(
     imageUrl: text("image_url"),
     descriptionPt: text("description_pt").notNull(),
     descriptionEn: text("description_en"),
+    authorUserId: bigint("author_user_id", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
     verified: boolean("verified").notNull().default(false),
+    status: varchar("status", { length: 20 }).notNull().default("approved"),
     createdAt: bigint("created_at", { mode: "number" })
       .notNull()
       .default(epochMsNowDefault),
@@ -865,9 +870,15 @@ export const vehicles = pgTable(
       "chk_vehicles_handling",
       sql`${table.handlingScore} IS NULL OR (${table.handlingScore} >= 1 AND ${table.handlingScore} <= 100)`
     ),
+    check(
+      "chk_vehicles_status",
+      sql`${table.status} IN ('pending', 'approved', 'rejected')`
+    ),
     index("idx_vehicles_class").on(table.vehicleClass),
     index("idx_vehicles_method").on(table.acquisitionMethod),
     index("idx_vehicles_mod_shop").on(table.recommendedModShopPinId),
+    index("idx_vehicles_status").on(table.status),
+    index("idx_vehicles_author_id").on(table.authorUserId),
   ]
 );
 
@@ -943,6 +954,11 @@ export const easterEggGuides = pgTable(
     chapterRequirementEn: varchar("chapter_requirement_en", { length: 140 }),
     rewardDescriptionPt: text("reward_description_pt"),
     rewardDescriptionEn: text("reward_description_en"),
+    coverImageUrl: text("cover_image_url"),
+    authorUserId: bigint("author_user_id", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
     spoilerWarning: boolean("spoiler_warning").notNull().default(false),
     verified: boolean("verified").notNull().default(false),
     status: varchar("status", { length: 20 }).notNull().default("approved"),
@@ -971,6 +987,7 @@ export const easterEggGuides = pgTable(
       table.categoryCode,
       table.difficulty
     ),
+    index("idx_easter_egg_guides_author_id").on(table.authorUserId),
   ]
 );
 

@@ -28,7 +28,11 @@ import {
 import {
   type EasterEggController,
   EasterEggGuideIdParamSchema,
+  EasterEggModerationIdParamSchema,
   EasterEggStepParamsSchema,
+  ModerationEasterEggQuerySchema,
+  ReviewEasterEggGuideBodySchema,
+  SubmitEasterEggGuideBodySchema,
   SubmitEasterEggStepBodySchema,
 } from "../controllers/EasterEggController.js";
 import {
@@ -43,7 +47,11 @@ import {
 import {
   AddGarageBodySchema,
   GarageVehicleIdParamSchema,
+  ModerationVehicleQuerySchema,
+  ReviewVehicleBodySchema,
+  SubmitVehicleBodySchema,
   type VehicleController,
+  VehicleModerationIdParamSchema,
 } from "../controllers/VehicleController.js";
 import {
   type ChecklistController,
@@ -1434,7 +1442,99 @@ export function registerPrivateRoutes(
     fashionController.reviewStoreItem
   );
 
+  app.get(
+    "/v1/admin/outfits",
+    {
+      preHandler: [authGuard.requirePermission("outfits:moderate")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Lista outfits pendentes ou revisados para moderação",
+        security: [{ bearerAuth: [] }],
+        querystring: zodToOpenApi(ModerationFashionQuerySchema),
+        response: {
+          200: apiEnvelopeSchema("Fila de outfits"),
+          ...errorResponses(400, 401, 403),
+        },
+      },
+    },
+    fashionController.listModerationOutfits
+  );
+
+  app.post<{ Params: { id: string } }>(
+    "/v1/admin/outfits/:id/review",
+    {
+      preHandler: [authGuard.requirePermission("outfits:moderate")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Aprova ou rejeita um outfit enviado pela comunidade",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(FashionItemIdParamSchema),
+        body: zodToOpenApi(ReviewFashionItemBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Outfit revisado"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    fashionController.reviewOutfit
+  );
+
   /* --- Vehicles & Garage (Privado) --- */
+  app.post(
+    "/v1/vehicles",
+    {
+      preHandler: [authGuard.requirePermission("vehicles:submit")],
+      schema: {
+        tags: ["Veículos & Garagem"],
+        summary: "Envia um veículo para o catálogo de Leonida (auto-aprovado para equipe)",
+        security: [{ bearerAuth: [] }],
+        headers: idempotencyHeaderDoc,
+        body: zodToOpenApi(SubmitVehicleBodySchema),
+        response: {
+          201: apiEnvelopeSchema("Veículo enviado"),
+          ...errorResponses(400, 401, 403, 404, 429),
+        },
+      },
+    },
+    vehicleController.submitVehicle
+  );
+
+  app.get(
+    "/v1/admin/vehicles",
+    {
+      preHandler: [authGuard.requirePermission("vehicles:moderate")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Lista veículos pendentes ou revisados para moderação",
+        security: [{ bearerAuth: [] }],
+        querystring: zodToOpenApi(ModerationVehicleQuerySchema),
+        response: {
+          200: apiEnvelopeSchema("Fila de veículos"),
+          ...errorResponses(400, 401, 403),
+        },
+      },
+    },
+    vehicleController.listModerationVehicles
+  );
+
+  app.post<{ Params: { id: string } }>(
+    "/v1/admin/vehicles/:id/review",
+    {
+      preHandler: [authGuard.requirePermission("vehicles:moderate")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Aprova ou rejeita um veículo enviado pela comunidade",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(VehicleModerationIdParamSchema),
+        body: zodToOpenApi(ReviewVehicleBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Veículo revisado"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    vehicleController.reviewVehicle
+  );
   app.get(
     "/v1/me/garage",
     {
@@ -1562,5 +1662,61 @@ export function registerPrivateRoutes(
       },
     },
     easterEggController.submitStep
+  );
+
+  app.post(
+    "/v1/easter-eggs",
+    {
+      preHandler: [authGuard.requirePermission("easter_eggs:submit")],
+      schema: {
+        tags: ["Easter Eggs & Guias"],
+        summary: "Envia um guia completo de Easter Egg com passo a passo",
+        security: [{ bearerAuth: [] }],
+        headers: idempotencyHeaderDoc,
+        body: zodToOpenApi(SubmitEasterEggGuideBodySchema),
+        response: {
+          201: apiEnvelopeSchema("Easter Egg enviado"),
+          ...errorResponses(400, 401, 403, 404, 429),
+        },
+      },
+    },
+    easterEggController.submitGuide
+  );
+
+  app.get(
+    "/v1/admin/easter-eggs",
+    {
+      preHandler: [authGuard.requirePermission("easter_eggs:moderate")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Lista guias de Easter Eggs pendentes ou revisados para moderação",
+        security: [{ bearerAuth: [] }],
+        querystring: zodToOpenApi(ModerationEasterEggQuerySchema),
+        response: {
+          200: apiEnvelopeSchema("Fila de Easter Eggs"),
+          ...errorResponses(400, 401, 403),
+        },
+      },
+    },
+    easterEggController.listModerationGuides
+  );
+
+  app.post<{ Params: { id: string } }>(
+    "/v1/admin/easter-eggs/:id/review",
+    {
+      preHandler: [authGuard.requirePermission("easter_eggs:moderate")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Aprova ou rejeita um guia de Easter Egg enviado pela comunidade",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(EasterEggModerationIdParamSchema),
+        body: zodToOpenApi(ReviewEasterEggGuideBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Easter Egg revisado"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    easterEggController.reviewGuide
   );
 }

@@ -695,8 +695,26 @@ export interface IFashionService {
       notesPt?: string | null;
       notesEn?: string | null;
     }>;
+    customItems?: Array<{
+      storePinSlug: string;
+      slotCode: string;
+      namePt: string;
+      nameEn?: string | null;
+      brandName?: string | null;
+      priceUsd: number;
+      colorNamePt?: string | null;
+      notesPt?: string | null;
+      notesEn?: string | null;
+    }>;
     actor: AuthenticatedUser;
   }): Promise<OutfitDetailWithStopsDto>;
+  listOutfitsForModeration(
+    status?: "pending" | "approved" | "rejected"
+  ): Promise<OutfitRecord[]>;
+  reviewOutfit(
+    id: number,
+    decision: "approved" | "rejected"
+  ): Promise<OutfitRecord>;
   toggleVote(
     slug: string,
     actorId: number
@@ -742,6 +760,36 @@ export interface IVehicleService {
   listVehicles(query: VehicleListQuery): Promise<PaginatedResult<VehicleRecord>>;
   getVehicleBySlug(slug: string): Promise<VehicleRecord>;
   listVehiclesByPinSlug(pinSlug: string): Promise<VehicleRecord[]>;
+  submitVehicle(input: {
+    manufacturer: string;
+    modelName: string;
+    vehicleClass: string;
+    acquisitionMethod: string;
+    priceUsd?: number | null;
+    topSpeedMph?: number | null;
+    accelerationScore?: number | null;
+    handlingScore?: number | null;
+    keyClonerRequired: boolean;
+    wainkCompatible: boolean;
+    recommendedModShopPinSlug?: string | null;
+    imageUrl?: string | null;
+    descriptionPt: string;
+    descriptionEn?: string | null;
+    locations: Array<{
+      pinSlug: string;
+      spawnType: string;
+      conditionPt?: string | null;
+      conditionEn?: string | null;
+    }>;
+    actor: AuthenticatedUser;
+  }): Promise<VehicleRecord>;
+  listVehiclesForModeration(
+    status?: "pending" | "approved" | "rejected"
+  ): Promise<VehicleRecord[]>;
+  reviewVehicle(
+    id: number,
+    decision: "approved" | "rejected"
+  ): Promise<VehicleRecord>;
   listUserGarage(userId: number): Promise<GarageEntryRecord[]>;
   addToGarage(
     userId: number,
@@ -758,6 +806,41 @@ export interface IEasterEggService {
   ): Promise<PaginatedResult<EasterEggGuideSummaryRecord>>;
   getGuideBySlug(slug: string): Promise<EasterEggGuideDetailRecord>;
   getGuideByPinSlug(pinSlug: string): Promise<EasterEggGuideDetailRecord>;
+  submitGuide(input: {
+    pinSlug: string;
+    categoryCode: string;
+    difficulty: string;
+    titlePt: string;
+    titleEn?: string | null;
+    summaryPt: string;
+    summaryEn?: string | null;
+    triggerTimeWindow?: string | null;
+    triggerWeather?: string | null;
+    chapterRequirementPt?: string | null;
+    chapterRequirementEn?: string | null;
+    rewardDescriptionPt?: string | null;
+    rewardDescriptionEn?: string | null;
+    coverImageUrl?: string | null;
+    spoilerWarning?: boolean;
+    steps: Array<{
+      titlePt: string;
+      titleEn?: string | null;
+      instructionPt: string;
+      instructionEn?: string | null;
+      actionVerb?: string;
+      requiredItemPt?: string | null;
+      requiredItemEn?: string | null;
+      pinSlug?: string | null;
+    }>;
+    actor: AuthenticatedUser;
+  }): Promise<EasterEggGuideDetailRecord>;
+  listGuidesForModeration(
+    status?: "pending" | "approved" | "rejected"
+  ): Promise<EasterEggGuideSummaryRecord[]>;
+  reviewGuide(
+    id: number,
+    decision: "approved" | "rejected"
+  ): Promise<EasterEggGuideSummaryRecord>;
   listUserProgress(userId: number): Promise<UserEasterEggStepProgressRecord[]>;
   markStepCompleted(
     userId: number,

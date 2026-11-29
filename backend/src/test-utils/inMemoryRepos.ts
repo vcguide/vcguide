@@ -140,7 +140,9 @@ export function createInMemoryAuthDeps() {
         "outfits:create",
         "outfits:vote",
         "vehicles:track",
+        "vehicles:submit",
         "easter_eggs:track",
+        "easter_eggs:submit",
         "easter_eggs:submit_step",
       ],
       isSystem: true,
@@ -1518,6 +1520,58 @@ export function createInMemoryFashionRepo(
           notesEn: piece.notesEn ?? null,
         });
       }
+      if (input.customItems) {
+        let sortOrder = hydratedItems.length + 1;
+        for (const custom of input.customItems) {
+          const pinInfo = Array.from(pinBySlug.values()).find(
+            (p) => p.id === custom.storePinId
+          );
+          const createdItem: StoreItemRecord = {
+            id: nextItemId++,
+            slug: custom.slug,
+            storePinId: custom.storePinId,
+            storePinSlug: pinInfo?.slug ?? String(custom.storePinId),
+            storePinTitlePt: pinInfo?.titlePt ?? "",
+            characterCode: input.characterCode,
+            slotCode: custom.slotCode,
+            namePt: custom.namePt,
+            nameEn: custom.nameEn ?? null,
+            brandName: custom.brandName ?? null,
+            priceUsd: custom.priceUsd,
+            colorNamePt: custom.colorNamePt ?? null,
+            colorNameEn: null,
+            imageUrl: null,
+            unlockRequirementPt: null,
+            unlockRequirementEn: null,
+            status: input.status,
+            verified: input.verified,
+            submittedByUserId: input.authorUserId,
+            createdAt: ts,
+            updatedAt: ts,
+          };
+          storeItemsList.push(createdItem);
+          itemBySlug.set(createdItem.slug, createdItem);
+          hydratedItems.push({
+            id: nextOutfitItemId++,
+            storeItemId: createdItem.id,
+            itemSlug: createdItem.slug,
+            slotCode: custom.slotCode,
+            sortOrder: sortOrder++,
+            namePt: createdItem.namePt,
+            nameEn: createdItem.nameEn,
+            brandName: createdItem.brandName,
+            priceUsd: createdItem.priceUsd,
+            colorNamePt: createdItem.colorNamePt,
+            colorNameEn: null,
+            imageUrl: null,
+            storePinId: createdItem.storePinId,
+            storePinSlug: createdItem.storePinSlug,
+            storePinTitlePt: createdItem.storePinTitlePt,
+            notesPt: custom.notesPt ?? null,
+            notesEn: custom.notesEn ?? null,
+          });
+        }
+      }
       const created: OutfitDetailRecord = {
         id: nextOutfitId++,
         slug: input.slug,
@@ -1544,6 +1598,25 @@ export function createInMemoryFashionRepo(
       };
       outfitsList.unshift(created);
       return created;
+    },
+    listOutfitsByStatus: async (status) =>
+      outfitsList.filter((o) => o.status === status).map(toSummary),
+    reviewOutfit: async (id, decision) => {
+      const found = outfitsList.find((o) => o.id === id);
+      if (!found) return null;
+      const ts = Date.now();
+      found.status = decision;
+      found.verified = decision === "approved";
+      found.updatedAt = ts;
+      for (const piece of found.items) {
+        const item = storeItemsList.find((s) => s.id === piece.storeItemId);
+        if (item && item.status === "pending") {
+          item.status = decision;
+          item.verified = decision === "approved";
+          item.updatedAt = ts;
+        }
+      }
+      return toSummary(found);
     },
     toggleOutfitVote: async (slug, userId) => {
       const outfit = outfitsList.find(
@@ -1668,7 +1741,10 @@ export function createInMemoryVehicleRepo(
       imageUrl: v.imageUrl ?? null,
       descriptionPt: v.descriptionPt,
       descriptionEn: v.descriptionEn ?? null,
+      authorUserId: null,
+      authorUsername: null,
       verified: v.verified,
+      status: "approved",
       locations,
       createdAt: now,
       updatedAt: now,
@@ -1680,6 +1756,7 @@ export function createInMemoryVehicleRepo(
   return {
     listVehicles: async (query) => {
       const filtered = vehiclesList.filter((v) => {
+        if (v.status !== "approved") return false;
         if (query.vehicleClass && v.vehicleClass !== query.vehicleClass) {
           return false;
         }
@@ -1716,15 +1793,83 @@ export function createInMemoryVehicleRepo(
       };
     },
     findVehicleBySlug: async (slug) =>
-      vehiclesList.find((v) => v.slug === slug) ?? null,
+      vehiclesList.find((v) => v.slug === slug && v.status === "approved") ?? null,
     listVehiclesByPinId: async (pinId) =>
       vehiclesList.filter(
         (v) =>
-          v.recommendedModShopPinId === pinId ||
-          v.locations.some((loc) => loc.pinId === pinId)
+          v.status === "approved" &&
+          (v.recommendedModShopPinId === pinId ||
+            v.locations.some((loc) => loc.pinId === pinId))
       ),
     existsVehicleById: async (vehicleId) =>
-      vehiclesList.some((v) => v.id === vehicleId),
+      vehiclesList.some((v) => v.id === vehicleId && v.status === "approved"),
+    createVehicle: async (input) => {
+      const ts = Date.now();
+      const modShopPin = input.recommendedModShopPinId
+        ? Array.from(pinBySlug.values()).find(
+            (p) => p.id === input.recommendedModShopPinId
+          )
+        : undefined;
+      const locations = input.locations
+        .map((loc) => {
+          const pin = Array.from(pinBySlug.values()).find(
+            (p) => p.id === loc.pinId
+          );
+          if (!pin) return null;
+          return {
+            id: nextLocationId++,
+            pinId: pin.id,
+            pinSlug: pin.slug,
+            pinTitlePt: pin.titlePt,
+            regionSlug: pin.regionSlug,
+            x: pin.x,
+            y: pin.y,
+            spawnType: loc.spawnType,
+            conditionPt: loc.conditionPt ?? null,
+            conditionEn: loc.conditionEn ?? null,
+          };
+        })
+        .filter((loc): loc is NonNullable<typeof loc> => loc !== null);
+      const created: VehicleRecord = {
+        id: nextVehicleId++,
+        slug: input.slug,
+        manufacturer: input.manufacturer,
+        modelName: input.modelName,
+        vehicleClass: input.vehicleClass,
+        acquisitionMethod: input.acquisitionMethod,
+        priceUsd: input.priceUsd ?? null,
+        topSpeedMph: input.topSpeedMph ?? null,
+        accelerationScore: input.accelerationScore ?? null,
+        handlingScore: input.handlingScore ?? null,
+        keyClonerRequired: input.keyClonerRequired,
+        wainkCompatible: input.wainkCompatible,
+        recommendedModShopPinId: modShopPin?.id ?? null,
+        recommendedModShopPinSlug: modShopPin?.slug ?? null,
+        recommendedModShopTitlePt: modShopPin?.titlePt ?? null,
+        imageUrl: input.imageUrl ?? null,
+        descriptionPt: input.descriptionPt,
+        descriptionEn: input.descriptionEn ?? null,
+        authorUserId: input.authorUserId,
+        authorUsername: null,
+        verified: input.verified,
+        status: input.status,
+        locations,
+        createdAt: ts,
+        updatedAt: ts,
+      };
+      vehiclesList.unshift(created);
+      return created;
+    },
+    listVehiclesByStatus: async (status) =>
+      vehiclesList.filter((v) => v.status === status),
+    reviewVehicle: async (id, decision) => {
+      const found = vehiclesList.find((v) => v.id === id);
+      if (!found) return null;
+      found.status = decision;
+      found.verified = decision === "approved";
+      found.updatedAt = Date.now();
+      return found;
+    },
     listUserGarage: async (userId) =>
       Array.from(garageByUser.get(userId)?.values() ?? []),
     addToGarage: async (userId, vehicleId, nickname) => {
@@ -1800,6 +1945,9 @@ export function createInMemoryEasterEggRepo(
       chapterRequirementEn: g.chapterRequirementEn ?? null,
       rewardDescriptionPt: g.rewardDescriptionPt ?? null,
       rewardDescriptionEn: g.rewardDescriptionEn ?? null,
+      coverImageUrl: null,
+      authorUserId: null,
+      authorUsername: null,
       spoilerWarning: g.spoilerWarning,
       verified: g.verified,
       status: g.status,
@@ -1853,6 +2001,73 @@ export function createInMemoryEasterEggRepo(
       guidesList.find((g) => g.pinId === pinId && g.status === "approved") ?? null,
     findGuideById: async (guideId) =>
       guidesList.find((g) => g.id === guideId && g.status === "approved") ?? null,
+    createGuide: async (input) => {
+      const ts = Date.now();
+      const pin = Array.from(pinBySlug.values()).find((p) => p.id === input.pinId);
+      const guideId = nextGuideId++;
+      const steps: EasterEggStepRecord[] = input.steps.map((s, idx) => {
+        const stepPin = s.pinId
+          ? Array.from(pinBySlug.values()).find((p) => p.id === s.pinId)
+          : undefined;
+        return {
+          id: nextStepId++,
+          guideId,
+          stepOrder: idx + 1,
+          titlePt: s.titlePt,
+          titleEn: s.titleEn ?? null,
+          instructionPt: s.instructionPt,
+          instructionEn: s.instructionEn ?? null,
+          actionVerb: s.actionVerb,
+          requiredItemPt: s.requiredItemPt ?? null,
+          requiredItemEn: s.requiredItemEn ?? null,
+          pinId: s.pinId ?? null,
+          pinSlug: stepPin?.slug ?? null,
+          pinTitlePt: stepPin?.titlePt ?? null,
+          createdAt: ts,
+        };
+      });
+      const created: EasterEggGuideDetailRecord = {
+        id: guideId,
+        slug: input.slug,
+        pinId: input.pinId,
+        pinSlug: pin?.slug ?? String(input.pinId),
+        pinTitlePt: pin?.titlePt ?? "",
+        categoryCode: input.categoryCode,
+        difficulty: input.difficulty,
+        titlePt: input.titlePt,
+        titleEn: input.titleEn ?? null,
+        summaryPt: input.summaryPt,
+        summaryEn: input.summaryEn ?? null,
+        triggerTimeWindow: input.triggerTimeWindow ?? null,
+        triggerWeather: input.triggerWeather ?? null,
+        chapterRequirementPt: input.chapterRequirementPt ?? null,
+        chapterRequirementEn: input.chapterRequirementEn ?? null,
+        rewardDescriptionPt: input.rewardDescriptionPt ?? null,
+        rewardDescriptionEn: input.rewardDescriptionEn ?? null,
+        coverImageUrl: input.coverImageUrl ?? null,
+        authorUserId: input.authorUserId,
+        authorUsername: null,
+        spoilerWarning: input.spoilerWarning,
+        verified: input.verified,
+        status: input.status,
+        stepsCount: steps.length,
+        steps,
+        createdAt: ts,
+        updatedAt: ts,
+      };
+      guidesList.unshift(created);
+      return created;
+    },
+    listGuidesByStatus: async (status) =>
+      guidesList.filter((g) => g.status === status).map(toSummary),
+    reviewGuide: async (id, decision) => {
+      const found = guidesList.find((g) => g.id === id);
+      if (!found) return null;
+      found.status = decision;
+      found.verified = decision === "approved";
+      found.updatedAt = Date.now();
+      return toSummary(found);
+    },
     createStep: async (input) => {
       const guide = guidesList.find((g) => g.id === input.guideId);
       if (!guide) {

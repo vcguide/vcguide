@@ -27,7 +27,9 @@ export interface TelemetryEventPayload {
     | "outfit_view"
     | "outfit_created"
     | "vehicle_garage_toggled"
+    | "vehicle_submitted"
     | "easter_egg_step_toggled"
+    | "easter_egg_submitted"
     | "spoiler_revealed"
     | "js_error";
   categorySlug?: string | null;

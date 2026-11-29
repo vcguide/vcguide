@@ -24,6 +24,7 @@ import { useTranslation } from "@/context/TranslationContext";
 import { fashionApi } from "@/services/api/clients";
 import { ErrorMapper } from "@/services/errors/ErrorMapper";
 import { useAuthStore } from "@/store/useAuthStore";
+import { canAutoApproveClient } from "@/utils/staffPermissions";
 import type {
   FashionCharacterCode,
   FashionMetaDto,
@@ -47,6 +48,13 @@ export function OutfitsClient({
   const router = useRouter();
   const queryClient = useQueryClient();
   const token = useAuthStore((s) => s.token);
+  const role = useAuthStore((s) => s.role);
+  const user = useAuthStore((s) => s.user);
+  const effectivePermissions = (role ?? user?.role)?.permissions;
+  const isStaffAutoApprove = canAutoApproveClient(
+    effectivePermissions,
+    "outfits:moderate"
+  );
 
   const [query, setQuery] = useState("");
   const [character, setCharacter] = useState<"all" | FashionCharacterCode>("all");
@@ -163,8 +171,8 @@ export function OutfitsClient({
       sort === "recent"
         ? b.createdAt - a.createdAt || b.id - a.id
         : Number(b.featured) - Number(a.featured) ||
-          b.votesCount - a.votesCount ||
-          b.createdAt - a.createdAt
+        b.votesCount - a.votesCount ||
+        b.createdAt - a.createdAt
     );
   }, [outfits, character, styleFilter, query, sort]);
 
@@ -259,11 +267,10 @@ export function OutfitsClient({
 
         {feedback && (
           <div
-            className={`mb-4 rounded border px-4 py-2.5 text-xs font-semibold ${
-              feedback.kind === "error"
+            className={`mb-4 rounded border px-4 py-2.5 text-xs font-semibold ${feedback.kind === "error"
                 ? "border-red-400/40 bg-red-500/15 text-red-200"
                 : "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
-            }`}
+              }`}
           >
             {feedback.text}
           </div>
@@ -293,11 +300,10 @@ export function OutfitsClient({
                   type="button"
                   aria-pressed={character === code}
                   onClick={() => setCharacter(code)}
-                  className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold uppercase transition ${
-                    character === code
+                  className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold uppercase transition ${character === code
                       ? "bg-pink-500 text-white shadow"
                       : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
-                  }`}
+                    }`}
                 >
                   {code === "all"
                     ? t("ui.fashion.all_characters", "Todos")
@@ -326,11 +332,10 @@ export function OutfitsClient({
               <button
                 type="button"
                 onClick={() => setStyleFilter("all")}
-                className={`cursor-pointer rounded px-2.5 py-0.5 text-[11px] font-semibold transition ${
-                  styleFilter === "all"
+                className={`cursor-pointer rounded px-2.5 py-0.5 text-[11px] font-semibold transition ${styleFilter === "all"
                     ? "bg-white/20 text-white"
                     : "bg-white/5 text-white/60 hover:text-white"
-                }`}
+                  }`}
               >
                 {t("ui.fashion.all_styles", "Todos os estilos")}
               </button>
@@ -339,11 +344,10 @@ export function OutfitsClient({
                   key={tag}
                   type="button"
                   onClick={() => setStyleFilter(tag)}
-                  className={`cursor-pointer rounded px-2.5 py-0.5 text-[11px] font-semibold uppercase transition ${
-                    styleFilter === tag
+                  className={`cursor-pointer rounded px-2.5 py-0.5 text-[11px] font-semibold uppercase transition ${styleFilter === tag
                       ? "bg-pink-500/35 text-pink-200"
                       : "bg-white/5 text-white/65 hover:text-white"
-                  }`}
+                    }`}
                 >
                   {tag}
                 </button>
@@ -372,8 +376,8 @@ export function OutfitsClient({
             const routeHref =
               outfit.storePinSlugs.length > 0
                 ? `/?routeSlugs=${encodeURIComponent(
-                    outfit.storePinSlugs.join(",")
-                  )}&routeLabel=${encodeURIComponent(title)}`
+                  outfit.storePinSlugs.join(",")
+                )}&routeLabel=${encodeURIComponent(title)}`
                 : "/";
 
             return (
@@ -382,6 +386,16 @@ export function OutfitsClient({
                 className="flex flex-col justify-between rounded-xl border border-white/15 bg-[#141026]/85 p-5 shadow-xl backdrop-blur-md transition hover:border-pink-400/40"
               >
                 <div>
+                  {outfit.coverImageUrl && (
+                    <div className="mb-3 overflow-hidden rounded-lg border border-white/10 bg-black/40">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={outfit.coverImageUrl}
+                        alt={title}
+                        className="h-44 w-full object-cover"
+                      />
+                    </div>
+                  )}
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span
@@ -489,11 +503,10 @@ export function OutfitsClient({
                       type="button"
                       aria-pressed={isSaved}
                       onClick={() => void handleToggleSave(outfit.slug)}
-                      className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2.5 py-1.5 text-xs font-bold transition ${
-                        isSaved
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2.5 py-1.5 text-xs font-bold transition ${isSaved
                           ? "border-amber-400/50 bg-amber-500/20 text-amber-200"
                           : "border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
-                      }`}
+                        }`}
                     >
                       <Bookmark className="size-3.5" />
                       {outfit.savesCount}
@@ -540,10 +553,16 @@ export function OutfitsClient({
           meta={initialMeta}
           items={approvedItems}
           token={token}
+          isStaffAutoApprove={isStaffAutoApprove}
           onClose={() => setBuilderOpen(false)}
           onCreated={(created) => {
-            setExpandedSlug(created.slug);
-            void queryClient.invalidateQueries({ queryKey: ["outfits-catalog"] });
+            if (created.status === "approved") {
+              setExpandedSlug(created.slug);
+            }
+            void Promise.all([
+              queryClient.invalidateQueries({ queryKey: ["outfits-catalog"] }),
+              queryClient.invalidateQueries({ queryKey: ["fashion-items-approved"] }),
+            ]);
           }}
           onNotify={(kind, text) => setFeedback({ kind, text })}
         />

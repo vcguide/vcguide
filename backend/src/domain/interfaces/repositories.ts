@@ -1005,6 +1005,19 @@ export interface CreateStoreItemRepoInput {
   submittedByUserId: number | null;
 }
 
+export interface CreateOutfitCustomItemRepoInput {
+  slug: string;
+  storePinId: number;
+  slotCode: string;
+  namePt: string;
+  nameEn?: string | null;
+  brandName?: string | null;
+  priceUsd: number;
+  colorNamePt?: string | null;
+  notesPt?: string | null;
+  notesEn?: string | null;
+}
+
 export interface CreateOutfitRepoInput {
   slug: string;
   authorUserId: number;
@@ -1025,6 +1038,7 @@ export interface CreateOutfitRepoInput {
     notesPt?: string | null;
     notesEn?: string | null;
   }>;
+  customItems?: CreateOutfitCustomItemRepoInput[];
 }
 
 export interface IFashionRepository {
@@ -1049,6 +1063,13 @@ export interface IFashionRepository {
   listOutfits(query: OutfitListQuery): Promise<PaginatedResult<OutfitRecord>>;
   findOutfitBySlug(slug: string): Promise<OutfitDetailRecord | null>;
   createOutfit(input: CreateOutfitRepoInput): Promise<OutfitDetailRecord>;
+  listOutfitsByStatus(
+    status: "pending" | "approved" | "rejected"
+  ): Promise<OutfitRecord[]>;
+  reviewOutfit(
+    id: number,
+    decision: "approved" | "rejected"
+  ): Promise<OutfitRecord | null>;
   toggleOutfitVote(
     slug: string,
     userId: number
@@ -1114,7 +1135,10 @@ export interface VehicleRecord {
   imageUrl: string | null;
   descriptionPt: string;
   descriptionEn: string | null;
+  authorUserId: number | null;
+  authorUsername: string | null;
   verified: boolean;
+  status: string;
   locations: VehicleLocationRecord[];
   createdAt: number;
   updatedAt: number;
@@ -1136,11 +1160,46 @@ export interface GarageEntryRecord {
   ownedAt: number;
 }
 
+export interface CreateVehicleRepoInput {
+  slug: string;
+  manufacturer: string;
+  modelName: string;
+  vehicleClass: string;
+  acquisitionMethod: string;
+  priceUsd?: number | null;
+  topSpeedMph?: number | null;
+  accelerationScore?: number | null;
+  handlingScore?: number | null;
+  keyClonerRequired: boolean;
+  wainkCompatible: boolean;
+  recommendedModShopPinId?: number | null;
+  imageUrl?: string | null;
+  descriptionPt: string;
+  descriptionEn?: string | null;
+  authorUserId: number;
+  verified: boolean;
+  status: "pending" | "approved";
+  locations: Array<{
+    pinId: number;
+    spawnType: string;
+    conditionPt?: string | null;
+    conditionEn?: string | null;
+  }>;
+}
+
 export interface IVehicleRepository {
   listVehicles(query: VehicleListQuery): Promise<PaginatedResult<VehicleRecord>>;
   findVehicleBySlug(slug: string): Promise<VehicleRecord | null>;
   listVehiclesByPinId(pinId: number): Promise<VehicleRecord[]>;
   existsVehicleById(vehicleId: number): Promise<boolean>;
+  createVehicle(input: CreateVehicleRepoInput): Promise<VehicleRecord>;
+  listVehiclesByStatus(
+    status: "pending" | "approved" | "rejected"
+  ): Promise<VehicleRecord[]>;
+  reviewVehicle(
+    id: number,
+    decision: "approved" | "rejected"
+  ): Promise<VehicleRecord | null>;
   listUserGarage(userId: number): Promise<GarageEntryRecord[]>;
   addToGarage(
     userId: number,
@@ -1185,6 +1244,9 @@ export interface EasterEggGuideSummaryRecord {
   chapterRequirementEn: string | null;
   rewardDescriptionPt: string | null;
   rewardDescriptionEn: string | null;
+  coverImageUrl: string | null;
+  authorUserId: number | null;
+  authorUsername: string | null;
   spoilerWarning: boolean;
   verified: boolean;
   status: string;
@@ -1203,6 +1265,38 @@ export interface EasterEggListQuery {
   q?: string;
   limit: number;
   offset: number;
+}
+
+export interface CreateEasterEggGuideRepoInput {
+  slug: string;
+  pinId: number;
+  categoryCode: string;
+  difficulty: string;
+  titlePt: string;
+  titleEn?: string | null;
+  summaryPt: string;
+  summaryEn?: string | null;
+  triggerTimeWindow?: string | null;
+  triggerWeather?: string | null;
+  chapterRequirementPt?: string | null;
+  chapterRequirementEn?: string | null;
+  rewardDescriptionPt?: string | null;
+  rewardDescriptionEn?: string | null;
+  coverImageUrl?: string | null;
+  authorUserId: number;
+  spoilerWarning: boolean;
+  verified: boolean;
+  status: "pending" | "approved";
+  steps: Array<{
+    titlePt: string;
+    titleEn?: string | null;
+    instructionPt: string;
+    instructionEn?: string | null;
+    actionVerb: string;
+    requiredItemPt?: string | null;
+    requiredItemEn?: string | null;
+    pinId?: number | null;
+  }>;
 }
 
 export interface CreateEasterEggStepRepoInput {
@@ -1231,6 +1325,16 @@ export interface IEasterEggRepository {
   findGuideBySlug(slug: string): Promise<EasterEggGuideDetailRecord | null>;
   findGuideByPinId(pinId: number): Promise<EasterEggGuideDetailRecord | null>;
   findGuideById(guideId: number): Promise<EasterEggGuideDetailRecord | null>;
+  createGuide(
+    input: CreateEasterEggGuideRepoInput
+  ): Promise<EasterEggGuideDetailRecord>;
+  listGuidesByStatus(
+    status: "pending" | "approved" | "rejected"
+  ): Promise<EasterEggGuideSummaryRecord[]>;
+  reviewGuide(
+    id: number,
+    decision: "approved" | "rejected"
+  ): Promise<EasterEggGuideSummaryRecord | null>;
   createStep(input: CreateEasterEggStepRepoInput): Promise<EasterEggStepRecord>;
   listUserProgress(userId: number): Promise<UserEasterEggStepProgressRecord[]>;
   markStepCompleted(

@@ -23,7 +23,14 @@ import type {
   AdminUserDto,
 } from "@/services/api/AdminApiService";
 import { ApiProblemError } from "@/services/api/HttpClient";
-import { adminApi, fashionApi, mapApi, publicApi } from "@/services/api/clients";
+import {
+  adminApi,
+  easterEggApi,
+  fashionApi,
+  mapApi,
+  publicApi,
+  vehicleApi,
+} from "@/services/api/clients";
 import { useAuthStore } from "@/store/useAuthStore";
 
 type AdminTab =
@@ -152,6 +159,36 @@ export default function AdminOperationsPage() {
     queryKey: ["admin-fashion-items", statusFilter],
     queryFn: () =>
       fashionApi.listModerationStoreItems(
+        token!,
+        statusFilter as "pending" | "approved" | "rejected"
+      ),
+    enabled: isAuthorized && activeTab === "moderation",
+  });
+
+  const { data: moderationOutfits = [] } = useQuery({
+    queryKey: ["admin-outfits", statusFilter],
+    queryFn: () =>
+      fashionApi.listModerationOutfits(
+        token!,
+        statusFilter as "pending" | "approved" | "rejected"
+      ),
+    enabled: isAuthorized && activeTab === "moderation",
+  });
+
+  const { data: moderationVehicles = [] } = useQuery({
+    queryKey: ["admin-vehicles", statusFilter],
+    queryFn: () =>
+      vehicleApi.listModerationVehicles(
+        token!,
+        statusFilter as "pending" | "approved" | "rejected"
+      ),
+    enabled: isAuthorized && activeTab === "moderation",
+  });
+
+  const { data: moderationEasterEggs = [] } = useQuery({
+    queryKey: ["admin-easter-eggs", statusFilter],
+    queryFn: () =>
+      easterEggApi.listModerationGuides(
         token!,
         statusFilter as "pending" | "approved" | "rejected"
       ),
@@ -313,6 +350,81 @@ export default function AdminOperationsPage() {
       );
     } catch (err) {
       handleApiError(err, "Erro ao revisar peça.");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleReviewOutfit = async (
+    id: number,
+    decision: "approved" | "rejected"
+  ) => {
+    if (!token) return;
+    setBusyKey(`outfit-${id}`);
+    try {
+      await fashionApi.reviewOutfit(id, decision, token);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin-outfits"] }),
+        queryClient.invalidateQueries({ queryKey: ["outfits-catalog"] }),
+      ]);
+      notify(
+        "ok",
+        decision === "approved"
+          ? `Outfit #${id} aprovado e publicado.`
+          : `Outfit #${id} rejeitado.`
+      );
+    } catch (err) {
+      handleApiError(err, "Erro ao revisar outfit.");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleReviewVehicle = async (
+    id: number,
+    decision: "approved" | "rejected"
+  ) => {
+    if (!token) return;
+    setBusyKey(`vehicle-${id}`);
+    try {
+      await vehicleApi.reviewVehicle(id, decision, token);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin-vehicles"] }),
+        queryClient.invalidateQueries({ queryKey: ["vehicles-catalog"] }),
+      ]);
+      notify(
+        "ok",
+        decision === "approved"
+          ? `Veículo #${id} aprovado e publicado.`
+          : `Veículo #${id} rejeitado.`
+      );
+    } catch (err) {
+      handleApiError(err, "Erro ao revisar veículo.");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleReviewEasterEgg = async (
+    id: number,
+    decision: "approved" | "rejected"
+  ) => {
+    if (!token) return;
+    setBusyKey(`easteregg-${id}`);
+    try {
+      await easterEggApi.reviewGuide(id, decision, token);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin-easter-eggs"] }),
+        queryClient.invalidateQueries({ queryKey: ["easter-eggs-catalog"] }),
+      ]);
+      notify(
+        "ok",
+        decision === "approved"
+          ? `Easter Egg #${id} aprovado e publicado.`
+          : `Easter Egg #${id} rejeitado.`
+      );
+    } catch (err) {
+      handleApiError(err, "Erro ao revisar Easter Egg.");
     } finally {
       setBusyKey(null);
     }
@@ -623,6 +735,9 @@ export default function AdminOperationsPage() {
             statusFilter={statusFilter}
             submissions={subsPaged?.submissions ?? []}
             fashionItems={fashionModerationItems}
+            outfits={moderationOutfits}
+            vehicles={moderationVehicles}
+            easterEggGuides={moderationEasterEggs}
             pagination={subsPaged?.pagination}
             isLoading={loadingSubs}
             busyKey={busyKey}
@@ -638,6 +753,15 @@ export default function AdminOperationsPage() {
             onReview={(id, decision) => void handleReview(id, decision)}
             onReviewFashionItem={(id, decision) =>
               void handleReviewFashionItem(id, decision)
+            }
+            onReviewOutfit={(id, decision) =>
+              void handleReviewOutfit(id, decision)
+            }
+            onReviewVehicle={(id, decision) =>
+              void handleReviewVehicle(id, decision)
+            }
+            onReviewEasterEgg={(id, decision) =>
+              void handleReviewEasterEgg(id, decision)
             }
           />
         )}

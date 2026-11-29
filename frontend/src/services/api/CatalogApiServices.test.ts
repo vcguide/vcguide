@@ -137,4 +137,106 @@ describe("Catalog API Services (Fashion, Vehicle, EasterEgg)", () => {
     );
     expect(stepRes.summary.completionPercent).toBe(33);
   });
+
+  it("supports social creation and admin moderation endpoints across outfits, vehicles, and easter eggs", async () => {
+    const http = createMockHttpClient();
+    const fashion = new FashionApiService(http as unknown as HttpClient);
+    const vehicles = new VehicleApiService(http as unknown as HttpClient);
+    const easterEggs = new EasterEggApiService(http as unknown as HttpClient);
+
+    http.post.mockResolvedValueOnce({
+      ok: true,
+      data: { outfit: { id: 50, slug: "custom-look", status: "pending" } },
+    });
+    const createdOutfit = await fashion.createOutfit(
+      {
+        characterCode: "lucia",
+        titlePt: "Custom Vice Look",
+        items: [],
+        customItems: [
+          {
+            storePinSlug: "gps-clothing-3",
+            slotCode: "top",
+            namePt: "Jaqueta Tropical",
+            priceUsd: 240,
+          },
+        ],
+      },
+      "jwt-user"
+    );
+    expect(createdOutfit.slug).toBe("custom-look");
+    expect(http.post).toHaveBeenCalledWith(
+      "/v1/outfits",
+      expect.objectContaining({
+        customItems: expect.arrayContaining([
+          expect.objectContaining({ storePinSlug: "gps-clothing-3", priceUsd: 240 }),
+        ]),
+      }),
+      { bearerToken: "jwt-user" }
+    );
+
+    http.post.mockResolvedValueOnce({
+      ok: true,
+      data: { vehicle: { id: 77, slug: "grotti-stinger", status: "pending" } },
+    });
+    const createdVehicle = await vehicles.submitVehicle(
+      {
+        manufacturer: "Grotti",
+        modelName: "Stinger",
+        vehicleClass: "sports",
+        acquisitionMethod: "street_steal",
+        keyClonerRequired: false,
+        wainkCompatible: true,
+        descriptionPt: "Estacionado perto da praia.",
+        locations: [{ pinSlug: "gps-gamersky-916915", spawnType: "fixed" }],
+      },
+      "jwt-user"
+    );
+    expect(createdVehicle.id).toBe(77);
+
+    http.post.mockResolvedValueOnce({
+      ok: true,
+      data: { guide: { id: 88, slug: "ufo-lagoon", status: "approved" } },
+    });
+    const createdGuide = await easterEggs.submitGuide(
+      {
+        pinSlug: "gps-gamersky-917858",
+        categoryCode: "ufo",
+        difficulty: "secret",
+        titlePt: "OVNI da Lagoa",
+        summaryPt: "Avistado às 02:00 da manhã.",
+        steps: [
+          {
+            titlePt: "Olhar para cima",
+            instructionPt: "Espere o feixe verde.",
+            actionVerb: "visit",
+          },
+        ],
+      },
+      "jwt-staff"
+    );
+    expect(createdGuide.status).toBe("approved");
+
+    http.get.mockResolvedValueOnce({ ok: true, data: { outfits: [], totalCount: 0 } });
+    await fashion.listModerationOutfits("jwt-admin", "pending");
+    expect(http.get).toHaveBeenCalledWith("/v1/admin/outfits?status=pending", {
+      bearerToken: "jwt-admin",
+    });
+
+    http.post.mockResolvedValueOnce({ ok: true, data: { vehicle: { id: 77, status: "approved" } } });
+    await vehicles.reviewVehicle(77, "approved", "jwt-admin");
+    expect(http.post).toHaveBeenCalledWith(
+      "/v1/admin/vehicles/77/review",
+      { decision: "approved" },
+      { bearerToken: "jwt-admin" }
+    );
+
+    http.post.mockResolvedValueOnce({ ok: true, data: { guide: { id: 88, status: "rejected" } } });
+    await easterEggs.reviewGuide(88, "rejected", "jwt-admin");
+    expect(http.post).toHaveBeenCalledWith(
+      "/v1/admin/easter-eggs/88/review",
+      { decision: "rejected" },
+      { bearerToken: "jwt-admin" }
+    );
+  });
 });

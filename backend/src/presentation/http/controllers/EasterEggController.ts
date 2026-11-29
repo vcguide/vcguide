@@ -54,6 +54,37 @@ export const SubmitEasterEggStepBodySchema = z.object({
   pinSlug: z.string().trim().max(180).nullable().optional(),
 });
 
+export const SubmitEasterEggGuideBodySchema = z.object({
+  pinSlug: z.string().trim().min(1).max(180),
+  categoryCode: z.enum(["myth", "reference", "ufo", "secret_event", "underwater"]),
+  difficulty: z.enum(["easy", "medium", "hard", "secret"]).default("medium"),
+  titlePt: z.string().trim().min(3).max(180),
+  titleEn: z.string().trim().max(180).nullable().optional(),
+  summaryPt: z.string().trim().min(10).max(800),
+  summaryEn: z.string().trim().max(800).nullable().optional(),
+  triggerTimeWindow: z.string().trim().max(60).nullable().optional(),
+  triggerWeather: z.string().trim().max(60).nullable().optional(),
+  chapterRequirementPt: z.string().trim().max(140).nullable().optional(),
+  chapterRequirementEn: z.string().trim().max(140).nullable().optional(),
+  rewardDescriptionPt: z.string().trim().max(400).nullable().optional(),
+  rewardDescriptionEn: z.string().trim().max(400).nullable().optional(),
+  coverImageUrl: z.string().trim().max(1_500_000).nullable().optional(),
+  spoilerWarning: z.boolean().default(false),
+  steps: z.array(SubmitEasterEggStepBodySchema).min(1).max(12),
+});
+
+export const ModerationEasterEggQuerySchema = z.object({
+  status: z.enum(["pending", "approved", "rejected"]).optional(),
+});
+
+export const EasterEggModerationIdParamSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});
+
+export const ReviewEasterEggGuideBodySchema = z.object({
+  decision: z.enum(["approved", "rejected"]),
+});
+
 export class EasterEggController {
   private readonly easterEggService: IEasterEggService;
   private readonly translator: ITranslationService;
@@ -311,5 +342,122 @@ export class EasterEggController {
 
     const out = await run();
     return reply.code(out.statusCode).send(out.body);
+  };
+
+  public submitGuide = async (request: FastifyRequest, reply: FastifyReply) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const body = parseOrThrow(
+      SubmitEasterEggGuideBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
+
+    const run = async () => {
+      const guide = await this.easterEggService.submitGuide({
+        pinSlug: body.pinSlug,
+        categoryCode: body.categoryCode,
+        difficulty: body.difficulty,
+        titlePt: body.titlePt,
+        titleEn: body.titleEn ?? null,
+        summaryPt: body.summaryPt,
+        summaryEn: body.summaryEn ?? null,
+        triggerTimeWindow: body.triggerTimeWindow ?? null,
+        triggerWeather: body.triggerWeather ?? null,
+        chapterRequirementPt: body.chapterRequirementPt ?? null,
+        chapterRequirementEn: body.chapterRequirementEn ?? null,
+        rewardDescriptionPt: body.rewardDescriptionPt ?? null,
+        rewardDescriptionEn: body.rewardDescriptionEn ?? null,
+        coverImageUrl: body.coverImageUrl ?? null,
+        spoilerWarning: body.spoilerWarning,
+        steps: body.steps,
+        actor: request.authUser!,
+      });
+
+      return {
+        statusCode: 201,
+        location: `/v1/public/easter-eggs/${encodeURIComponent(guide.slug)}`,
+        body: this.messages.build({
+          code: "EASTER_EGG_CREATED",
+          messageKey: "easter_egg.created",
+          lang,
+          data: { guide },
+        }),
+      };
+    };
+
+    if (this.idempotency) {
+      await this.idempotency.execute(
+        request,
+        reply,
+        {
+          scope: "easter_egg_submit",
+          actorKey: String(request.authUser!.id),
+          payload: body,
+        },
+        run
+      );
+      return;
+    }
+
+    const out = await run();
+    return reply.code(out.statusCode).header("Location", out.location).send(out.body);
+  };
+
+  public listModerationGuides = async (
+    request: FastifyRequest,
+    reply: FastifyReply
+  ) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const query = parseOrThrow(
+      ModerationEasterEggQuerySchema,
+      request.query ?? {},
+      this.translator,
+      lang,
+      "query"
+    );
+    const guides = await this.easterEggService.listGuidesForModeration(
+      query.status ?? "pending"
+    );
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ADMIN_EASTER_EGGS_LIST",
+        messageKey: "easter_egg.listed",
+        lang,
+        data: { guides, totalCount: guides.length },
+      })
+    );
+  };
+
+  public reviewGuide = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply
+  ) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const params = parseOrThrow(
+      EasterEggModerationIdParamSchema,
+      request.params,
+      this.translator,
+      lang,
+      "params"
+    );
+    const body = parseOrThrow(
+      ReviewEasterEggGuideBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
+    const guide = await this.easterEggService.reviewGuide(
+      params.id,
+      body.decision
+    );
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ADMIN_EASTER_EGG_REVIEWED",
+        messageKey: "easter_egg.reviewed",
+        lang,
+        data: { guide },
+      })
+    );
   };
 }

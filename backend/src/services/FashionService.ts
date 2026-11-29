@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { CacheKeys } from "../config/CacheKeys.js";
 import type { FashionMetaSnapshot } from "../config/ConfigSchemas.js";
 import {
+  canAutoApproveCatalogSubmission,
   deduplicateShoppingStoreStops,
   slugifyCatalogTitle,
 } from "../domain/algorithms/CatalogDomainUtils.js";
@@ -25,15 +26,6 @@ import type {
   PaginatedResult,
   StoreItemRecord,
 } from "../domain/interfaces/index.js";
-
-function canAutoApproveFashion(actor: AuthenticatedUser): boolean {
-  const perms = actor.permissions;
-  return (
-    perms.includes("*") ||
-    perms.includes("fashion:moderate") ||
-    perms.includes("submissions:auto_approve")
-  );
-}
 
 function hashFilterQuery(query: unknown): string {
   return createHash("sha256")
@@ -146,6 +138,17 @@ export class FashionService implements IFashionService {
       notesPt?: string | null;
       notesEn?: string | null;
     }>;
+    customItems?: Array<{
+      storePinSlug: string;
+      slotCode: string;
+      namePt: string;
+      nameEn?: string | null;
+      brandName?: string | null;
+      priceUsd: number;
+      colorNamePt?: string | null;
+      notesPt?: string | null;
+      notesEn?: string | null;
+    }>;
     actor: AuthenticatedUser;
   }): Promise<OutfitDetailWithStopsDto> {
     const rate = await this.cache.checkRateLimit(
@@ -168,11 +171,18 @@ export class FashionService implements IFashionService {
     const requestedIds = Array.from(
       new Set(input.items.map((piece) => piece.storeItemId))
     );
-    if (requestedIds.length === 0) {
+    const customInputs = input.customItems ?? [];
+    if (
+      requestedIds.length + customInputs.length === 0 ||
+      requestedIds.length + customInputs.length > 12
+    ) {
       throw new ValidationError("fashion.error.items_not_found");
     }
 
-    const foundItems = await this.fashionRepo.findStoreItemsByIds(requestedIds);
+    const foundItems =
+      requestedIds.length > 0
+        ? await this.fashionRepo.findStoreItemsByIds(requestedIds)
+        : [];
     const itemsById = new Map(foundItems.map((item) => [item.id, item]));
     if (itemsById.size !== requestedIds.length) {
       throw new ValidationError("fashion.error.items_not_found");
@@ -191,9 +201,35 @@ export class FashionService implements IFashionService {
       };
     });
 
-    const totalPriceUsd = orderedPieces.reduce(
-      (sum, piece) => sum + Math.max(0, piece.priceUsd),
-      0
+    const resolvedCustomItems = [];
+    for (const custom of customInputs) {
+      const storePinId = await this.pinRepo.findPublishedIdBySlug(
+        custom.storePinSlug
+      );
+      if (!storePinId) {
+        throw new NotFoundError("map.pin.not_found");
+      }
+      resolvedCustomItems.push({
+        slug: slugifyCatalogTitle(custom.namePt, randomUUID().slice(0, 6)),
+        storePinId,
+        slotCode: custom.slotCode,
+        namePt: custom.namePt.trim(),
+        nameEn: custom.nameEn?.trim() ?? null,
+        brandName: custom.brandName?.trim() ?? null,
+        priceUsd: Math.max(0, Math.round(custom.priceUsd)),
+        colorNamePt: custom.colorNamePt?.trim() ?? null,
+        notesPt: custom.notesPt?.trim() ?? null,
+        notesEn: custom.notesEn?.trim() ?? null,
+      });
+    }
+
+    const totalPriceUsd =
+      orderedPieces.reduce((sum, piece) => sum + Math.max(0, piece.priceUsd), 0) +
+      resolvedCustomItems.reduce((sum, piece) => sum + piece.priceUsd, 0);
+
+    const autoApproved = canAutoApproveCatalogSubmission(
+      input.actor.permissions,
+      "outfits:moderate"
     );
     const suffix = randomUUID().slice(0, 6);
     const slug = slugifyCatalogTitle(input.titlePt, suffix);
@@ -209,20 +245,47 @@ export class FashionService implements IFashionService {
       styleTag: input.styleTag.trim(),
       totalPriceUsd,
       coverImageUrl: input.coverImageUrl?.trim() ?? null,
-      status: "approved",
-      verified: canAutoApproveFashion(input.actor),
+      status: autoApproved ? "approved" : "pending",
+      verified: autoApproved,
       items: orderedPieces.map(({ priceUsd: omitted, ...rest }) => {
         void omitted;
         return rest;
       }),
+      customItems: resolvedCustomItems,
     });
 
-    await this.cache.deleteByPrefix(CacheKeys.prefixes.outfits);
+    if (autoApproved) {
+      await this.cache.deleteByPrefix(CacheKeys.prefixes.outfits);
+      if (resolvedCustomItems.length > 0) {
+        await this.cache.deleteByPrefix(CacheKeys.prefixes.fashion);
+      }
+    }
     const routeSummary = deduplicateShoppingStoreStops(created.items);
     return {
       ...created,
       shoppingStops: routeSummary.stops,
     };
+  }
+
+  public async listOutfitsForModeration(
+    status: "pending" | "approved" | "rejected" = "pending"
+  ): Promise<OutfitRecord[]> {
+    return this.fashionRepo.listOutfitsByStatus(status);
+  }
+
+  public async reviewOutfit(
+    id: number,
+    decision: "approved" | "rejected"
+  ): Promise<OutfitRecord> {
+    const updated = await this.fashionRepo.reviewOutfit(id, decision);
+    if (!updated) {
+      throw new NotFoundError("outfit.error.not_found");
+    }
+    await Promise.all([
+      this.cache.deleteByPrefix(CacheKeys.prefixes.outfits),
+      this.cache.deleteByPrefix(CacheKeys.prefixes.fashion),
+    ]);
+    return updated;
   }
 
   public async toggleVote(
@@ -315,7 +378,10 @@ export class FashionService implements IFashionService {
       throw new NotFoundError("map.pin.not_found");
     }
 
-    const autoApproved = canAutoApproveFashion(input.actor);
+    const autoApproved = canAutoApproveCatalogSubmission(
+      input.actor.permissions,
+      "fashion:moderate"
+    );
     const slug = slugifyCatalogTitle(
       input.namePt,
       randomUUID().slice(0, 6)

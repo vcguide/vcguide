@@ -4,6 +4,7 @@ import type {
   EasterEggsMetaDto,
   EasterEggStepDto,
   GuideCompletionSummaryDto,
+  SubmitEasterEggGuidePayload,
   SubmitEasterEggStepPayload,
   UserEasterEggStepProgressDto,
 } from "@/types/catalog";
@@ -134,5 +135,42 @@ export class EasterEggApiService {
       ApiEnvelopeDto<{ step: EasterEggStepDto }>
     >(`/v1/easter-eggs/${guideId}/steps`, payload, { bearerToken: token });
     return response.data.step;
+  }
+
+  public async submitGuide(
+    payload: SubmitEasterEggGuidePayload,
+    token: string
+  ): Promise<EasterEggGuideDetailDto> {
+    const response = await this.httpClient.post<
+      ApiEnvelopeDto<{ guide: EasterEggGuideDetailDto }>
+    >("/v1/easter-eggs", payload, { bearerToken: token });
+    return response.data.guide;
+  }
+
+  public async listModerationGuides(
+    token: string,
+    status: "pending" | "approved" | "rejected" = "pending"
+  ): Promise<EasterEggGuideSummaryDto[]> {
+    const response = await this.httpClient.get<
+      ApiEnvelopeDto<{ guides: EasterEggGuideSummaryDto[]; totalCount: number }>
+    >(`/v1/admin/easter-eggs?status=${encodeURIComponent(status)}`, {
+      bearerToken: token,
+    });
+    return response.data.guides;
+  }
+
+  public async reviewGuide(
+    id: number,
+    decision: "approved" | "rejected",
+    token: string
+  ): Promise<EasterEggGuideSummaryDto> {
+    const response = await this.httpClient.post<
+      ApiEnvelopeDto<{ guide: EasterEggGuideSummaryDto }>
+    >(
+      `/v1/admin/easter-eggs/${id}/review`,
+      { decision },
+      { bearerToken: token }
+    );
+    return response.data.guide;
   }
 }
