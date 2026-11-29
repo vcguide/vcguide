@@ -1,5 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
-  <rect width="640" height="360" rx="16" fill="#0f172a"/>
-  <path d="M0 240 L180 150 L310 210 L460 120 L640 230 L640 360 L0 360 Z" fill="#1e293b"/>
-  <circle cx="460" cy="110" r="24" fill="#f97316"/>
+  <defs>
+    <linearGradient id="pin-prev-bg" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#110C22"/>
+      <stop offset="100%" stop-color="#221747"/>
+    </linearGradient>
+    <linearGradient id="pin-prev-sun" x1="460" y1="68" x2="460" y2="148" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" rx="16" fill="url(#pin-prev-bg)"/>
+  <circle cx="460" cy="108" r="36" fill="url(#pin-prev-sun)"/>
+  <path d="M0 245L180 155L310 212L460 128L640 232V360H0V245Z" fill="#191334" stroke="#A855F7" stroke-opacity="0.35" stroke-width="2"/>
+  <path d="M55 300L195 235L320 272L470 198L590 250" stroke="#06B6D4" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>
+  <rect x="24" y="24" width="128" height="28" rx="6" fill="#141026" fill-opacity="0.85" stroke="#EC4899" stroke-opacity="0.55" stroke-width="1.5"/>
+  <text x="88" y="43" text-anchor="middle" fill="#FBCFE8" font-family="'Barlow Condensed', system-ui, sans-serif" font-size="14" font-weight="800" letter-spacing="1.6">VC GUIDE</text>
 </svg>

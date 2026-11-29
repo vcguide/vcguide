@@ -200,10 +200,10 @@ export function GtaTopBar({
     <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center px-5 py-2.5">
       <Link
         href="/"
-        aria-label="GTA6 Maps"
+        aria-label="VC Guide"
         className="hidden items-center justify-self-start transition hover:opacity-90 sm:inline-flex"
       >
-        <BrandLogo brandName="GTA6 Maps" variant="dark" className="h-6" />
+        <BrandLogo brandName="VC Guide" variant="dark" className="h-6" />
       </Link>
       <div className="sm:hidden" />
 

@@ -1,5 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
-  <rect width="640" height="360" rx="16" fill="#18181b"/>
-  <circle cx="320" cy="180" r="44" fill="#ec4899" fill-opacity="0.9"/>
-  <polygon points="308,158 308,202 346,180" fill="#ffffff"/>
+  <defs>
+    <linearGradient id="vid-prev-bg" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#120D24"/>
+      <stop offset="100%" stop-color="#28184B"/>
+    </linearGradient>
+    <linearGradient id="vid-prev-play" x1="274" y1="134" x2="366" y2="226" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EC4899"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" rx="16" fill="url(#vid-prev-bg)"/>
+  <circle cx="320" cy="180" r="56" fill="#06B6D4" fill-opacity="0.16"/>
+  <circle cx="320" cy="180" r="44" fill="url(#vid-prev-play)" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="2"/>
+  <polygon points="309,158 309,202 347,180" fill="#FFFFFF"/>
+  <rect x="24" y="24" width="128" height="28" rx="6" fill="#141026" fill-opacity="0.85" stroke="#06B6D4" stroke-opacity="0.55" stroke-width="1.5"/>
+  <text x="88" y="43" text-anchor="middle" fill="#A5F3FC" font-family="'Barlow Condensed', system-ui, sans-serif" font-size="14" font-weight="800" letter-spacing="1.6">VC GUIDE</text>
 </svg>

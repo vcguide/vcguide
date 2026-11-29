@@ -126,7 +126,7 @@ export function AuthModal({
 
           <div className="font-gta flex items-center gap-1.5 text-xs font-bold tracking-wider text-sky-300 uppercase">
             <Cloud className="size-3.5" />
-            GTA6 Maps
+            VC Guide
           </div>
           <h2
             id="auth-modal-title"

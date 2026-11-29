@@ -33,7 +33,7 @@
       "tileSize": 128,
       "minZoom": 2,
       "maxZoom": 8,
-      "attribution": "GTA6 Maps",
+      "attribution": "VC Guide",
       "default": true,
       "enabled": true
     }

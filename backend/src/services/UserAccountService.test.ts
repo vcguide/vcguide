@@ -66,6 +66,11 @@ describe("UserAccountService", () => {
       newPassword: "NewStrongPassword456!",
     });
 
+    const lgpdExport = await service.exportPersonalData(user.id);
+    expect(lgpdExport.submittedStoreItems).toEqual([]);
+    expect(lgpdExport.submittedVehicles).toEqual([]);
+    expect(lgpdExport.submittedEasterEggGuides).toEqual([]);
+
     await expect(service.getProfile(999999)).rejects.toBeInstanceOf(NotFoundError);
   });
 });

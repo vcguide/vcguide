@@ -278,7 +278,7 @@ export default function AdminOperationsPage() {
   const grafanaUrl =
     process.env.NEXT_PUBLIC_GRAFANA_URL ||
     publicConfig?.app?.operationalUrls?.grafanaUrl ||
-    "https://grafana.gta6maps.com.br";
+    "https://grafana.vcguide.com.br";
 
   const { data: roleHistoryPaged } = useQuery({
     queryKey: ["admin-role-history", roleHistoryPage],
@@ -656,7 +656,7 @@ export default function AdminOperationsPage() {
           <div>
             <h1 className="font-gta flex items-center gap-2.5 text-2xl font-extrabold tracking-wider text-white uppercase md:text-3xl">
               <ShieldCheck className="size-7 text-sky-300" />
-              {t("ui.admin.title", "Painel Operacional — GTA6 Maps")}
+              {t("ui.admin.title", "Painel Operacional — VC Guide")}
             </h1>
             <p className="mt-1 text-xs text-white/70">
               {t("ui.admin.operator_label", "Operador:")}{" "}

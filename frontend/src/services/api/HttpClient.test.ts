@@ -12,7 +12,7 @@ describe("HttpClient", () => {
       vi.fn(async () =>
         new Response(
           JSON.stringify({
-            type: "https://gta6maps.com.br/errors/unauthorized",
+            type: "https://vcguide.com.br/errors/unauthorized",
             title: "Não autenticado",
             status: 401,
             detail: "Autenticação obrigatória para acessar este recurso.",
@@ -49,7 +49,7 @@ describe("HttpClient", () => {
         .mockResolvedValueOnce(
           new Response(
             JSON.stringify({
-              type: "https://gta6maps.com.br/errors/validation",
+              type: "https://vcguide.com.br/errors/validation",
               title: "Erro de Validação",
               status: 422,
               detail: "Dados inválidos",

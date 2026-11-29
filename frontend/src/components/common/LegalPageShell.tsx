@@ -17,7 +17,7 @@ export function LegalPageShell({
   activeHref,
   title,
   subtitle,
-  updatedAt = "23 de novembro de 2026",
+  updatedAt = "29 de novembro de 2026",
   children,
 }: {
   activeHref: string;

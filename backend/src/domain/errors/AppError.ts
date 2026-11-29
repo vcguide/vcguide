@@ -62,7 +62,7 @@ export abstract class AppError extends Error {
     this.messageParams = options.messageParams;
     this.type =
       options.type ??
-      `https://gta6maps.com.br/errors/${options.code.toLowerCase().replace(/_/g, "-")}`;
+      `https://vcguide.com.br/errors/${options.code.toLowerCase().replace(/_/g, "-")}`;
     this.timestamp = Date.now();
     this.invalidParams = options.invalidParams;
     this.context = options.context;

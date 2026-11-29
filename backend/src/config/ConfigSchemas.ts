@@ -56,12 +56,38 @@ export const AppConfigSchema = z.object({
     .default({ analyticsRetentionDays: 90, apiLogsRetentionDays: 30 }),
   operationalUrls: z
     .object({
-      canonicalUrl: z.string().default("https://gta6maps.com.br"),
-      grafanaUrl: z.string().default("https://grafana.gta6maps.com.br"),
+      canonicalUrl: z.string().default("https://vcguide.com.br"),
+      grafanaUrl: z.string().default("https://grafana.vcguide.com.br"),
     })
     .default({
-      canonicalUrl: "https://gta6maps.com.br",
-      grafanaUrl: "https://grafana.gta6maps.com.br",
+      canonicalUrl: "https://vcguide.com.br",
+      grafanaUrl: "https://grafana.vcguide.com.br",
+    }),
+  contact: z
+    .object({
+      supportEmail: z.string().default("contato@vcguide.com.br"),
+      commercialEmail: z.string().default("comercial@vcguide.com.br"),
+      privacyEmail: z.string().default("privacidade@vcguide.com.br"),
+      dmcaEmail: z.string().default("dmca@vcguide.com.br"),
+    })
+    .default({
+      supportEmail: "contato@vcguide.com.br",
+      commercialEmail: "comercial@vcguide.com.br",
+      privacyEmail: "privacidade@vcguide.com.br",
+      dmcaEmail: "dmca@vcguide.com.br",
+    }),
+  monetization: z
+    .object({
+      adsenseEnabled: z.boolean().default(false),
+      adsenseClientId: z.string().default(""),
+      consentModeDefaultDenied: z.boolean().default(true),
+      adsTxtConfigured: z.boolean().default(false),
+    })
+    .default({
+      adsenseEnabled: false,
+      adsenseClientId: "",
+      consentModeDefaultDenied: true,
+      adsTxtConfigured: false,
     }),
   features: z.object({
     enableCloudSync: z.boolean(),

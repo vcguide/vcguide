@@ -77,7 +77,7 @@ describe("TelemetryClient (LGPD consent gating)", () => {
       "gta6maps-consent-v1",
       JSON.stringify({ essential: true, analytics: true, ads: false })
     );
-    window.dispatchEvent(new Event("gta6maps:consent-updated"));
+    window.dispatchEvent(new Event("vcguide:consent-updated"));
 
     expect(hasAnalyticsConsent()).toBe(true);
     client.track({ eventType: "pin_view", pinSlug: "test-pin" });
@@ -106,7 +106,7 @@ describe("TelemetryClient (LGPD consent gating)", () => {
       "gta6maps-consent-v1",
       JSON.stringify({ essential: true, analytics: true, ads: false })
     );
-    window.dispatchEvent(new Event("gta6maps:consent-updated"));
+    window.dispatchEvent(new Event("vcguide:consent-updated"));
 
     window.localStorage.setItem(
       "gta6maps-consent-v1",
@@ -118,7 +118,7 @@ describe("TelemetryClient (LGPD consent gating)", () => {
       "gta6maps-consent-v1",
       JSON.stringify({ essential: true, analytics: true, ads: false })
     );
-    window.dispatchEvent(new Event("gta6maps:consent-updated"));
+    window.dispatchEvent(new Event("vcguide:consent-updated"));
 
     const pagehideCount = listeners.get("pagehide")?.length ?? 0;
     const errorCount = listeners.get("error")?.length ?? 0;

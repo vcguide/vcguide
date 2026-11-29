@@ -365,6 +365,29 @@ export interface UserPersonalDataExport {
     stepId: number;
     completedAt: number;
   }>;
+  submittedStoreItems: Array<{
+    id: number;
+    slug: string;
+    namePt: string;
+    priceUsd: number;
+    status: string;
+    createdAt: number;
+  }>;
+  submittedVehicles: Array<{
+    id: number;
+    slug: string;
+    manufacturer: string;
+    modelName: string;
+    status: string;
+    createdAt: number;
+  }>;
+  submittedEasterEggGuides: Array<{
+    id: number;
+    slug: string;
+    titlePt: string;
+    status: string;
+    createdAt: number;
+  }>;
 }
 
 export interface IUserRepository {

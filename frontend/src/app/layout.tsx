@@ -25,7 +25,7 @@ function resolveCanonicalUrl(appConfig: ReturnType<typeof LocalConfigLoader.getA
   return (
     process.env.NEXT_PUBLIC_APP_URL ??
     appConfig.operationalUrls?.canonicalUrl ??
-    "https://gta6maps.com.br"
+    "https://vcguide.com.br"
   ).replace(/\/+$/, "");
 }
 
@@ -43,9 +43,9 @@ export function generateMetadata(): Metadata {
     description: appConfig.seo.description,
     keywords: appConfig.seo.keywords,
     applicationName: appConfig.brand.name,
-    authors: [{ name: "GTA6 Maps" }],
-    creator: "GTA6 Maps",
-    publisher: "GTA6 Maps",
+    authors: [{ name: appConfig.brand.name }],
+    creator: appConfig.brand.name,
+    publisher: appConfig.brand.name,
     category: "games",
     robots: {
       index: true,
@@ -81,7 +81,7 @@ export function generateMetadata(): Metadata {
           url: assetsConfig.branding.ogFallbackImage,
           width: 1200,
           height: 630,
-          alt: "GTA6 Maps — Mapa Interativo de Leonida e Vice City",
+          alt: `${appConfig.brand.name} — ${appConfig.brand.tagline}`,
         },
       ],
     },
@@ -113,6 +113,11 @@ export default function RootLayout({
   const availableLanguages = LocalConfigLoader.getAvailableLocales();
   const initialDictionaries = LocalConfigLoader.getAllLocaleDictionaries();
   const initialPinsCount = LocalConfigLoader.getPinsSeedConfig().pins.length;
+  const monetization = appConfig.monetization;
+  const adsenseClient =
+    monetization?.adsenseEnabled && monetization?.adsenseClientId?.trim()
+      ? monetization.adsenseClientId.trim()
+      : null;
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -171,6 +176,20 @@ export default function RootLayout({
         className="h-full w-full overflow-hidden overscroll-none font-sans text-foreground"
         style={{ backgroundColor: themeConfig.gradients.oceanWater }}
       >
+        {/* Google Consent Mode v2 default state (denied until explicit user consent) */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "window.dataLayer=window.dataLayer||[];function gtag(){window.dataLayer.push(arguments);}gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500});",
+          }}
+        />
+        {adsenseClient && (
+          <script
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adsenseClient)}`}
+            crossOrigin="anonymous"
+          />
+        )}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

@@ -267,7 +267,7 @@ export default function LeonidaMap({
     });
 
     map.on("error", (errEvent) => {
-      console.error("[GTA6Maps][MapLibre]", errEvent?.error ?? errEvent);
+      console.error("[VCGuide][MapLibre]", errEvent?.error ?? errEvent);
     });
 
     map.on("styleimagemissing", (e) => {

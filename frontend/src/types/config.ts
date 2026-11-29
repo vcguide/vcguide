@@ -26,6 +26,18 @@ export interface AppConfigDto {
     canonicalUrl: string;
     grafanaUrl: string;
   };
+  contact?: {
+    supportEmail: string;
+    commercialEmail: string;
+    privacyEmail: string;
+    dmcaEmail: string;
+  };
+  monetization?: {
+    adsenseEnabled: boolean;
+    adsenseClientId: string;
+    consentModeDefaultDenied: boolean;
+    adsTxtConfigured: boolean;
+  };
   features: {
     enableCloudSync: boolean;
     enableVideoGuides: boolean;

@@ -1,6 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
-  <!-- Standalone Transparent GTA 6 Radar GPS Emblem (Watermarks, Thumbnails, Overlays) -->
-  <path d="M98 442L218 358L256 308" stroke="#A855F7" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M256 64L412 406L256 338L100 406L256 64Z" fill="#FFFFFF" stroke="#000000" stroke-width="34" stroke-linejoin="round"/>
-  <path d="M256 112L366 354L256 306V112Z" fill="#E2E8F0"/>
+  <defs>
+    <linearGradient id="vcg-emblem-ring" x1="64" y1="64" x2="448" y2="448" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EC4899"/>
+      <stop offset="50%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <linearGradient id="vcg-emblem-fill" x1="256" y1="64" x2="256" y2="412" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E9D5FF"/>
+    </linearGradient>
+  </defs>
+  <!-- VC Guide (VCG) Standalone Vice Neon Compass Emblem -->
+  <path d="M98 440L218 356L256 306" stroke="#06B6D4" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M256 64L412 406L256 338L100 406L256 64Z" fill="url(#vcg-emblem-fill)" stroke="url(#vcg-emblem-ring)" stroke-width="22" stroke-linejoin="round"/>
+  <path d="M256 112L364 352L256 306V112Z" fill="#C4B5FD" fill-opacity="0.35"/>
+  <circle cx="256" cy="240" r="22" fill="#EC4899"/>
 </svg>

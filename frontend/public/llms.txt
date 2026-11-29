@@ -1,17 +1,20 @@
-# GTA6 Maps
+# VC Guide (VCG)
 
-> Mapa interativo em português para Grand Theft Auto VI (GTA 6), cobrindo todo o estado de Leonida e Vice City com mais de 2.830 locais verificados, rotas GPS pelas ruas, checklist de colecionáveis e códigos de trapaça para PlayStation 5 e Xbox Series X|S.
+> Guia completo e mapa interativo em português para Grand Theft Auto VI (GTA 6), cobrindo todo o estado de Leonida e Vice City com mais de 2.830 locais verificados, rotas GPS pelas ruas, outfits das lojas, catálogo de veículos e garagem, guias passo a passo de Easter Eggs, checklist e códigos para PlayStation 5 e Xbox Series X|S.
 
 ## Principais Páginas
-- [Mapa Interativo de Leonida e Vice City](/): Mapa WebGL em alta nitidez com 76 categorias (lojas de armas, roupas, cofres, saltos únicos, colecionáveis, bares, oficinas, atividades e eventos), rotas GPS pelas ruas com reordenação, busca rápida e modo segunda tela para celular.
+- [Mapa Interativo de Leonida e Vice City](/): Mapa WebGL em alta nitidez com dezenas de categorias (lojas de armas, roupas, cofres, saltos únicos, colecionáveis, bares, oficinas, atividades e eventos), rotas GPS pelas ruas com reordenação e modo segunda tela para celular.
+- [Outfits & Lojas de Leonida](/outfits): Combinações de roupas com lojas exatas no mapa, valor em dólares ($ USD) e envios da comunidade.
+- [Veículos & Garagem de Leonida](/veiculos): Ficha técnica, spawns no mapa, compatibilidade com WAiNK e Key Cloner e garagem sincronizada.
+- [Guias & Easter Eggs de Leonida](/easter-eggs): Roteiros passo a passo anti-spoiler para desvendar mitos, OVNIs, referências e segredos subaquáticos.
 - [Códigos de Trapaça — PS5 e Xbox Series X|S](/codigos): Sequências verificadas de botões direcionais do controle no Modo História.
-- [Sobre o Projeto e Contato Comercial](/sobre): Informações sobre o GTA6 Maps, parcerias e contato.
-- [Política de Privacidade (LGPD)](/privacidade): Uso de dados, retenção, segurança e publicidade.
+- [Sobre o Projeto e Contato Comercial](/sobre): Informações sobre o VC Guide, parcerias, publicidade e contato.
+- [Política de Privacidade (LGPD)](/privacidade): Uso de dados, Encarregado/DPO, retenção, segurança e publicidade.
 - [Termos e Condições de Uso](/termos): Regras de uso e aviso legal de fan-site independente.
-- [Diretrizes da Comunidade](/diretrizes): Padrões de envio de fotos, guias em vídeo, dicas e novos locais.
-- [Política de Cookies](/cookies): Cookies essenciais, análise e publicidade.
+- [Diretrizes da Comunidade](/diretrizes): Padrões de envio de fotos, guias em vídeo, outfits, veículos, Easter Eggs e dicas.
+- [Política de Cookies](/cookies): Cookies essenciais, análise (Consent Mode v2) e publicidade.
 - [Créditos e Atribuições (CC BY 4.0)](/creditos): Atribuição à comunidade gtadb.org, licenças de dados geográficos e bibliotecas abertas.
-- [Política de DMCA e Remoção de Conteúdo](/dmca): Canal oficial para solicitações de remoção de direitos autorais (Marco Civil Art. 19 e DMCA).
+- [Política de DMCA e Remoção de Conteúdo](/dmca): Canal oficial para solicitações de remoção de direitos autorais (Marco Civil Art. 19 e DMCA § 512).
 
 ## Regiões Mapeadas em Leonida
 - Vice City (Centro, Midtown, Little Cuba, Aeroporto, Porto)
@@ -22,15 +25,8 @@
 - Ambrosia & Lago Leonida
 - Mount Kalaga
 
-## Categorias Populares
-- [Cofres](/categorias/safes)
-- [Lojas de Armas (Ammu-Nation)](/categorias/ammu-nation)
-- [Lojas de Roupas](/categorias/clothing)
-- [Bares e Vida Noturna](/categorias/bars)
-- [Oficinas Mecânicas](/categorias/pay-n-spray)
-- [Saltos Únicos](/categorias/stunt-jumps)
-
 ## API Pública & Sitemap
 - [Sitemap XML](/sitemap.xml)
 - [Robots](/robots.txt)
+- [Ads.txt](/ads.txt)
 - [Documentação OpenAPI](/docs)

@@ -161,14 +161,16 @@ export class TelemetryClient {
 
     if (!this.consentListenerAttached) {
       this.consentListenerAttached = true;
-      window.addEventListener("gta6maps:consent-updated", () => {
+      const onConsentUpdated = () => {
         if (hasAnalyticsConsent()) {
           this.initLifecycleHooks();
           void this.sendHeartbeat();
         } else {
           this.stopTimersAndClear();
         }
-      });
+      };
+      window.addEventListener("vcguide:consent-updated", onConsentUpdated);
+      window.addEventListener("gta6maps:consent-updated", onConsentUpdated);
     }
 
     if (!this.lifecycleListenersAttached) {

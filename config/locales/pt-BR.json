@@ -339,7 +339,7 @@
   "ui.sync.option_replace_cloud_desc": "Sobrescreve o checklist da nuvem exatamente com os itens deste navegador.",
   "ui.sync.export_btn": "Exportar backup JSON",
   "ui.sync.import_btn": "Importar backup JSON",
-  "ui.admin.title": "Painel Operacional — GTA6 Maps",
+  "ui.admin.title": "Painel Operacional — VC Guide",
   "ui.admin.open_grafana": "Abrir Grafana",
   "ui.admin.operator_label": "Operador:",
   "ui.admin.subtitle": "Monitoramento ao vivo de PostgreSQL, Redis, Erros e Comunidade",
@@ -504,5 +504,15 @@
   "ui.admin.vehicles_queue_title": "Veículos da Comunidade na Moderação",
   "ui.admin.vehicles_queue_empty": "Nenhum veículo com este status.",
   "ui.admin.easter_eggs_queue_title": "Easter Eggs da Comunidade na Moderação",
-  "ui.admin.easter_eggs_queue_empty": "Nenhum guia de Easter Egg com este status."
+  "ui.admin.easter_eggs_queue_empty": "Nenhum guia de Easter Egg com este status.",
+  "ui.consent.customize_btn": "Personalizar",
+  "ui.consent.save_preferences_btn": "Salvar preferências",
+  "ui.consent.accept_all_cookies": "Aceitar tudo",
+  "ui.consent.always_active": "Sempre ativo",
+  "ui.consent.essential_title": "Cookies Essenciais & Progresso Local",
+  "ui.consent.essential_desc": "Mantêm sua sessão autenticada, idioma, marcadores pessoais e checklist no navegador.",
+  "ui.consent.analytics_title": "Análise e Desempenho (Telemetria)",
+  "ui.consent.analytics_desc": "Registra métricas anônimas e agregadas para otimizar rotas e velocidade do mapa.",
+  "ui.consent.ads_title": "Publicidade (Google AdSense)",
+  "ui.consent.ads_desc": "Permite cookies de anúncios personalizados para sustentar o servidor gratuito."
 }

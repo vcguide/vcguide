@@ -413,7 +413,7 @@ export function PinDetailDrawer({
 
   const handleShareX = () => {
     const shareUrl = getShareUrl();
-    const text = `Olha esse local no GTA 6 (${props.regionNamePt ?? "Leonida"}): ${title} — ${props.categoryNamePt} #GTA6 #GTA6Maps`;
+    const text = `Olha esse local no GTA 6 (${props.regionNamePt ?? "Leonida"}): ${title} — ${props.categoryNamePt} #GTA6 #VCGuide`;
     const intent = `https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`;
     window.open(intent, "_blank", "noopener,noreferrer");
     setShareOpen(false);
@@ -421,7 +421,7 @@ export function PinDetailDrawer({
 
   const handleShareInstagram = async () => {
     const shareUrl = getShareUrl();
-    const caption = `${title} (${props.regionNamePt ?? "Leonida"}) no Mapa Interativo do GTA 6 🌴\nVeja a localização exata: ${shareUrl}\n#GTA6 #GTAVI #Leonida #GTA6Maps`;
+    const caption = `${title} (${props.regionNamePt ?? "Leonida"}) no Guia & Mapa Interativo do GTA 6 🌴\nVeja a localização exata: ${shareUrl}\n#GTA6 #GTAVI #Leonida #VCGuide`;
     try {
       await navigator.clipboard.writeText(caption);
       onNotify?.(

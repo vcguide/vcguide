@@ -18,11 +18,11 @@ export function GtaFooter() {
           {/* Brand */}
           <div className="space-y-3">
             <Link href="/" className="inline-block">
-              <BrandLogo brandName="GTA6 Maps" className="h-7" />
+              <BrandLogo brandName="VC Guide" className="h-7" />
             </Link>
             <p className="text-xs leading-relaxed text-white/60">
-              Mapa interativo de exploração de Leonida e Vice City em português,
-              com rotas pelas ruas, códigos de trapaça e guias da comunidade.
+              Guia e mapa interativo de exploração de Leonida e Vice City em
+              português, com outfits, veículos, Easter Eggs, rotas GPS e códigos.
             </p>
           </div>
 
@@ -35,6 +35,24 @@ export function GtaFooter() {
               <li>
                 <Link href="/" className="transition hover:text-sky-300">
                   Mapa Interativo de Leonida
+                </Link>
+              </li>
+              <li>
+                <Link href="/outfits" className="transition hover:text-sky-300">
+                  Outfits &amp; Lojas
+                </Link>
+              </li>
+              <li>
+                <Link href="/veiculos" className="transition hover:text-sky-300">
+                  Veículos &amp; Garagem
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/easter-eggs"
+                  className="transition hover:text-sky-300"
+                >
+                  Guias &amp; Easter Eggs
                 </Link>
               </li>
               <li>
@@ -115,8 +133,8 @@ export function GtaFooter() {
             </Link>
           </div>
           <p>
-            © {new Date().getFullYear()} GTA6 Maps. Fan-site independente sem
-            vínculo, afiliação, patrocínio ou endosso da Rockstar Games ou
+            © {new Date().getFullYear()} VC Guide (VCG). Fan-site independente
+            sem vínculo, afiliação, patrocínio ou endosso da Rockstar Games ou
             Take-Two Interactive Software, Inc. Grand Theft Auto, GTA VI,
             Leonida e Vice City são marcas registradas de seus respectivos
             proprietários. Dados cartográficos baseados em dados comunitários

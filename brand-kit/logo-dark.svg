@@ -1,10 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="224" height="40" viewBox="0 0 224 40" fill="none">
-  <!-- Standalone GTA Radar GPS Arrowhead (authentic Rockstar HUD contour) -->
-  <path d="M7 31.5L15.5 25.5" stroke="#A855F7" stroke-width="3.6" stroke-linecap="round"/>
-  <path d="M19 6L31 32L19 26.8L7 32L19 6Z" fill="#FFFFFF" stroke="#000000" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M19 10.5L26.8 27.5L19 24.2V10.5Z" fill="#E2E8F0"/>
-  <!-- Condensed Rockstar-style wordmark -->
-  <text x="41" y="28.5" fill="#FFFFFF" font-family="'Barlow Condensed', 'Oswald', 'Arial Narrow', system-ui, sans-serif" font-size="25" font-weight="800" letter-spacing="1.2">GTA6</text>
-  <rect x="116" y="8" width="76" height="24" rx="4" fill="#FFFFFF"/>
-  <text x="154" y="25.5" text-anchor="middle" fill="#141026" font-family="'Barlow Condensed', 'Oswald', 'Arial Narrow', system-ui, sans-serif" font-size="18.5" font-weight="800" letter-spacing="1.8">MAPS</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="228" height="44" viewBox="0 0 228 44" fill="none">
+  <defs>
+    <linearGradient id="vcg-neon-dark" x1="4" y1="6" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EC4899"/>
+      <stop offset="52%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <linearGradient id="vcg-pill-dark" x1="104" y1="9" x2="218" y2="35" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EC4899"/>
+      <stop offset="55%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <!-- Vice Neon Deco Compass Radar Emblem -->
+  <rect x="2" y="4" width="36" height="36" rx="10" fill="#18122E" stroke="url(#vcg-neon-dark)" stroke-width="2.4"/>
+  <path d="M8 31L16 25L20 21" stroke="#06B6D4" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M20 10L30 31L20 26L10 31L20 10Z" fill="#FFFFFF"/>
+  <path d="M20 13.5L26.8 27.8L20 24.4V13.5Z" fill="#E9D5FF"/>
+  <circle cx="20" cy="21" r="2.1" fill="#EC4899"/>
+  <!-- Condensed Wordmark: VC + GUIDE Pill -->
+  <text x="48" y="31" fill="#FFFFFF" font-family="'Barlow Condensed', 'Oswald', 'Arial Narrow', system-ui, sans-serif" font-size="27" font-weight="800" letter-spacing="1.4">VC</text>
+  <rect x="86" y="9" width="128" height="26" rx="6" fill="url(#vcg-pill-dark)"/>
+  <rect x="87.5" y="10.5" width="125" height="23" rx="4.5" fill="#141026" fill-opacity="0.22"/>
+  <text x="150" y="28.5" text-anchor="middle" fill="#FFFFFF" font-family="'Barlow Condensed', 'Oswald', 'Arial Narrow', system-ui, sans-serif" font-size="20" font-weight="800" letter-spacing="2.4">GUIDE</text>
 </svg>

@@ -5,7 +5,7 @@ import { ErrorMapper } from "./ErrorMapper";
 describe("ErrorMapper", () => {
   it("normalizes ApiProblemError with translation lookup and incidentId", () => {
     const err = new ApiProblemError({
-      type: "https://gta6maps.com.br/errors/unauthorized",
+      type: "https://vcguide.com.br/errors/unauthorized",
       title: "Unauthorized",
       status: 401,
       detail: "Authentication required",

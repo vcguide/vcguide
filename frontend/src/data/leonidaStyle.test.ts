@@ -19,7 +19,7 @@ describe("buildLeonidaMapStyle", () => {
         tileSize: 256,
         minZoom: 3,
         maxZoom: 7,
-        attribution: "GTA6 Maps",
+        attribution: "VC Guide",
         default: true,
         enabled: true,
       },

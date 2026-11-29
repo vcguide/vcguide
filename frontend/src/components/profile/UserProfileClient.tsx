@@ -179,7 +179,7 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `gta6maps-${username}-dados-lgpd.json`;
+      a.download = `vcguide-${username}-dados-lgpd.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();

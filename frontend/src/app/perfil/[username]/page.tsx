@@ -12,7 +12,7 @@ export async function generateMetadata({
   const clean = decodeURIComponent(username).replace(/^@+/, "");
   return {
     title: `@${clean}`,
-    description: `Progresso em Leonida, fotos e vídeos aprovados de @${clean} no GTA6 Maps.`,
+    description: `Progresso em Leonida, outfits, garagem, fotos e vídeos aprovados de @${clean} no VC Guide.`,
     alternates: {
       canonical: `/perfil/${encodeURIComponent(clean)}`,
     },

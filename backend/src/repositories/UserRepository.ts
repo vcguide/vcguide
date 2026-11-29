@@ -12,11 +12,13 @@ import type {
   UserRecord,
 } from "../domain/interfaces/index.js";
 import {
+  easterEggGuides,
   outfits,
   pinSubmissions,
   pinTips,
   roleHistory,
   roles,
+  storeItems,
   userChecklists,
   userEasterEggProgress,
   userGarageVehicles,
@@ -29,6 +31,7 @@ import {
   usersSessions,
   userTipVotes,
   userVideoVotes,
+  vehicles,
 } from "../infrastructure/database/schema.js";
 
 function mergeIpHistoryEntries(
@@ -476,6 +479,9 @@ export class UserRepository implements IUserRepository {
       outfitVoteRows,
       garageVehicleRows,
       easterEggProgressRows,
+      submittedStoreItemRows,
+      submittedVehicleRows,
+      submittedGuideRows,
     ] = await Promise.all([
       db
         .select({
@@ -596,6 +602,44 @@ export class UserRepository implements IUserRepository {
         })
         .from(userEasterEggProgress)
         .where(eq(userEasterEggProgress.userId, userId)),
+      db
+        .select({
+          id: storeItems.id,
+          slug: storeItems.slug,
+          namePt: storeItems.namePt,
+          priceUsd: storeItems.priceUsd,
+          status: storeItems.status,
+          createdAt: storeItems.createdAt,
+        })
+        .from(storeItems)
+        .where(eq(storeItems.submittedByUserId, userId))
+        .orderBy(desc(storeItems.createdAt))
+        .limit(200),
+      db
+        .select({
+          id: vehicles.id,
+          slug: vehicles.slug,
+          manufacturer: vehicles.manufacturer,
+          modelName: vehicles.modelName,
+          status: vehicles.status,
+          createdAt: vehicles.createdAt,
+        })
+        .from(vehicles)
+        .where(eq(vehicles.authorUserId, userId))
+        .orderBy(desc(vehicles.createdAt))
+        .limit(200),
+      db
+        .select({
+          id: easterEggGuides.id,
+          slug: easterEggGuides.slug,
+          titlePt: easterEggGuides.titlePt,
+          status: easterEggGuides.status,
+          createdAt: easterEggGuides.createdAt,
+        })
+        .from(easterEggGuides)
+        .where(eq(easterEggGuides.authorUserId, userId))
+        .orderBy(desc(easterEggGuides.createdAt))
+        .limit(200),
     ]);
 
     return {
@@ -615,6 +659,9 @@ export class UserRepository implements IUserRepository {
       outfitVotes: outfitVoteRows,
       garageVehicleIds: garageVehicleRows,
       easterEggProgress: easterEggProgressRows,
+      submittedStoreItems: submittedStoreItemRows,
+      submittedVehicles: submittedVehicleRows,
+      submittedEasterEggGuides: submittedGuideRows,
     };
   }
 

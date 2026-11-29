@@ -49,7 +49,7 @@ export function WelcomeGuestModal({
           </button>
 
           <p className="font-gta text-[11px] font-bold tracking-[0.2em] text-sky-300 uppercase">
-            GTA6 MAPS · LEONIDA & VICE CITY
+            VC GUIDE · LEONIDA &amp; VICE CITY
           </p>
           <h2
             id="welcome-guest-title"
