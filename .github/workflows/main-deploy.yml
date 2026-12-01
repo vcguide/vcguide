@@ -283,7 +283,7 @@ jobs:
                 cp /opt/gta6maps/infra/nginx/host-vcguide.conf /etc/nginx/sites-available/vcguide.com.br.conf
               fi
               if [ ! -f /etc/nginx/sites-available/grafana.vcguide.com.br.conf ]; then
-                cp /opt/gta6maps/infra/nginx/host-grafana.vcguide.com.br.conf /etc/nginx/sites-available/grafana.vcguide.com.br.conf
+                cp /opt/gta6maps/infra/nginx/host-grafana.vcguide.conf /etc/nginx/sites-available/grafana.vcguide.com.br.conf
               fi
               if [ ! -f /etc/nginx/sites-available/vcguide-legacy-domains.conf ]; then
                 cp /opt/gta6maps/infra/nginx/host-legacy-domains.conf /etc/nginx/sites-available/vcguide-legacy-domains.conf
