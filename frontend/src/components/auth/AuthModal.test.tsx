@@ -32,6 +32,14 @@ vi.mock("react", async () => {
   };
 });
 
+const mockSetSession = vi.fn();
+
+vi.mock("@/store/useAuthStore", () => ({
+  useAuthStore: (
+    selector: (s: { setSession: typeof mockSetSession }) => unknown
+  ) => selector({ setSession: mockSetSession }),
+}));
+
 vi.mock("@/context/TranslationContext", () => ({
   useTranslation: () => ({
     language: "pt-BR",
@@ -219,7 +227,7 @@ describe("AuthModal password visibility and 2x confirmation", () => {
     });
     vi.mocked(checklistApi.getChecklist).mockResolvedValueOnce({
       pinIds: [],
-      totalCompleted: 0,
+      updatedAt: Date.now(),
     });
 
     elements = await renderAuthModal(baseProps);

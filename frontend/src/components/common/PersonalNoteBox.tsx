@@ -71,10 +71,8 @@ export function PersonalNoteBox({
       setIsEditing(false);
     } catch (error) {
       setFeedbackError(
-        ErrorMapper.extractMessage(
-          error,
+        ErrorMapper.normalize(error, t).message ||
           t("ui.notes.save_error", "Não foi possível salvar sua anotação.")
-        )
       );
     } finally {
       setIsSaving(false);
@@ -96,10 +94,8 @@ export function PersonalNoteBox({
       setIsEditing(false);
     } catch (error) {
       setFeedbackError(
-        ErrorMapper.extractMessage(
-          error,
+        ErrorMapper.normalize(error, t).message ||
           t("ui.notes.delete_error", "Não foi possível excluir sua anotação.")
-        )
       );
     } finally {
       setIsSaving(false);

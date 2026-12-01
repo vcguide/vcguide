@@ -317,31 +317,6 @@ export class MapApiService {
     return response.data.submission;
   }
 
-  public async updateSubmissionAdmin(
-    submissionId: number,
-    payload: {
-      payload?: Record<string, unknown>;
-      moderatorNotes?: string | null;
-    },
-    token: string
-  ): Promise<PinSubmissionDto> {
-    const response = await this.httpClient.patch<
-      ApiEnvelopeDto<{ submission: PinSubmissionDto }>
-    >(`/v1/admin/submissions/${submissionId}`, payload, {
-      bearerToken: token,
-    });
-    return response.data.submission;
-  }
-
-  public async deleteSubmissionAdmin(
-    submissionId: number,
-    token: string
-  ): Promise<void> {
-    await this.httpClient.delete(`/v1/admin/submissions/${submissionId}`, {
-      bearerToken: token,
-    });
-  }
-
   public async submitPinPhoto(
     slug: string,
     payload: { kind: "game" | "real"; photoUrl: string },

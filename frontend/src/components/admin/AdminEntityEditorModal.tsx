@@ -340,7 +340,7 @@ function AdminEntityEditorDialog({
 
   // Video guide state
   const [vidTitlePt, setVidTitlePt] = useState(vidInitial?.titlePt ?? "");
-  const [vidUrl, setVidUrl] = useState(vidInitial?.url ?? "");
+  const [vidUrl, setVidUrl] = useState(vidInitial?.originalUrl ?? "");
   const [vidCreator, setVidCreator] = useState(vidInitial?.creatorName ?? "");
   const [vidChannelUrl, setVidChannelUrl] = useState(
     vidInitial?.creatorChannelUrl ?? ""
@@ -529,10 +529,9 @@ function AdminEntityEditorDialog({
       await onSaved();
       onClose();
     } catch (error) {
-      const msg = ErrorMapper.extractMessage(
-        error,
-        t("ui.admin.save_error", "Não foi possível salvar as alterações.")
-      );
+      const msg =
+        ErrorMapper.normalize(error, t).message ||
+        t("ui.admin.save_error", "Não foi possível salvar as alterações.");
       setErrorText(msg);
       onNotify?.("err", msg);
     } finally {
@@ -583,10 +582,9 @@ function AdminEntityEditorDialog({
       }
       onClose();
     } catch (error) {
-      const msg = ErrorMapper.extractMessage(
-        error,
-        t("ui.admin.delete_error", "Não foi possível excluir este item.")
-      );
+      const msg =
+        ErrorMapper.normalize(error, t).message ||
+        t("ui.admin.delete_error", "Não foi possível excluir este item.");
       setErrorText(msg);
       onNotify?.("err", msg);
     } finally {
