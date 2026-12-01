@@ -10,11 +10,20 @@ import {
   Copy,
   Gamepad2,
   Info,
+  NotebookPen,
+  RotateCcw,
   Search,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
+import { PersonalNoteBox } from "@/components/common/PersonalNoteBox";
+import { useAuthStore } from "@/store/useAuthStore";
+import {
+  buildNoteScopeKey,
+  getNoteScope,
+  usePersonalNotesStore,
+} from "@/store/usePersonalNotesStore";
 import type { CheatCodeDto } from "@/types/config";
 
 interface CheatsClientProps {
@@ -111,8 +120,13 @@ function formatCopyText(raw: string, platform: PlatformTab): string {
 }
 
 export function CheatsClient({ initialCheats }: CheatsClientProps) {
+  const user = useAuthStore((s) => s.user);
+  const notesByKey = usePersonalNotesStore((s) => s.notesByKey);
+  const noteScope = getNoteScope(user?.id);
+
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
+  const [onlyWithNotes, setOnlyWithNotes] = useState(false);
   const [platform, setPlatform] = useState<PlatformTab>("ps5");
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
@@ -120,13 +134,28 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
     const q = query.trim().toLowerCase();
     return initialCheats.filter((item) => {
       if (category !== "all" && item.category !== category) return false;
+      if (
+        onlyWithNotes &&
+        !notesByKey[buildNoteScopeKey(noteScope, "cheat", item.slug)]
+      ) {
+        return false;
+      }
       if (q) {
         const hay = `${item.titlePt} ${item.effectPt}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [initialCheats, category, query]);
+  }, [initialCheats, category, onlyWithNotes, notesByKey, noteScope, query]);
+
+  const hasActiveFilters =
+    Boolean(query.trim()) || category !== "all" || onlyWithNotes;
+
+  const handleClearFilters = () => {
+    setQuery("");
+    setCategory("all");
+    setOnlyWithNotes(false);
+  };
 
   const handleCopy = async (slug: string, rawCode: string) => {
     try {
@@ -228,7 +257,7 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
         </div>
 
         {/* Category Filter Pills */}
-        <div className="mb-6 flex flex-wrap gap-2">
+        <div className="mb-6 flex flex-wrap items-center gap-2">
           {CATEGORIES.map((cat) => (
             <button
               key={cat.id}
@@ -243,9 +272,51 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
               {cat.label}
             </button>
           ))}
+
+          <button
+            type="button"
+            aria-pressed={onlyWithNotes}
+            onClick={() => setOnlyWithNotes((prev) => !prev)}
+            className={`font-gta inline-flex cursor-pointer items-center gap-1.5 rounded border px-3.5 py-1.5 text-xs font-bold tracking-wider uppercase transition ${
+              onlyWithNotes
+                ? "border-amber-400 bg-amber-500/20 text-amber-200"
+                : "border-white/15 bg-white/5 text-white/75 hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            <NotebookPen className="size-3.5" />
+            Com Anotação
+          </button>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleClearFilters}
+              className="font-gta inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-bold tracking-wider text-white/80 uppercase hover:bg-white/15"
+            >
+              <RotateCcw className="size-3.5" />
+              Limpar filtros
+            </button>
+          )}
         </div>
 
         {/* Cheats Grid with Real Directional Controller Icons */}
+        {filtered.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-white/15 bg-[#141026]/65 p-8 text-center">
+            <p className="text-sm text-white/70">
+              Nenhum código encontrado com os filtros atuais.
+            </p>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+              >
+                <RotateCcw className="size-3.5" />
+                Limpar filtros
+              </button>
+            )}
+          </div>
+        ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {filtered.map((cheat) => {
             const rawCode =
@@ -307,10 +378,18 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
                     )}
                   </button>
                 </div>
+
+                <PersonalNoteBox
+                  targetType="cheat"
+                  targetSlug={cheat.slug}
+                  targetTitle={cheat.titlePt}
+                  compact
+                />
               </article>
             );
           })}
         </div>
+        )}
       </div>
       <GtaFooter />
     </div>

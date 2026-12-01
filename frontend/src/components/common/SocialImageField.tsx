@@ -14,7 +14,9 @@ interface SocialImageFieldProps {
 const MAX_DIMENSION_PX = 1280;
 const MAX_DATA_URL_CHARS = 1_200_000;
 
-async function compressImageFileToDataUrl(file: File): Promise<string> {
+export async function compressImageFileToDataUrl(
+  file: File
+): Promise<string> {
   const objectUrl = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {

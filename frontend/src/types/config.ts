@@ -368,7 +368,28 @@ export interface AuthUserDto {
   roleId?: number;
   role?: AuthRoleDto | null;
   preferredLanguage: string;
+  displayNameUpdatedAt?: number | null;
+  usernameUpdatedAt?: number | null;
+  emailUpdatedAt?: number | null;
   lastLogin: number | null;
+}
+
+export type PersonalNoteTargetType =
+  | "pin"
+  | "outfit"
+  | "vehicle"
+  | "easter_egg"
+  | "cheat";
+
+export interface PersonalNoteDto {
+  id: number;
+  userId: number;
+  targetType: PersonalNoteTargetType;
+  targetSlug: string;
+  targetTitle: string | null;
+  content: string;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface LoginResponseDto {

@@ -30,6 +30,16 @@ export const ReviewSubmissionBodySchema = z.object({
   moderatorNotes: z.string().trim().max(500).nullable().optional(),
 });
 
+export const UpdateSubmissionAdminBodySchema = z
+  .object({
+    payload: z.record(z.string(), z.unknown()).optional(),
+    moderatorNotes: z.string().trim().max(500).nullable().optional(),
+  })
+  .refine(
+    (data) => data.payload !== undefined || data.moderatorNotes !== undefined,
+    { message: "Informe payload ou nota de moderação para atualizar." }
+  );
+
 export const SubmitNewPinBodySchema = z.object({
   titlePt: z.string().trim().min(3).max(160),
   categorySlug: z.string().trim().min(2).max(120),
@@ -281,5 +291,57 @@ export class ModerationController {
 
     const out = await run();
     return reply.code(out.statusCode).send(out.body);
+  };
+
+  public updateSubmissionAdmin = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply
+  ) => {
+    const submissionId = Number(request.params.id);
+    if (!Number.isInteger(submissionId) || submissionId <= 0) {
+      throw new ValidationError();
+    }
+    const lang = resolveRequestLang(request, this.translator);
+    const body = parseOrThrow(
+      UpdateSubmissionAdminBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
+
+    const submission = await this.moderationService.updateSubmissionAdmin({
+      submissionId,
+      payload: body.payload,
+      moderatorNotes: body.moderatorNotes,
+    });
+
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ADMIN_SUBMISSION_UPDATED",
+        messageKey: "admin.catalog.updated",
+        lang,
+        data: { submission },
+      })
+    );
+  };
+
+  public deleteSubmissionAdmin = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply
+  ) => {
+    const submissionId = Number(request.params.id);
+    if (!Number.isInteger(submissionId) || submissionId <= 0) {
+      throw new ValidationError();
+    }
+    const lang = resolveRequestLang(request, this.translator);
+    await this.moderationService.deleteSubmissionAdmin(submissionId);
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ADMIN_SUBMISSION_DELETED",
+        messageKey: "admin.catalog.deleted",
+        lang,
+        data: { deleted: true, id: submissionId },
+      })
+    );
   };
 }

@@ -9,6 +9,7 @@ import type {
   IAppDatabase,
   IEasterEggRepository,
   PaginatedResult,
+  UpdateEasterEggAdminRepoInput,
   UserEasterEggStepProgressRecord,
 } from "../domain/interfaces/index.js";
 import {
@@ -191,7 +192,14 @@ export class EasterEggRepository implements IEasterEggRepository {
           chapterRequirementEn: input.chapterRequirementEn ?? null,
           rewardDescriptionPt: input.rewardDescriptionPt ?? null,
           rewardDescriptionEn: input.rewardDescriptionEn ?? null,
-          coverImageUrl: input.coverImageUrl ?? null,
+          coverImageUrl: input.coverImageUrl ?? input.imageUrls?.[0] ?? null,
+          imageUrls:
+            input.imageUrls && input.imageUrls.length > 0
+              ? input.imageUrls
+              : input.coverImageUrl
+                ? [input.coverImageUrl]
+                : [],
+          videoUrl: input.videoUrl ?? null,
           authorUserId: input.authorUserId,
           spoilerWarning: input.spoilerWarning,
           verified: input.verified,
@@ -286,6 +294,100 @@ export class EasterEggRepository implements IEasterEggRepository {
 
     const [summary] = await this.hydrateSummaryRows(rows);
     return summary ?? null;
+  }
+
+  public async updateGuide(
+    id: number,
+    input: UpdateEasterEggAdminRepoInput
+  ): Promise<EasterEggGuideDetailRecord | null> {
+    const updatedSlug = await this.database.withTransaction(async (tx) => {
+      const now = Date.now();
+      const updateSet: Partial<typeof easterEggGuides.$inferInsert> = {
+        updatedAt: now,
+      };
+      if (input.categoryCode !== undefined) updateSet.categoryCode = input.categoryCode;
+      if (input.difficulty !== undefined) updateSet.difficulty = input.difficulty;
+      if (input.titlePt !== undefined) updateSet.titlePt = input.titlePt;
+      if (input.titleEn !== undefined) updateSet.titleEn = input.titleEn;
+      if (input.summaryPt !== undefined) updateSet.summaryPt = input.summaryPt;
+      if (input.summaryEn !== undefined) updateSet.summaryEn = input.summaryEn;
+      if (input.triggerTimeWindow !== undefined) {
+        updateSet.triggerTimeWindow = input.triggerTimeWindow;
+      }
+      if (input.triggerWeather !== undefined) {
+        updateSet.triggerWeather = input.triggerWeather;
+      }
+      if (input.chapterRequirementPt !== undefined) {
+        updateSet.chapterRequirementPt = input.chapterRequirementPt;
+      }
+      if (input.chapterRequirementEn !== undefined) {
+        updateSet.chapterRequirementEn = input.chapterRequirementEn;
+      }
+      if (input.rewardDescriptionPt !== undefined) {
+        updateSet.rewardDescriptionPt = input.rewardDescriptionPt;
+      }
+      if (input.rewardDescriptionEn !== undefined) {
+        updateSet.rewardDescriptionEn = input.rewardDescriptionEn;
+      }
+      if (input.coverImageUrl !== undefined) {
+        updateSet.coverImageUrl = input.coverImageUrl;
+      }
+      if (input.imageUrls !== undefined) {
+        updateSet.imageUrls = input.imageUrls;
+        if (input.coverImageUrl === undefined) {
+          updateSet.coverImageUrl = input.imageUrls[0] ?? null;
+        }
+      }
+      if (input.videoUrl !== undefined) updateSet.videoUrl = input.videoUrl;
+      if (input.spoilerWarning !== undefined) {
+        updateSet.spoilerWarning = input.spoilerWarning;
+      }
+      if (input.verified !== undefined) updateSet.verified = input.verified;
+      if (input.status !== undefined) updateSet.status = input.status;
+
+      const [updated] = await tx
+        .update(easterEggGuides)
+        .set(updateSet)
+        .where(eq(easterEggGuides.id, id))
+        .returning({ id: easterEggGuides.id, slug: easterEggGuides.slug });
+
+      if (!updated) return null;
+
+      if (input.steps !== undefined) {
+        await tx.delete(easterEggSteps).where(eq(easterEggSteps.guideId, id));
+        if (input.steps.length > 0) {
+          await tx.insert(easterEggSteps).values(
+            input.steps.map((step, index) => ({
+              guideId: id,
+              stepOrder: index + 1,
+              titlePt: step.titlePt,
+              titleEn: step.titleEn ?? null,
+              instructionPt: step.instructionPt,
+              instructionEn: step.instructionEn ?? null,
+              actionVerb: step.actionVerb,
+              requiredItemPt: step.requiredItemPt ?? null,
+              requiredItemEn: step.requiredItemEn ?? null,
+              pinId: step.pinId ?? null,
+              createdAt: now,
+            }))
+          );
+        }
+      }
+
+      return updated.slug;
+    });
+
+    if (!updatedSlug) return null;
+    return this.findGuideBySlugInternal(updatedSlug, true);
+  }
+
+  public async deleteGuide(id: number): Promise<boolean> {
+    const deleted = await this.database
+      .getDb()
+      .delete(easterEggGuides)
+      .where(eq(easterEggGuides.id, id))
+      .returning({ id: easterEggGuides.id });
+    return deleted.length > 0;
   }
 
   public async createStep(
@@ -421,13 +523,24 @@ export class EasterEggRepository implements IEasterEggRepository {
       stepCountRows.map((row) => [row.guideId, row.count])
     );
 
-    return rows.map((row) => ({
-      ...row.guide,
-      authorUsername: row.authorUsername ?? null,
-      pinSlug: row.pinSlug,
-      pinTitlePt: row.pinTitlePt,
-      stepsCount: stepsCountMap.get(row.guide.id) ?? 0,
-    }));
+    return rows.map((row) => {
+      const imageUrls =
+        Array.isArray(row.guide.imageUrls) && row.guide.imageUrls.length > 0
+          ? row.guide.imageUrls
+          : row.guide.coverImageUrl
+            ? [row.guide.coverImageUrl]
+            : [];
+      return {
+        ...row.guide,
+        coverImageUrl: row.guide.coverImageUrl ?? imageUrls[0] ?? null,
+        imageUrls,
+        videoUrl: row.guide.videoUrl ?? null,
+        authorUsername: row.authorUsername ?? null,
+        pinSlug: row.pinSlug,
+        pinTitlePt: row.pinTitlePt,
+        stepsCount: stepsCountMap.get(row.guide.id) ?? 0,
+      };
+    });
   }
 
   private async hydrateGuideDetail(row: {
@@ -454,8 +567,18 @@ export class EasterEggRepository implements IEasterEggRepository {
       pinTitlePt: entry.pinTitlePt ?? null,
     }));
 
+    const imageUrls =
+      Array.isArray(row.guide.imageUrls) && row.guide.imageUrls.length > 0
+        ? row.guide.imageUrls
+        : row.guide.coverImageUrl
+          ? [row.guide.coverImageUrl]
+          : [];
+
     return {
       ...row.guide,
+      coverImageUrl: row.guide.coverImageUrl ?? imageUrls[0] ?? null,
+      imageUrls,
+      videoUrl: row.guide.videoUrl ?? null,
       authorUsername: row.authorUsername ?? null,
       pinSlug: row.pinSlug,
       pinTitlePt: row.pinTitlePt,

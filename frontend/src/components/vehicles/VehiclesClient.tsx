@@ -8,8 +8,11 @@ import {
   Gauge,
   KeyRound,
   MapPin,
+  NotebookPen,
+  Pencil,
   Plus,
   Radio,
+  RotateCcw,
   Route,
   Search,
   Wrench,
@@ -17,16 +20,30 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useMemo, useState } from "react";
+import {
+  AdminEntityEditorModal,
+  type AdminEditorTarget,
+} from "@/components/admin/AdminEntityEditorModal";
+import { CatalogMediaCarousel } from "@/components/common/CatalogMediaCarousel";
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
+import { PersonalNoteBox } from "@/components/common/PersonalNoteBox";
 import { VehicleSubmitModal } from "@/components/vehicles/VehicleSubmitModal";
 import { useTranslation } from "@/context/TranslationContext";
 import { telemetry } from "@/services/analytics/TelemetryClient";
 import { vehicleApi } from "@/services/api/clients";
 import { ErrorMapper } from "@/services/errors/ErrorMapper";
 import { useAuthStore } from "@/store/useAuthStore";
+import {
+  buildNoteScopeKey,
+  getNoteScope,
+  usePersonalNotesStore,
+} from "@/store/usePersonalNotesStore";
 import type { VehicleDto, VehiclesMetaDto } from "@/types/catalog";
-import { canAutoApproveClient } from "@/utils/staffPermissions";
+import {
+  canAdminEditClient,
+  canAutoApproveClient,
+} from "@/utils/staffPermissions";
 
 interface VehiclesClientProps {
   initialMeta: VehiclesMetaDto;
@@ -43,18 +60,27 @@ export function VehiclesClient({
   const token = useAuthStore((s) => s.token);
   const role = useAuthStore((s) => s.role);
   const user = useAuthStore((s) => s.user);
+  const effectivePermissions = (role ?? user?.role)?.permissions;
   const isStaffAutoApprove = canAutoApproveClient(
-    (role ?? user?.role)?.permissions,
+    effectivePermissions,
     "vehicles:moderate"
   );
+  const canAdminEdit =
+    Boolean(token) &&
+    canAdminEditClient(effectivePermissions, "vehicles:moderate");
+  const notesByKey = usePersonalNotesStore((s) => s.notesByKey);
+  const noteScope = getNoteScope(user?.id);
 
   const [query, setQuery] = useState("");
   const [selectedClass, setSelectedClass] = useState<string>("all");
   const [onlyWaink, setOnlyWaink] = useState(false);
   const [onlyKeyCloner, setOnlyKeyCloner] = useState(false);
   const [onlyOwned, setOnlyOwned] = useState(false);
+  const [onlyWithNotes, setOnlyWithNotes] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [submitOpen, setSubmitOpen] = useState(false);
+  const [adminEditTarget, setAdminEditTarget] =
+    useState<AdminEditorTarget | null>(null);
   const [feedback, setFeedback] = useState<{
     kind: "success" | "info" | "error";
     text: string;
@@ -117,13 +143,36 @@ export function VehiclesClient({
       if (onlyWaink && !v.wainkCompatible) return false;
       if (onlyKeyCloner && !v.keyClonerRequired) return false;
       if (onlyOwned && !ownedSet.has(v.id)) return false;
+      if (
+        onlyWithNotes &&
+        !notesByKey[buildNoteScopeKey(noteScope, "vehicle", v.slug)]
+      ) {
+        return false;
+      }
       if (q) {
         const hay = `${v.manufacturer} ${v.modelName} ${v.descriptionPt} ${v.vehicleClass}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [vehicles, selectedClass, onlyWaink, onlyKeyCloner, onlyOwned, ownedSet, query]);
+  }, [vehicles, selectedClass, onlyWaink, onlyKeyCloner, onlyOwned, onlyWithNotes, notesByKey, noteScope, ownedSet, query]);
+
+  const hasActiveFilters =
+    Boolean(query.trim()) ||
+    selectedClass !== "all" ||
+    onlyWaink ||
+    onlyKeyCloner ||
+    onlyOwned ||
+    onlyWithNotes;
+
+  const handleClearFilters = () => {
+    setQuery("");
+    setSelectedClass("all");
+    setOnlyWaink(false);
+    setOnlyKeyCloner(false);
+    setOnlyOwned(false);
+    setOnlyWithNotes(false);
+  };
 
   const classMeta = (code: string) =>
     initialMeta.classes.find((c) => c.code === code);
@@ -277,6 +326,31 @@ export function VehiclesClient({
                     {t("ui.vehicles.in_my_garage", "Na Minha Garagem")}
                   </button>
                 )}
+
+                <button
+                  type="button"
+                  aria-pressed={onlyWithNotes}
+                  onClick={() => setOnlyWithNotes((v) => !v)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-bold transition ${
+                    onlyWithNotes
+                      ? "border-amber-400 bg-amber-500/20 text-amber-200"
+                      : "border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
+                  }`}
+                >
+                  <NotebookPen className="size-3.5" />
+                  {t("ui.notes.filter_only_notes", "Com Anotação")}
+                </button>
+
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={handleClearFilters}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/80 hover:bg-white/15"
+                  >
+                    <RotateCcw className="size-3.5" />
+                    {t("ui.common.clear_filters", "Limpar filtros")}
+                  </button>
+                )}
               </div>
 
               <div className="flex flex-wrap gap-1.5">
@@ -307,6 +381,23 @@ export function VehiclesClient({
             </div>
 
             {/* Vehicles Grid */}
+            {filteredVehicles.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-white/15 bg-[#141026]/65 p-8 text-center">
+                <p className="text-sm text-white/70">
+                  {t("ui.vehicles.empty_filtered", "Nenhum veículo encontrado com os filtros atuais.")}
+                </p>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={handleClearFilters}
+                    className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+                  >
+                    <RotateCcw className="size-3.5" />
+                    {t("ui.common.clear_filters", "Limpar filtros")}
+                  </button>
+                )}
+              </div>
+            ) : (
             <div className="grid gap-4 md:grid-cols-2">
               {filteredVehicles.map((vehicle) => {
                 const cls = classMeta(vehicle.vehicleClass);
@@ -327,13 +418,16 @@ export function VehiclesClient({
                     className="flex flex-col justify-between rounded-xl border border-white/15 bg-[#141026]/85 p-5 shadow-xl backdrop-blur-md transition hover:border-amber-400/40"
                   >
                     <div>
-                      {vehicle.imageUrl && (
-                        <div className="mb-3 overflow-hidden rounded-lg border border-white/10 bg-black/40">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={vehicle.imageUrl}
-                            alt={`${vehicle.manufacturer} ${vehicle.modelName}`}
-                            className="h-44 w-full object-cover"
+                      {(vehicle.imageUrl ||
+                        (vehicle.imageUrls && vehicle.imageUrls.length > 0) ||
+                        vehicle.videoUrl) && (
+                        <div className="mb-3 overflow-hidden rounded-lg border border-white/10">
+                          <CatalogMediaCarousel
+                            title={`${vehicle.manufacturer} ${vehicle.modelName}`}
+                            primaryImageUrl={vehicle.imageUrl}
+                            imageUrls={vehicle.imageUrls}
+                            videoUrl={vehicle.videoUrl}
+                            aspectClass="h-44"
                           />
                         </div>
                       )}
@@ -461,23 +555,50 @@ export function VehiclesClient({
                           )}
                         </div>
                       )}
+                      {/* Private Personal Note */}
+                      <div className="mt-3">
+                        <PersonalNoteBox
+                          targetType="vehicle"
+                          targetSlug={vehicle.slug}
+                          targetTitle={`${vehicle.manufacturer} ${vehicle.modelName}`}
+                          compact
+                        />
+                      </div>
                     </div>
 
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
-                      <button
-                        type="button"
-                        disabled={busyId === vehicle.id}
-                        onClick={() => void handleToggleGarage(vehicle)}
-                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-bold transition ${isOwned
-                            ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30"
-                            : "border-white/20 bg-white/10 text-white hover:bg-white hover:text-[#141026]"
-                          }`}
-                      >
-                        <Check className="size-3.5" />
-                        {isOwned
-                          ? t("ui.vehicles.in_my_garage", "Na Minha Garagem")
-                          : t("ui.vehicles.add_to_garage", "Adicionar à Garagem")}
-                      </button>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={busyId === vehicle.id}
+                          onClick={() => void handleToggleGarage(vehicle)}
+                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-bold transition ${isOwned
+                              ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30"
+                              : "border-white/20 bg-white/10 text-white hover:bg-white hover:text-[#141026]"
+                            }`}
+                        >
+                          <Check className="size-3.5" />
+                          {isOwned
+                            ? t("ui.vehicles.in_my_garage", "Na Minha Garagem")
+                            : t("ui.vehicles.add_to_garage", "Adicionar à Garagem")}
+                        </button>
+
+                        {canAdminEdit && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setAdminEditTarget({
+                                kind: "vehicle",
+                                data: vehicle,
+                              })
+                            }
+                            className="inline-flex cursor-pointer items-center gap-1 rounded border border-amber-400/35 bg-amber-500/15 px-2.5 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
+                          >
+                            <Pencil className="size-3" />
+                            {t("ui.common.edit", "Editar")}
+                          </button>
+                        )}
+                      </div>
 
                       {routeSlugs.length >= 2 && (
                         <Link
@@ -497,6 +618,7 @@ export function VehiclesClient({
                 );
               })}
             </div>
+            )}
           </main>
 
       {token && (
@@ -512,6 +634,20 @@ export function VehiclesClient({
             onNotify={(kind, text) => setFeedback({ kind, text })}
           />
         )}
+
+      <AdminEntityEditorModal
+        target={adminEditTarget}
+        token={token}
+        onClose={() => setAdminEditTarget(null)}
+        onSaved={async () => {
+          await queryClient.invalidateQueries({
+            queryKey: ["vehicles-catalog"],
+          });
+        }}
+        onNotify={(kind, text) =>
+          setFeedback({ kind: kind === "err" ? "error" : "success", text })
+        }
+      />
 
         <GtaFooter />
     </div>

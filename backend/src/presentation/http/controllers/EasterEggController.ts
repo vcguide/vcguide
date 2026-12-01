@@ -68,7 +68,9 @@ export const SubmitEasterEggGuideBodySchema = z.object({
   chapterRequirementEn: z.string().trim().max(140).nullable().optional(),
   rewardDescriptionPt: z.string().trim().max(400).nullable().optional(),
   rewardDescriptionEn: z.string().trim().max(400).nullable().optional(),
-  coverImageUrl: z.string().trim().max(1_500_000).nullable().optional(),
+  coverImageUrl: z.string().trim().max(1_800_000).nullable().optional(),
+  imageUrls: z.array(z.string().trim().max(1_800_000)).max(5).optional(),
+  videoUrl: z.string().trim().max(500).nullable().optional(),
   spoilerWarning: z.boolean().default(false),
   steps: z.array(SubmitEasterEggStepBodySchema).min(1).max(12),
 });
@@ -83,6 +85,30 @@ export const EasterEggModerationIdParamSchema = z.object({
 
 export const ReviewEasterEggGuideBodySchema = z.object({
   decision: z.enum(["approved", "rejected"]),
+});
+
+export const UpdateAdminEasterEggBodySchema = z.object({
+  categoryCode: z
+    .enum(["myth", "reference", "ufo", "secret_event", "underwater"])
+    .optional(),
+  difficulty: z.enum(["easy", "medium", "hard", "secret"]).optional(),
+  titlePt: z.string().trim().min(2).max(180).optional(),
+  titleEn: z.string().trim().max(180).nullable().optional(),
+  summaryPt: z.string().trim().min(4).max(1500).optional(),
+  summaryEn: z.string().trim().max(1500).nullable().optional(),
+  triggerTimeWindow: z.string().trim().max(60).nullable().optional(),
+  triggerWeather: z.string().trim().max(60).nullable().optional(),
+  chapterRequirementPt: z.string().trim().max(140).nullable().optional(),
+  chapterRequirementEn: z.string().trim().max(140).nullable().optional(),
+  rewardDescriptionPt: z.string().trim().max(400).nullable().optional(),
+  rewardDescriptionEn: z.string().trim().max(400).nullable().optional(),
+  coverImageUrl: z.string().trim().max(1_800_000).nullable().optional(),
+  imageUrls: z.array(z.string().trim().max(1_800_000)).max(5).optional(),
+  videoUrl: z.string().trim().max(500).nullable().optional(),
+  spoilerWarning: z.boolean().optional(),
+  verified: z.boolean().optional(),
+  status: z.enum(["pending", "approved", "rejected"]).optional(),
+  steps: z.array(SubmitEasterEggStepBodySchema).min(1).max(12).optional(),
 });
 
 export class EasterEggController {
@@ -369,6 +395,8 @@ export class EasterEggController {
         rewardDescriptionPt: body.rewardDescriptionPt ?? null,
         rewardDescriptionEn: body.rewardDescriptionEn ?? null,
         coverImageUrl: body.coverImageUrl ?? null,
+        imageUrls: body.imageUrls,
+        videoUrl: body.videoUrl ?? null,
         spoilerWarning: body.spoilerWarning,
         steps: body.steps,
         actor: request.authUser!,
@@ -457,6 +485,63 @@ export class EasterEggController {
         messageKey: "easter_egg.reviewed",
         lang,
         data: { guide },
+      })
+    );
+  };
+
+  public updateAdminGuide = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply
+  ) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const params = parseOrThrow(
+      EasterEggModerationIdParamSchema,
+      request.params,
+      this.translator,
+      lang,
+      "params"
+    );
+    const body = parseOrThrow(
+      UpdateAdminEasterEggBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
+    if (Object.keys(body).length === 0) {
+      throw new ValidationError(undefined, [
+        { name: "body", reason: "Informe ao menos um campo para atualizar." },
+      ]);
+    }
+    const guide = await this.easterEggService.updateAdminGuide(params.id, body);
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ADMIN_EASTER_EGG_UPDATED",
+        messageKey: "admin.catalog.updated",
+        lang,
+        data: { guide },
+      })
+    );
+  };
+
+  public deleteAdminGuide = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply
+  ) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const params = parseOrThrow(
+      EasterEggModerationIdParamSchema,
+      request.params,
+      this.translator,
+      lang,
+      "params"
+    );
+    await this.easterEggService.deleteAdminGuide(params.id);
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ADMIN_EASTER_EGG_DELETED",
+        messageKey: "admin.catalog.deleted",
+        lang,
+        data: { deleted: true, id: params.id },
       })
     );
   };

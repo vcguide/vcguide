@@ -102,6 +102,9 @@ export interface SafeUserDto {
   firstPlatform: string;
   lastPlatform: string;
   preferredLanguage: string;
+  displayNameUpdatedAt?: number | null;
+  usernameUpdatedAt?: number | null;
+  emailUpdatedAt?: number | null;
   registeredAt: number;
 }
 
@@ -203,14 +206,22 @@ export interface IUserAccountService {
   ): Promise<SafeUserDto>;
   updateProfile(
     userId: number,
-    input: { displayName?: string; avatarUrl?: string | null }
+    input: {
+      displayName?: string;
+      username?: string;
+      email?: string;
+      avatarUrl?: string | null;
+    }
   ): Promise<SafeUserDto>;
   changePassword(
     userId: number,
     input: { currentPassword: string; newPassword: string }
   ): Promise<void>;
   exportPersonalData(userId: number): Promise<UserPersonalDataExport>;
-  deleteAccount(userId: number, currentPassword: string): Promise<void>;
+  deleteAccount(
+    userId: number,
+    confirmation: { username: string; email: string; password: string }
+  ): Promise<void>;
 }
 
 export interface RoleActorContextDto {
@@ -464,6 +475,15 @@ export interface IVideoGuideService {
     videoId: number,
     actorId: number
   ): Promise<{ videoId: number; votesCount: number }>;
+  updateVideo(input: {
+    videoId: number;
+    titlePt?: string;
+    url?: string;
+    creatorName?: string;
+    creatorChannelUrl?: string | null;
+    startSeconds?: number;
+    actor: AuthenticatedUser;
+  }): Promise<PinVideoRecord>;
   deleteVideo(videoId: number, actor: AuthenticatedUser): Promise<void>;
 }
 
@@ -542,6 +562,12 @@ export interface IModerationService {
     reviewerUserId: number;
     moderatorNotes?: string | null;
   }): Promise<PinSubmissionRecord>;
+  updateSubmissionAdmin(input: {
+    submissionId: number;
+    payload?: Record<string, unknown>;
+    moderatorNotes?: string | null;
+  }): Promise<PinSubmissionRecord>;
+  deleteSubmissionAdmin(submissionId: number): Promise<void>;
 }
 
 export interface IPublicProfileService {
@@ -690,6 +716,8 @@ export interface IFashionService {
     descriptionEn?: string | null;
     styleTag: string;
     coverImageUrl?: string | null;
+    imageUrls?: string[];
+    videoUrl?: string | null;
     items: Array<{
       storeItemId: number;
       notesPt?: string | null;
@@ -753,6 +781,44 @@ export interface IFashionService {
     id: number,
     decision: "approved" | "rejected"
   ): Promise<StoreItemRecord>;
+  updateAdminOutfit(
+    id: number,
+    input: {
+      characterCode?: CharacterCode;
+      titlePt?: string;
+      titleEn?: string | null;
+      descriptionPt?: string | null;
+      descriptionEn?: string | null;
+      styleTag?: string;
+      totalPriceUsd?: number;
+      coverImageUrl?: string | null;
+      imageUrls?: string[];
+      videoUrl?: string | null;
+      featured?: boolean;
+      verified?: boolean;
+      status?: "pending" | "approved" | "rejected";
+    }
+  ): Promise<OutfitDetailWithStopsDto>;
+  deleteAdminOutfit(id: number): Promise<void>;
+  updateAdminStoreItem(
+    id: number,
+    input: {
+      characterCode?: CharacterCode;
+      slotCode?: string;
+      namePt?: string;
+      nameEn?: string | null;
+      brandName?: string | null;
+      priceUsd?: number;
+      colorNamePt?: string | null;
+      colorNameEn?: string | null;
+      imageUrl?: string | null;
+      unlockRequirementPt?: string | null;
+      unlockRequirementEn?: string | null;
+      verified?: boolean;
+      status?: "pending" | "approved" | "rejected";
+    }
+  ): Promise<StoreItemRecord>;
+  deleteAdminStoreItem(id: number): Promise<void>;
 }
 
 export interface IVehicleService {
@@ -773,6 +839,8 @@ export interface IVehicleService {
     wainkCompatible: boolean;
     recommendedModShopPinSlug?: string | null;
     imageUrl?: string | null;
+    imageUrls?: string[];
+    videoUrl?: string | null;
     descriptionPt: string;
     descriptionEn?: string | null;
     locations: Array<{
@@ -790,6 +858,29 @@ export interface IVehicleService {
     id: number,
     decision: "approved" | "rejected"
   ): Promise<VehicleRecord>;
+  updateAdminVehicle(
+    id: number,
+    input: {
+      manufacturer?: string;
+      modelName?: string;
+      vehicleClass?: string;
+      acquisitionMethod?: string;
+      priceUsd?: number | null;
+      topSpeedMph?: number | null;
+      accelerationScore?: number | null;
+      handlingScore?: number | null;
+      keyClonerRequired?: boolean;
+      wainkCompatible?: boolean;
+      imageUrl?: string | null;
+      imageUrls?: string[];
+      videoUrl?: string | null;
+      descriptionPt?: string;
+      descriptionEn?: string | null;
+      verified?: boolean;
+      status?: "pending" | "approved" | "rejected";
+    }
+  ): Promise<VehicleRecord>;
+  deleteAdminVehicle(id: number): Promise<void>;
   listUserGarage(userId: number): Promise<GarageEntryRecord[]>;
   addToGarage(
     userId: number,
@@ -821,6 +912,8 @@ export interface IEasterEggService {
     rewardDescriptionPt?: string | null;
     rewardDescriptionEn?: string | null;
     coverImageUrl?: string | null;
+    imageUrls?: string[];
+    videoUrl?: string | null;
     spoilerWarning?: boolean;
     steps: Array<{
       titlePt: string;
@@ -871,4 +964,77 @@ export interface IEasterEggService {
     pinSlug?: string | null;
     actor: AuthenticatedUser;
   }): Promise<EasterEggStepRecord>;
+  updateAdminGuide(
+    id: number,
+    input: {
+      categoryCode?: string;
+      difficulty?: string;
+      titlePt?: string;
+      titleEn?: string | null;
+      summaryPt?: string;
+      summaryEn?: string | null;
+      triggerTimeWindow?: string | null;
+      triggerWeather?: string | null;
+      chapterRequirementPt?: string | null;
+      chapterRequirementEn?: string | null;
+      rewardDescriptionPt?: string | null;
+      rewardDescriptionEn?: string | null;
+      coverImageUrl?: string | null;
+      imageUrls?: string[];
+      videoUrl?: string | null;
+      spoilerWarning?: boolean;
+      verified?: boolean;
+      status?: "pending" | "approved" | "rejected";
+      steps?: Array<{
+        titlePt: string;
+        titleEn?: string | null;
+        instructionPt: string;
+        instructionEn?: string | null;
+        actionVerb?: string;
+        requiredItemPt?: string | null;
+        requiredItemEn?: string | null;
+        pinSlug?: string | null;
+      }>;
+    }
+  ): Promise<EasterEggGuideDetailRecord>;
+  deleteAdminGuide(id: number): Promise<void>;
+}
+
+export interface IPersonalNoteService {
+  listNotes(
+    userId: number,
+    targetType?: "pin" | "outfit" | "vehicle" | "easter_egg" | "cheat"
+  ): Promise<
+    Array<{
+      id: number;
+      userId: number;
+      targetType: "pin" | "outfit" | "vehicle" | "easter_egg" | "cheat";
+      targetSlug: string;
+      targetTitle: string | null;
+      content: string;
+      createdAt: number;
+      updatedAt: number;
+    }>
+  >;
+  upsertNote(input: {
+    userId: number;
+    targetType: "pin" | "outfit" | "vehicle" | "easter_egg" | "cheat";
+    targetSlug: string;
+    targetTitle?: string | null;
+    content: string;
+  }): Promise<{
+    id: number;
+    userId: number;
+    targetType: "pin" | "outfit" | "vehicle" | "easter_egg" | "cheat";
+    targetSlug: string;
+    targetTitle: string | null;
+    content: string;
+    createdAt: number;
+    updatedAt: number;
+  }>;
+  deleteNote(
+    userId: number,
+    targetType: "pin" | "outfit" | "vehicle" | "easter_egg" | "cheat",
+    targetSlug: string
+  ): Promise<void>;
 }

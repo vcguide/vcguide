@@ -16,26 +16,37 @@ import {
 import { parseOrThrow } from "../helpers/parseOrThrow.js";
 import { resolveRequestLang } from "../helpers/resolveRequestLang.js";
 
-export const RegisterBodySchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .transform((v) => v.replace(/^@+/, ""))
-    .pipe(
-      z
-        .string()
-        .regex(/^[a-zA-Z0-9._]{3,30}$/, "validation.username.invalid")
-    ),
-  email: z.string().trim().email("validation.email.invalid").max(255),
-  password: z.string().min(8, "validation.password.weak").max(128),
-  displayName: z.string().trim().min(1).max(100).optional(),
-  preferredLanguage: z.string().trim().min(2).max(10).optional(),
-  fastLogin: z.boolean().optional(),
-  version: z.string().trim().max(32).optional(),
-  platform: z
-    .enum(["web_desktop", "web_mobile", "ios", "android", "api"])
-    .optional(),
-});
+export const RegisterBodySchema = z
+  .object({
+    username: z
+      .string()
+      .trim()
+      .transform((v) => v.replace(/^@+/, ""))
+      .pipe(
+        z
+          .string()
+          .regex(/^[a-zA-Z0-9._]{3,30}$/, "validation.username.invalid")
+      ),
+    email: z.string().trim().email("validation.email.invalid").max(255),
+    password: z.string().min(8, "validation.password.weak").max(128),
+    passwordConfirmation: z.string().min(1).max(128).optional(),
+    displayName: z.string().trim().min(1).max(100).optional(),
+    preferredLanguage: z.string().trim().min(2).max(10).optional(),
+    fastLogin: z.boolean().optional(),
+    version: z.string().trim().max(32).optional(),
+    platform: z
+      .enum(["web_desktop", "web_mobile", "ios", "android", "api"])
+      .optional(),
+  })
+  .refine(
+    (data) =>
+      data.passwordConfirmation === undefined ||
+      data.password === data.passwordConfirmation,
+    {
+      path: ["passwordConfirmation"],
+      message: "validation.password.mismatch",
+    }
+  );
 
 export const LoginBodySchema = z.object({
   login: z.string().trim().min(1).max(255),
@@ -90,8 +101,12 @@ export class AuthController {
     );
     const user = await this.authService.register(
       {
-        ...body,
+        username: body.username,
+        email: body.email,
+        password: body.password,
+        displayName: body.displayName,
         preferredLanguage: body.preferredLanguage ?? lang,
+        fastLogin: body.fastLogin,
       },
       meta
     );

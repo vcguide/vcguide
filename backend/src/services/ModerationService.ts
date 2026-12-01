@@ -1,4 +1,5 @@
 import { CacheKeys } from "../config/CacheKeys.js";
+import { SafeUrlValidator } from "../domain/algorithms/SafeUrlValidator.js";
 import {
   ConflictError,
   NotFoundError,
@@ -231,5 +232,37 @@ export class ModerationService implements IModerationService {
     }
 
     return reviewed.submission;
+  }
+
+  public async updateSubmissionAdmin(input: {
+    submissionId: number;
+    payload?: Record<string, unknown>;
+    moderatorNotes?: string | null;
+  }): Promise<PinSubmissionRecord> {
+    if (input.payload && typeof input.payload.photoUrl === "string") {
+      const photoUrl = input.payload.photoUrl.trim();
+      if (photoUrl && !SafeUrlValidator.isSafeImageSource(photoUrl)) {
+        throw new ValidationError(undefined, [
+          { name: "photoUrl", reason: "URL ou imagem inválida." },
+        ]);
+      }
+    }
+
+    const updated = await this.communityRepo.updateSubmissionAdmin({
+      submissionId: input.submissionId,
+      payload: input.payload,
+      moderatorNotes: input.moderatorNotes,
+    });
+    if (!updated) {
+      throw new NotFoundError("submission.error.not_found");
+    }
+    return updated;
+  }
+
+  public async deleteSubmissionAdmin(submissionId: number): Promise<void> {
+    const deleted = await this.communityRepo.deleteSubmissionAdmin(submissionId);
+    if (!deleted) {
+      throw new NotFoundError("submission.error.not_found");
+    }
   }
 }

@@ -3,7 +3,7 @@
 import { BadgeCheck, Check, Plus, Search, Shirt, Trash2, X } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 import { MapPinSelect } from "@/components/common/MapPinSelect";
-import { SocialImageField } from "@/components/common/SocialImageField";
+import { SocialMediaGalleryField } from "@/components/common/SocialMediaGalleryField";
 import { useTranslation } from "@/context/TranslationContext";
 import { telemetry } from "@/services/analytics/TelemetryClient";
 import { fashionApi } from "@/services/api/clients";
@@ -54,7 +54,8 @@ export function OutfitBuilderModal({
   const [titlePt, setTitlePt] = useState("");
   const [styleTag, setStyleTag] = useState("streetwear");
   const [descriptionPt, setDescriptionPt] = useState("");
-  const [coverImageUrl, setCoverImageUrl] = useState("");
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [videoUrl, setVideoUrl] = useState("");
   const [itemSearch, setItemSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [customItems, setCustomItems] = useState<CreateOutfitCustomItemPayload[]>([]);
@@ -164,7 +165,9 @@ const handleSubmit = async (e: React.FormEvent) => {
         titlePt: titlePt.trim(),
         descriptionPt: descriptionPt.trim() || null,
         styleTag,
-        coverImageUrl: coverImageUrl.trim() || null,
+        coverImageUrl: imageUrls[0] ?? null,
+        imageUrls,
+        videoUrl: videoUrl.trim() || null,
         items: selectedIds.map((storeItemId) => ({ storeItemId })),
         customItems: customItems.length > 0 ? customItems : undefined,
       },
@@ -181,7 +184,8 @@ const handleSubmit = async (e: React.FormEvent) => {
     });
     setTitlePt("");
     setDescriptionPt("");
-    setCoverImageUrl("");
+    setImageUrls([]);
+    setVideoUrl("");
     setSelectedIds([]);
     setCustomItems([]);
     onCreated(created);
@@ -312,9 +316,11 @@ return (
           />
         </div>
 
-        <SocialImageField
-          value={coverImageUrl}
-          onChange={setCoverImageUrl}
+        <SocialMediaGalleryField
+          imageUrls={imageUrls}
+          onChangeImages={setImageUrls}
+          videoUrl={videoUrl}
+          onChangeVideoUrl={setVideoUrl}
           disabled={isSubmitting}
         />
 

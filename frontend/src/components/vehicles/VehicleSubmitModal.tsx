@@ -3,7 +3,7 @@
 import { BadgeCheck, Car, Plus, Trash2, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { MapPinSelect } from "@/components/common/MapPinSelect";
-import { SocialImageField } from "@/components/common/SocialImageField";
+import { SocialMediaGalleryField } from "@/components/common/SocialMediaGalleryField";
 import { useTranslation } from "@/context/TranslationContext";
 import { telemetry } from "@/services/analytics/TelemetryClient";
 import { vehicleApi } from "@/services/api/clients";
@@ -60,7 +60,8 @@ export function VehicleSubmitModal({
   const [keyClonerRequired, setKeyClonerRequired] = useState(false);
   const [wainkCompatible, setWainkCompatible] = useState(false);
   const [recommendedModShopPinSlug, setRecommendedModShopPinSlug] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [videoUrl, setVideoUrl] = useState("");
   const [descriptionPt, setDescriptionPt] = useState("");
   const [locations, setLocations] = useState<SpawnDraft[]>([
     { pinSlug: "", spawnType: "fixed", conditionPt: "" },
@@ -131,7 +132,9 @@ export function VehicleSubmitModal({
           keyClonerRequired,
           wainkCompatible,
           recommendedModShopPinSlug: recommendedModShopPinSlug.trim() || null,
-          imageUrl: imageUrl.trim() || null,
+          imageUrl: imageUrls[0] ?? null,
+          imageUrls,
+          videoUrl: videoUrl.trim() || null,
           descriptionPt: descriptionPt.trim(),
           locations: validLocations.map((loc) => ({
             pinSlug: loc.pinSlug,
@@ -160,7 +163,8 @@ export function VehicleSubmitModal({
       setKeyClonerRequired(false);
       setWainkCompatible(false);
       setRecommendedModShopPinSlug("");
-      setImageUrl("");
+      setImageUrls([]);
+      setVideoUrl("");
       setDescriptionPt("");
       setLocations([{ pinSlug: "", spawnType: "fixed", conditionPt: "" }]);
 
@@ -385,9 +389,11 @@ export function VehicleSubmitModal({
             placeholder="Filtrar oficina ou garagem..."
           />
 
-          <SocialImageField
-            value={imageUrl}
-            onChange={setImageUrl}
+          <SocialMediaGalleryField
+            imageUrls={imageUrls}
+            onChangeImages={setImageUrls}
+            videoUrl={videoUrl}
+            onChangeVideoUrl={setVideoUrl}
             disabled={isSubmitting}
           />
 

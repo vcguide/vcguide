@@ -143,6 +143,11 @@ export interface AdminPinDto {
   titlePt: string;
   titleEn: string | null;
   descriptionPt: string | null;
+  howToReachPt?: string | null;
+  floridaRefPt?: string | null;
+  screenshotUrl?: string | null;
+  gamePhotoUrl?: string | null;
+  realPhotoUrl?: string | null;
   categorySlug: string;
   categoryNamePt: string;
   regionSlug: string | null;

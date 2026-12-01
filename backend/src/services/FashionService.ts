@@ -4,6 +4,7 @@ import type { FashionMetaSnapshot } from "../config/ConfigSchemas.js";
 import {
   canAutoApproveCatalogSubmission,
   deduplicateShoppingStoreStops,
+  normalizeCatalogMedia,
   slugifyCatalogTitle,
 } from "../domain/algorithms/CatalogDomainUtils.js";
 import { SafeUrlValidator } from "../domain/algorithms/SafeUrlValidator.js";
@@ -133,6 +134,8 @@ export class FashionService implements IFashionService {
     descriptionEn?: string | null;
     styleTag: string;
     coverImageUrl?: string | null;
+    imageUrls?: string[];
+    videoUrl?: string | null;
     items: Array<{
       storeItemId: number;
       notesPt?: string | null;
@@ -161,12 +164,12 @@ export class FashionService implements IFashionService {
       throw new RateLimitError();
     }
 
-    if (
-      input.coverImageUrl &&
-      !SafeUrlValidator.isSafeImageSource(input.coverImageUrl)
-    ) {
-      throw new ValidationError("fashion.error.invalid_image_url");
-    }
+    const media = normalizeCatalogMedia({
+      imageUrls: input.imageUrls,
+      primaryImageUrl: input.coverImageUrl,
+      videoUrl: input.videoUrl,
+      providersConfig: this.configProvider.getVideoProvidersConfig(),
+    });
 
     const requestedIds = Array.from(
       new Set(input.items.map((piece) => piece.storeItemId))
@@ -244,7 +247,9 @@ export class FashionService implements IFashionService {
       descriptionEn: input.descriptionEn?.trim() ?? null,
       styleTag: input.styleTag.trim(),
       totalPriceUsd,
-      coverImageUrl: input.coverImageUrl?.trim() ?? null,
+      coverImageUrl: media.primaryImageUrl,
+      imageUrls: media.imageUrls,
+      videoUrl: media.videoUrl,
       status: autoApproved ? "approved" : "pending",
       verified: autoApproved,
       items: orderedPieces.map(({ priceUsd: omitted, ...rest }) => {
@@ -429,5 +434,162 @@ export class FashionService implements IFashionService {
     }
     await this.cache.deleteByPrefix(CacheKeys.prefixes.fashion);
     return updated;
+  }
+
+  public async updateAdminOutfit(
+    id: number,
+    input: {
+      characterCode?: CharacterCode;
+      titlePt?: string;
+      titleEn?: string | null;
+      descriptionPt?: string | null;
+      descriptionEn?: string | null;
+      styleTag?: string;
+      totalPriceUsd?: number;
+      coverImageUrl?: string | null;
+      imageUrls?: string[];
+      videoUrl?: string | null;
+      featured?: boolean;
+      verified?: boolean;
+      status?: "pending" | "approved" | "rejected";
+    }
+  ): Promise<OutfitDetailWithStopsDto> {
+    let nextCoverImageUrl = input.coverImageUrl;
+    let nextImageUrls = input.imageUrls;
+    let nextVideoUrl = input.videoUrl;
+
+    if (
+      input.imageUrls !== undefined ||
+      input.coverImageUrl !== undefined ||
+      input.videoUrl !== undefined
+    ) {
+      const normalized = normalizeCatalogMedia({
+        imageUrls: input.imageUrls,
+        primaryImageUrl:
+          input.imageUrls !== undefined && input.imageUrls.length === 0
+            ? undefined
+            : input.coverImageUrl,
+        videoUrl: input.videoUrl,
+        providersConfig: this.configProvider.getVideoProvidersConfig(),
+      });
+      if (input.imageUrls !== undefined || input.coverImageUrl !== undefined) {
+        nextImageUrls = normalized.imageUrls;
+        nextCoverImageUrl = normalized.primaryImageUrl;
+      }
+      if (input.videoUrl !== undefined) {
+        nextVideoUrl = normalized.videoUrl;
+      }
+    }
+
+    const updated = await this.fashionRepo.updateOutfit(id, {
+      characterCode: input.characterCode,
+      titlePt: input.titlePt?.trim(),
+      titleEn:
+        input.titleEn !== undefined ? (input.titleEn?.trim() || null) : undefined,
+      descriptionPt:
+        input.descriptionPt !== undefined
+          ? (input.descriptionPt?.trim() || null)
+          : undefined,
+      descriptionEn:
+        input.descriptionEn !== undefined
+          ? (input.descriptionEn?.trim() || null)
+          : undefined,
+      styleTag: input.styleTag?.trim(),
+      totalPriceUsd:
+        input.totalPriceUsd !== undefined
+          ? Math.max(0, Math.round(input.totalPriceUsd))
+          : undefined,
+      coverImageUrl: nextCoverImageUrl,
+      imageUrls: nextImageUrls,
+      videoUrl: nextVideoUrl,
+      featured: input.featured,
+      verified: input.verified,
+      status: input.status,
+    });
+    if (!updated) {
+      throw new NotFoundError("outfit.error.not_found");
+    }
+
+    await Promise.all([
+      this.cache.deleteByPrefix(CacheKeys.prefixes.outfits),
+      this.cache.deleteByPrefix(CacheKeys.prefixes.fashion),
+    ]);
+    const routeSummary = deduplicateShoppingStoreStops(updated.items);
+    return {
+      ...updated,
+      shoppingStops: routeSummary.stops,
+    };
+  }
+
+  public async deleteAdminOutfit(id: number): Promise<void> {
+    const deleted = await this.fashionRepo.deleteOutfit(id);
+    if (!deleted) {
+      throw new NotFoundError("outfit.error.not_found");
+    }
+    await Promise.all([
+      this.cache.deleteByPrefix(CacheKeys.prefixes.outfits),
+      this.cache.deleteByPrefix(CacheKeys.prefixes.fashion),
+    ]);
+  }
+
+  public async updateAdminStoreItem(
+    id: number,
+    input: {
+      characterCode?: CharacterCode;
+      slotCode?: string;
+      namePt?: string;
+      nameEn?: string | null;
+      brandName?: string | null;
+      priceUsd?: number;
+      colorNamePt?: string | null;
+      colorNameEn?: string | null;
+      imageUrl?: string | null;
+      unlockRequirementPt?: string | null;
+      unlockRequirementEn?: string | null;
+      verified?: boolean;
+      status?: "pending" | "approved" | "rejected";
+    }
+  ): Promise<StoreItemRecord> {
+    if (
+      input.imageUrl !== undefined &&
+      input.imageUrl !== null &&
+      input.imageUrl.trim() !== "" &&
+      !SafeUrlValidator.isSafeImageSource(input.imageUrl)
+    ) {
+      throw new ValidationError("fashion.error.invalid_image_url");
+    }
+
+    const updated = await this.fashionRepo.updateStoreItem(id, {
+      ...input,
+      namePt: input.namePt?.trim(),
+      nameEn: input.nameEn !== undefined ? (input.nameEn?.trim() || null) : undefined,
+      brandName:
+        input.brandName !== undefined ? (input.brandName?.trim() || null) : undefined,
+      priceUsd:
+        input.priceUsd !== undefined
+          ? Math.max(0, Math.round(input.priceUsd))
+          : undefined,
+      imageUrl:
+        input.imageUrl !== undefined ? (input.imageUrl?.trim() || null) : undefined,
+    });
+    if (!updated) {
+      throw new NotFoundError("fashion.error.items_not_found");
+    }
+    await Promise.all([
+      this.cache.deleteByPrefix(CacheKeys.prefixes.fashion),
+      this.cache.deleteByPrefix(CacheKeys.prefixes.outfits),
+    ]);
+    return updated;
+  }
+
+  public async deleteAdminStoreItem(id: number): Promise<void> {
+    const deleted = await this.fashionRepo.deleteStoreItem(id);
+    if (!deleted) {
+      throw new NotFoundError("fashion.error.items_not_found");
+    }
+    await Promise.all([
+      this.cache.deleteByPrefix(CacheKeys.prefixes.fashion),
+      this.cache.deleteByPrefix(CacheKeys.prefixes.outfits),
+    ]);
   }
 }

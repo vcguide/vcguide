@@ -1,6 +1,14 @@
 "use client";
 
-import { Archive, MapPin, Plus, Search, ShieldCheck, Trash2 } from "lucide-react";
+import {
+  Archive,
+  MapPin,
+  Pencil,
+  Plus,
+  Search,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import React, { useState } from "react";
 import { AdminPaginationBar } from "@/components/admin/AdminPaginationBar";
 import type { AdminPinDto } from "@/services/api/AdminApiService";
@@ -24,6 +32,7 @@ interface AdminPinsTabProps {
     y: number;
     verified: boolean;
   }) => Promise<void>;
+  onEditPin?: (pin: AdminPinDto) => void;
   onToggleVerifyPin: (pin: AdminPinDto) => Promise<void>;
   onArchivePin: (id: number, hard?: boolean) => Promise<void>;
 }
@@ -39,6 +48,7 @@ export function AdminPinsTab({
   onChangeSearch,
   onChangePage,
   onCreatePin,
+  onEditPin,
   onToggleVerifyPin,
   onArchivePin,
 }: AdminPinsTabProps) {
@@ -209,6 +219,17 @@ export function AdminPinsTab({
                     </td>
                     <td className="py-2.5 pl-3 text-right">
                       <div className="inline-flex items-center gap-1.5">
+                        {onEditPin && (
+                          <button
+                            type="button"
+                            disabled={busyKey === `pin-${pin.id}`}
+                            onClick={() => onEditPin(pin)}
+                            title="Editar pino completo"
+                            className="cursor-pointer rounded border border-sky-400/35 bg-sky-500/15 px-2 py-1 text-[11px] font-semibold text-sky-200 hover:bg-sky-500 hover:text-[#141026]"
+                          >
+                            <Pencil className="inline size-3.5" />
+                          </button>
+                        )}
                         <button
                           type="button"
                           disabled={busyKey === `pin-${pin.id}`}

@@ -50,10 +50,16 @@ CREATE TABLE IF NOT EXISTS users (
     last_session_id BIGINT,
     preferred_language VARCHAR(10) NOT NULL DEFAULT 'pt-BR',
     avatar_url TEXT,
+    display_name_updated_at BIGINT,
+    username_updated_at BIGINT,
+    email_updated_at BIGINT,
     registered_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
     created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
     updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
 );
+ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name_updated_at BIGINT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS username_updated_at BIGINT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_updated_at BIGINT;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_users_username_lower ON users (LOWER(username));
 CREATE UNIQUE INDEX IF NOT EXISTS uq_users_email_lower ON users (LOWER(email));
 CREATE INDEX IF NOT EXISTS idx_users_role_id ON users(role_id);
@@ -418,6 +424,8 @@ CREATE TABLE IF NOT EXISTS outfits (
     style_tag VARCHAR(40) NOT NULL DEFAULT 'streetwear',
     total_price_usd INTEGER NOT NULL DEFAULT 0 CHECK (total_price_usd >= 0),
     cover_image_url TEXT,
+    image_urls JSONB NOT NULL DEFAULT '[]'::jsonb,
+    video_url TEXT,
     votes_count INTEGER NOT NULL DEFAULT 1,
     saves_count INTEGER NOT NULL DEFAULT 0,
     featured BOOLEAN NOT NULL DEFAULT false,
@@ -427,6 +435,8 @@ CREATE TABLE IF NOT EXISTS outfits (
     created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
     updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
 );
+ALTER TABLE outfits ADD COLUMN IF NOT EXISTS image_urls JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE outfits ADD COLUMN IF NOT EXISTS video_url TEXT;
 CREATE INDEX IF NOT EXISTS idx_outfits_char_status ON outfits(character_code, status);
 CREATE INDEX IF NOT EXISTS idx_outfits_votes ON outfits(votes_count DESC, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_outfits_author ON outfits(author_user_id);
@@ -481,6 +491,8 @@ CREATE TABLE IF NOT EXISTS vehicles (
     waink_compatible BOOLEAN NOT NULL DEFAULT false,
     recommended_mod_shop_pin_id BIGINT REFERENCES pins(id) ON DELETE SET NULL,
     image_url TEXT,
+    image_urls JSONB NOT NULL DEFAULT '[]'::jsonb,
+    video_url TEXT,
     description_pt TEXT NOT NULL,
     description_en TEXT,
     author_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
@@ -493,6 +505,8 @@ CREATE TABLE IF NOT EXISTS vehicles (
 ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS author_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL;
 ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'approved'
     CHECK (status IN ('pending', 'approved', 'rejected'));
+ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS image_urls JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS video_url TEXT;
 CREATE INDEX IF NOT EXISTS idx_vehicles_class ON vehicles(vehicle_class);
 CREATE INDEX IF NOT EXISTS idx_vehicles_method ON vehicles(acquisition_method);
 CREATE INDEX IF NOT EXISTS idx_vehicles_mod_shop ON vehicles(recommended_mod_shop_pin_id);
@@ -542,6 +556,8 @@ CREATE TABLE IF NOT EXISTS easter_egg_guides (
     reward_description_pt TEXT,
     reward_description_en TEXT,
     cover_image_url TEXT,
+    image_urls JSONB NOT NULL DEFAULT '[]'::jsonb,
+    video_url TEXT,
     author_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
     spoiler_warning BOOLEAN NOT NULL DEFAULT false,
     verified BOOLEAN NOT NULL DEFAULT false,
@@ -552,6 +568,8 @@ CREATE TABLE IF NOT EXISTS easter_egg_guides (
 );
 ALTER TABLE easter_egg_guides ADD COLUMN IF NOT EXISTS cover_image_url TEXT;
 ALTER TABLE easter_egg_guides ADD COLUMN IF NOT EXISTS author_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE easter_egg_guides ADD COLUMN IF NOT EXISTS image_urls JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE easter_egg_guides ADD COLUMN IF NOT EXISTS video_url TEXT;
 CREATE INDEX IF NOT EXISTS idx_easter_egg_guides_pin_id ON easter_egg_guides(pin_id);
 CREATE INDEX IF NOT EXISTS idx_easter_egg_guides_cat_diff ON easter_egg_guides(category_code, difficulty);
 CREATE INDEX IF NOT EXISTS idx_easter_egg_guides_author_id ON easter_egg_guides(author_user_id);
@@ -582,3 +600,18 @@ CREATE TABLE IF NOT EXISTS user_easter_egg_progress (
     CONSTRAINT uq_user_ee_progress_user_step UNIQUE (user_id, step_id)
 );
 CREATE INDEX IF NOT EXISTS idx_user_ee_progress_user_guide ON user_easter_egg_progress(user_id, guide_id);
+
+-- 17. USER_PERSONAL_NOTES (Anotações pessoais privadas por usuário e item)
+CREATE TABLE IF NOT EXISTS user_personal_notes (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    target_type VARCHAR(30) NOT NULL
+        CHECK (target_type IN ('pin', 'outfit', 'vehicle', 'easter_egg', 'cheat')),
+    target_slug VARCHAR(180) NOT NULL,
+    target_title VARCHAR(200),
+    content TEXT NOT NULL,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    CONSTRAINT uq_user_personal_notes_target UNIQUE (user_id, target_type, target_slug)
+);
+CREATE INDEX IF NOT EXISTS idx_user_personal_notes_user_updated ON user_personal_notes(user_id, updated_at DESC);

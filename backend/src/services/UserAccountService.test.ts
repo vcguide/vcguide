@@ -73,4 +73,107 @@ describe("UserAccountService", () => {
 
     await expect(service.getProfile(999999)).rejects.toBeInstanceOf(NotFoundError);
   });
+
+  it("enforces 7d displayName, 30d @username & email cooldowns, uniqueness, and 3-field deleteAccount", async () => {
+    const deps = createInMemoryAuthDeps();
+    const jwtSigner = {
+      sign: (payload: { sub: string; jti: string }) =>
+        `jwt.${payload.sub}.${payload.jti}`,
+    };
+    const authService = new AuthService({
+      userRepo: deps.userRepo,
+      sessionRepo: deps.sessionRepo,
+      roleRepo: deps.roleRepo,
+      cache: deps.cache,
+      jwtSigner,
+      passwordHasher: deps.passwordHasher,
+      defaultVersion: "1.0.0",
+      defaultHours: 24,
+      fastHours: 720,
+    });
+    const service = new UserAccountService({
+      userRepo: deps.userRepo,
+      sessionRepo: deps.sessionRepo,
+      roleRepo: deps.roleRepo,
+      cache: deps.cache,
+      passwordHasher: deps.passwordHasher,
+    });
+
+    const user1 = await authService.register(
+      {
+        username: "PlayerOne",
+        email: "one@vcguide.com.br",
+        password: "Password123!",
+      },
+      { ip: "187.1.1.2", proxy: null, version: "1.0.0", platform: "web_desktop", userAgent: "vitest" }
+    );
+    await authService.register(
+      {
+        username: "PlayerTwo",
+        email: "two@vcguide.com.br",
+        password: "Password123!",
+      },
+      { ip: "187.1.1.3", proxy: null, version: "1.0.0", platform: "web_desktop", userAgent: "vitest" }
+    );
+
+    const updated1 = await service.updateProfile(user1.id, {
+      displayName: "First Alias",
+    });
+    expect(updated1.displayNameUpdatedAt).toBeTypeOf("number");
+    await expect(
+      service.updateProfile(user1.id, { displayName: "Second Alias" })
+    ).rejects.toMatchObject({ messageKey: "user.profile.display_name_cooldown" });
+
+    await expect(
+      service.updateProfile(user1.id, { username: "playertwo" })
+    ).rejects.toMatchObject({ messageKey: "auth.register.username_taken" });
+
+    await expect(
+      service.updateProfile(user1.id, { email: "TWO@vcguide.com.br" })
+    ).rejects.toMatchObject({ messageKey: "auth.register.email_taken" });
+
+    const renamed = await service.updateProfile(user1.id, {
+      username: "@LuciaVice",
+      email: "lucia@vcguide.com.br",
+    });
+    expect(renamed.username).toBe("LuciaVice");
+    expect(renamed.email).toBe("lucia@vcguide.com.br");
+    expect(renamed.usernameUpdatedAt).toBeTypeOf("number");
+    expect(renamed.emailUpdatedAt).toBeTypeOf("number");
+
+    await expect(
+      service.updateProfile(user1.id, { username: "AnotherHandle" })
+    ).rejects.toMatchObject({ messageKey: "user.profile.username_cooldown" });
+
+    await expect(
+      service.updateProfile(user1.id, { email: "other@vcguide.com.br" })
+    ).rejects.toMatchObject({ messageKey: "user.profile.email_cooldown" });
+
+    await expect(
+      service.deleteAccount(user1.id, {
+        username: "WrongHandle",
+        email: "lucia@vcguide.com.br",
+        password: "Password123!",
+      })
+    ).rejects.toMatchObject({
+      messageKey: "user.account.delete_confirmation_mismatch",
+    });
+
+    await expect(
+      service.deleteAccount(user1.id, {
+        username: "LuciaVice",
+        email: "wrong@vcguide.com.br",
+        password: "Password123!",
+      })
+    ).rejects.toMatchObject({
+      messageKey: "user.account.delete_confirmation_mismatch",
+    });
+
+    await service.deleteAccount(user1.id, {
+      username: "@luciavice",
+      email: "LUCIA@vcguide.com.br",
+      password: "Password123!",
+    });
+    expect(await deps.userRepo.findById(user1.id)).toBeNull();
+  });
 });

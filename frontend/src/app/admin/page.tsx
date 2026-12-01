@@ -5,6 +5,10 @@ import { Activity, ExternalLink, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AdminDatabaseTab } from "@/components/admin/AdminDatabaseTab";
+import {
+  AdminEntityEditorModal,
+  type AdminEditorTarget,
+} from "@/components/admin/AdminEntityEditorModal";
 import { AdminErrorsTab } from "@/components/admin/AdminErrorsTab";
 import { AdminModerationTab } from "@/components/admin/AdminModerationTab";
 import { AdminOverviewTab } from "@/components/admin/AdminOverviewTab";
@@ -13,6 +17,7 @@ import { AdminRedisTab } from "@/components/admin/AdminRedisTab";
 import { AdminRolesTab } from "@/components/admin/AdminRolesTab";
 import { AdminUsersTab } from "@/components/admin/AdminUsersTab";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
+import { ContentPageShellSkeleton } from "@/components/skeletons/ContentPageShellSkeleton";
 import { useTranslation } from "@/context/TranslationContext";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import type {
@@ -101,6 +106,8 @@ export default function AdminOperationsPage() {
   const debouncedPinSearch = useDebouncedValue(pinSearch, 300);
 
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [adminEditTarget, setAdminEditTarget] =
+    useState<AdminEditorTarget | null>(null);
   const [expandedErrorId, setExpandedErrorId] = useState<number | null>(null);
   const [modNotes, setModNotes] = useState<Record<number, string>>({});
   const [feedback, setFeedback] = useState<{
@@ -288,7 +295,7 @@ export default function AdminOperationsPage() {
   });
 
   if (!hasHydrated || !isAuthorized) {
-    return <div className="h-[100dvh] w-screen bg-[#141026]" />;
+    return <ContentPageShellSkeleton activeTab="admin" />;
   }
 
   const notify = (kind: "ok" | "err", text: string) => {
@@ -425,6 +432,103 @@ export default function AdminOperationsPage() {
       );
     } catch (err) {
       handleApiError(err, "Erro ao revisar Easter Egg.");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const invalidateAdminCatalogQueries = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["admin-pins"] }),
+      queryClient.invalidateQueries({ queryKey: ["public-pins"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin-submissions"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin-fashion-items"] }),
+      queryClient.invalidateQueries({ queryKey: ["fashion-items-approved"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin-outfits"] }),
+      queryClient.invalidateQueries({ queryKey: ["outfits-catalog"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin-vehicles"] }),
+      queryClient.invalidateQueries({ queryKey: ["vehicles-catalog"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin-easter-eggs"] }),
+      queryClient.invalidateQueries({ queryKey: ["easter-eggs-catalog"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin-overview"] }),
+    ]);
+  };
+
+  const handleDeleteSubmissionAdmin = async (id: number) => {
+    if (!token || !window.confirm(`Confirmar exclusão definitiva do envio #${id}?`)) {
+      return;
+    }
+    setBusyKey(`sub-${id}`);
+    try {
+      await mapApi.deleteSubmissionAdmin(id, token);
+      await invalidateAdminCatalogQueries();
+      notify("ok", `Envio #${id} removido permanentemente.`);
+    } catch (err) {
+      handleApiError(err, "Erro ao excluir envio.");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleDeleteFashionItemAdmin = async (id: number) => {
+    if (!token || !window.confirm(`Confirmar exclusão definitiva da peça #${id}?`)) {
+      return;
+    }
+    setBusyKey(`fashion-${id}`);
+    try {
+      await fashionApi.deleteAdminStoreItem(id, token);
+      await invalidateAdminCatalogQueries();
+      notify("ok", `Peça #${id} removida permanentemente.`);
+    } catch (err) {
+      handleApiError(err, "Erro ao excluir peça.");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleDeleteOutfitAdmin = async (id: number) => {
+    if (!token || !window.confirm(`Confirmar exclusão definitiva do outfit #${id}?`)) {
+      return;
+    }
+    setBusyKey(`outfit-${id}`);
+    try {
+      await fashionApi.deleteAdminOutfit(id, token);
+      await invalidateAdminCatalogQueries();
+      notify("ok", `Outfit #${id} removido permanentemente.`);
+    } catch (err) {
+      handleApiError(err, "Erro ao excluir outfit.");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleDeleteVehicleAdmin = async (id: number) => {
+    if (!token || !window.confirm(`Confirmar exclusão definitiva do veículo #${id}?`)) {
+      return;
+    }
+    setBusyKey(`vehicle-${id}`);
+    try {
+      await vehicleApi.deleteAdminVehicle(id, token);
+      await invalidateAdminCatalogQueries();
+      notify("ok", `Veículo #${id} removido permanentemente.`);
+    } catch (err) {
+      handleApiError(err, "Erro ao excluir veículo.");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleDeleteEasterEggAdmin = async (id: number) => {
+    if (!token || !window.confirm(`Confirmar exclusão definitiva do Easter Egg #${id}?`)) {
+      return;
+    }
+    setBusyKey(`easteregg-${id}`);
+    try {
+      await easterEggApi.deleteAdminGuide(id, token);
+      await invalidateAdminCatalogQueries();
+      notify("ok", `Easter Egg #${id} removido permanentemente.`);
+    } catch (err) {
+      handleApiError(err, "Erro ao excluir Easter Egg.");
     } finally {
       setBusyKey(null);
     }
@@ -751,18 +855,38 @@ export default function AdminOperationsPage() {
               setModNotes((prev) => ({ ...prev, [id]: note }))
             }
             onReview={(id, decision) => void handleReview(id, decision)}
+            onEditSubmission={(submission) =>
+              setAdminEditTarget({ kind: "submission", data: submission })
+            }
+            onDeleteSubmission={(id) => void handleDeleteSubmissionAdmin(id)}
             onReviewFashionItem={(id, decision) =>
               void handleReviewFashionItem(id, decision)
             }
+            onEditFashionItem={(item) =>
+              setAdminEditTarget({ kind: "store_item", data: item })
+            }
+            onDeleteFashionItem={(id) => void handleDeleteFashionItemAdmin(id)}
             onReviewOutfit={(id, decision) =>
               void handleReviewOutfit(id, decision)
             }
+            onEditOutfit={(outfit) =>
+              setAdminEditTarget({ kind: "outfit", data: outfit })
+            }
+            onDeleteOutfit={(id) => void handleDeleteOutfitAdmin(id)}
             onReviewVehicle={(id, decision) =>
               void handleReviewVehicle(id, decision)
             }
+            onEditVehicle={(vehicle) =>
+              setAdminEditTarget({ kind: "vehicle", data: vehicle })
+            }
+            onDeleteVehicle={(id) => void handleDeleteVehicleAdmin(id)}
             onReviewEasterEgg={(id, decision) =>
               void handleReviewEasterEgg(id, decision)
             }
+            onEditEasterEgg={(guide) =>
+              setAdminEditTarget({ kind: "easter_egg", data: guide })
+            }
+            onDeleteEasterEgg={(id) => void handleDeleteEasterEggAdmin(id)}
           />
         )}
 
@@ -784,6 +908,7 @@ export default function AdminOperationsPage() {
             }}
             onChangePage={setPinsPage}
             onCreatePin={handleCreateAdminPin}
+            onEditPin={(pin) => setAdminEditTarget({ kind: "pin", data: pin })}
             onToggleVerifyPin={handleToggleVerifyPin}
             onArchivePin={handleArchiveAdminPin}
           />
@@ -872,6 +997,14 @@ export default function AdminOperationsPage() {
           />
         )}
       </main>
+
+      <AdminEntityEditorModal
+        target={adminEditTarget}
+        token={token}
+        onClose={() => setAdminEditTarget(null)}
+        onSaved={invalidateAdminCatalogQueries}
+        onNotify={notify}
+      />
     </div>
   );
 }

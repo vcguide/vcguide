@@ -1,6 +1,13 @@
 "use client";
 
-import { ExternalLink, Play, ThumbsUp, Trash2, Video } from "lucide-react";
+import {
+  ExternalLink,
+  Pencil,
+  Play,
+  ThumbsUp,
+  Trash2,
+  Video,
+} from "lucide-react";
 import { useState } from "react";
 import { PlaceholderMedia } from "@/components/assets/PlaceholderMedia";
 import { useTranslation } from "@/context/TranslationContext";
@@ -10,9 +17,11 @@ interface VideoFacadeCardProps {
   video: PinVideoDto;
   providersConfig: VideoProvidersConfigDto;
   isVoted?: boolean;
+  canEdit?: boolean;
   canDelete?: boolean;
   onVoteVideo?: (videoId: number) => Promise<void> | void;
   onUnvoteVideo?: (videoId: number) => Promise<void> | void;
+  onEditVideo?: (video: PinVideoDto) => void;
   onDeleteVideo?: (videoId: number) => Promise<void> | void;
 }
 
@@ -30,9 +39,11 @@ export function VideoFacadeCard({
   video,
   providersConfig,
   isVoted = false,
+  canEdit = false,
   canDelete = false,
   onVoteVideo,
   onUnvoteVideo,
+  onEditVideo,
   onDeleteVideo,
 }: VideoFacadeCardProps) {
   const { t } = useTranslation();
@@ -170,6 +181,16 @@ export function VideoFacadeCard({
             >
               <ThumbsUp className="size-3 text-sky-300" />
               <span>{localVotes}</span>
+            </button>
+          )}
+          {canEdit && onEditVideo && (
+            <button
+              type="button"
+              onClick={() => onEditVideo(video)}
+              title="Editar guia em vídeo"
+              className="inline-flex cursor-pointer items-center rounded border border-amber-400/30 bg-amber-500/10 p-1.5 text-amber-300 transition hover:bg-amber-500 hover:text-[#141026]"
+            >
+              <Pencil className="size-3" />
             </button>
           )}
           {canDelete && onDeleteVideo && (

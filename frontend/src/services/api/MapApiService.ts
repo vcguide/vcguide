@@ -157,6 +157,23 @@ export class MapApiService {
     };
   }
 
+  public async updateVideo(
+    videoId: number,
+    payload: {
+      url?: string;
+      titlePt?: string;
+      creatorName?: string;
+      creatorChannelUrl?: string | null;
+      startSeconds?: number;
+    },
+    token: string
+  ): Promise<PinVideoDto> {
+    const response = await this.httpClient.patch<
+      ApiEnvelopeDto<{ video: PinVideoDto }>
+    >(`/v1/videos/${videoId}`, payload, { bearerToken: token });
+    return response.data.video;
+  }
+
   public async deleteVideo(videoId: number, token: string): Promise<void> {
     await this.httpClient.delete(`/v1/videos/${videoId}`, {
       bearerToken: token,
@@ -246,6 +263,31 @@ export class MapApiService {
     return response.data.submission;
   }
 
+  public async updateSubmissionAdmin(
+    submissionId: number,
+    payload: {
+      payload?: Record<string, unknown>;
+      moderatorNotes?: string | null;
+    },
+    token: string
+  ): Promise<PinSubmissionDto> {
+    const response = await this.httpClient.patch<
+      ApiEnvelopeDto<{ submission: PinSubmissionDto }>
+    >(`/v1/admin/submissions/${submissionId}`, payload, {
+      bearerToken: token,
+    });
+    return response.data.submission;
+  }
+
+  public async deleteSubmissionAdmin(
+    submissionId: number,
+    token: string
+  ): Promise<void> {
+    await this.httpClient.delete(`/v1/admin/submissions/${submissionId}`, {
+      bearerToken: token,
+    });
+  }
+
   public async listMySubmissions(token: string): Promise<PinSubmissionDto[]> {
     const response = await this.httpClient.get<
       ApiEnvelopeDto<{ submissions: PinSubmissionDto[] }>
@@ -273,6 +315,31 @@ export class MapApiService {
       bearerToken: token,
     });
     return response.data.submission;
+  }
+
+  public async updateSubmissionAdmin(
+    submissionId: number,
+    payload: {
+      payload?: Record<string, unknown>;
+      moderatorNotes?: string | null;
+    },
+    token: string
+  ): Promise<PinSubmissionDto> {
+    const response = await this.httpClient.patch<
+      ApiEnvelopeDto<{ submission: PinSubmissionDto }>
+    >(`/v1/admin/submissions/${submissionId}`, payload, {
+      bearerToken: token,
+    });
+    return response.data.submission;
+  }
+
+  public async deleteSubmissionAdmin(
+    submissionId: number,
+    token: string
+  ): Promise<void> {
+    await this.httpClient.delete(`/v1/admin/submissions/${submissionId}`, {
+      bearerToken: token,
+    });
   }
 
   public async submitPinPhoto(

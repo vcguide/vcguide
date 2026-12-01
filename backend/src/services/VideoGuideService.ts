@@ -203,6 +203,104 @@ export class VideoGuideService implements IVideoGuideService {
     };
   }
 
+  public async updateVideo(input: {
+    videoId: number;
+    titlePt?: string;
+    url?: string;
+    creatorName?: string;
+    creatorChannelUrl?: string | null;
+    startSeconds?: number;
+    actor: AuthenticatedUser;
+  }): Promise<PinVideoRecord> {
+    const isModerator = canManageVideos(input.actor);
+    const providersConfig = this.configProvider.getVideoProvidersConfig();
+
+    let parsedProvider: string | undefined;
+    let parsedVideoId: string | undefined;
+    let parsedOriginalUrl: string | undefined;
+    let parsedThumb: string | null | undefined;
+    let resolvedStart = input.startSeconds;
+
+    if (input.url !== undefined) {
+      const parsed = VideoUrlParser.parse(
+        input.url,
+        providersConfig,
+        input.startSeconds
+      );
+      if (!parsed) {
+        throw new ValidationError(undefined, [
+          {
+            name: "url",
+            reason:
+              "URL de vídeo não reconhecida ou provedor não autorizado (YouTube, Shorts, TikTok ou Instagram Reels).",
+          },
+        ]);
+      }
+      parsedProvider = parsed.provider;
+      parsedVideoId = parsed.videoId;
+      parsedOriginalUrl = parsed.originalUrl;
+      parsedThumb = parsed.provider.startsWith("youtube")
+        ? `https://i.ytimg.com/vi/${parsed.videoId}/hqdefault.jpg`
+        : null;
+      if (resolvedStart === undefined) {
+        resolvedStart = parsed.startSeconds;
+      }
+    }
+
+    let safeChannelUrl: string | null | undefined;
+    if (input.creatorChannelUrl !== undefined) {
+      if (
+        input.creatorChannelUrl === null ||
+        input.creatorChannelUrl.trim() === ""
+      ) {
+        safeChannelUrl = null;
+      } else if (
+        SafeUrlValidator.isSafeHttpUrl(input.creatorChannelUrl, { allowHttp: false })
+      ) {
+        safeChannelUrl = input.creatorChannelUrl.trim();
+      } else {
+        throw new ValidationError(undefined, [
+          {
+            name: "creatorChannelUrl",
+            reason: "URL do canal deve usar HTTPS e domínio válido.",
+          },
+        ]);
+      }
+    }
+
+    const updated = await this.communityRepo.updateVideo({
+      videoId: input.videoId,
+      actorUserId: input.actor.id,
+      isModerator,
+      titlePt: input.titlePt?.trim(),
+      creatorName: input.creatorName?.trim(),
+      creatorChannelUrl: safeChannelUrl,
+      startSeconds: resolvedStart,
+      provider: parsedProvider,
+      videoIdParsed: parsedVideoId,
+      originalUrl: parsedOriginalUrl,
+      thumbnailUrl: parsedThumb,
+    });
+
+    if (updated === "forbidden") {
+      throw new ForbiddenError("auth.error.forbidden");
+    }
+    if (!updated) {
+      throw new NotFoundError("video.error.not_found");
+    }
+
+    this.pinCacheInvalidator?.invalidatePublishedMemoryCache();
+    await Promise.all([
+      ...(updated.pinSlug
+        ? [this.cache.del(CacheKeys.pinDetail(updated.pinSlug))]
+        : []),
+      this.cache.del(CacheKeys.pinsPublished()),
+      this.cache.del(CacheKeys.catalogSummary()),
+    ]);
+
+    return updated.video;
+  }
+
   public async deleteVideo(
     videoId: number,
     actor: AuthenticatedUser

@@ -34,6 +34,7 @@ import {
   ReviewEasterEggGuideBodySchema,
   SubmitEasterEggGuideBodySchema,
   SubmitEasterEggStepBodySchema,
+  UpdateAdminEasterEggBodySchema,
 } from "../controllers/EasterEggController.js";
 import {
   CreateOutfitBodySchema,
@@ -43,6 +44,8 @@ import {
   OutfitSlugParamSchema,
   ReviewFashionItemBodySchema,
   SubmitStoreItemBodySchema,
+  UpdateAdminOutfitBodySchema,
+  UpdateAdminStoreItemBodySchema,
 } from "../controllers/FashionController.js";
 import {
   AddGarageBodySchema,
@@ -50,6 +53,7 @@ import {
   ModerationVehicleQuerySchema,
   ReviewVehicleBodySchema,
   SubmitVehicleBodySchema,
+  UpdateAdminVehicleBodySchema,
   type VehicleController,
   VehicleModerationIdParamSchema,
 } from "../controllers/VehicleController.js";
@@ -64,7 +68,14 @@ import {
   SubmissionIdParamSchema,
   SubmissionsQuerySchema,
   SubmitNewPinBodySchema,
+  UpdateSubmissionAdminBodySchema,
 } from "../controllers/ModerationController.js";
+import {
+  ListPersonalNotesQuerySchema,
+  type PersonalNoteController,
+  PersonalNoteTargetParamsSchema,
+  UpsertPersonalNoteBodySchema,
+} from "../controllers/PersonalNoteController.js";
 import {
   MediaPinSlugParamSchema,
   type PinMediaController,
@@ -94,6 +105,7 @@ import {
 } from "../controllers/RoleController.js";
 import {
   SubmitVideoBodySchema,
+  UpdateVideoBodySchema,
   type VideoGuideController,
   VideoIdParamSchema,
   VideoPinSlugParamSchema,
@@ -121,6 +133,7 @@ export interface PrivateRouteControllers {
   fashionController: FashionController;
   vehicleController: VehicleController;
   easterEggController: EasterEggController;
+  personalNoteController: PersonalNoteController;
 }
 
 const idempotencyHeaderDoc = {
@@ -155,6 +168,7 @@ export function registerPrivateRoutes(
     fashionController,
     vehicleController,
     easterEggController,
+    personalNoteController,
   } = controllers;
 
   app.get(
@@ -216,12 +230,13 @@ export function registerPrivateRoutes(
       preHandler: [authGuard.requireAuth],
       schema: {
         tags: ["Privado"],
-        summary: "Atualiza o nome de exibição e avatar do usuário autenticado",
+        summary:
+          "Atualiza nome de exibição (7d), @usuário (30d), e-mail (30d) e avatar do usuário autenticado",
         security: [{ bearerAuth: [] }],
         body: zodToOpenApi(UpdateProfileBodySchema),
         response: {
           200: apiEnvelopeSchema("Perfil atualizado"),
-          ...errorResponses(400, 401),
+          ...errorResponses(400, 401, 409),
         },
       },
     },
@@ -272,7 +287,7 @@ export function registerPrivateRoutes(
       schema: {
         tags: ["Privado"],
         summary:
-          "Exclui permanentemente a conta autenticada mediante confirmação de senha (LGPD Art. 18)",
+          "Exclui permanentemente a conta autenticada mediante confirmação de @usuário, e-mail e senha (LGPD Art. 18)",
         security: [{ bearerAuth: [] }],
         body: zodToOpenApi(DeleteAccountBodySchema),
         response: {
@@ -301,6 +316,62 @@ export function registerPrivateRoutes(
       },
     },
     privateController.deleteMe
+  );
+
+  /* --- Personal Private Notes (/v1/me/notes) --- */
+  app.get(
+    "/v1/me/notes",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Privado"],
+        summary: "Lista todas as anotações pessoais privadas do usuário autenticado",
+        security: [{ bearerAuth: [] }],
+        querystring: zodToOpenApi(ListPersonalNotesQuerySchema),
+        response: {
+          200: apiEnvelopeSchema("Anotações pessoais listadas"),
+          ...errorResponses(400, 401),
+        },
+      },
+    },
+    personalNoteController.listNotes
+  );
+
+  app.put<{ Params: { targetType: string; targetSlug: string } }>(
+    "/v1/me/notes/:targetType/:targetSlug",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Privado"],
+        summary: "Salva ou atualiza anotação pessoal privada em pino, outfit, veículo, easter egg ou código",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(PersonalNoteTargetParamsSchema),
+        body: zodToOpenApi(UpsertPersonalNoteBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Anotação pessoal salva"),
+          ...errorResponses(400, 401),
+        },
+      },
+    },
+    personalNoteController.upsertNote
+  );
+
+  app.delete<{ Params: { targetType: string; targetSlug: string } }>(
+    "/v1/me/notes/:targetType/:targetSlug",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Privado"],
+        summary: "Remove anotação pessoal privada do usuário autenticado",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(PersonalNoteTargetParamsSchema),
+        response: {
+          200: apiEnvelopeSchema("Anotação pessoal removida"),
+          ...errorResponses(400, 401, 404),
+        },
+      },
+    },
+    personalNoteController.deleteNote
   );
 
   app.post(
@@ -671,6 +742,25 @@ export function registerPrivateRoutes(
     videoGuideController.deleteVideo
   );
 
+  app.patch<{ Params: { id: string } }>(
+    "/v1/videos/:id",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Comunidade & Vídeos"],
+        summary: "Edita título, URL, autor ou timestamp de um guia em vídeo (autor ou moderador/admin)",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(VideoIdParamSchema),
+        body: zodToOpenApi(UpdateVideoBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Vídeo atualizado"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    videoGuideController.updateVideo
+  );
+
   app.post<{ Params: { id: string } }>(
     "/v1/videos/:id/vote",
     {
@@ -936,6 +1026,43 @@ export function registerPrivateRoutes(
       },
     },
     moderationController.reviewSubmission
+  );
+
+  app.patch<{ Params: { id: string } }>(
+    "/v1/admin/submissions/:id",
+    {
+      preHandler: [authGuard.requirePermission("moderation:review")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Edita payload (imagem, vídeo, legenda, coordenadas) e nota de uma submissão",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(SubmissionIdParamSchema),
+        body: zodToOpenApi(UpdateSubmissionAdminBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Submissão atualizada"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    moderationController.updateSubmissionAdmin
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    "/v1/admin/submissions/:id",
+    {
+      preHandler: [authGuard.requirePermission("moderation:review")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Remove definitivamente uma submissão da fila",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(SubmissionIdParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Submissão removida"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    moderationController.deleteSubmissionAdmin
   );
 
   /* --- Admin Pins CRUD --- */
@@ -1442,6 +1569,43 @@ export function registerPrivateRoutes(
     fashionController.reviewStoreItem
   );
 
+  app.patch<{ Params: { id: string } }>(
+    "/v1/admin/fashion/items/:id",
+    {
+      preHandler: [authGuard.requirePermission("fashion:moderate")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Edita todos os campos e imagem de uma peça de loja",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(FashionItemIdParamSchema),
+        body: zodToOpenApi(UpdateAdminStoreItemBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Peça atualizada"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    fashionController.updateAdminStoreItem
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    "/v1/admin/fashion/items/:id",
+    {
+      preHandler: [authGuard.requirePermission("fashion:moderate")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Remove uma peça de loja",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(FashionItemIdParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Peça removida"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    fashionController.deleteAdminStoreItem
+  );
+
   app.get(
     "/v1/admin/outfits",
     {
@@ -1477,6 +1641,43 @@ export function registerPrivateRoutes(
       },
     },
     fashionController.reviewOutfit
+  );
+
+  app.patch<{ Params: { id: string } }>(
+    "/v1/admin/outfits/:id",
+    {
+      preHandler: [authGuard.requirePermission("outfits:moderate")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Edita imagens (até 5), vídeo, legendas, textos e status de um outfit",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(FashionItemIdParamSchema),
+        body: zodToOpenApi(UpdateAdminOutfitBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Outfit atualizado"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    fashionController.updateAdminOutfit
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    "/v1/admin/outfits/:id",
+    {
+      preHandler: [authGuard.requirePermission("outfits:moderate")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Remove um outfit do catálogo",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(FashionItemIdParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Outfit removido"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    fashionController.deleteAdminOutfit
   );
 
   /* --- Vehicles & Garage (Privado) --- */
@@ -1534,6 +1735,43 @@ export function registerPrivateRoutes(
       },
     },
     vehicleController.reviewVehicle
+  );
+
+  app.patch<{ Params: { id: string } }>(
+    "/v1/admin/vehicles/:id",
+    {
+      preHandler: [authGuard.requirePermission("vehicles:moderate")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Edita imagens (até 5), vídeo, ficha técnica, textos e status de um veículo",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(VehicleModerationIdParamSchema),
+        body: zodToOpenApi(UpdateAdminVehicleBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Veículo atualizado"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    vehicleController.updateAdminVehicle
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    "/v1/admin/vehicles/:id",
+    {
+      preHandler: [authGuard.requirePermission("vehicles:moderate")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Remove um veículo do catálogo",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(VehicleModerationIdParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Veículo removido"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    vehicleController.deleteAdminVehicle
   );
   app.get(
     "/v1/me/garage",
@@ -1718,5 +1956,42 @@ export function registerPrivateRoutes(
       },
     },
     easterEggController.reviewGuide
+  );
+
+  app.patch<{ Params: { id: string } }>(
+    "/v1/admin/easter-eggs/:id",
+    {
+      preHandler: [authGuard.requirePermission("easter_eggs:moderate")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Edita imagens (até 5), vídeo, textos, passos e status de um guia de Easter Egg",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(EasterEggModerationIdParamSchema),
+        body: zodToOpenApi(UpdateAdminEasterEggBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Easter Egg atualizado"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    easterEggController.updateAdminGuide
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    "/v1/admin/easter-eggs/:id",
+    {
+      preHandler: [authGuard.requirePermission("easter_eggs:moderate")],
+      schema: {
+        tags: ["Moderação"],
+        summary: "Remove um guia de Easter Egg do catálogo",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(EasterEggModerationIdParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Easter Egg removido"),
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    easterEggController.deleteAdminGuide
   );
 }

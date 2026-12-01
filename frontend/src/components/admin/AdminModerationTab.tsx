@@ -1,6 +1,6 @@
 "use client";
 
-import { Car, Check, Shirt, Sparkles, X } from "lucide-react";
+import { Car, Check, Pencil, Shirt, Sparkles, Trash2, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { AdminPaginationBar } from "@/components/admin/AdminPaginationBar";
 import { useTranslation } from "@/context/TranslationContext";
@@ -41,10 +41,20 @@ interface AdminModerationTabProps {
   onChangePage?: (page: number) => void;
   onChangeModNote: (id: number, note: string) => void;
   onReview: (id: number, decision: "approved" | "rejected") => void;
+  onEditSubmission?: (submission: PinSubmissionDto) => void;
+  onDeleteSubmission?: (id: number) => void;
   onReviewFashionItem?: (id: number, decision: "approved" | "rejected") => void;
+  onEditFashionItem?: (item: StoreItemDto) => void;
+  onDeleteFashionItem?: (id: number) => void;
   onReviewOutfit?: (id: number, decision: "approved" | "rejected") => void;
+  onEditOutfit?: (outfit: OutfitSummaryDto) => void;
+  onDeleteOutfit?: (id: number) => void;
   onReviewVehicle?: (id: number, decision: "approved" | "rejected") => void;
+  onEditVehicle?: (vehicle: VehicleDto) => void;
+  onDeleteVehicle?: (id: number) => void;
   onReviewEasterEgg?: (id: number, decision: "approved" | "rejected") => void;
+  onEditEasterEgg?: (guide: EasterEggGuideSummaryDto) => void;
+  onDeleteEasterEgg?: (id: number) => void;
 }
 
 interface CatalogQueueItem {
@@ -66,6 +76,8 @@ function CatalogModerationQueue({
   items,
   busyKey,
   onReview,
+  onEdit,
+  onDelete,
   approveLabel,
   rejectLabel,
 }: {
@@ -78,6 +90,8 @@ function CatalogModerationQueue({
   items: CatalogQueueItem[];
   busyKey: string | null;
   onReview?: (id: number, decision: "approved" | "rejected") => void;
+  onEdit?: (id: number) => void;
+  onDelete?: (id: number) => void;
   approveLabel: string;
   rejectLabel: string;
 }) {
@@ -128,28 +142,53 @@ function CatalogModerationQueue({
                 </div>
               </div>
 
-              {item.status === "pending" && onReview && (
-                <div className="flex shrink-0 gap-2">
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {onEdit && (
                   <button
                     type="button"
                     disabled={busyKey === `${busyPrefix}-${item.id}`}
-                    onClick={() => onReview(item.id, "approved")}
-                    className="font-gta inline-flex h-8 cursor-pointer items-center gap-1 rounded bg-white px-3 text-xs font-extrabold tracking-wider text-[#141026] uppercase hover:bg-emerald-300 disabled:opacity-50"
+                    onClick={() => onEdit(item.id)}
+                    title="Editar item"
+                    className="font-gta inline-flex h-8 cursor-pointer items-center gap-1 rounded border border-sky-400/35 bg-sky-500/15 px-2.5 text-xs font-extrabold tracking-wider text-sky-200 uppercase hover:bg-sky-500 hover:text-[#141026] disabled:opacity-50"
                   >
-                    <Check className="size-3.5" />
-                    {approveLabel}
+                    <Pencil className="size-3.5" />
+                    Editar
                   </button>
+                )}
+                {onDelete && (
                   <button
                     type="button"
                     disabled={busyKey === `${busyPrefix}-${item.id}`}
-                    onClick={() => onReview(item.id, "rejected")}
-                    className="font-gta inline-flex h-8 cursor-pointer items-center gap-1 rounded border border-red-400/40 bg-red-500/20 px-3 text-xs font-extrabold tracking-wider text-red-200 uppercase hover:bg-red-500 hover:text-white disabled:opacity-50"
+                    onClick={() => onDelete(item.id)}
+                    title="Excluir item permanentemente"
+                    className="inline-flex h-8 cursor-pointer items-center rounded border border-red-400/35 bg-red-500/15 px-2.5 text-xs font-bold text-red-200 hover:bg-red-500 hover:text-white disabled:opacity-50"
                   >
-                    <X className="size-3.5" />
-                    {rejectLabel}
+                    <Trash2 className="size-3.5" />
                   </button>
-                </div>
-              )}
+                )}
+                {item.status === "pending" && onReview && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busyKey === `${busyPrefix}-${item.id}`}
+                      onClick={() => onReview(item.id, "approved")}
+                      className="font-gta inline-flex h-8 cursor-pointer items-center gap-1 rounded bg-white px-3 text-xs font-extrabold tracking-wider text-[#141026] uppercase hover:bg-emerald-300 disabled:opacity-50"
+                    >
+                      <Check className="size-3.5" />
+                      {approveLabel}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyKey === `${busyPrefix}-${item.id}`}
+                      onClick={() => onReview(item.id, "rejected")}
+                      className="font-gta inline-flex h-8 cursor-pointer items-center gap-1 rounded border border-red-400/40 bg-red-500/20 px-3 text-xs font-extrabold tracking-wider text-red-200 uppercase hover:bg-red-500 hover:text-white disabled:opacity-50"
+                    >
+                      <X className="size-3.5" />
+                      {rejectLabel}
+                    </button>
+                  </>
+                )}
+              </div>
             </article>
           ))}
         </div>
@@ -173,10 +212,20 @@ export function AdminModerationTab({
   onChangePage,
   onChangeModNote,
   onReview,
+  onEditSubmission,
+  onDeleteSubmission,
   onReviewFashionItem,
+  onEditFashionItem,
+  onDeleteFashionItem,
   onReviewOutfit,
+  onEditOutfit,
+  onDeleteOutfit,
   onReviewVehicle,
+  onEditVehicle,
+  onDeleteVehicle,
   onReviewEasterEgg,
+  onEditEasterEgg,
+  onDeleteEasterEgg,
 }: AdminModerationTabProps) {
   const { t } = useTranslation();
   return (
@@ -297,38 +346,67 @@ export function AdminModerationTab({
                 )}
               </div>
 
-              {item.status === "pending" && (
-                <div className="flex shrink-0 flex-col gap-2 sm:w-64">
-                  <input
-                    type="text"
-                    aria-label={`Nota de moderação para submissão ${item.id}`}
-                    value={modNotes[item.id] ?? ""}
-                    onChange={(e) => onChangeModNote(item.id, e.target.value)}
-                    placeholder="Nota opcional ao usuário..."
-                    className="h-8 rounded border border-white/15 bg-black/40 px-2.5 text-xs text-white placeholder:text-white/40 focus:border-sky-300 focus:outline-none"
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      disabled={busyKey === `sub-${item.id}`}
-                      onClick={() => onReview(item.id, "approved")}
-                      className="font-gta inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded bg-white text-xs font-extrabold tracking-wider text-[#141026] uppercase hover:bg-emerald-300 disabled:opacity-50"
-                    >
-                      <Check className="size-3.5" />
-                      Aprovar
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busyKey === `sub-${item.id}`}
-                      onClick={() => onReview(item.id, "rejected")}
-                      className="font-gta inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded border border-red-400/40 bg-red-500/20 text-xs font-extrabold tracking-wider text-red-200 uppercase hover:bg-red-500 hover:text-white disabled:opacity-50"
-                    >
-                      <X className="size-3.5" />
-                      Rejeitar
-                    </button>
+              <div className="flex shrink-0 flex-col gap-2 sm:w-64">
+                {(onEditSubmission || onDeleteSubmission) && (
+                  <div className="flex items-center justify-end gap-1.5">
+                    {onEditSubmission && (
+                      <button
+                        type="button"
+                        disabled={busyKey === `sub-${item.id}`}
+                        onClick={() => onEditSubmission(item)}
+                        className="font-gta inline-flex h-7 cursor-pointer items-center gap-1 rounded border border-sky-400/35 bg-sky-500/15 px-2.5 text-[11px] font-extrabold tracking-wider text-sky-200 uppercase hover:bg-sky-500 hover:text-[#141026] disabled:opacity-50"
+                      >
+                        <Pencil className="size-3" />
+                        Editar
+                      </button>
+                    )}
+                    {onDeleteSubmission && (
+                      <button
+                        type="button"
+                        disabled={busyKey === `sub-${item.id}`}
+                        onClick={() => onDeleteSubmission(item.id)}
+                        title="Excluir envio"
+                        className="inline-flex h-7 cursor-pointer items-center rounded border border-red-400/35 bg-red-500/15 px-2 text-[11px] font-bold text-red-200 hover:bg-red-500 hover:text-white disabled:opacity-50"
+                      >
+                        <Trash2 className="size-3" />
+                      </button>
+                    )}
                   </div>
-                </div>
-              )}
+                )}
+
+                {item.status === "pending" && (
+                  <>
+                    <input
+                      type="text"
+                      aria-label={`Nota de moderação para submissão ${item.id}`}
+                      value={modNotes[item.id] ?? ""}
+                      onChange={(e) => onChangeModNote(item.id, e.target.value)}
+                      placeholder="Nota opcional ao usuário..."
+                      className="h-8 rounded border border-white/15 bg-black/40 px-2.5 text-xs text-white placeholder:text-white/40 focus:border-sky-300 focus:outline-none"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        disabled={busyKey === `sub-${item.id}`}
+                        onClick={() => onReview(item.id, "approved")}
+                        className="font-gta inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded bg-white text-xs font-extrabold tracking-wider text-[#141026] uppercase hover:bg-emerald-300 disabled:opacity-50"
+                      >
+                        <Check className="size-3.5" />
+                        Aprovar
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyKey === `sub-${item.id}`}
+                        onClick={() => onReview(item.id, "rejected")}
+                        className="font-gta inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded border border-red-400/40 bg-red-500/20 text-xs font-extrabold tracking-wider text-red-200 uppercase hover:bg-red-500 hover:text-white disabled:opacity-50"
+                      >
+                        <X className="size-3.5" />
+                        Rejeitar
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
             </article>
           ))}
           {onChangePage && (
@@ -379,28 +457,52 @@ export function AdminModerationTab({
                   </div>
                 </div>
 
-                {item.status === "pending" && onReviewFashionItem && (
-                  <div className="flex gap-2">
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  {onEditFashionItem && (
                     <button
                       type="button"
                       disabled={busyKey === `fashion-${item.id}`}
-                      onClick={() => onReviewFashionItem(item.id, "approved")}
-                      className="font-gta inline-flex h-8 cursor-pointer items-center gap-1 rounded bg-white px-3 text-xs font-extrabold tracking-wider text-[#141026] uppercase hover:bg-emerald-300 disabled:opacity-50"
+                      onClick={() => onEditFashionItem(item)}
+                      className="font-gta inline-flex h-8 cursor-pointer items-center gap-1 rounded border border-sky-400/35 bg-sky-500/15 px-2.5 text-xs font-extrabold tracking-wider text-sky-200 uppercase hover:bg-sky-500 hover:text-[#141026] disabled:opacity-50"
                     >
-                      <Check className="size-3.5" />
-                      {t("ui.admin.approve_btn", "Aprovar")}
+                      <Pencil className="size-3.5" />
+                      Editar
                     </button>
+                  )}
+                  {onDeleteFashionItem && (
                     <button
                       type="button"
                       disabled={busyKey === `fashion-${item.id}`}
-                      onClick={() => onReviewFashionItem(item.id, "rejected")}
-                      className="font-gta inline-flex h-8 cursor-pointer items-center gap-1 rounded border border-red-400/40 bg-red-500/20 px-3 text-xs font-extrabold tracking-wider text-red-200 uppercase hover:bg-red-500 hover:text-white disabled:opacity-50"
+                      onClick={() => onDeleteFashionItem(item.id)}
+                      title="Excluir peça permanentemente"
+                      className="inline-flex h-8 cursor-pointer items-center rounded border border-red-400/35 bg-red-500/15 px-2.5 text-xs font-bold text-red-200 hover:bg-red-500 hover:text-white disabled:opacity-50"
                     >
-                      <X className="size-3.5" />
-                      {t("ui.admin.reject_btn", "Rejeitar")}
+                      <Trash2 className="size-3.5" />
                     </button>
-                  </div>
-                )}
+                  )}
+                  {item.status === "pending" && onReviewFashionItem && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busyKey === `fashion-${item.id}`}
+                        onClick={() => onReviewFashionItem(item.id, "approved")}
+                        className="font-gta inline-flex h-8 cursor-pointer items-center gap-1 rounded bg-white px-3 text-xs font-extrabold tracking-wider text-[#141026] uppercase hover:bg-emerald-300 disabled:opacity-50"
+                      >
+                        <Check className="size-3.5" />
+                        {t("ui.admin.approve_btn", "Aprovar")}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyKey === `fashion-${item.id}`}
+                        onClick={() => onReviewFashionItem(item.id, "rejected")}
+                        className="font-gta inline-flex h-8 cursor-pointer items-center gap-1 rounded border border-red-400/40 bg-red-500/20 px-3 text-xs font-extrabold tracking-wider text-red-200 uppercase hover:bg-red-500 hover:text-white disabled:opacity-50"
+                      >
+                        <X className="size-3.5" />
+                        {t("ui.admin.reject_btn", "Rejeitar")}
+                      </button>
+                    </>
+                  )}
+                </div>
               </article>
             ))}
           </div>
@@ -425,6 +527,15 @@ export function AdminModerationTab({
         }))}
         busyKey={busyKey}
         onReview={onReviewOutfit}
+        onEdit={
+          onEditOutfit
+            ? (id) => {
+                const target = outfits.find((o) => o.id === id);
+                if (target) onEditOutfit(target);
+              }
+            : undefined
+        }
+        onDelete={onDeleteOutfit}
         approveLabel={t("ui.admin.approve_btn", "Aprovar")}
         rejectLabel={t("ui.admin.reject_btn", "Rejeitar")}
       />
@@ -447,6 +558,15 @@ export function AdminModerationTab({
         }))}
         busyKey={busyKey}
         onReview={onReviewVehicle}
+        onEdit={
+          onEditVehicle
+            ? (id) => {
+                const target = vehicles.find((v) => v.id === id);
+                if (target) onEditVehicle(target);
+              }
+            : undefined
+        }
+        onDelete={onDeleteVehicle}
         approveLabel={t("ui.admin.approve_btn", "Aprovar")}
         rejectLabel={t("ui.admin.reject_btn", "Rejeitar")}
       />
@@ -469,6 +589,15 @@ export function AdminModerationTab({
         }))}
         busyKey={busyKey}
         onReview={onReviewEasterEgg}
+        onEdit={
+          onEditEasterEgg
+            ? (id) => {
+                const target = easterEggGuides.find((g) => g.id === id);
+                if (target) onEditEasterEgg(target);
+              }
+            : undefined
+        }
+        onDelete={onDeleteEasterEgg}
         approveLabel={t("ui.admin.approve_btn", "Aprovar")}
         rejectLabel={t("ui.admin.reject_btn", "Rejeitar")}
       />

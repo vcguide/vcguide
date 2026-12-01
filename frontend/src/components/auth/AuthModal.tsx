@@ -1,6 +1,16 @@
 "use client";
 
-import { AlertCircle, Cloud, Lock, Mail, User, X } from "lucide-react";
+import {
+  AlertCircle,
+  Check,
+  Cloud,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  User,
+  X,
+} from "lucide-react";
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/context/TranslationContext";
@@ -35,6 +45,9 @@ export function AuthModal({
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -42,9 +55,28 @@ export function AuthModal({
 
   if (!open) return null;
 
+  const passwordsMatch =
+    confirmPassword.length > 0 && password === confirmPassword;
+  const passwordsMismatch =
+    confirmPassword.length > 0 && password !== confirmPassword;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorBox(null);
+
+    if (tab === "register" && password !== confirmPassword) {
+      setErrorBox({
+        code: "VALIDATION_ERROR",
+        title: t("ui.auth.confirm_password_label", "Confirmar Senha"),
+        message: t(
+          "validation.password.mismatch",
+          "A confirmação de senha não confere com a senha informada."
+        ),
+        status: 400,
+      });
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -56,6 +88,7 @@ export function AuthModal({
             username,
             email,
             password,
+            passwordConfirmation: confirmPassword,
             displayName: displayName.trim() || undefined,
             preferredLanguage: language,
             fastLogin: rememberMe,
@@ -152,6 +185,7 @@ export function AuthModal({
               onClick={() => {
                 setTab("login");
                 setErrorBox(null);
+                setConfirmPassword("");
               }}
               className={`font-gta cursor-pointer rounded-sm py-2 text-xs font-bold tracking-wider uppercase transition ${tab === "login"
                 ? "bg-white text-[#141026]"
@@ -165,6 +199,7 @@ export function AuthModal({
               onClick={() => {
                 setTab("register");
                 setErrorBox(null);
+                setConfirmPassword("");
               }}
               className={`font-gta cursor-pointer rounded-sm py-2 text-xs font-bold tracking-wider uppercase transition ${tab === "register"
                 ? "bg-white text-[#141026]"
@@ -318,7 +353,7 @@ export function AuthModal({
                 <input
                   id="auth-password-input"
                   name="password"
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   required
                   minLength={tab === "register" ? 8 : 1}
                   autoComplete={
@@ -327,8 +362,29 @@ export function AuthModal({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="h-9 w-full rounded border border-white/20 bg-black/35 pr-3 pl-9 text-sm text-white placeholder:text-white/35 focus:border-white focus:outline-none"
+                  className="h-9 w-full rounded border border-white/20 bg-black/35 pr-10 pl-9 text-sm text-white placeholder:text-white/35 focus:border-white focus:outline-none"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={
+                    showPassword
+                      ? t("ui.auth.hide_password", "Ocultar senha")
+                      : t("ui.auth.show_password", "Mostrar senha")
+                  }
+                  title={
+                    showPassword
+                      ? t("ui.auth.hide_password", "Ocultar senha")
+                      : t("ui.auth.show_password", "Mostrar senha")
+                  }
+                  className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded p-1 text-white/55 transition hover:bg-white/10 hover:text-white"
+                >
+                  {showPassword ? (
+                    <EyeOff className="size-4" />
+                  ) : (
+                    <Eye className="size-4" />
+                  )}
+                </button>
               </div>
               {tab === "register" && (
                 <p className="mt-1 text-[11px] text-white/50">
@@ -339,6 +395,72 @@ export function AuthModal({
                 </p>
               )}
             </div>
+
+            {tab === "register" && (
+              <div>
+                <label
+                  htmlFor="auth-confirm-password-input"
+                  className="font-gta mb-1 block text-xs font-bold tracking-wider text-white/75 uppercase"
+                >
+                  {t("ui.auth.confirm_password_label", "Confirmar Senha")}
+                </label>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute top-2.5 left-3 size-4 text-white/45" />
+                  <input
+                    id="auth-confirm-password-input"
+                    name="passwordConfirmation"
+                    type={showConfirmPassword ? "text" : "password"}
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className={`h-9 w-full rounded border bg-black/35 pr-10 pl-9 text-sm text-white placeholder:text-white/35 focus:outline-none ${
+                      passwordsMismatch
+                        ? "border-red-400/70 focus:border-red-300"
+                        : passwordsMatch
+                          ? "border-emerald-400/60 focus:border-emerald-300"
+                          : "border-white/20 focus:border-white"
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    aria-label={
+                      showConfirmPassword
+                        ? t("ui.auth.hide_password", "Ocultar senha")
+                        : t("ui.auth.show_password", "Mostrar senha")
+                    }
+                    title={
+                      showConfirmPassword
+                        ? t("ui.auth.hide_password", "Ocultar senha")
+                        : t("ui.auth.show_password", "Mostrar senha")
+                    }
+                    className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded p-1 text-white/55 transition hover:bg-white/10 hover:text-white"
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="size-4" />
+                    ) : (
+                      <Eye className="size-4" />
+                    )}
+                  </button>
+                </div>
+
+                {passwordsMatch && (
+                  <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-300">
+                    <Check className="size-3" />
+                    {t("ui.auth.passwords_match", "As senhas coincidem")}
+                  </p>
+                )}
+                {passwordsMismatch && (
+                  <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-red-300">
+                    <AlertCircle className="size-3" />
+                    {t("ui.auth.passwords_mismatch", "As senhas não coincidem")}
+                  </p>
+                )}
+              </div>
+            )}
 
             <label className="flex cursor-pointer items-center gap-2 text-xs text-white/80 select-none">
               <input
@@ -399,7 +521,13 @@ export function AuthModal({
 
             <Button
               type="submit"
-              disabled={isSubmitting || (tab === "register" && !acceptedTerms)}
+              disabled={
+                isSubmitting ||
+                (tab === "register" &&
+                  (!acceptedTerms ||
+                    !confirmPassword ||
+                    password !== confirmPassword))
+              }
               className="font-gta mt-1 h-10 w-full cursor-pointer rounded bg-white text-sm font-extrabold tracking-wider text-[#141026] uppercase shadow transition hover:bg-sky-200 disabled:opacity-60"
             >
               {isSubmitting

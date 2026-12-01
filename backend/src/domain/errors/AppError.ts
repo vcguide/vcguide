@@ -205,14 +205,18 @@ export class NotFoundError extends AppError {
 export class ConflictError extends AppError {
   constructor(
     messageKey = "error.conflict.detail",
-    detail = "Conflito detectado com um registro já existente."
+    detail = "Conflito detectado com um registro já existente.",
+    messageParams?: Record<string, string | number>,
+    context?: Record<string, unknown>
   ) {
     super({
       statusCode: 409,
       code: "CONFLICT",
       titleKey: "error.conflict.title",
       messageKey,
+      messageParams,
       detail,
+      context,
     });
   }
 }

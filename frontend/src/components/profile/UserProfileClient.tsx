@@ -8,7 +8,9 @@ import {
   Clock,
   Download,
   KeyRound,
+  Mail,
   MapPin,
+  NotebookPen,
   Send,
   ShieldCheck,
   Shirt,
@@ -20,9 +22,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
+import { PersonalNoteBox } from "@/components/common/PersonalNoteBox";
 import {
   authApi,
   easterEggApi,
@@ -31,7 +34,12 @@ import {
   vehicleApi,
 } from "@/services/api/clients";
 import { useAuthStore } from "@/store/useAuthStore";
+import {
+  getNoteScope,
+  usePersonalNotesStore,
+} from "@/store/usePersonalNotesStore";
 import type {
+  PersonalNoteTargetType,
   PinSubmissionDto,
   PublicUserProfileDto,
   UserSessionDto,
@@ -41,7 +49,48 @@ interface UserProfileClientProps {
   username: string;
 }
 
-type ProfileTab = "sheet" | "collection" | "submissions" | "settings";
+type ProfileTab = "sheet" | "collection" | "notes" | "submissions" | "settings";
+
+const SEVEN_DAYS_MS = 7 * 86_400_000;
+const THIRTY_DAYS_MS = 30 * 86_400_000;
+
+function formatCooldownStatus(
+  lastUpdatedAt: number | null | undefined,
+  cooldownMs: number
+): { allowed: boolean; remainingDays: number } {
+  if (!lastUpdatedAt || !Number.isFinite(lastUpdatedAt)) {
+    return { allowed: true, remainingDays: 0 };
+  }
+  const elapsed = Date.now() - lastUpdatedAt;
+  if (elapsed >= cooldownMs) {
+    return { allowed: true, remainingDays: 0 };
+  }
+  const remainingDays = Math.max(1, Math.ceil((cooldownMs - elapsed) / 86_400_000));
+  return { allowed: false, remainingDays };
+}
+
+function getNoteHref(targetType: PersonalNoteTargetType, targetSlug: string): string {
+  switch (targetType) {
+    case "pin":
+      return `/?pin=${encodeURIComponent(targetSlug)}`;
+    case "outfit":
+      return "/outfits";
+    case "vehicle":
+      return "/veiculos";
+    case "easter_egg":
+      return "/easter-eggs";
+    case "cheat":
+      return "/codigos";
+  }
+}
+
+const NOTE_TYPE_LABELS: Record<PersonalNoteTargetType, string> = {
+  pin: "Local / Pino",
+  outfit: "Outfit",
+  vehicle: "Veículo",
+  easter_egg: "Easter Egg",
+  cheat: "Código",
+};
 
 export function UserProfileClient({ username }: UserProfileClientProps) {
   const queryClient = useQueryClient();
@@ -53,18 +102,31 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
   const clearSession = useAuthStore((s) => s.clearSession);
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("sheet");
+  const [noteFilter, setNoteFilter] = useState<PersonalNoteTargetType | "all">(
+    "all"
+  );
   const [displayNameInput, setDisplayNameInput] = useState("");
+  const [usernameInput, setUsernameInput] = useState("");
+  const [emailInput, setEmailInput] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
+  const [savingUsername, setSavingUsername] = useState(false);
+  const [savingEmail, setSavingEmail] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
   const [exportingData, setExportingData] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteUsernameConfirm, setDeleteUsernameConfirm] = useState("");
+  const [deleteEmailConfirm, setDeleteEmailConfirm] = useState("");
   const [deletePassword, setDeletePassword] = useState("");
   const [feedback, setFeedback] = useState<{
     kind: "ok" | "err";
     text: string;
   } | null>(null);
+
+  const notesByKey = usePersonalNotesStore((s) => s.notesByKey);
+  const hydrateFromCloud = usePersonalNotesStore((s) => s.hydrateFromCloud);
+  const isHydratingNotes = usePersonalNotesStore((s) => s.isHydrating);
 
   const { data: profile, isLoading, isError } = useQuery<PublicUserProfileDto>({
     queryKey: ["public-profile", username],
@@ -201,13 +263,40 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
     }
   };
 
+  const noteScope = getNoteScope(authUser?.id);
+
+  useEffect(() => {
+    if (isOwnProfile && token && authUser?.id) {
+      void hydrateFromCloud(token, authUser.id);
+    }
+  }, [isOwnProfile, token, authUser?.id, hydrateFromCloud]);
+
+  const personalNotes = useMemo(() => {
+    const prefix = `${noteScope}:`;
+    return Object.entries(notesByKey)
+      .filter(([key, note]) => {
+        if (!key.startsWith(prefix)) return false;
+        if (noteFilter !== "all" && note.targetType !== noteFilter) return false;
+        return true;
+      })
+      .map(([, note]) => note)
+      .sort((a, b) => b.updatedAt - a.updatedAt);
+  }, [notesByKey, noteScope, noteFilter]);
+
   const handleDeleteAccount = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token || !deletePassword) return;
+    if (!token || !authUser) return;
+    const cleanUsername = deleteUsernameConfirm.trim().replace(/^@/, "");
+    const cleanEmail = deleteEmailConfirm.trim();
+    if (!cleanUsername || !cleanEmail || !deletePassword) return;
     setDeletingAccount(true);
     setFeedback(null);
     try {
-      await authApi.deleteMyAccount(token, deletePassword);
+      await authApi.deleteMyAccount(token, {
+        username: cleanUsername,
+        email: cleanEmail,
+        password: deletePassword,
+      });
       clearSession();
       router.push("/");
     } catch (err) {
@@ -216,7 +305,7 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
         text:
           err instanceof Error
             ? err.message
-            : "Não foi possível excluir a conta. Verifique sua senha.",
+            : "Não foi possível excluir a conta. Confirme @, e-mail e senha atual.",
       });
     } finally {
       setDeletingAccount(false);
@@ -244,6 +333,60 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
       });
     } finally {
       setSavingProfile(false);
+    }
+  };
+
+  const handleSaveUsername = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    const normalized = usernameInput.trim().replace(/^@/, "").toLowerCase();
+    if (normalized.length < 3) return;
+    setSavingUsername(true);
+    setFeedback(null);
+    try {
+      const updated = await authApi.updateProfile(token, {
+        username: normalized,
+      });
+      setUser(updated);
+      setUsernameInput(updated.username);
+      await queryClient.invalidateQueries({
+        queryKey: ["public-profile", updated.username],
+      });
+      setFeedback({ kind: "ok", text: `@username atualizado para @${updated.username}.` });
+      if (updated.username.toLowerCase() !== username.toLowerCase()) {
+        router.replace(`/perfil/${encodeURIComponent(updated.username)}`);
+      }
+    } catch (err) {
+      setFeedback({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Erro ao atualizar @username.",
+      });
+    } finally {
+      setSavingUsername(false);
+    }
+  };
+
+  const handleSaveEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    const normalized = emailInput.trim().toLowerCase();
+    if (!normalized.includes("@")) return;
+    setSavingEmail(true);
+    setFeedback(null);
+    try {
+      const updated = await authApi.updateProfile(token, {
+        email: normalized,
+      });
+      setUser(updated);
+      setEmailInput(updated.email);
+      setFeedback({ kind: "ok", text: "E-mail da conta atualizado com sucesso." });
+    } catch (err) {
+      setFeedback({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Erro ao atualizar e-mail.",
+      });
+    } finally {
+      setSavingEmail(false);
     }
   };
 
@@ -304,13 +447,14 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
           </div>
         ) : (
           <div className="flex flex-col gap-6">
-            {/* Own-Profile Sub-Navigation Tabs (Ficha | Meus Envios | Editar Conta) */}
+            {/* Own-Profile Sub-Navigation Tabs (Ficha | Coleção | Anotações | Meus Envios | Editar Conta) */}
             {isOwnProfile && (
               <div className="flex flex-wrap items-center gap-2">
                 {(
                   [
                     { id: "sheet", label: "Ficha do Jogador" },
                     { id: "collection", label: "Minha Coleção" },
+                    { id: "notes", label: "Minhas Anotações" },
                     { id: "submissions", label: "Meus Envios" },
                     { id: "settings", label: "Editar Conta" },
                   ] as const
@@ -321,10 +465,14 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                     onClick={() => {
                       setActiveTab(tab.id);
                       setFeedback(null);
-                      if (tab.id === "settings" && !displayNameInput) {
+                      if (tab.id === "settings") {
                         setDisplayNameInput(
-                          profile.displayName || profile.username
+                          authUser?.displayName ||
+                            profile.displayName ||
+                            profile.username
                         );
+                        setUsernameInput(authUser?.username ?? profile.username);
+                        setEmailInput(authUser?.email ?? "");
                       }
                     }}
                     className={`font-gta cursor-pointer rounded px-4 py-1.5 text-xs font-extrabold tracking-wider uppercase transition ${
@@ -435,6 +583,93 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                   </div>
                 )}
               </section>
+            ) : activeTab === "notes" && isOwnProfile ? (
+              <section className="flex flex-col gap-4 rounded-lg border border-white/15 bg-[#141026]/70 p-6 backdrop-blur-xl">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/20 pb-3">
+                  <div>
+                    <h2 className="font-gta flex items-center gap-2 text-lg font-extrabold tracking-wider text-white uppercase">
+                      <NotebookPen className="size-4 text-amber-300" />
+                      Minhas Anotações Pessoais
+                    </h2>
+                    <p className="mt-1 text-xs text-white/65">
+                      Lembretes privados visíveis apenas na sua conta sobre pinos, outfits, veículos, easter eggs e códigos.
+                    </p>
+                  </div>
+                  <span className="font-mono text-xs text-white/60">
+                    {personalNotes.length} anotação(ões)
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      "all",
+                      "pin",
+                      "outfit",
+                      "vehicle",
+                      "easter_egg",
+                      "cheat",
+                    ] as const
+                  ).map((filterKey) => (
+                    <button
+                      key={filterKey}
+                      type="button"
+                      onClick={() => setNoteFilter(filterKey)}
+                      className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold uppercase transition ${
+                        noteFilter === filterKey
+                          ? "bg-amber-400 text-[#141026]"
+                          : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
+                      }`}
+                    >
+                      {filterKey === "all" ? "Todas" : NOTE_TYPE_LABELS[filterKey]}
+                    </button>
+                  ))}
+                </div>
+
+                {isHydratingNotes && personalNotes.length === 0 ? (
+                  <div className="py-8 text-center text-xs text-white/60">
+                    Sincronizando suas anotações...
+                  </div>
+                ) : personalNotes.length === 0 ? (
+                  <div className="rounded border border-dashed border-white/15 py-8 text-center text-xs text-white/55">
+                    Nenhuma anotação pessoal encontrada nesta categoria.
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {personalNotes.map((note) => (
+                      <article
+                        key={`${note.targetType}:${note.targetSlug}`}
+                        className="rounded-lg border border-white/15 bg-black/30 p-3.5"
+                      >
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-200 uppercase">
+                              {NOTE_TYPE_LABELS[note.targetType]}
+                            </span>
+                            <span className="text-xs font-bold text-white">
+                              {note.targetTitle || note.targetSlug}
+                            </span>
+                          </div>
+                          <Link
+                            href={getNoteHref(note.targetType, note.targetSlug)}
+                            className="inline-flex items-center gap-1 rounded border border-sky-400/35 bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-200 hover:bg-sky-500/25"
+                          >
+                            <MapPin className="size-3" />
+                            Abrir item
+                          </Link>
+                        </div>
+
+                        <PersonalNoteBox
+                          targetType={note.targetType}
+                          targetSlug={note.targetSlug}
+                          targetTitle={note.targetTitle}
+                          compact
+                        />
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
             ) : activeTab === "submissions" && isOwnProfile ? (
               <section className="rounded-lg border border-white/15 bg-[#141026]/70 p-6 backdrop-blur-xl">
                 <div className="mb-4 flex items-center justify-between border-b border-white/20 pb-2.5">
@@ -526,6 +761,32 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                 )}
               </section>
             ) : activeTab === "settings" && isOwnProfile ? (
+              (() => {
+                const displayCooldown = formatCooldownStatus(
+                  authUser?.displayNameUpdatedAt,
+                  SEVEN_DAYS_MS
+                );
+                const usernameCooldown = formatCooldownStatus(
+                  authUser?.usernameUpdatedAt,
+                  THIRTY_DAYS_MS
+                );
+                const emailCooldown = formatCooldownStatus(
+                  authUser?.emailUpdatedAt,
+                  THIRTY_DAYS_MS
+                );
+                const cleanDeleteHandle = deleteUsernameConfirm
+                  .trim()
+                  .replace(/^@/, "")
+                  .toLowerCase();
+                const cleanDeleteEmail = deleteEmailConfirm.trim().toLowerCase();
+                const canConfirmDelete = Boolean(
+                  authUser &&
+                    cleanDeleteHandle === authUser.username.toLowerCase() &&
+                    cleanDeleteEmail === authUser.email.toLowerCase() &&
+                    deletePassword.length >= 1
+                );
+
+                return (
               <section className="grid gap-6 md:grid-cols-2">
                 {feedback && (
                   <div
@@ -543,28 +804,132 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                   onSubmit={(e) => void handleSaveDisplayName(e)}
                   className="flex flex-col gap-3 rounded-lg border border-white/15 bg-[#141026]/70 p-6 backdrop-blur-xl"
                 >
-                  <h2 className="font-gta flex items-center gap-2 text-lg font-extrabold tracking-wider text-white uppercase">
-                    <UserCog className="size-4 text-sky-300" />
-                    Nome de Exibição
-                  </h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-gta flex items-center gap-2 text-lg font-extrabold tracking-wider text-white uppercase">
+                      <UserCog className="size-4 text-sky-300" />
+                      Nome de Exibição
+                    </h2>
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                        displayCooldown.allowed
+                          ? "border-emerald-400/35 bg-emerald-500/15 text-emerald-200"
+                          : "border-amber-400/35 bg-amber-500/15 text-amber-200"
+                      }`}
+                    >
+                      {displayCooldown.allowed
+                        ? "Disponível (a cada 7d)"
+                        : `Disponível em ${displayCooldown.remainingDays} dia(s)`}
+                    </span>
+                  </div>
                   <label className="text-xs text-white/70">
-                    Como seu nome aparece no perfil e nos créditos
+                    Como seu nome aparece no perfil e nos créditos (1 alteração a cada 7 dias)
                   </label>
                   <input
                     type="text"
                     required
                     minLength={2}
                     maxLength={60}
+                    disabled={!displayCooldown.allowed || savingProfile}
                     value={displayNameInput}
                     onChange={(e) => setDisplayNameInput(e.target.value)}
-                    className="h-10 rounded border border-white/20 bg-black/40 px-3 text-sm text-white focus:border-sky-300 focus:outline-none"
+                    className="h-10 rounded border border-white/20 bg-black/40 px-3 text-sm text-white focus:border-sky-300 focus:outline-none disabled:opacity-50"
                   />
                   <button
                     type="submit"
-                    disabled={savingProfile}
-                    className="font-gta mt-1 h-10 cursor-pointer rounded bg-white text-xs font-extrabold tracking-wider text-[#141026] uppercase transition hover:bg-sky-200 disabled:opacity-50"
+                    disabled={savingProfile || !displayCooldown.allowed}
+                    className="font-gta mt-1 h-10 cursor-pointer rounded bg-white text-xs font-extrabold tracking-wider text-[#141026] uppercase transition hover:bg-sky-200 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {savingProfile ? "Salvando..." : "Salvar Nome"}
+                  </button>
+                </form>
+
+                <form
+                  onSubmit={(e) => void handleSaveUsername(e)}
+                  className="flex flex-col gap-3 rounded-lg border border-white/15 bg-[#141026]/70 p-6 backdrop-blur-xl"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-gta flex items-center gap-2 text-lg font-extrabold tracking-wider text-white uppercase">
+                      <UserCog className="size-4 text-fuchsia-300" />
+                      Arroba (@username)
+                    </h2>
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                        usernameCooldown.allowed
+                          ? "border-emerald-400/35 bg-emerald-500/15 text-emerald-200"
+                          : "border-amber-400/35 bg-amber-500/15 text-amber-200"
+                      }`}
+                    >
+                      {usernameCooldown.allowed
+                        ? "Disponível (a cada 30d)"
+                        : `Disponível em ${usernameCooldown.remainingDays} dia(s)`}
+                    </span>
+                  </div>
+                  <label className="text-xs text-white/70">
+                    Identificador único de perfil e login (1 alteração a cada 30 dias)
+                  </label>
+                  <div className="relative flex items-center">
+                    <span className="pointer-events-none absolute left-3 text-sm font-bold text-white/45">
+                      @
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      minLength={3}
+                      maxLength={32}
+                      pattern="^[a-zA-Z0-9_.-]+$"
+                      disabled={!usernameCooldown.allowed || savingUsername}
+                      value={usernameInput}
+                      onChange={(e) => setUsernameInput(e.target.value)}
+                      className="h-10 w-full rounded border border-white/20 bg-black/40 pr-3 pl-7 text-sm text-white focus:border-fuchsia-300 focus:outline-none disabled:opacity-50"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={savingUsername || !usernameCooldown.allowed}
+                    className="font-gta mt-1 h-10 cursor-pointer rounded bg-white text-xs font-extrabold tracking-wider text-[#141026] uppercase transition hover:bg-fuchsia-200 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {savingUsername ? "Salvando..." : "Atualizar @username"}
+                  </button>
+                </form>
+
+                <form
+                  onSubmit={(e) => void handleSaveEmail(e)}
+                  className="flex flex-col gap-3 rounded-lg border border-white/15 bg-[#141026]/70 p-6 backdrop-blur-xl"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-gta flex items-center gap-2 text-lg font-extrabold tracking-wider text-white uppercase">
+                      <Mail className="size-4 text-sky-300" />
+                      E-mail da Conta
+                    </h2>
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                        emailCooldown.allowed
+                          ? "border-emerald-400/35 bg-emerald-500/15 text-emerald-200"
+                          : "border-amber-400/35 bg-amber-500/15 text-amber-200"
+                      }`}
+                    >
+                      {emailCooldown.allowed
+                        ? "Disponível (a cada 30d)"
+                        : `Disponível em ${emailCooldown.remainingDays} dia(s)`}
+                    </span>
+                  </div>
+                  <label className="text-xs text-white/70">
+                    Usado para login e recuperação (1 alteração a cada 30 dias)
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    disabled={!emailCooldown.allowed || savingEmail}
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    className="h-10 rounded border border-white/20 bg-black/40 px-3 text-sm text-white focus:border-sky-300 focus:outline-none disabled:opacity-50"
+                  />
+                  <button
+                    type="submit"
+                    disabled={savingEmail || !emailCooldown.allowed}
+                    className="font-gta mt-1 h-10 cursor-pointer rounded bg-white text-xs font-extrabold tracking-wider text-[#141026] uppercase transition hover:bg-sky-200 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {savingEmail ? "Salvando..." : "Atualizar E-mail"}
                   </button>
                 </form>
 
@@ -614,8 +979,8 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                       </h2>
                       <p className="mt-1.5 text-xs leading-relaxed text-white/70">
                         Baixe a cópia completa dos seus dados cadastrais,
-                        preferências, histórico recente de sessões e checklist
-                        salvo em formato JSON estruturado.
+                        preferências, anotações pessoais, histórico recente de
+                        sessões e checklist salvo em formato JSON estruturado.
                       </p>
                     </div>
                     <button
@@ -640,22 +1005,39 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                       Excluir Conta Permanentemente
                     </h3>
                     <p className="text-[11px] leading-relaxed text-white/65">
-                      Esta ação revoga todas as sessões e remove definitivamente
-                      seus dados pessoais e checklist na nuvem.
+                      Para confirmar a exclusão definitiva (e revogar todas as
+                      sessões), informe exatamente seu <strong>@{authUser?.username}</strong>,{" "}
+                      <strong>{authUser?.email}</strong> e sua senha atual:
                     </p>
+                    <input
+                      type="text"
+                      required
+                      value={deleteUsernameConfirm}
+                      onChange={(e) => setDeleteUsernameConfirm(e.target.value)}
+                      placeholder={`Confirme seu @ (@${authUser?.username ?? "usuario"})`}
+                      className="h-10 rounded border border-red-400/30 bg-black/40 px-3 text-sm text-white placeholder:text-white/40 focus:border-red-300 focus:outline-none"
+                    />
+                    <input
+                      type="email"
+                      required
+                      value={deleteEmailConfirm}
+                      onChange={(e) => setDeleteEmailConfirm(e.target.value)}
+                      placeholder="Confirme o e-mail da conta"
+                      className="h-10 rounded border border-red-400/30 bg-black/40 px-3 text-sm text-white placeholder:text-white/40 focus:border-red-300 focus:outline-none"
+                    />
                     <input
                       type="password"
                       required
                       autoComplete="current-password"
                       value={deletePassword}
                       onChange={(e) => setDeletePassword(e.target.value)}
-                      placeholder="Confirme sua senha atual para excluir"
+                      placeholder="Confirme sua senha atual"
                       className="h-10 rounded border border-red-400/30 bg-black/40 px-3 text-sm text-white placeholder:text-white/40 focus:border-red-300 focus:outline-none"
                     />
                     <button
                       type="submit"
-                      disabled={deletingAccount || !deletePassword}
-                      className="font-gta inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded bg-red-600 px-4 text-xs font-extrabold tracking-wider text-white uppercase transition hover:bg-red-500 disabled:opacity-50"
+                      disabled={deletingAccount || !canConfirmDelete}
+                      className="font-gta inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded bg-red-600 px-4 text-xs font-extrabold tracking-wider text-white uppercase transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Trash2 className="size-3.5" />
                       {deletingAccount
@@ -726,6 +1108,8 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                   )}
                 </div>
               </section>
+                );
+              })()
             ) : (
           <div className="flex flex-col gap-8">
             {/* GTA 6 Character Sheet Split Layout (Inspired by Jason / Lucia PS5 Screen) */}

@@ -5,13 +5,12 @@ import {
   canAutoApproveCatalogSubmission,
   computeGuideCompletion,
   type GuideCompletionSummary,
+  normalizeCatalogMedia,
   slugifyCatalogTitle,
 } from "../domain/algorithms/CatalogDomainUtils.js";
-import { SafeUrlValidator } from "../domain/algorithms/SafeUrlValidator.js";
 import {
   NotFoundError,
   RateLimitError,
-  ValidationError,
 } from "../domain/errors/AppError.js";
 import type {
   AuthenticatedUser,
@@ -126,6 +125,8 @@ export class EasterEggService implements IEasterEggService {
     rewardDescriptionPt?: string | null;
     rewardDescriptionEn?: string | null;
     coverImageUrl?: string | null;
+    imageUrls?: string[];
+    videoUrl?: string | null;
     spoilerWarning?: boolean;
     steps: Array<{
       titlePt: string;
@@ -149,12 +150,12 @@ export class EasterEggService implements IEasterEggService {
       throw new RateLimitError();
     }
 
-    if (
-      input.coverImageUrl &&
-      !SafeUrlValidator.isSafeImageSource(input.coverImageUrl)
-    ) {
-      throw new ValidationError("easter_egg.error.invalid_image_url");
-    }
+    const media = normalizeCatalogMedia({
+      imageUrls: input.imageUrls,
+      primaryImageUrl: input.coverImageUrl,
+      videoUrl: input.videoUrl,
+      providersConfig: this.configProvider.getVideoProvidersConfig(),
+    });
 
     const mainPinId = await this.pinRepo.findPublishedIdBySlug(input.pinSlug);
     if (!mainPinId) {
@@ -214,7 +215,9 @@ export class EasterEggService implements IEasterEggService {
       chapterRequirementEn: input.chapterRequirementEn?.trim() ?? null,
       rewardDescriptionPt: input.rewardDescriptionPt?.trim() ?? null,
       rewardDescriptionEn: input.rewardDescriptionEn?.trim() ?? null,
-      coverImageUrl: input.coverImageUrl?.trim() ?? null,
+      coverImageUrl: media.primaryImageUrl,
+      imageUrls: media.imageUrls,
+      videoUrl: media.videoUrl,
       authorUserId: input.actor.id,
       spoilerWarning: Boolean(input.spoilerWarning),
       verified: autoApproved,
@@ -373,5 +376,158 @@ export class EasterEggService implements IEasterEggService {
 
     await this.cache.deleteByPrefix(CacheKeys.prefixes.easterEggs);
     return created;
+  }
+
+  public async updateAdminGuide(
+    id: number,
+    input: {
+      categoryCode?: string;
+      difficulty?: string;
+      titlePt?: string;
+      titleEn?: string | null;
+      summaryPt?: string;
+      summaryEn?: string | null;
+      triggerTimeWindow?: string | null;
+      triggerWeather?: string | null;
+      chapterRequirementPt?: string | null;
+      chapterRequirementEn?: string | null;
+      rewardDescriptionPt?: string | null;
+      rewardDescriptionEn?: string | null;
+      coverImageUrl?: string | null;
+      imageUrls?: string[];
+      videoUrl?: string | null;
+      spoilerWarning?: boolean;
+      verified?: boolean;
+      status?: "pending" | "approved" | "rejected";
+      steps?: Array<{
+        titlePt: string;
+        titleEn?: string | null;
+        instructionPt: string;
+        instructionEn?: string | null;
+        actionVerb?: string;
+        requiredItemPt?: string | null;
+        requiredItemEn?: string | null;
+        pinSlug?: string | null;
+      }>;
+    }
+  ): Promise<EasterEggGuideDetailRecord> {
+    let nextCoverImageUrl = input.coverImageUrl;
+    let nextImageUrls = input.imageUrls;
+    let nextVideoUrl = input.videoUrl;
+
+    if (
+      input.imageUrls !== undefined ||
+      input.coverImageUrl !== undefined ||
+      input.videoUrl !== undefined
+    ) {
+      const normalized = normalizeCatalogMedia({
+        imageUrls: input.imageUrls,
+        primaryImageUrl:
+          input.imageUrls !== undefined && input.imageUrls.length === 0
+            ? undefined
+            : input.coverImageUrl,
+        videoUrl: input.videoUrl,
+        providersConfig: this.configProvider.getVideoProvidersConfig(),
+      });
+      if (input.imageUrls !== undefined || input.coverImageUrl !== undefined) {
+        nextImageUrls = normalized.imageUrls;
+        nextCoverImageUrl = normalized.primaryImageUrl;
+      }
+      if (input.videoUrl !== undefined) {
+        nextVideoUrl = normalized.videoUrl;
+      }
+    }
+
+    let resolvedSteps:
+      | Array<{
+          titlePt: string;
+          titleEn?: string | null;
+          instructionPt: string;
+          instructionEn?: string | null;
+          actionVerb: string;
+          requiredItemPt?: string | null;
+          requiredItemEn?: string | null;
+          pinId?: number | null;
+        }>
+      | undefined;
+
+    if (input.steps !== undefined) {
+      resolvedSteps = [];
+      for (const step of input.steps) {
+        let stepPinId: number | null = null;
+        if (step.pinSlug) {
+          const foundPinId = await this.pinRepo.findPublishedIdBySlug(step.pinSlug);
+          if (!foundPinId) {
+            throw new NotFoundError("map.pin.not_found");
+          }
+          stepPinId = foundPinId;
+        }
+        resolvedSteps.push({
+          titlePt: step.titlePt.trim(),
+          titleEn: step.titleEn?.trim() ?? null,
+          instructionPt: step.instructionPt.trim(),
+          instructionEn: step.instructionEn?.trim() ?? null,
+          actionVerb: step.actionVerb?.trim() || "visit",
+          requiredItemPt: step.requiredItemPt?.trim() ?? null,
+          requiredItemEn: step.requiredItemEn?.trim() ?? null,
+          pinId: stepPinId,
+        });
+      }
+    }
+
+    const updated = await this.easterEggRepo.updateGuide(id, {
+      categoryCode: input.categoryCode,
+      difficulty: input.difficulty,
+      titlePt: input.titlePt?.trim(),
+      titleEn:
+        input.titleEn !== undefined ? (input.titleEn?.trim() || null) : undefined,
+      summaryPt: input.summaryPt?.trim(),
+      summaryEn:
+        input.summaryEn !== undefined ? (input.summaryEn?.trim() || null) : undefined,
+      triggerTimeWindow:
+        input.triggerTimeWindow !== undefined
+          ? (input.triggerTimeWindow?.trim() || null)
+          : undefined,
+      triggerWeather:
+        input.triggerWeather !== undefined
+          ? (input.triggerWeather?.trim() || null)
+          : undefined,
+      chapterRequirementPt:
+        input.chapterRequirementPt !== undefined
+          ? (input.chapterRequirementPt?.trim() || null)
+          : undefined,
+      chapterRequirementEn:
+        input.chapterRequirementEn !== undefined
+          ? (input.chapterRequirementEn?.trim() || null)
+          : undefined,
+      rewardDescriptionPt:
+        input.rewardDescriptionPt !== undefined
+          ? (input.rewardDescriptionPt?.trim() || null)
+          : undefined,
+      rewardDescriptionEn:
+        input.rewardDescriptionEn !== undefined
+          ? (input.rewardDescriptionEn?.trim() || null)
+          : undefined,
+      coverImageUrl: nextCoverImageUrl,
+      imageUrls: nextImageUrls,
+      videoUrl: nextVideoUrl,
+      spoilerWarning: input.spoilerWarning,
+      verified: input.verified,
+      status: input.status,
+      steps: resolvedSteps,
+    });
+    if (!updated) {
+      throw new NotFoundError("easter_egg.error.not_found");
+    }
+    await this.cache.deleteByPrefix(CacheKeys.prefixes.easterEggs);
+    return updated;
+  }
+
+  public async deleteAdminGuide(id: number): Promise<void> {
+    const deleted = await this.easterEggRepo.deleteGuide(id);
+    if (!deleted) {
+      throw new NotFoundError("easter_egg.error.not_found");
+    }
+    await this.cache.deleteByPrefix(CacheKeys.prefixes.easterEggs);
   }
 }

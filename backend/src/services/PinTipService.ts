@@ -77,17 +77,19 @@ export class PinTipService implements IPinTipService {
     content: string,
     actor: AuthenticatedUser
   ): Promise<PinTipRecord> {
+    const isModerator = canManageTips(actor);
     const updated = await this.communityRepo.updateTip(
       tipId,
       actor.id,
-      content.trim()
+      content.trim(),
+      isModerator
     );
     if (!updated) {
       throw new NotFoundError("community.tip.not_found");
     }
     return {
       ...updated,
-      authorUsername: actor.username,
+      authorUsername: updated.authorUsername ?? actor.username,
     };
   }
 

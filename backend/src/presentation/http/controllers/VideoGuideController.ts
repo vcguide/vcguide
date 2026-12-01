@@ -27,6 +27,18 @@ export const SubmitVideoBodySchema = z.object({
   startSeconds: z.number().int().min(0).max(86400).optional(),
 });
 
+export const UpdateVideoBodySchema = z
+  .object({
+    url: z.string().trim().url().max(500).optional(),
+    titlePt: z.string().trim().min(4).max(200).optional(),
+    creatorName: z.string().trim().min(2).max(120).optional(),
+    creatorChannelUrl: z.string().trim().url().max(500).nullable().optional(),
+    startSeconds: z.number().int().min(0).max(86400).optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "Informe ao menos um campo para atualizar.",
+  });
+
 export class VideoGuideController {
   private readonly videoService: IVideoGuideService;
   private readonly translator: ITranslationService;
@@ -108,6 +120,38 @@ export class VideoGuideController {
 
     const out = await run();
     return reply.code(out.statusCode).header("Location", out.location).send(out.body);
+  };
+
+  public updateVideo = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply
+  ) => {
+    const videoId = Number(request.params.id);
+    if (!Number.isInteger(videoId) || videoId <= 0) {
+      throw new ValidationError();
+    }
+    const lang = resolveRequestLang(request, this.translator);
+    const body = parseOrThrow(
+      UpdateVideoBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
+
+    const video = await this.videoService.updateVideo({
+      videoId,
+      ...body,
+      actor: request.authUser!,
+    });
+
+    return reply.code(200).send(
+      this.messages.build({
+        code: "VIDEO_UPDATED",
+        messageKey: "video.updated.success",
+        lang,
+        data: { video },
+      })
+    );
   };
 
   public deleteVideo = async (

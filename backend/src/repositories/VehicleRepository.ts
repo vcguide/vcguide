@@ -5,6 +5,7 @@ import type {
   IAppDatabase,
   IVehicleRepository,
   PaginatedResult,
+  UpdateVehicleAdminRepoInput,
   VehicleListQuery,
   VehicleLocationRecord,
   VehicleRecord,
@@ -169,7 +170,14 @@ export class VehicleRepository implements IVehicleRepository {
           keyClonerRequired: input.keyClonerRequired,
           wainkCompatible: input.wainkCompatible,
           recommendedModShopPinId: input.recommendedModShopPinId ?? null,
-          imageUrl: input.imageUrl ?? null,
+          imageUrl: input.imageUrl ?? input.imageUrls?.[0] ?? null,
+          imageUrls:
+            input.imageUrls && input.imageUrls.length > 0
+              ? input.imageUrls
+              : input.imageUrl
+                ? [input.imageUrl]
+                : [],
+          videoUrl: input.videoUrl ?? null,
           descriptionPt: input.descriptionPt,
           descriptionEn: input.descriptionEn ?? null,
           authorUserId: input.authorUserId,
@@ -239,6 +247,65 @@ export class VehicleRepository implements IVehicleRepository {
     if (!updated) return null;
     const hydrated = await this.hydrateVehicles([updated]);
     return hydrated[0] ?? null;
+  }
+
+  public async updateVehicle(
+    id: number,
+    input: UpdateVehicleAdminRepoInput
+  ): Promise<VehicleRecord | null> {
+    const db = this.database.getDb();
+    const updateSet: Partial<typeof vehicles.$inferInsert> = {
+      updatedAt: Date.now(),
+    };
+    if (input.manufacturer !== undefined) updateSet.manufacturer = input.manufacturer;
+    if (input.modelName !== undefined) updateSet.modelName = input.modelName;
+    if (input.vehicleClass !== undefined) updateSet.vehicleClass = input.vehicleClass;
+    if (input.acquisitionMethod !== undefined) {
+      updateSet.acquisitionMethod = input.acquisitionMethod;
+    }
+    if (input.priceUsd !== undefined) updateSet.priceUsd = input.priceUsd;
+    if (input.topSpeedMph !== undefined) updateSet.topSpeedMph = input.topSpeedMph;
+    if (input.accelerationScore !== undefined) {
+      updateSet.accelerationScore = input.accelerationScore;
+    }
+    if (input.handlingScore !== undefined) updateSet.handlingScore = input.handlingScore;
+    if (input.keyClonerRequired !== undefined) {
+      updateSet.keyClonerRequired = input.keyClonerRequired;
+    }
+    if (input.wainkCompatible !== undefined) {
+      updateSet.wainkCompatible = input.wainkCompatible;
+    }
+    if (input.imageUrl !== undefined) updateSet.imageUrl = input.imageUrl;
+    if (input.imageUrls !== undefined) {
+      updateSet.imageUrls = input.imageUrls;
+      if (input.imageUrl === undefined) {
+        updateSet.imageUrl = input.imageUrls[0] ?? null;
+      }
+    }
+    if (input.videoUrl !== undefined) updateSet.videoUrl = input.videoUrl;
+    if (input.descriptionPt !== undefined) updateSet.descriptionPt = input.descriptionPt;
+    if (input.descriptionEn !== undefined) updateSet.descriptionEn = input.descriptionEn;
+    if (input.verified !== undefined) updateSet.verified = input.verified;
+    if (input.status !== undefined) updateSet.status = input.status;
+
+    const [updated] = await db
+      .update(vehicles)
+      .set(updateSet)
+      .where(eq(vehicles.id, id))
+      .returning();
+
+    if (!updated) return null;
+    const hydrated = await this.hydrateVehicles([updated]);
+    return hydrated[0] ?? null;
+  }
+
+  public async deleteVehicle(id: number): Promise<boolean> {
+    const deleted = await this.database
+      .getDb()
+      .delete(vehicles)
+      .where(eq(vehicles.id, id))
+      .returning({ id: vehicles.id });
+    return deleted.length > 0;
   }
 
   public async listUserGarage(userId: number): Promise<GarageEntryRecord[]> {
@@ -393,8 +460,17 @@ export class VehicleRepository implements IVehicleRepository {
       const modShop = row.recommendedModShopPinId
         ? modShopById.get(row.recommendedModShopPinId)
         : undefined;
+      const imageUrls =
+        Array.isArray(row.imageUrls) && row.imageUrls.length > 0
+          ? row.imageUrls
+          : row.imageUrl
+            ? [row.imageUrl]
+            : [];
       return {
         ...row,
+        imageUrl: row.imageUrl ?? imageUrls[0] ?? null,
+        imageUrls,
+        videoUrl: row.videoUrl ?? null,
         authorUsername: row.authorUserId
           ? (authorById.get(row.authorUserId) ?? null)
           : null,

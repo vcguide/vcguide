@@ -84,6 +84,8 @@ export interface OutfitSummaryDto {
   styleTag: string;
   totalPriceUsd: number;
   coverImageUrl: string | null;
+  imageUrls?: string[];
+  videoUrl?: string | null;
   votesCount: number;
   savesCount: number;
   featured: boolean;
@@ -120,6 +122,8 @@ export interface CreateOutfitPayload {
   descriptionEn?: string | null;
   styleTag?: string;
   coverImageUrl?: string | null;
+  imageUrls?: string[];
+  videoUrl?: string | null;
   items: Array<{
     storeItemId: number;
     notesPt?: string | null;
@@ -173,6 +177,8 @@ export interface VehicleDto {
   recommendedModShopPinSlug: string | null;
   recommendedModShopTitlePt: string | null;
   imageUrl: string | null;
+  imageUrls?: string[];
+  videoUrl?: string | null;
   descriptionPt: string;
   descriptionEn: string | null;
   authorUserId: number | null;
@@ -197,6 +203,8 @@ export interface SubmitVehiclePayload {
   wainkCompatible: boolean;
   recommendedModShopPinSlug?: string | null;
   imageUrl?: string | null;
+  imageUrls?: string[];
+  videoUrl?: string | null;
   descriptionPt: string;
   descriptionEn?: string | null;
   locations: Array<{
@@ -249,6 +257,8 @@ export interface EasterEggGuideSummaryDto {
   rewardDescriptionPt: string | null;
   rewardDescriptionEn: string | null;
   coverImageUrl: string | null;
+  imageUrls?: string[];
+  videoUrl?: string | null;
   authorUserId: number | null;
   authorUsername: string | null;
   spoilerWarning: boolean;
@@ -302,6 +312,8 @@ export interface SubmitEasterEggGuidePayload {
   rewardDescriptionPt?: string | null;
   rewardDescriptionEn?: string | null;
   coverImageUrl?: string | null;
+  imageUrls?: string[];
+  videoUrl?: string | null;
   spoilerWarning?: boolean;
   steps: SubmitEasterEggStepPayload[];
 }

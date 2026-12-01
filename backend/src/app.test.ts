@@ -11,6 +11,7 @@ import {
   createInMemoryEasterEggRepo,
   createInMemoryFashionRepo,
   createInMemoryMapDeps,
+  createInMemoryPersonalNoteRepo,
   createInMemoryTelemetryRepo,
   createInMemoryVehicleRepo,
 } from "./test-utils/inMemoryRepos.js";
@@ -41,6 +42,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       fashionRepo: createInMemoryFashionRepo(mapDeps.registry),
       vehicleRepo: createInMemoryVehicleRepo(mapDeps.registry),
       easterEggRepo: createInMemoryEasterEggRepo(mapDeps.registry),
+      personalNoteRepo: createInMemoryPersonalNoteRepo(),
       telemetryRepo: createInMemoryTelemetryRepo(),
       adminOpsRepo: createInMemoryAdminOpsRepo(),
     }).build();
@@ -400,7 +402,11 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       method: "DELETE",
       url: "/v1/me",
       headers: { authorization: `Bearer ${token}` },
-      payload: { password: "WrongPassword!" },
+      payload: {
+        username: "MapperBR",
+        email: "mapper@gta6maps.com.br",
+        password: "WrongPassword!",
+      },
     });
     expect(badDeleteRes.statusCode).toBe(401);
 
@@ -408,7 +414,11 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       method: "DELETE",
       url: "/v1/me",
       headers: { authorization: `Bearer ${token}` },
-      payload: { password: "StrongPassword123!" },
+      payload: {
+        username: "@mapperbr",
+        email: "mapper@gta6maps.com.br",
+        password: "StrongPassword123!",
+      },
     });
     expect(deleteRes.statusCode).toBe(200);
     expect(deleteRes.json().data.deleted).toBe(true);
@@ -461,6 +471,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       fashionRepo: createInMemoryFashionRepo(mapDeps.registry),
       vehicleRepo: createInMemoryVehicleRepo(mapDeps.registry),
       easterEggRepo: createInMemoryEasterEggRepo(mapDeps.registry),
+      personalNoteRepo: createInMemoryPersonalNoteRepo(),
       telemetryRepo: createInMemoryTelemetryRepo(),
       adminOpsRepo: createInMemoryAdminOpsRepo(),
     }).build();
@@ -624,6 +635,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       fashionRepo: createInMemoryFashionRepo(mapDeps.registry),
       vehicleRepo: createInMemoryVehicleRepo(mapDeps.registry),
       easterEggRepo: createInMemoryEasterEggRepo(mapDeps.registry),
+      personalNoteRepo: createInMemoryPersonalNoteRepo(),
       telemetryRepo: createInMemoryTelemetryRepo(),
       adminOpsRepo: createInMemoryAdminOpsRepo(),
     }).build();
@@ -881,6 +893,158 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     });
     expect(completeStepRes.statusCode).toBe(200);
     expect(completeStepRes.json().data.summary.completedCount).toBe(1);
+
+    // Multi-media (5 images + 1 video) on Easter Eggs & rejection of 6 images
+    const tooManyImagesRes = await app.inject({
+      method: "POST",
+      url: "/v1/vehicles",
+      headers: adminHeaders,
+      payload: {
+        manufacturer: "Pegassi",
+        modelName: "Over Limit",
+        vehicleClass: "super",
+        acquisitionMethod: "dealership",
+        imageUrls: [
+          "https://cdn.example.com/1.webp",
+          "https://cdn.example.com/2.webp",
+          "https://cdn.example.com/3.webp",
+          "https://cdn.example.com/4.webp",
+          "https://cdn.example.com/5.webp",
+          "https://cdn.example.com/6.webp",
+        ],
+        descriptionPt: "Teste com seis imagens que deve ser rejeitado.",
+        locations: [{ pinSlug: "gps-gamersky-916915", spawnType: "dealership" }],
+      },
+    });
+    expect(tooManyImagesRes.statusCode).toBe(400);
+
+    const mediaGuideRes = await app.inject({
+      method: "POST",
+      url: "/v1/easter-eggs",
+      headers: adminHeaders,
+      payload: {
+        pinSlug: "gps-gamersky-916915",
+        categoryCode: "ufo",
+        difficulty: "hard",
+        titlePt: "Guia Multimídia Completo",
+        summaryPt: "Guia com cinco fotos e vídeo no YouTube incorporado.",
+        imageUrls: [
+          "https://cdn.example.com/ee1.webp",
+          "https://cdn.example.com/ee2.webp",
+          "https://cdn.example.com/ee3.webp",
+          "https://cdn.example.com/ee4.webp",
+          "https://cdn.example.com/ee5.webp",
+        ],
+        videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        steps: [
+          {
+            titlePt: "Observe o céu",
+            instructionPt: "Aguarde as luzes piscarem sobre Ocean Beach.",
+            actionVerb: "wait",
+          },
+        ],
+      },
+    });
+    expect(mediaGuideRes.statusCode).toBe(201);
+    const createdMediaGuide = mediaGuideRes.json().data.guide;
+    expect(createdMediaGuide.imageUrls).toHaveLength(5);
+    expect(createdMediaGuide.videoUrl).toBe(
+      "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    );
+
+    // Admin full edit & delete on third-party outfit/vehicle/easter-egg
+    const editOutfitRes = await app.inject({
+      method: "PATCH",
+      url: `/v1/admin/outfits/${createdOutfit.id}`,
+      headers: adminHeaders,
+      payload: {
+        titlePt: "Outfit Editado pelo Admin",
+        imageUrls: ["https://cdn.example.com/edited-outfit.webp"],
+        videoUrl: "https://youtu.be/dQw4w9WgXcQ",
+      },
+    });
+    expect(editOutfitRes.statusCode).toBe(200);
+    expect(editOutfitRes.json().data.outfit.titlePt).toBe(
+      "Outfit Editado pelo Admin"
+    );
+    expect(editOutfitRes.json().data.outfit.imageUrls).toEqual([
+      "https://cdn.example.com/edited-outfit.webp",
+    ]);
+
+    const delVehicleRes = await app.inject({
+      method: "DELETE",
+      url: `/v1/admin/vehicles/${staffVehicleRes.json().data.vehicle.id as number}`,
+      headers: adminHeaders,
+    });
+    expect(delVehicleRes.statusCode).toBe(200);
+
+    // Private personal notes CRUD isolated by user
+    const saveNoteRes = await app.inject({
+      method: "PUT",
+      url: `/v1/me/notes/easter_egg/${encodeURIComponent(createdMediaGuide.slug as string)}`,
+      headers: authHeaders,
+      payload: {
+        targetTitle: "Guia Multimídia Completo",
+        content: "Ir às 03:00 com helicóptero.",
+      },
+    });
+    expect(saveNoteRes.statusCode).toBe(200);
+    expect(saveNoteRes.json().data.note.content).toBe(
+      "Ir às 03:00 com helicóptero."
+    );
+
+    const myNotesRes = await app.inject({
+      method: "GET",
+      url: "/v1/me/notes?targetType=easter_egg",
+      headers: authHeaders,
+    });
+    expect(myNotesRes.statusCode).toBe(200);
+    expect(myNotesRes.json().data.notes).toHaveLength(1);
+
+    const adminNotesRes = await app.inject({
+      method: "GET",
+      url: "/v1/me/notes",
+      headers: adminHeaders,
+    });
+    expect(adminNotesRes.statusCode).toBe(200);
+    expect(adminNotesRes.json().data.notes).toHaveLength(0);
+
+    const delNoteRes = await app.inject({
+      method: "DELETE",
+      url: `/v1/me/notes/easter_egg/${encodeURIComponent(createdMediaGuide.slug as string)}`,
+      headers: authHeaders,
+    });
+    expect(delNoteRes.statusCode).toBe(200);
+
+    await app.close();
+  });
+
+  it("validates matching passwordConfirmation on /v1/public/auth/register", async () => {
+    const { app } = await buildTestApp(true);
+
+    const mismatchRes = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/register",
+      payload: {
+        username: "lucas_confirm_err",
+        email: "lucas_confirm_err@example.com",
+        password: "StrongPassword123!",
+        passwordConfirmation: "DifferentPassword123!",
+      },
+    });
+    expect(mismatchRes.statusCode).toBe(400);
+
+    const matchRes = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/register",
+      payload: {
+        username: "lucas_confirm_ok",
+        email: "lucas_confirm_ok@example.com",
+        password: "StrongPassword123!",
+        passwordConfirmation: "StrongPassword123!",
+      },
+    });
+    expect(matchRes.statusCode).toBe(201);
 
     await app.close();
   });

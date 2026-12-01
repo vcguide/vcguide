@@ -3,13 +3,12 @@ import { CacheKeys } from "../config/CacheKeys.js";
 import type { VehiclesMetaSnapshot } from "../config/ConfigSchemas.js";
 import {
   canAutoApproveCatalogSubmission,
+  normalizeCatalogMedia,
   slugifyCatalogTitle,
 } from "../domain/algorithms/CatalogDomainUtils.js";
-import { SafeUrlValidator } from "../domain/algorithms/SafeUrlValidator.js";
 import {
   NotFoundError,
   RateLimitError,
-  ValidationError,
 } from "../domain/errors/AppError.js";
 import type {
   AuthenticatedUser,
@@ -111,6 +110,8 @@ export class VehicleService implements IVehicleService {
     wainkCompatible: boolean;
     recommendedModShopPinSlug?: string | null;
     imageUrl?: string | null;
+    imageUrls?: string[];
+    videoUrl?: string | null;
     descriptionPt: string;
     descriptionEn?: string | null;
     locations: Array<{
@@ -131,9 +132,12 @@ export class VehicleService implements IVehicleService {
       throw new RateLimitError();
     }
 
-    if (input.imageUrl && !SafeUrlValidator.isSafeImageSource(input.imageUrl)) {
-      throw new ValidationError("vehicle.error.invalid_image_url");
-    }
+    const media = normalizeCatalogMedia({
+      imageUrls: input.imageUrls,
+      primaryImageUrl: input.imageUrl,
+      videoUrl: input.videoUrl,
+      providersConfig: this.configProvider.getVideoProvidersConfig(),
+    });
 
     let recommendedModShopPinId: number | null = null;
     if (input.recommendedModShopPinSlug) {
@@ -196,7 +200,9 @@ export class VehicleService implements IVehicleService {
       keyClonerRequired: input.keyClonerRequired,
       wainkCompatible: input.wainkCompatible,
       recommendedModShopPinId,
-      imageUrl: input.imageUrl?.trim() ?? null,
+      imageUrl: media.primaryImageUrl,
+      imageUrls: media.imageUrls,
+      videoUrl: media.videoUrl,
       descriptionPt: input.descriptionPt.trim(),
       descriptionEn: input.descriptionEn?.trim() ?? null,
       authorUserId: input.actor.id,
@@ -227,6 +233,83 @@ export class VehicleService implements IVehicleService {
     }
     await this.cache.deleteByPrefix(CacheKeys.prefixes.vehicles);
     return updated;
+  }
+
+  public async updateAdminVehicle(
+    id: number,
+    input: {
+      manufacturer?: string;
+      modelName?: string;
+      vehicleClass?: string;
+      acquisitionMethod?: string;
+      priceUsd?: number | null;
+      topSpeedMph?: number | null;
+      accelerationScore?: number | null;
+      handlingScore?: number | null;
+      keyClonerRequired?: boolean;
+      wainkCompatible?: boolean;
+      imageUrl?: string | null;
+      imageUrls?: string[];
+      videoUrl?: string | null;
+      descriptionPt?: string;
+      descriptionEn?: string | null;
+      verified?: boolean;
+      status?: "pending" | "approved" | "rejected";
+    }
+  ): Promise<VehicleRecord> {
+    let nextImageUrl = input.imageUrl;
+    let nextImageUrls = input.imageUrls;
+    let nextVideoUrl = input.videoUrl;
+
+    if (
+      input.imageUrls !== undefined ||
+      input.imageUrl !== undefined ||
+      input.videoUrl !== undefined
+    ) {
+      const normalized = normalizeCatalogMedia({
+        imageUrls: input.imageUrls,
+        primaryImageUrl:
+          input.imageUrls !== undefined && input.imageUrls.length === 0
+            ? undefined
+            : input.imageUrl,
+        videoUrl: input.videoUrl,
+        providersConfig: this.configProvider.getVideoProvidersConfig(),
+      });
+      if (input.imageUrls !== undefined || input.imageUrl !== undefined) {
+        nextImageUrls = normalized.imageUrls;
+        nextImageUrl = normalized.primaryImageUrl;
+      }
+      if (input.videoUrl !== undefined) {
+        nextVideoUrl = normalized.videoUrl;
+      }
+    }
+
+    const updated = await this.vehicleRepo.updateVehicle(id, {
+      ...input,
+      manufacturer: input.manufacturer?.trim(),
+      modelName: input.modelName?.trim(),
+      imageUrl: nextImageUrl,
+      imageUrls: nextImageUrls,
+      videoUrl: nextVideoUrl,
+      descriptionPt: input.descriptionPt?.trim(),
+      descriptionEn:
+        input.descriptionEn !== undefined
+          ? (input.descriptionEn?.trim() || null)
+          : undefined,
+    });
+    if (!updated) {
+      throw new NotFoundError("vehicle.error.not_found");
+    }
+    await this.cache.deleteByPrefix(CacheKeys.prefixes.vehicles);
+    return updated;
+  }
+
+  public async deleteAdminVehicle(id: number): Promise<void> {
+    const deleted = await this.vehicleRepo.deleteVehicle(id);
+    if (!deleted) {
+      throw new NotFoundError("vehicle.error.not_found");
+    }
+    await this.cache.deleteByPrefix(CacheKeys.prefixes.vehicles);
   }
 
   public async listUserGarage(userId: number): Promise<GarageEntryRecord[]> {

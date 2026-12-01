@@ -24,6 +24,7 @@ import {
   userGarageVehicles,
   userOauthAccounts,
   userOutfitVotes,
+  userPersonalNotes,
   userRoles,
   userSavedOutfits,
   users,
@@ -407,6 +408,11 @@ export class UserRepository implements IUserRepository {
   public async updateProfile(input: {
     userId: number;
     displayName?: string | null;
+    displayNameUpdatedAt?: number | null;
+    username?: string;
+    usernameUpdatedAt?: number | null;
+    email?: string;
+    emailUpdatedAt?: number | null;
     avatarUrl?: string | null;
     updatedAt: number;
   }): Promise<UserRecord> {
@@ -415,6 +421,21 @@ export class UserRepository implements IUserRepository {
     };
     if (input.displayName !== undefined) {
       updateSet.displayName = input.displayName;
+    }
+    if (input.displayNameUpdatedAt !== undefined) {
+      updateSet.displayNameUpdatedAt = input.displayNameUpdatedAt;
+    }
+    if (input.username !== undefined) {
+      updateSet.username = input.username;
+    }
+    if (input.usernameUpdatedAt !== undefined) {
+      updateSet.usernameUpdatedAt = input.usernameUpdatedAt;
+    }
+    if (input.email !== undefined) {
+      updateSet.email = input.email;
+    }
+    if (input.emailUpdatedAt !== undefined) {
+      updateSet.emailUpdatedAt = input.emailUpdatedAt;
     }
     if (input.avatarUrl !== undefined) {
       updateSet.avatarUrl = input.avatarUrl;
@@ -482,6 +503,7 @@ export class UserRepository implements IUserRepository {
       submittedStoreItemRows,
       submittedVehicleRows,
       submittedGuideRows,
+      personalNoteRows,
     ] = await Promise.all([
       db
         .select({
@@ -640,6 +662,18 @@ export class UserRepository implements IUserRepository {
         .where(eq(easterEggGuides.authorUserId, userId))
         .orderBy(desc(easterEggGuides.createdAt))
         .limit(200),
+      db
+        .select({
+          targetType: userPersonalNotes.targetType,
+          targetSlug: userPersonalNotes.targetSlug,
+          targetTitle: userPersonalNotes.targetTitle,
+          content: userPersonalNotes.content,
+          updatedAt: userPersonalNotes.updatedAt,
+        })
+        .from(userPersonalNotes)
+        .where(eq(userPersonalNotes.userId, userId))
+        .orderBy(desc(userPersonalNotes.updatedAt))
+        .limit(500),
     ]);
 
     return {
@@ -662,6 +696,7 @@ export class UserRepository implements IUserRepository {
       submittedStoreItems: submittedStoreItemRows,
       submittedVehicles: submittedVehicleRows,
       submittedEasterEggGuides: submittedGuideRows,
+      personalNotes: personalNoteRows,
     };
   }
 

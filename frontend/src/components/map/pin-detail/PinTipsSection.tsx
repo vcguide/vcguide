@@ -193,7 +193,7 @@ export function PinTipsSection({
                           language === "en-US" ? "en-US" : "pt-BR"
                         )}
                       </span>
-                      {isAuthor && onUpdateTip && !isEditing && (
+                      {(isAuthor || canModerate) && onUpdateTip && !isEditing && (
                         <button
                           type="button"
                           onClick={() => {

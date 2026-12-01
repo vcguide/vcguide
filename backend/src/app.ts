@@ -24,6 +24,7 @@ import type {
   IErrorLogRepository,
   IFashionRepository,
   IPasswordHasher,
+  IPersonalNoteRepository,
   IPinRepository,
   IRedisInspector,
   IRoleRepository,
@@ -48,6 +49,7 @@ import { ChecklistController } from "./presentation/http/controllers/ChecklistCo
 import { EasterEggController } from "./presentation/http/controllers/EasterEggController.js";
 import { FashionController } from "./presentation/http/controllers/FashionController.js";
 import { ModerationController } from "./presentation/http/controllers/ModerationController.js";
+import { PersonalNoteController } from "./presentation/http/controllers/PersonalNoteController.js";
 import { PinMediaController } from "./presentation/http/controllers/PinMediaController.js";
 import { PinTipController } from "./presentation/http/controllers/PinTipController.js";
 import { PrivateSystemController } from "./presentation/http/controllers/PrivateSystemController.js";
@@ -70,6 +72,7 @@ import { EasterEggRepository } from "./repositories/EasterEggRepository.js";
 import { ErrorLogRepository } from "./repositories/ErrorLogRepository.js";
 import { FashionRepository } from "./repositories/FashionRepository.js";
 import { HealthRepository } from "./repositories/HealthRepository.js";
+import { PersonalNoteRepository } from "./repositories/PersonalNoteRepository.js";
 import { PinRepository } from "./repositories/PinRepository.js";
 import { RoleRepository } from "./repositories/RoleRepository.js";
 import { SessionRepository } from "./repositories/SessionRepository.js";
@@ -85,6 +88,7 @@ import { FashionService } from "./services/FashionService.js";
 import { GeoIpResolver } from "./services/GeoIpResolver.js";
 import { HealthService } from "./services/HealthService.js";
 import { ModerationService } from "./services/ModerationService.js";
+import { PersonalNoteService } from "./services/PersonalNoteService.js";
 import { PinMediaService } from "./services/PinMediaService.js";
 import { PinService } from "./services/PinService.js";
 import { PinTipService } from "./services/PinTipService.js";
@@ -138,6 +142,7 @@ export interface AppBuilderDependencies {
   fashionRepo?: IFashionRepository;
   vehicleRepo?: IVehicleRepository;
   easterEggRepo?: IEasterEggRepository;
+  personalNoteRepo?: IPersonalNoteRepository;
   telemetryRepo?: ITelemetryRepository;
   tokenVerifier?: ITokenVerifier;
 }
@@ -188,7 +193,7 @@ export class FastifyAppBuilder {
     const app = Fastify({
       logger: env.values.NODE_ENV !== "test",
       trustProxy: env.trustProxy,
-      bodyLimit: 2 * 1024 * 1024,
+      bodyLimit: 8 * 1024 * 1024,
     });
 
     await app.register(compress, { global: true });
@@ -263,6 +268,24 @@ export class FastifyAppBuilder {
     const vehicleRepo = this.deps.vehicleRepo ?? new VehicleRepository(appDb!);
     const easterEggRepo =
       this.deps.easterEggRepo ?? new EasterEggRepository(appDb!);
+    const personalNoteRepo =
+      this.deps.personalNoteRepo ??
+      (appDb
+        ? new PersonalNoteRepository(appDb)
+        : {
+            listByUserId: async () => [],
+            upsertNote: async (input) => ({
+              id: 1,
+              userId: input.userId,
+              targetType: input.targetType,
+              targetSlug: input.targetSlug,
+              targetTitle: input.targetTitle ?? null,
+              content: input.content,
+              createdAt: Date.now(),
+              updatedAt: Date.now(),
+            }),
+            deleteNote: async () => false,
+          });
     const telemetryRepo =
       this.deps.telemetryRepo ?? new TelemetryRepository(appDb!);
     const adminOpsRepo =
@@ -376,6 +399,7 @@ export class FastifyAppBuilder {
       configProvider,
       cache
     );
+    const personalNoteService = new PersonalNoteService(personalNoteRepo, cache);
     const moderationService = new ModerationService(
       communityRepo,
       configProvider,
@@ -510,6 +534,11 @@ export class FastifyAppBuilder {
       configProvider,
       idempotencyService
     );
+    const personalNoteController = new PersonalNoteController(
+      personalNoteService,
+      translator,
+      messageBuilder
+    );
 
     app.addHook("onClose", async () => {
       await telemetryService.flushApiRequestLogs();
@@ -545,6 +574,7 @@ export class FastifyAppBuilder {
       fashionController,
       vehicleController,
       easterEggController,
+      personalNoteController,
     });
 
     const initializeDatabase = async () => {

@@ -9,7 +9,10 @@ import {
   Eye,
   EyeOff,
   MapPin,
+  NotebookPen,
+  Pencil,
   Plus,
+  RotateCcw,
   Route,
   Search,
   Sparkles,
@@ -18,20 +21,34 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useMemo, useState } from "react";
+import {
+  AdminEntityEditorModal,
+  type AdminEditorTarget,
+} from "@/components/admin/AdminEntityEditorModal";
+import { CatalogMediaCarousel } from "@/components/common/CatalogMediaCarousel";
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
+import { PersonalNoteBox } from "@/components/common/PersonalNoteBox";
 import { EasterEggSubmitModal } from "@/components/easter-eggs/EasterEggSubmitModal";
 import { useTranslation } from "@/context/TranslationContext";
 import { telemetry } from "@/services/analytics/TelemetryClient";
 import { easterEggApi } from "@/services/api/clients";
 import { ErrorMapper } from "@/services/errors/ErrorMapper";
 import { useAuthStore } from "@/store/useAuthStore";
+import {
+  buildNoteScopeKey,
+  getNoteScope,
+  usePersonalNotesStore,
+} from "@/store/usePersonalNotesStore";
 import type {
   EasterEggGuideDetailDto,
   EasterEggGuideSummaryDto,
   EasterEggsMetaDto,
 } from "@/types/catalog";
-import { canAutoApproveClient } from "@/utils/staffPermissions";
+import {
+  canAdminEditClient,
+  canAutoApproveClient,
+} from "@/utils/staffPermissions";
 
 interface EasterEggsClientProps {
   initialMeta: EasterEggsMetaDto;
@@ -48,20 +65,29 @@ export function EasterEggsClient({
   const token = useAuthStore((s) => s.token);
   const role = useAuthStore((s) => s.role);
   const user = useAuthStore((s) => s.user);
+  const effectivePermissions = (role ?? user?.role)?.permissions;
   const isStaffAutoApprove = canAutoApproveClient(
-    (role ?? user?.role)?.permissions,
+    effectivePermissions,
     "easter_eggs:moderate"
   );
+  const canAdminEdit =
+    Boolean(token) &&
+    canAdminEditClient(effectivePermissions, "easter_eggs:moderate");
+  const notesByKey = usePersonalNotesStore((s) => s.notesByKey);
+  const noteScope = getNoteScope(user?.id);
 
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>("all");
   const [difficulty, setDifficulty] = useState<string>("all");
+  const [onlyWithNotes, setOnlyWithNotes] = useState(false);
   const [revealAllSpoilers, setRevealAllSpoilers] = useState(false);
   const [revealedSlugs, setRevealedSlugs] = useState<Set<string>>(
     () => new Set()
   );
   const [busyStepId, setBusyStepId] = useState<number | null>(null);
   const [submitOpen, setSubmitOpen] = useState(false);
+  const [adminEditTarget, setAdminEditTarget] =
+    useState<AdminEditorTarget | null>(null);
   const [extraDetailsMap, setExtraDetailsMap] = useState<
     Record<string, EasterEggGuideDetailDto>
   >({});
@@ -129,13 +155,32 @@ export function EasterEggsClient({
     return guides.filter((g) => {
       if (category !== "all" && g.categoryCode !== category) return false;
       if (difficulty !== "all" && g.difficulty !== difficulty) return false;
+      if (
+        onlyWithNotes &&
+        !notesByKey[buildNoteScopeKey(noteScope, "easter_egg", g.slug)]
+      ) {
+        return false;
+      }
       if (q) {
         const hay = `${g.titlePt} ${g.titleEn ?? ""} ${g.summaryPt} ${g.pinTitlePt}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [guides, category, difficulty, query]);
+  }, [guides, category, difficulty, onlyWithNotes, notesByKey, noteScope, query]);
+
+  const hasActiveFilters =
+    Boolean(query.trim()) ||
+    category !== "all" ||
+    difficulty !== "all" ||
+    onlyWithNotes;
+
+  const handleClearFilters = () => {
+    setQuery("");
+    setCategory("all");
+    setDifficulty("all");
+    setOnlyWithNotes(false);
+  };
 
   const catMeta = (code: string) =>
     initialMeta.categories.find((c) => c.code === code);
@@ -331,7 +376,7 @@ export function EasterEggsClient({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => setCategory("all")}
@@ -357,10 +402,52 @@ export function EasterEggsClient({
                 {language === "en-US" ? cat.labelEn : cat.labelPt}
               </button>
             ))}
+
+            <button
+              type="button"
+              aria-pressed={onlyWithNotes}
+              onClick={() => setOnlyWithNotes((prev) => !prev)}
+              className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-bold uppercase transition ${
+                onlyWithNotes
+                  ? "border-amber-400 bg-amber-500/20 text-amber-200"
+                  : "border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
+              }`}
+            >
+              <NotebookPen className="size-3" />
+              {t("ui.notes.filter_only_notes", "Com Anotação")}
+            </button>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold text-white/80 hover:bg-white/15"
+              >
+                <RotateCcw className="size-3" />
+                {t("ui.common.clear_filters", "Limpar filtros")}
+              </button>
+            )}
           </div>
         </div>
 
         {/* Guides List */}
+        {filteredGuides.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-white/15 bg-[#141026]/65 p-8 text-center">
+            <p className="text-sm text-white/70">
+              {t("ui.easter_eggs.empty_filtered", "Nenhum guia encontrado com os filtros atuais.")}
+            </p>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+              >
+                <RotateCcw className="size-3.5" />
+                {t("ui.common.clear_filters", "Limpar filtros")}
+              </button>
+            )}
+          </div>
+        ) : (
         <div className="flex flex-col gap-5">
           {filteredGuides.map((summary) => {
             const detail =
@@ -462,6 +549,22 @@ export function EasterEggsClient({
                         {t("ui.easter_eggs.trace_steps_route", "Traçar rota dos passos")}
                       </Link>
                     )}
+
+                    {canAdminEdit && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAdminEditTarget({
+                            kind: "easter_egg",
+                            data: summary,
+                          })
+                        }
+                        className="inline-flex cursor-pointer items-center gap-1 rounded border border-amber-400/35 bg-amber-500/15 px-2.5 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
+                      >
+                        <Pencil className="size-3" />
+                        {t("ui.common.edit", "Editar")}
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -469,16 +572,20 @@ export function EasterEggsClient({
                   {summaryText}
                 </p>
 
-                {summary.coverImageUrl && !summary.spoilerWarning && (
-                  <div className="mt-3 overflow-hidden rounded-lg border border-white/10 bg-black/40">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={summary.coverImageUrl}
-                      alt={title}
-                      className="max-h-56 w-full object-cover"
-                    />
-                  </div>
-                )}
+                {(summary.coverImageUrl ||
+                  (summary.imageUrls && summary.imageUrls.length > 0) ||
+                  summary.videoUrl) &&
+                  !summary.spoilerWarning && (
+                    <div className="mt-3 overflow-hidden rounded-lg border border-white/10">
+                      <CatalogMediaCarousel
+                        title={title}
+                        primaryImageUrl={summary.coverImageUrl}
+                        imageUrls={summary.imageUrls}
+                        videoUrl={summary.videoUrl}
+                        aspectClass="h-56"
+                      />
+                    </div>
+                  )}
 
                 {/* Triggers */}
                 {(summary.triggerTimeWindow ||
@@ -561,16 +668,20 @@ export function EasterEggsClient({
                       </div>
                     )}
 
-                    {summary.coverImageUrl && summary.spoilerWarning && (
-                      <div className="overflow-hidden rounded-lg border border-white/10 bg-black/40">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={summary.coverImageUrl}
-                          alt={title}
-                          className="max-h-56 w-full object-cover"
-                        />
-                      </div>
-                    )}
+                    {(summary.coverImageUrl ||
+                      (summary.imageUrls && summary.imageUrls.length > 0) ||
+                      summary.videoUrl) &&
+                      summary.spoilerWarning && (
+                        <div className="overflow-hidden rounded-lg border border-white/10">
+                          <CatalogMediaCarousel
+                            title={title}
+                            primaryImageUrl={summary.coverImageUrl}
+                            imageUrls={summary.imageUrls}
+                            videoUrl={summary.videoUrl}
+                            aspectClass="h-56"
+                          />
+                        </div>
+                      )}
 
                     {steps.length === 0 && summary.stepsCount > 0 ? (
                       <div className="rounded-lg border border-dashed border-purple-400/35 bg-black/30 p-3 text-center">
@@ -674,10 +785,20 @@ export function EasterEggsClient({
                     )}
                   </div>
                 )}
+
+                <div className="mt-3">
+                  <PersonalNoteBox
+                    targetType="easter_egg"
+                    targetSlug={summary.slug}
+                    targetTitle={title}
+                    compact
+                  />
+                </div>
               </section>
             );
           })}
         </div>
+        )}
       </main>
 
       {token && (
@@ -701,6 +822,20 @@ export function EasterEggsClient({
           onNotify={(kind, text) => setFeedback({ kind, text })}
         />
       )}
+
+      <AdminEntityEditorModal
+        target={adminEditTarget}
+        token={token}
+        onClose={() => setAdminEditTarget(null)}
+        onSaved={async () => {
+          await queryClient.invalidateQueries({
+            queryKey: ["easter-eggs-catalog"],
+          });
+        }}
+        onNotify={(kind, text) =>
+          setFeedback({ kind: kind === "err" ? "error" : "success", text })
+        }
+      />
 
       <GtaFooter />
     </div>

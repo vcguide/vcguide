@@ -159,6 +159,9 @@ export interface UserRecord {
   lastSessionId: number | null;
   preferredLanguage: string;
   avatarUrl: string | null;
+  displayNameUpdatedAt?: number | null;
+  usernameUpdatedAt?: number | null;
+  emailUpdatedAt?: number | null;
   registeredAt: number;
   createdAt: number;
   updatedAt: number;
@@ -388,6 +391,50 @@ export interface UserPersonalDataExport {
     status: string;
     createdAt: number;
   }>;
+  personalNotes?: Array<{
+    targetType: string;
+    targetSlug: string;
+    targetTitle: string | null;
+    content: string;
+    updatedAt: number;
+  }>;
+}
+
+export type PersonalNoteTargetType =
+  | "pin"
+  | "outfit"
+  | "vehicle"
+  | "easter_egg"
+  | "cheat";
+
+export interface PersonalNoteRecord {
+  id: number;
+  userId: number;
+  targetType: PersonalNoteTargetType;
+  targetSlug: string;
+  targetTitle: string | null;
+  content: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface IPersonalNoteRepository {
+  listByUserId(
+    userId: number,
+    targetType?: PersonalNoteTargetType
+  ): Promise<PersonalNoteRecord[]>;
+  upsertNote(input: {
+    userId: number;
+    targetType: PersonalNoteTargetType;
+    targetSlug: string;
+    targetTitle?: string | null;
+    content: string;
+  }): Promise<PersonalNoteRecord>;
+  deleteNote(
+    userId: number,
+    targetType: PersonalNoteTargetType,
+    targetSlug: string
+  ): Promise<boolean>;
 }
 
 export interface IUserRepository {
@@ -431,6 +478,11 @@ export interface IUserRepository {
   updateProfile(input: {
     userId: number;
     displayName?: string | null;
+    displayNameUpdatedAt?: number | null;
+    username?: string;
+    usernameUpdatedAt?: number | null;
+    email?: string;
+    emailUpdatedAt?: number | null;
     avatarUrl?: string | null;
     updatedAt: number;
   }): Promise<UserRecord>;
@@ -568,6 +620,11 @@ export interface AdminPinListFilter {
 }
 
 export interface AdminPinRecord extends PinSummaryRecord {
+  howToReachPt?: string | null;
+  floridaRefPt?: string | null;
+  screenshotUrl?: string | null;
+  gamePhotoUrl?: string | null;
+  realPhotoUrl?: string | null;
   status: string;
   createdAt: number;
   updatedAt: number;
@@ -833,6 +890,19 @@ export interface ICommunityRepository {
     actorUserId: number,
     isModerator: boolean
   ): Promise<{ pinSlug: string } | null>;
+  updateVideo(input: {
+    videoId: number;
+    actorUserId: number;
+    isModerator: boolean;
+    titlePt?: string;
+    creatorName?: string;
+    creatorChannelUrl?: string | null;
+    startSeconds?: number;
+    provider?: string;
+    videoIdParsed?: string;
+    originalUrl?: string;
+    thumbnailUrl?: string | null;
+  }): Promise<{ video: PinVideoRecord; pinSlug: string } | "forbidden" | null>;
   listSubmissions(status?: string): Promise<PinSubmissionRecord[]>;
   findSubmissionById(id: number): Promise<PinSubmissionRecord | null>;
   listSubmissionsPaginated(options?: {
@@ -842,6 +912,12 @@ export interface ICommunityRepository {
   }): Promise<PaginatedResult<PinSubmissionRecord>>;
   listUserSubmissions(userId: number): Promise<PinSubmissionRecord[]>;
   cancelPendingSubmission(submissionId: number, userId: number): Promise<boolean>;
+  updateSubmissionAdmin(input: {
+    submissionId: number;
+    payload?: Record<string, unknown>;
+    moderatorNotes?: string | null;
+  }): Promise<PinSubmissionRecord | null>;
+  deleteSubmissionAdmin(submissionId: number): Promise<boolean>;
   reviewSubmission(input: {
     submissionId: number;
     decision: "approved" | "rejected";
@@ -860,7 +936,8 @@ export interface ICommunityRepository {
   updateTip(
     tipId: number,
     userId: number,
-    content: string
+    content: string,
+    isModerator?: boolean
   ): Promise<PinTipRecord | null>;
   deleteTip(
     tipId: number,
@@ -985,6 +1062,8 @@ export interface OutfitRecord {
   styleTag: string;
   totalPriceUsd: number;
   coverImageUrl: string | null;
+  imageUrls: string[];
+  videoUrl: string | null;
   votesCount: number;
   savesCount: number;
   featured: boolean;
@@ -1052,6 +1131,8 @@ export interface CreateOutfitRepoInput {
   styleTag: string;
   totalPriceUsd: number;
   coverImageUrl?: string | null;
+  imageUrls?: string[];
+  videoUrl?: string | null;
   status: "pending" | "approved";
   verified: boolean;
   items: Array<{
@@ -1062,6 +1143,38 @@ export interface CreateOutfitRepoInput {
     notesEn?: string | null;
   }>;
   customItems?: CreateOutfitCustomItemRepoInput[];
+}
+
+export interface UpdateOutfitAdminRepoInput {
+  characterCode?: CharacterCode;
+  titlePt?: string;
+  titleEn?: string | null;
+  descriptionPt?: string | null;
+  descriptionEn?: string | null;
+  styleTag?: string;
+  totalPriceUsd?: number;
+  coverImageUrl?: string | null;
+  imageUrls?: string[];
+  videoUrl?: string | null;
+  featured?: boolean;
+  verified?: boolean;
+  status?: "pending" | "approved" | "rejected";
+}
+
+export interface UpdateStoreItemAdminRepoInput {
+  characterCode?: CharacterCode;
+  slotCode?: string;
+  namePt?: string;
+  nameEn?: string | null;
+  brandName?: string | null;
+  priceUsd?: number;
+  colorNamePt?: string | null;
+  colorNameEn?: string | null;
+  imageUrl?: string | null;
+  unlockRequirementPt?: string | null;
+  unlockRequirementEn?: string | null;
+  verified?: boolean;
+  status?: "pending" | "approved" | "rejected";
 }
 
 export interface IFashionRepository {
@@ -1076,6 +1189,11 @@ export interface IFashionRepository {
   }): Promise<StoreItemRecord[]>;
   findStoreItemsByIds(ids: number[]): Promise<StoreItemRecord[]>;
   createStoreItem(input: CreateStoreItemRepoInput): Promise<StoreItemRecord>;
+  updateStoreItem(
+    id: number,
+    input: UpdateStoreItemAdminRepoInput
+  ): Promise<StoreItemRecord | null>;
+  deleteStoreItem(id: number): Promise<boolean>;
   listStoreItemsByStatus(
     status: "pending" | "approved" | "rejected"
   ): Promise<StoreItemRecord[]>;
@@ -1086,6 +1204,11 @@ export interface IFashionRepository {
   listOutfits(query: OutfitListQuery): Promise<PaginatedResult<OutfitRecord>>;
   findOutfitBySlug(slug: string): Promise<OutfitDetailRecord | null>;
   createOutfit(input: CreateOutfitRepoInput): Promise<OutfitDetailRecord>;
+  updateOutfit(
+    id: number,
+    input: UpdateOutfitAdminRepoInput
+  ): Promise<OutfitDetailRecord | null>;
+  deleteOutfit(id: number): Promise<boolean>;
   listOutfitsByStatus(
     status: "pending" | "approved" | "rejected"
   ): Promise<OutfitRecord[]>;
@@ -1156,6 +1279,8 @@ export interface VehicleRecord {
   recommendedModShopPinSlug: string | null;
   recommendedModShopTitlePt: string | null;
   imageUrl: string | null;
+  imageUrls: string[];
+  videoUrl: string | null;
   descriptionPt: string;
   descriptionEn: string | null;
   authorUserId: number | null;
@@ -1197,6 +1322,8 @@ export interface CreateVehicleRepoInput {
   wainkCompatible: boolean;
   recommendedModShopPinId?: number | null;
   imageUrl?: string | null;
+  imageUrls?: string[];
+  videoUrl?: string | null;
   descriptionPt: string;
   descriptionEn?: string | null;
   authorUserId: number;
@@ -1210,12 +1337,37 @@ export interface CreateVehicleRepoInput {
   }>;
 }
 
+export interface UpdateVehicleAdminRepoInput {
+  manufacturer?: string;
+  modelName?: string;
+  vehicleClass?: string;
+  acquisitionMethod?: string;
+  priceUsd?: number | null;
+  topSpeedMph?: number | null;
+  accelerationScore?: number | null;
+  handlingScore?: number | null;
+  keyClonerRequired?: boolean;
+  wainkCompatible?: boolean;
+  imageUrl?: string | null;
+  imageUrls?: string[];
+  videoUrl?: string | null;
+  descriptionPt?: string;
+  descriptionEn?: string | null;
+  verified?: boolean;
+  status?: "pending" | "approved" | "rejected";
+}
+
 export interface IVehicleRepository {
   listVehicles(query: VehicleListQuery): Promise<PaginatedResult<VehicleRecord>>;
   findVehicleBySlug(slug: string): Promise<VehicleRecord | null>;
   listVehiclesByPinId(pinId: number): Promise<VehicleRecord[]>;
   existsVehicleById(vehicleId: number): Promise<boolean>;
   createVehicle(input: CreateVehicleRepoInput): Promise<VehicleRecord>;
+  updateVehicle(
+    id: number,
+    input: UpdateVehicleAdminRepoInput
+  ): Promise<VehicleRecord | null>;
+  deleteVehicle(id: number): Promise<boolean>;
   listVehiclesByStatus(
     status: "pending" | "approved" | "rejected"
   ): Promise<VehicleRecord[]>;
@@ -1268,6 +1420,8 @@ export interface EasterEggGuideSummaryRecord {
   rewardDescriptionPt: string | null;
   rewardDescriptionEn: string | null;
   coverImageUrl: string | null;
+  imageUrls: string[];
+  videoUrl: string | null;
   authorUserId: number | null;
   authorUsername: string | null;
   spoilerWarning: boolean;
@@ -1306,11 +1460,44 @@ export interface CreateEasterEggGuideRepoInput {
   rewardDescriptionPt?: string | null;
   rewardDescriptionEn?: string | null;
   coverImageUrl?: string | null;
+  imageUrls?: string[];
+  videoUrl?: string | null;
   authorUserId: number;
   spoilerWarning: boolean;
   verified: boolean;
   status: "pending" | "approved";
   steps: Array<{
+    titlePt: string;
+    titleEn?: string | null;
+    instructionPt: string;
+    instructionEn?: string | null;
+    actionVerb: string;
+    requiredItemPt?: string | null;
+    requiredItemEn?: string | null;
+    pinId?: number | null;
+  }>;
+}
+
+export interface UpdateEasterEggAdminRepoInput {
+  categoryCode?: string;
+  difficulty?: string;
+  titlePt?: string;
+  titleEn?: string | null;
+  summaryPt?: string;
+  summaryEn?: string | null;
+  triggerTimeWindow?: string | null;
+  triggerWeather?: string | null;
+  chapterRequirementPt?: string | null;
+  chapterRequirementEn?: string | null;
+  rewardDescriptionPt?: string | null;
+  rewardDescriptionEn?: string | null;
+  coverImageUrl?: string | null;
+  imageUrls?: string[];
+  videoUrl?: string | null;
+  spoilerWarning?: boolean;
+  verified?: boolean;
+  status?: "pending" | "approved" | "rejected";
+  steps?: Array<{
     titlePt: string;
     titleEn?: string | null;
     instructionPt: string;
@@ -1351,6 +1538,11 @@ export interface IEasterEggRepository {
   createGuide(
     input: CreateEasterEggGuideRepoInput
   ): Promise<EasterEggGuideDetailRecord>;
+  updateGuide(
+    id: number,
+    input: UpdateEasterEggAdminRepoInput
+  ): Promise<EasterEggGuideDetailRecord | null>;
+  deleteGuide(id: number): Promise<boolean>;
   listGuidesByStatus(
     status: "pending" | "approved" | "rejected"
   ): Promise<EasterEggGuideSummaryRecord[]>;

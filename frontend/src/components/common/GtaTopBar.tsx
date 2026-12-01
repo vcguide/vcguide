@@ -209,7 +209,30 @@ export function GtaTopBar({
 
       <div className="justify-self-center">{navItems}</div>
 
-      <div aria-hidden="true" />
+      <div className="flex items-center justify-end justify-self-end">
+        {user && profileHref ? (
+          <Link
+            href={profileHref}
+            className="hidden items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white/85 transition hover:border-sky-300/60 hover:bg-white/10 hover:text-white sm:inline-flex"
+          >
+            <span
+              className="size-2 rounded-full"
+              style={{
+                backgroundColor: effectiveRole?.colorHex ?? "#38bdf8",
+              }}
+            />
+            <span className="max-w-[120px] truncate">@{user.username}</span>
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={handleOpenProfileOrAuth}
+            className="font-gta hidden cursor-pointer rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-extrabold tracking-wider text-white uppercase transition hover:bg-white hover:text-[#141026] sm:inline-flex"
+          >
+            {t("ui.nav.sign_in", "Entrar")}
+          </button>
+        )}
+      </div>
     </div>
   );
 

@@ -154,4 +154,21 @@ export class VehicleApiService {
     );
     return response.data.vehicle;
   }
+
+  public async updateAdminVehicle(
+    id: number,
+    payload: Record<string, unknown>,
+    token: string
+  ): Promise<VehicleDto> {
+    const response = await this.httpClient.patch<
+      ApiEnvelopeDto<{ vehicle: VehicleDto }>
+    >(`/v1/admin/vehicles/${id}`, payload, { bearerToken: token });
+    return response.data.vehicle;
+  }
+
+  public async deleteAdminVehicle(id: number, token: string): Promise<void> {
+    await this.httpClient.delete(`/v1/admin/vehicles/${id}`, {
+      bearerToken: token,
+    });
+  }
 }

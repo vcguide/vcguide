@@ -259,4 +259,38 @@ export class FashionApiService {
     );
     return response.data.outfit;
   }
+
+  public async updateAdminStoreItem(
+    id: number,
+    payload: Record<string, unknown>,
+    token: string
+  ): Promise<StoreItemDto> {
+    const response = await this.httpClient.patch<
+      ApiEnvelopeDto<{ item: StoreItemDto }>
+    >(`/v1/admin/fashion/items/${id}`, payload, { bearerToken: token });
+    return response.data.item;
+  }
+
+  public async deleteAdminStoreItem(id: number, token: string): Promise<void> {
+    await this.httpClient.delete(`/v1/admin/fashion/items/${id}`, {
+      bearerToken: token,
+    });
+  }
+
+  public async updateAdminOutfit(
+    id: number,
+    payload: Record<string, unknown>,
+    token: string
+  ): Promise<OutfitDetailDto> {
+    const response = await this.httpClient.patch<
+      ApiEnvelopeDto<{ outfit: OutfitDetailDto }>
+    >(`/v1/admin/outfits/${id}`, payload, { bearerToken: token });
+    return response.data.outfit;
+  }
+
+  public async deleteAdminOutfit(id: number, token: string): Promise<void> {
+    await this.httpClient.delete(`/v1/admin/outfits/${id}`, {
+      bearerToken: token,
+    });
+  }
 }

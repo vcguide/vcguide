@@ -11,6 +11,8 @@ import type {
   OutfitRecord,
   PaginatedResult,
   StoreItemRecord,
+  UpdateOutfitAdminRepoInput,
+  UpdateStoreItemAdminRepoInput,
 } from "../domain/interfaces/index.js";
 import {
   outfitItems,
@@ -287,9 +289,18 @@ export class FashionRepository implements IFashionRepository {
 
     const items: OutfitItemDetailRecord[] = itemRows;
     const storePinSlugs = Array.from(new Set(items.map((item) => item.storePinSlug)));
+    const imageUrls =
+      Array.isArray(row.outfit.imageUrls) && row.outfit.imageUrls.length > 0
+        ? row.outfit.imageUrls
+        : row.outfit.coverImageUrl
+          ? [row.outfit.coverImageUrl]
+          : [];
 
     return {
       ...row.outfit,
+      coverImageUrl: row.outfit.coverImageUrl ?? imageUrls[0] ?? null,
+      imageUrls,
+      videoUrl: row.outfit.videoUrl ?? null,
       characterCode: row.outfit.characterCode as CharacterCode,
       authorUsername: row.authorUsername ?? null,
       itemsCount: items.length,
@@ -315,7 +326,14 @@ export class FashionRepository implements IFashionRepository {
           descriptionEn: input.descriptionEn ?? null,
           styleTag: input.styleTag,
           totalPriceUsd: input.totalPriceUsd,
-          coverImageUrl: input.coverImageUrl ?? null,
+          coverImageUrl: input.coverImageUrl ?? input.imageUrls?.[0] ?? null,
+          imageUrls:
+            input.imageUrls && input.imageUrls.length > 0
+              ? input.imageUrls
+              : input.coverImageUrl
+                ? [input.coverImageUrl]
+                : [],
+          videoUrl: input.videoUrl ?? null,
           votesCount: 1,
           savesCount: 0,
           featured: false,
@@ -748,6 +766,109 @@ export class FashionRepository implements IFashionRepository {
     };
   }
 
+  public async updateOutfit(
+    id: number,
+    input: UpdateOutfitAdminRepoInput
+  ): Promise<OutfitDetailRecord | null> {
+    const db = this.database.getDb();
+    const updateSet: Partial<typeof outfits.$inferInsert> = {
+      updatedAt: Date.now(),
+    };
+    if (input.characterCode !== undefined) updateSet.characterCode = input.characterCode;
+    if (input.titlePt !== undefined) updateSet.titlePt = input.titlePt;
+    if (input.titleEn !== undefined) updateSet.titleEn = input.titleEn;
+    if (input.descriptionPt !== undefined) updateSet.descriptionPt = input.descriptionPt;
+    if (input.descriptionEn !== undefined) updateSet.descriptionEn = input.descriptionEn;
+    if (input.styleTag !== undefined) updateSet.styleTag = input.styleTag;
+    if (input.totalPriceUsd !== undefined) updateSet.totalPriceUsd = input.totalPriceUsd;
+    if (input.coverImageUrl !== undefined) updateSet.coverImageUrl = input.coverImageUrl;
+    if (input.imageUrls !== undefined) {
+      updateSet.imageUrls = input.imageUrls;
+      if (input.coverImageUrl === undefined) {
+        updateSet.coverImageUrl = input.imageUrls[0] ?? null;
+      }
+    }
+    if (input.videoUrl !== undefined) updateSet.videoUrl = input.videoUrl;
+    if (input.featured !== undefined) updateSet.featured = input.featured;
+    if (input.verified !== undefined) updateSet.verified = input.verified;
+    if (input.status !== undefined) updateSet.status = input.status;
+
+    const [updated] = await db
+      .update(outfits)
+      .set(updateSet)
+      .where(eq(outfits.id, id))
+      .returning({ slug: outfits.slug });
+
+    if (!updated) return null;
+    return this.findOutfitBySlugInternal(updated.slug, true);
+  }
+
+  public async deleteOutfit(id: number): Promise<boolean> {
+    const deleted = await this.database
+      .getDb()
+      .delete(outfits)
+      .where(eq(outfits.id, id))
+      .returning({ id: outfits.id });
+    return deleted.length > 0;
+  }
+
+  public async updateStoreItem(
+    id: number,
+    input: UpdateStoreItemAdminRepoInput
+  ): Promise<StoreItemRecord | null> {
+    const db = this.database.getDb();
+    const updateSet: Partial<typeof storeItems.$inferInsert> = {
+      updatedAt: Date.now(),
+    };
+    if (input.characterCode !== undefined) updateSet.characterCode = input.characterCode;
+    if (input.slotCode !== undefined) updateSet.slotCode = input.slotCode;
+    if (input.namePt !== undefined) updateSet.namePt = input.namePt;
+    if (input.nameEn !== undefined) updateSet.nameEn = input.nameEn;
+    if (input.brandName !== undefined) updateSet.brandName = input.brandName;
+    if (input.priceUsd !== undefined) updateSet.priceUsd = input.priceUsd;
+    if (input.colorNamePt !== undefined) updateSet.colorNamePt = input.colorNamePt;
+    if (input.colorNameEn !== undefined) updateSet.colorNameEn = input.colorNameEn;
+    if (input.imageUrl !== undefined) updateSet.imageUrl = input.imageUrl;
+    if (input.unlockRequirementPt !== undefined) {
+      updateSet.unlockRequirementPt = input.unlockRequirementPt;
+    }
+    if (input.unlockRequirementEn !== undefined) {
+      updateSet.unlockRequirementEn = input.unlockRequirementEn;
+    }
+    if (input.verified !== undefined) updateSet.verified = input.verified;
+    if (input.status !== undefined) updateSet.status = input.status;
+
+    const [updated] = await db
+      .update(storeItems)
+      .set(updateSet)
+      .where(eq(storeItems.id, id))
+      .returning();
+
+    if (!updated) return null;
+
+    const [pinRow] = await db
+      .select({ slug: pins.slug, titlePt: pins.titlePt })
+      .from(pins)
+      .where(eq(pins.id, updated.storePinId))
+      .limit(1);
+
+    return {
+      ...updated,
+      characterCode: updated.characterCode as CharacterCode,
+      storePinSlug: pinRow?.slug ?? String(updated.storePinId),
+      storePinTitlePt: pinRow?.titlePt ?? "",
+    };
+  }
+
+  public async deleteStoreItem(id: number): Promise<boolean> {
+    const deleted = await this.database
+      .getDb()
+      .delete(storeItems)
+      .where(eq(storeItems.id, id))
+      .returning({ id: storeItems.id });
+    return deleted.length > 0;
+  }
+
   private async hydrateOutfitSummaries(
     rows: Array<{
       outfit: typeof outfits.$inferSelect;
@@ -778,12 +899,23 @@ export class FashionRepository implements IFashionRepository {
       slugsMap.set(link.outfitId, set);
     }
 
-    return rows.map((row) => ({
-      ...row.outfit,
-      characterCode: row.outfit.characterCode as CharacterCode,
-      authorUsername: row.authorUsername ?? null,
-      itemsCount: countsMap.get(row.outfit.id) ?? 0,
-      storePinSlugs: Array.from(slugsMap.get(row.outfit.id) ?? []),
-    }));
+    return rows.map((row) => {
+      const imageUrls =
+        Array.isArray(row.outfit.imageUrls) && row.outfit.imageUrls.length > 0
+          ? row.outfit.imageUrls
+          : row.outfit.coverImageUrl
+            ? [row.outfit.coverImageUrl]
+            : [];
+      return {
+        ...row.outfit,
+        coverImageUrl: row.outfit.coverImageUrl ?? imageUrls[0] ?? null,
+        imageUrls,
+        videoUrl: row.outfit.videoUrl ?? null,
+        characterCode: row.outfit.characterCode as CharacterCode,
+        authorUsername: row.authorUsername ?? null,
+        itemsCount: countsMap.get(row.outfit.id) ?? 0,
+        storePinSlugs: Array.from(slugsMap.get(row.outfit.id) ?? []),
+      };
+    });
   }
 }

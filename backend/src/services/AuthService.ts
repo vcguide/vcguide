@@ -57,6 +57,9 @@ export function toSafeUserDto(user: UserRecord, role: RoleRecord | null): SafeUs
     firstPlatform: user.firstPlatform,
     lastPlatform: user.lastPlatform,
     preferredLanguage: user.preferredLanguage,
+    displayNameUpdatedAt: user.displayNameUpdatedAt ?? null,
+    usernameUpdatedAt: user.usernameUpdatedAt ?? null,
+    emailUpdatedAt: user.emailUpdatedAt ?? null,
     registeredAt: user.registeredAt,
   };
 }

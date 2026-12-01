@@ -173,4 +173,21 @@ export class EasterEggApiService {
     );
     return response.data.guide;
   }
+
+  public async updateAdminGuide(
+    id: number,
+    payload: Record<string, unknown>,
+    token: string
+  ): Promise<EasterEggGuideDetailDto> {
+    const response = await this.httpClient.patch<
+      ApiEnvelopeDto<{ guide: EasterEggGuideDetailDto }>
+    >(`/v1/admin/easter-eggs/${id}`, payload, { bearerToken: token });
+    return response.data.guide;
+  }
+
+  public async deleteAdminGuide(id: number, token: string): Promise<void> {
+    await this.httpClient.delete(`/v1/admin/easter-eggs/${id}`, {
+      bearerToken: token,
+    });
+  }
 }

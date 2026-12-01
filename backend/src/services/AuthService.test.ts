@@ -188,10 +188,18 @@ describe("AuthService, SessionService & UserAccountService", () => {
     deps.redisMap.set(`gta6maps:user:${user1.id}:checklist`, "[1,2,3]");
 
     await expect(
-      accountService.deleteAccount(user1.id, "WrongPassword!")
+      accountService.deleteAccount(user1.id, {
+        username: "@lucasplayer",
+        email: "lucas@gta6maps.com.br",
+        password: "WrongPassword!",
+      })
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
 
-    await accountService.deleteAccount(user1.id, "StrongPassword123!");
+    await accountService.deleteAccount(user1.id, {
+      username: "@lucasplayer",
+      email: "lucas@gta6maps.com.br",
+      password: "StrongPassword123!",
+    });
     expect(deps.usersData.length).toBe(0);
     expect(deps.sessionsData.length).toBe(0);
     expect(deps.redisMap.has(`gta6maps:user:${user1.id}:checklist`)).toBe(false);

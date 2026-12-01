@@ -92,7 +92,9 @@ export const SubmitVehicleBodySchema = z.object({
   keyClonerRequired: z.boolean().default(false),
   wainkCompatible: z.boolean().default(false),
   recommendedModShopPinSlug: z.string().trim().max(180).nullable().optional(),
-  imageUrl: z.string().trim().max(1_500_000).nullable().optional(),
+  imageUrl: z.string().trim().max(1_800_000).nullable().optional(),
+  imageUrls: z.array(z.string().trim().max(1_800_000)).max(5).optional(),
+  videoUrl: z.string().trim().max(500).nullable().optional(),
   descriptionPt: z.string().trim().min(10).max(800),
   descriptionEn: z.string().trim().max(800).nullable().optional(),
   locations: z
@@ -120,6 +122,40 @@ export const VehicleModerationIdParamSchema = z.object({
 
 export const ReviewVehicleBodySchema = z.object({
   decision: z.enum(["approved", "rejected"]),
+});
+
+export const UpdateAdminVehicleBodySchema = z.object({
+  manufacturer: z.string().trim().min(2).max(100).optional(),
+  modelName: z.string().trim().min(2).max(160).optional(),
+  vehicleClass: z
+    .enum([
+      "super",
+      "sports",
+      "muscle",
+      "suv",
+      "motorcycle",
+      "boat",
+      "aircraft",
+      "offroad",
+      "compact",
+    ])
+    .optional(),
+  acquisitionMethod: z
+    .enum(["street_steal", "dealership", "secret_spawn", "mission_reward", "rental"])
+    .optional(),
+  priceUsd: z.coerce.number().int().min(0).max(50_000_000).nullable().optional(),
+  topSpeedMph: z.coerce.number().int().min(10).max(400).nullable().optional(),
+  accelerationScore: z.coerce.number().int().min(1).max(100).nullable().optional(),
+  handlingScore: z.coerce.number().int().min(1).max(100).nullable().optional(),
+  keyClonerRequired: z.boolean().optional(),
+  wainkCompatible: z.boolean().optional(),
+  imageUrl: z.string().trim().max(1_800_000).nullable().optional(),
+  imageUrls: z.array(z.string().trim().max(1_800_000)).max(5).optional(),
+  videoUrl: z.string().trim().max(500).nullable().optional(),
+  descriptionPt: z.string().trim().min(4).max(1500).optional(),
+  descriptionEn: z.string().trim().max(1500).nullable().optional(),
+  verified: z.boolean().optional(),
+  status: z.enum(["pending", "approved", "rejected"]).optional(),
 });
 
 export class VehicleController {
@@ -367,6 +403,8 @@ export class VehicleController {
         wainkCompatible: body.wainkCompatible,
         recommendedModShopPinSlug: body.recommendedModShopPinSlug ?? null,
         imageUrl: body.imageUrl ?? null,
+        imageUrls: body.imageUrls,
+        videoUrl: body.videoUrl ?? null,
         descriptionPt: body.descriptionPt,
         descriptionEn: body.descriptionEn ?? null,
         locations: body.locations,
@@ -456,6 +494,63 @@ export class VehicleController {
         messageKey: "vehicle.reviewed",
         lang,
         data: { vehicle },
+      })
+    );
+  };
+
+  public updateAdminVehicle = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply
+  ) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const params = parseOrThrow(
+      VehicleModerationIdParamSchema,
+      request.params,
+      this.translator,
+      lang,
+      "params"
+    );
+    const body = parseOrThrow(
+      UpdateAdminVehicleBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
+    if (Object.keys(body).length === 0) {
+      throw new ValidationError(undefined, [
+        { name: "body", reason: "Informe ao menos um campo para atualizar." },
+      ]);
+    }
+    const vehicle = await this.vehicleService.updateAdminVehicle(params.id, body);
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ADMIN_VEHICLE_UPDATED",
+        messageKey: "admin.catalog.updated",
+        lang,
+        data: { vehicle },
+      })
+    );
+  };
+
+  public deleteAdminVehicle = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply
+  ) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const params = parseOrThrow(
+      VehicleModerationIdParamSchema,
+      request.params,
+      this.translator,
+      lang,
+      "params"
+    );
+    await this.vehicleService.deleteAdminVehicle(params.id);
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ADMIN_VEHICLE_DELETED",
+        messageKey: "admin.catalog.deleted",
+        lang,
+        data: { deleted: true, id: params.id },
       })
     );
   };

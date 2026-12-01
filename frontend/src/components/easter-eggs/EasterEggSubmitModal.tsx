@@ -3,7 +3,7 @@
 import { BadgeCheck, Plus, Sparkles, Trash2, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { MapPinSelect } from "@/components/common/MapPinSelect";
-import { SocialImageField } from "@/components/common/SocialImageField";
+import { SocialMediaGalleryField } from "@/components/common/SocialMediaGalleryField";
 import { useTranslation } from "@/context/TranslationContext";
 import { telemetry } from "@/services/analytics/TelemetryClient";
 import { easterEggApi } from "@/services/api/clients";
@@ -58,7 +58,8 @@ export function EasterEggSubmitModal({
   const [triggerWeather, setTriggerWeather] = useState("");
   const [chapterRequirementPt, setChapterRequirementPt] = useState("");
   const [rewardDescriptionPt, setRewardDescriptionPt] = useState("");
-  const [coverImageUrl, setCoverImageUrl] = useState("");
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [videoUrl, setVideoUrl] = useState("");
   const [spoilerWarning, setSpoilerWarning] = useState(false);
   const [steps, setSteps] = useState<SubmitEasterEggStepPayload[]>([
     { titlePt: "", instructionPt: "", actionVerb: "visit", pinSlug: "" },
@@ -127,7 +128,9 @@ export function EasterEggSubmitModal({
           triggerWeather: triggerWeather.trim() || null,
           chapterRequirementPt: chapterRequirementPt.trim() || null,
           rewardDescriptionPt: rewardDescriptionPt.trim() || null,
-          coverImageUrl: coverImageUrl.trim() || null,
+          coverImageUrl: imageUrls[0] ?? null,
+          imageUrls,
+          videoUrl: videoUrl.trim() || null,
           spoilerWarning,
           steps: validSteps.map((step) => ({
             titlePt: step.titlePt.trim(),
@@ -157,7 +160,8 @@ export function EasterEggSubmitModal({
       setTriggerWeather("");
       setChapterRequirementPt("");
       setRewardDescriptionPt("");
-      setCoverImageUrl("");
+      setImageUrls([]);
+      setVideoUrl("");
       setSpoilerWarning(false);
       setSteps([
         { titlePt: "", instructionPt: "", actionVerb: "visit", pinSlug: "" },
@@ -366,9 +370,11 @@ export function EasterEggSubmitModal({
             {t("ui.easter_eggs.spoiler_toggle", "Contém spoilers da história")}
           </label>
 
-          <SocialImageField
-            value={coverImageUrl}
-            onChange={setCoverImageUrl}
+          <SocialMediaGalleryField
+            imageUrls={imageUrls}
+            onChangeImages={setImageUrls}
+            videoUrl={videoUrl}
+            onChangeVideoUrl={setVideoUrl}
             disabled={isSubmitting}
           />
 

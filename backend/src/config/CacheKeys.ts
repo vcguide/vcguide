@@ -2,9 +2,9 @@ export const CACHE_NAMESPACE = "gta6maps";
 export const PINS_CACHE_KEY_VERSION = "v5";
 export const CHEATS_CACHE_KEY_VERSION = "v2";
 export const FASHION_CACHE_KEY_VERSION = "v1";
-export const OUTFITS_CACHE_KEY_VERSION = "v1";
-export const VEHICLES_CACHE_KEY_VERSION = "v1";
-export const EASTER_EGGS_CACHE_KEY_VERSION = "v1";
+export const OUTFITS_CACHE_KEY_VERSION = "v2";
+export const VEHICLES_CACHE_KEY_VERSION = "v2";
+export const EASTER_EGGS_CACHE_KEY_VERSION = "v2";
 
 export const CacheKeys = {
   namespace: CACHE_NAMESPACE,
@@ -28,6 +28,9 @@ export const CacheKeys = {
   },
   userChecklist(userId: number): string {
     return `${CACHE_NAMESPACE}:user:${userId}:checklist`;
+  },
+  userPersonalNotes(userId: number): string {
+    return `${CACHE_NAMESPACE}:user:${userId}:notes`;
   },
   pinsPublished(): string {
     return `${CACHE_NAMESPACE}:pins:published:${PINS_CACHE_KEY_VERSION}`;

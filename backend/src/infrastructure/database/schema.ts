@@ -79,6 +79,9 @@ export const users = pgTable(
       .notNull()
       .default("pt-BR"),
     avatarUrl: text("avatar_url"),
+    displayNameUpdatedAt: bigint("display_name_updated_at", { mode: "number" }),
+    usernameUpdatedAt: bigint("username_updated_at", { mode: "number" }),
+    emailUpdatedAt: bigint("email_updated_at", { mode: "number" }),
     registeredAt: bigint("registered_at", { mode: "number" })
       .notNull()
       .default(epochMsNowDefault),
@@ -713,6 +716,8 @@ export const outfits = pgTable(
       .default("streetwear"),
     totalPriceUsd: integer("total_price_usd").notNull().default(0),
     coverImageUrl: text("cover_image_url"),
+    imageUrls: jsonb("image_urls").$type<string[]>().notNull().default([]),
+    videoUrl: text("video_url"),
     votesCount: integer("votes_count").notNull().default(1),
     savesCount: integer("saves_count").notNull().default(0),
     featured: boolean("featured").notNull().default(false),
@@ -830,6 +835,8 @@ export const vehicles = pgTable(
       mode: "number",
     }).references(() => pins.id, { onDelete: "set null" }),
     imageUrl: text("image_url"),
+    imageUrls: jsonb("image_urls").$type<string[]>().notNull().default([]),
+    videoUrl: text("video_url"),
     descriptionPt: text("description_pt").notNull(),
     descriptionEn: text("description_en"),
     authorUserId: bigint("author_user_id", { mode: "number" }).references(
@@ -955,6 +962,8 @@ export const easterEggGuides = pgTable(
     rewardDescriptionPt: text("reward_description_pt"),
     rewardDescriptionEn: text("reward_description_en"),
     coverImageUrl: text("cover_image_url"),
+    imageUrls: jsonb("image_urls").$type<string[]>().notNull().default([]),
+    videoUrl: text("video_url"),
     authorUserId: bigint("author_user_id", { mode: "number" }).references(
       () => users.id,
       { onDelete: "set null" }
@@ -1042,5 +1051,40 @@ export const userEasterEggProgress = pgTable(
   (table) => [
     unique("uq_user_ee_progress_user_step").on(table.userId, table.stepId),
     index("idx_user_ee_progress_user_guide").on(table.userId, table.guideId),
+  ]
+);
+
+export const userPersonalNotes = pgTable(
+  "user_personal_notes",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    targetType: varchar("target_type", { length: 30 }).notNull(),
+    targetSlug: varchar("target_slug", { length: 180 }).notNull(),
+    targetTitle: varchar("target_title", { length: 200 }),
+    content: text("content").notNull(),
+    createdAt: bigint("created_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+    updatedAt: bigint("updated_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    check(
+      "chk_user_personal_notes_target_type",
+      sql`${table.targetType} IN ('pin', 'outfit', 'vehicle', 'easter_egg', 'cheat')`
+    ),
+    unique("uq_user_personal_notes_target").on(
+      table.userId,
+      table.targetType,
+      table.targetSlug
+    ),
+    index("idx_user_personal_notes_user_updated").on(
+      table.userId,
+      table.updatedAt.desc()
+    ),
   ]
 );

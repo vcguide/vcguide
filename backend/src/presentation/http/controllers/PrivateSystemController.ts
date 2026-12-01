@@ -23,10 +23,16 @@ export const UpdatePreferencesBodySchema = z.object({
 export const UpdateProfileBodySchema = z
   .object({
     displayName: z.string().trim().min(2).max(60).optional(),
+    username: z.string().trim().min(3).max(30).optional(),
+    email: z.string().trim().email().max(255).optional(),
     avatarUrl: z.string().trim().max(2048).nullable().optional(),
   })
   .refine(
-    (data) => data.displayName !== undefined || data.avatarUrl !== undefined,
+    (data) =>
+      data.displayName !== undefined ||
+      data.username !== undefined ||
+      data.email !== undefined ||
+      data.avatarUrl !== undefined,
     { message: "Informe ao menos um campo para atualizar." }
   );
 
@@ -36,6 +42,8 @@ export const ChangePasswordBodySchema = z.object({
 });
 
 export const DeleteAccountBodySchema = z.object({
+  username: z.string().trim().min(2).max(40),
+  email: z.string().trim().email().max(255),
   password: z.string().min(1).max(128),
 });
 
@@ -233,10 +241,11 @@ export class PrivateSystemController {
       this.translator,
       lang
     );
-    await this.accountService.deleteAccount(
-      request.authUser.id,
-      body.password
-    );
+    await this.accountService.deleteAccount(request.authUser.id, {
+      username: body.username,
+      email: body.email,
+      password: body.password,
+    });
     return reply.code(200).send(
       this.messages.build({
         code: "ACCOUNT_DELETED",

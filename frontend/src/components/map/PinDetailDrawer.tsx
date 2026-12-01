@@ -13,12 +13,18 @@ import {
   MapPin,
   Moon,
   Navigation,
+  Pencil,
   Route,
   Share2,
   X,
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
+import {
+  AdminEntityEditorModal,
+  type AdminEditorTarget,
+} from "@/components/admin/AdminEntityEditorModal";
 import { AssetIcon } from "@/components/assets/AssetIcon";
+import { PersonalNoteBox } from "@/components/common/PersonalNoteBox";
 import { PinEasterEggGuideSection } from "@/components/map/pin-detail/PinEasterEggGuideSection";
 import { PinNearbyList } from "@/components/map/pin-detail/PinNearbyList";
 import { PinPhotoSection } from "@/components/map/pin-detail/PinPhotoSection";
@@ -35,6 +41,7 @@ import { mapApi } from "@/services/api/clients";
 import { ErrorMapper } from "@/services/errors/ErrorMapper";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useMapStore } from "@/store/useMapStore";
+import { canAdminEditClient } from "@/utils/staffPermissions";
 import type {
   CategoryConfigItemDto,
   PinDetailDto,
@@ -92,6 +99,8 @@ export function PinDetailDrawer({
         effectivePermissions.includes("tips:manage") ||
         effectivePermissions.includes("videos:manage"))
   );
+  const canAdminEditPin =
+    Boolean(token) && canAdminEditClient(effectivePermissions, "pins:manage");
 
   const customPinPhotos = useMapStore((s) => s.customPinPhotos);
 
@@ -99,6 +108,8 @@ export function PinDetailDrawer({
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [photoKind, setPhotoKind] = useState<"ig" | "rl">("ig");
+  const [adminEditTarget, setAdminEditTarget] =
+    useState<AdminEditorTarget | null>(null);
 
   const [isEditingPhoto, setIsEditingPhoto] = useState(false);
   const [photoUrlInput, setPhotoUrlInput] = useState("");
@@ -648,6 +659,48 @@ export function PinDetailDrawer({
 
             {!minimized && (
               <>
+                <PersonalNoteBox
+                  targetType="pin"
+                  targetSlug={props.slug}
+                  targetTitle={title}
+                  compact
+                />
+
+                {canAdminEditPin && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAdminEditTarget({
+                        kind: "pin",
+                        data: {
+                          id: props.id,
+                          slug: props.slug,
+                          titlePt: resolved?.titlePt ?? props.titlePt,
+                          titleEn: resolved?.titleEn ?? props.titleEn ?? null,
+                          descriptionPt:
+                            resolved?.descriptionPt ?? props.descriptionPt ?? null,
+                          howToReachPt: resolved?.howToReachPt ?? null,
+                          floridaRefPt: resolved?.floridaRefPt ?? null,
+                          screenshotUrl: resolved?.screenshotUrl ?? null,
+                          gamePhotoUrl: resolved?.gamePhotoUrl ?? null,
+                          realPhotoUrl: resolved?.realPhotoUrl ?? null,
+                          categorySlug: props.categorySlug,
+                          regionSlug: props.regionSlug ?? null,
+                          x: props.x,
+                          y: props.y,
+                          elevationHint: resolved?.elevationHint ?? "ground",
+                          verified: props.verified,
+                          status: "published",
+                        },
+                      })
+                    }
+                    className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
+                  >
+                    <Pencil className="size-3.5" />
+                    {t("ui.admin.edit_or_remove_pin", "Editar / Remover Pino (Admin)")}
+                  </button>
+                )}
+
                 {googleMapsUrl && (
                   <a
                     href={googleMapsUrl}
@@ -745,6 +798,7 @@ export function PinDetailDrawer({
                   videos={resolved?.videos ?? []}
                   fallbackCount={props.videoCount}
                   providersConfig={providersConfig}
+                  canEditVideos={canModerate}
                   canDeleteVideos={canModerate}
                   votedVideoIds={votedVideoIds}
                   showForm={showVideoForm}
@@ -767,6 +821,9 @@ export function PinDetailDrawer({
                   onSubmitVideo={(e) => void handleSubmitVideoGuide(e)}
                   onVoteVideo={handleVoteVideo}
                   onUnvoteVideo={handleUnvoteVideo}
+                  onEditVideo={(video) =>
+                    setAdminEditTarget({ kind: "video", data: video })
+                  }
                   onDeleteVideo={handleDeleteVideo}
                 />
 
@@ -796,6 +853,31 @@ export function PinDetailDrawer({
           </div>
         )}
       </div>
+
+      <AdminEntityEditorModal
+        target={adminEditTarget}
+        token={token}
+        onClose={() => setAdminEditTarget(null)}
+        onSaved={async () => {
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["pin-detail", props.slug] }),
+            queryClient.invalidateQueries({ queryKey: ["public-pins"] }),
+          ]);
+        }}
+        onDeleted={async () => {
+          const wasPin = adminEditTarget?.kind === "pin";
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["pin-detail", props.slug] }),
+            queryClient.invalidateQueries({ queryKey: ["public-pins"] }),
+          ]);
+          if (wasPin) {
+            onClose();
+          }
+        }}
+        onNotify={(kind, text) =>
+          onNotify?.(kind === "err" ? "error" : "success", text)
+        }
+      />
     </aside>
   );
 }

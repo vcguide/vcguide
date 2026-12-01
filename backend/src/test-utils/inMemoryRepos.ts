@@ -27,6 +27,7 @@ import type {
   IEasterEggRepository,
   IFashionRepository,
   IPasswordHasher,
+  IPersonalNoteRepository,
   IPinRepository,
   IRoleRepository,
   ISessionRepository,
@@ -37,10 +38,13 @@ import type {
   OutfitItemDetailRecord,
   OutfitRecord,
   PaginatedResult,
+  PersonalNoteRecord,
+  PersonalNoteTargetType,
   PinDetailRecord,
   PinSubmissionRecord,
   PinSummaryRecord,
   PinTipRecord,
+  PinVideoRecord,
   RegionCountRecord,
   RoleHistoryRecord,
   RoleRecord,
@@ -526,6 +530,9 @@ export function createInMemoryAuthDeps() {
         lastSessionId: null,
         preferredLanguage: input.preferredLanguage,
         avatarUrl: null,
+        displayNameUpdatedAt: null,
+        usernameUpdatedAt: null,
+        emailUpdatedAt: null,
         registeredAt: ts,
         createdAt: ts,
         updatedAt: ts,
@@ -615,6 +622,17 @@ export function createInMemoryAuthDeps() {
     updateProfile: async (input) => {
       const u = usersData.find((item) => item.id === input.userId)!;
       if (input.displayName !== undefined) u.displayName = input.displayName;
+      if (input.displayNameUpdatedAt !== undefined) {
+        u.displayNameUpdatedAt = input.displayNameUpdatedAt;
+      }
+      if (input.username !== undefined) u.username = input.username;
+      if (input.usernameUpdatedAt !== undefined) {
+        u.usernameUpdatedAt = input.usernameUpdatedAt;
+      }
+      if (input.email !== undefined) u.email = input.email;
+      if (input.emailUpdatedAt !== undefined) {
+        u.emailUpdatedAt = input.emailUpdatedAt;
+      }
       if (input.avatarUrl !== undefined) u.avatarUrl = input.avatarUrl;
       u.updatedAt = input.updatedAt;
       return u;
@@ -670,6 +688,7 @@ export function createInMemoryAuthDeps() {
         submittedStoreItems: [],
         submittedVehicles: [],
         submittedEasterEggGuides: [],
+        personalNotes: [],
       };
     },
     deleteUserById: async (userId) => {
@@ -1067,14 +1086,17 @@ export function createInMemoryCheatRepo(
 export function createInMemoryCommunityRepo(): ICommunityRepository {
   const submissions: PinSubmissionRecord[] = [];
   const tips: PinTipRecord[] = [];
+  const tipOwnerById = new Map<number, number>();
+  const videos: Array<PinVideoRecord & { submittedByUserId: number }> = [];
   const tipVotes = new Map<number, number>();
   let nextSubId = 1;
   let nextTipId = 1;
+  let nextVideoId = 100;
 
   return {
-    createVideoWithSubmission: async (input) => ({
-      video: {
-        id: 999,
+    createVideoWithSubmission: async (input) => {
+      const video: PinVideoRecord = {
+        id: nextVideoId++,
         provider: input.provider,
         videoId: input.videoId,
         originalUrl: input.originalUrl,
@@ -1084,10 +1106,14 @@ export function createInMemoryCommunityRepo(): ICommunityRepository {
         creatorChannelUrl: input.creatorChannelUrl,
         thumbnailUrl: input.thumbnailUrl,
         votesCount: 1,
-      },
-      submissionId: nextSubId++,
-      status: input.status,
-    }),
+      };
+      videos.push({ ...video, submittedByUserId: input.submittedByUserId });
+      return {
+        video,
+        submissionId: nextSubId++,
+        status: input.status,
+      };
+    },
     createPhotoSubmission: async (input) => ({
       submissionId: nextSubId++,
       status: input.status,
@@ -1127,7 +1153,35 @@ export function createInMemoryCommunityRepo(): ICommunityRepository {
       pinSlug: "gps-ammu-nation-1",
       votesCount: 1,
     }),
-    deleteVideo: async () => ({ pinSlug: "gps-ammu-nation-1" }),
+    deleteVideo: async (videoId, actorUserId, isModerator) => {
+      const idx = videos.findIndex((v) => v.id === videoId);
+      if (idx !== -1) {
+        const found = videos[idx]!;
+        if (!isModerator && found.submittedByUserId !== actorUserId) return null;
+        videos.splice(idx, 1);
+      }
+      return { pinSlug: "gps-ammu-nation-1" };
+    },
+    updateVideo: async (input) => {
+      const found = videos.find((v) => v.id === input.videoId);
+      if (!found) return null;
+      if (!input.isModerator && found.submittedByUserId !== input.actorUserId) {
+        return "forbidden";
+      }
+      if (input.titlePt !== undefined) found.titlePt = input.titlePt;
+      if (input.creatorName !== undefined) found.creatorName = input.creatorName;
+      if (input.creatorChannelUrl !== undefined) {
+        found.creatorChannelUrl = input.creatorChannelUrl;
+      }
+      if (input.startSeconds !== undefined) found.startSeconds = input.startSeconds;
+      if (input.provider !== undefined) found.provider = input.provider;
+      if (input.videoIdParsed !== undefined) found.videoId = input.videoIdParsed;
+      if (input.originalUrl !== undefined) found.originalUrl = input.originalUrl;
+      if (input.thumbnailUrl !== undefined) found.thumbnailUrl = input.thumbnailUrl;
+      const { submittedByUserId: omitted, ...video } = found;
+      void omitted;
+      return { video, pinSlug: "gps-ammu-nation-1" };
+    },
     listSubmissions: async (status) =>
       status ? submissions.filter((s) => s.status === status) : submissions,
     findSubmissionById: async (id) =>
@@ -1154,6 +1208,23 @@ export function createInMemoryCommunityRepo(): ICommunityRepository {
           s.submittedByUserId === userId &&
           s.status === "pending"
       );
+      if (idx === -1) return false;
+      submissions.splice(idx, 1);
+      return true;
+    },
+    updateSubmissionAdmin: async (input) => {
+      const found = submissions.find((s) => s.id === input.submissionId);
+      if (!found) return null;
+      if (input.payload) {
+        found.payload = { ...(found.payload ?? {}), ...input.payload };
+      }
+      if (input.moderatorNotes !== undefined) {
+        found.moderatorNotes = input.moderatorNotes;
+      }
+      return found;
+    },
+    deleteSubmissionAdmin: async (submissionId) => {
+      const idx = submissions.findIndex((s) => s.id === submissionId);
       if (idx === -1) return false;
       submissions.splice(idx, 1);
       return true;
@@ -1192,12 +1263,15 @@ export function createInMemoryCommunityRepo(): ICommunityRepository {
         createdAt: Date.now(),
       };
       tips.push(created);
+      tipOwnerById.set(created.id, input.userId);
       tipVotes.set(created.id, 1);
       return created;
     },
-    updateTip: async (tipId, _userId, content) => {
+    updateTip: async (tipId, userId, content, isModerator = false) => {
       const found = tips.find((t) => t.id === tipId);
       if (!found) return null;
+      const ownerId = tipOwnerById.get(tipId);
+      if (!isModerator && ownerId !== userId) return null;
       found.content = content;
       return found;
     },
@@ -1377,6 +1451,8 @@ export function createInMemoryFashionRepo(
       styleTag: outfit.styleTag,
       totalPriceUsd: outfit.totalPriceUsd,
       coverImageUrl: outfit.coverImageUrl ?? null,
+      imageUrls: outfit.coverImageUrl ? [outfit.coverImageUrl] : [],
+      videoUrl: null,
       votesCount: 1,
       savesCount: 0,
       featured: outfit.featured,
@@ -1433,6 +1509,35 @@ export function createInMemoryFashionRepo(
       found.verified = decision === "approved";
       found.updatedAt = Date.now();
       return found;
+    },
+    updateStoreItem: async (id, input) => {
+      const found = storeItemsList.find((item) => item.id === id);
+      if (!found) return null;
+      if (input.characterCode !== undefined) found.characterCode = input.characterCode;
+      if (input.slotCode !== undefined) found.slotCode = input.slotCode;
+      if (input.namePt !== undefined) found.namePt = input.namePt;
+      if (input.nameEn !== undefined) found.nameEn = input.nameEn;
+      if (input.brandName !== undefined) found.brandName = input.brandName;
+      if (input.priceUsd !== undefined) found.priceUsd = input.priceUsd;
+      if (input.colorNamePt !== undefined) found.colorNamePt = input.colorNamePt;
+      if (input.colorNameEn !== undefined) found.colorNameEn = input.colorNameEn;
+      if (input.imageUrl !== undefined) found.imageUrl = input.imageUrl;
+      if (input.unlockRequirementPt !== undefined) {
+        found.unlockRequirementPt = input.unlockRequirementPt;
+      }
+      if (input.unlockRequirementEn !== undefined) {
+        found.unlockRequirementEn = input.unlockRequirementEn;
+      }
+      if (input.verified !== undefined) found.verified = input.verified;
+      if (input.status !== undefined) found.status = input.status;
+      found.updatedAt = Date.now();
+      return found;
+    },
+    deleteStoreItem: async (id) => {
+      const idx = storeItemsList.findIndex((item) => item.id === id);
+      if (idx === -1) return false;
+      storeItemsList.splice(idx, 1);
+      return true;
     },
     createStoreItem: async (input) => {
       const pinInfo = Array.from(pinBySlug.values()).find(
@@ -1587,7 +1692,14 @@ export function createInMemoryFashionRepo(
         descriptionEn: input.descriptionEn ?? null,
         styleTag: input.styleTag,
         totalPriceUsd: input.totalPriceUsd,
-        coverImageUrl: input.coverImageUrl ?? null,
+        coverImageUrl: input.coverImageUrl ?? input.imageUrls?.[0] ?? null,
+        imageUrls:
+          input.imageUrls && input.imageUrls.length > 0
+            ? input.imageUrls
+            : input.coverImageUrl
+              ? [input.coverImageUrl]
+              : [],
+        videoUrl: input.videoUrl ?? null,
         votesCount: 1,
         savesCount: 0,
         featured: false,
@@ -1601,6 +1713,36 @@ export function createInMemoryFashionRepo(
       };
       outfitsList.unshift(created);
       return created;
+    },
+    updateOutfit: async (id, input) => {
+      const found = outfitsList.find((o) => o.id === id);
+      if (!found) return null;
+      if (input.characterCode !== undefined) found.characterCode = input.characterCode;
+      if (input.titlePt !== undefined) found.titlePt = input.titlePt;
+      if (input.titleEn !== undefined) found.titleEn = input.titleEn;
+      if (input.descriptionPt !== undefined) found.descriptionPt = input.descriptionPt;
+      if (input.descriptionEn !== undefined) found.descriptionEn = input.descriptionEn;
+      if (input.styleTag !== undefined) found.styleTag = input.styleTag;
+      if (input.totalPriceUsd !== undefined) found.totalPriceUsd = input.totalPriceUsd;
+      if (input.coverImageUrl !== undefined) found.coverImageUrl = input.coverImageUrl;
+      if (input.imageUrls !== undefined) {
+        found.imageUrls = [...input.imageUrls];
+        if (input.coverImageUrl === undefined) {
+          found.coverImageUrl = input.imageUrls[0] ?? null;
+        }
+      }
+      if (input.videoUrl !== undefined) found.videoUrl = input.videoUrl;
+      if (input.featured !== undefined) found.featured = input.featured;
+      if (input.verified !== undefined) found.verified = input.verified;
+      if (input.status !== undefined) found.status = input.status;
+      found.updatedAt = Date.now();
+      return found;
+    },
+    deleteOutfit: async (id) => {
+      const idx = outfitsList.findIndex((o) => o.id === id);
+      if (idx === -1) return false;
+      outfitsList.splice(idx, 1);
+      return true;
     },
     listOutfitsByStatus: async (status) =>
       outfitsList.filter((o) => o.status === status).map(toSummary),
@@ -1742,6 +1884,8 @@ export function createInMemoryVehicleRepo(
       recommendedModShopPinSlug: modShopPin?.slug ?? null,
       recommendedModShopTitlePt: modShopPin?.titlePt ?? null,
       imageUrl: v.imageUrl ?? null,
+      imageUrls: v.imageUrl ? [v.imageUrl] : [],
+      videoUrl: null,
       descriptionPt: v.descriptionPt,
       descriptionEn: v.descriptionEn ?? null,
       authorUserId: null,
@@ -1849,7 +1993,14 @@ export function createInMemoryVehicleRepo(
         recommendedModShopPinId: modShopPin?.id ?? null,
         recommendedModShopPinSlug: modShopPin?.slug ?? null,
         recommendedModShopTitlePt: modShopPin?.titlePt ?? null,
-        imageUrl: input.imageUrl ?? null,
+        imageUrl: input.imageUrl ?? input.imageUrls?.[0] ?? null,
+        imageUrls:
+          input.imageUrls && input.imageUrls.length > 0
+            ? input.imageUrls
+            : input.imageUrl
+              ? [input.imageUrl]
+              : [],
+        videoUrl: input.videoUrl ?? null,
         descriptionPt: input.descriptionPt,
         descriptionEn: input.descriptionEn ?? null,
         authorUserId: input.authorUserId,
@@ -1862,6 +2013,48 @@ export function createInMemoryVehicleRepo(
       };
       vehiclesList.unshift(created);
       return created;
+    },
+    updateVehicle: async (id, input) => {
+      const found = vehiclesList.find((v) => v.id === id);
+      if (!found) return null;
+      if (input.manufacturer !== undefined) found.manufacturer = input.manufacturer;
+      if (input.modelName !== undefined) found.modelName = input.modelName;
+      if (input.vehicleClass !== undefined) found.vehicleClass = input.vehicleClass;
+      if (input.acquisitionMethod !== undefined) {
+        found.acquisitionMethod = input.acquisitionMethod;
+      }
+      if (input.priceUsd !== undefined) found.priceUsd = input.priceUsd;
+      if (input.topSpeedMph !== undefined) found.topSpeedMph = input.topSpeedMph;
+      if (input.accelerationScore !== undefined) {
+        found.accelerationScore = input.accelerationScore;
+      }
+      if (input.handlingScore !== undefined) found.handlingScore = input.handlingScore;
+      if (input.keyClonerRequired !== undefined) {
+        found.keyClonerRequired = input.keyClonerRequired;
+      }
+      if (input.wainkCompatible !== undefined) {
+        found.wainkCompatible = input.wainkCompatible;
+      }
+      if (input.imageUrl !== undefined) found.imageUrl = input.imageUrl;
+      if (input.imageUrls !== undefined) {
+        found.imageUrls = [...input.imageUrls];
+        if (input.imageUrl === undefined) {
+          found.imageUrl = input.imageUrls[0] ?? null;
+        }
+      }
+      if (input.videoUrl !== undefined) found.videoUrl = input.videoUrl;
+      if (input.descriptionPt !== undefined) found.descriptionPt = input.descriptionPt;
+      if (input.descriptionEn !== undefined) found.descriptionEn = input.descriptionEn;
+      if (input.verified !== undefined) found.verified = input.verified;
+      if (input.status !== undefined) found.status = input.status;
+      found.updatedAt = Date.now();
+      return found;
+    },
+    deleteVehicle: async (id) => {
+      const idx = vehiclesList.findIndex((v) => v.id === id);
+      if (idx === -1) return false;
+      vehiclesList.splice(idx, 1);
+      return true;
     },
     listVehiclesByStatus: async (status) =>
       vehiclesList.filter((v) => v.status === status),
@@ -1949,6 +2142,8 @@ export function createInMemoryEasterEggRepo(
       rewardDescriptionPt: g.rewardDescriptionPt ?? null,
       rewardDescriptionEn: g.rewardDescriptionEn ?? null,
       coverImageUrl: null,
+      imageUrls: [],
+      videoUrl: null,
       authorUserId: null,
       authorUsername: null,
       spoilerWarning: g.spoilerWarning,
@@ -2047,7 +2242,14 @@ export function createInMemoryEasterEggRepo(
         chapterRequirementEn: input.chapterRequirementEn ?? null,
         rewardDescriptionPt: input.rewardDescriptionPt ?? null,
         rewardDescriptionEn: input.rewardDescriptionEn ?? null,
-        coverImageUrl: input.coverImageUrl ?? null,
+        coverImageUrl: input.coverImageUrl ?? input.imageUrls?.[0] ?? null,
+        imageUrls:
+          input.imageUrls && input.imageUrls.length > 0
+            ? input.imageUrls
+            : input.coverImageUrl
+              ? [input.coverImageUrl]
+              : [],
+        videoUrl: input.videoUrl ?? null,
         authorUserId: input.authorUserId,
         authorUsername: null,
         spoilerWarning: input.spoilerWarning,
@@ -2060,6 +2262,75 @@ export function createInMemoryEasterEggRepo(
       };
       guidesList.unshift(created);
       return created;
+    },
+    updateGuide: async (id, input) => {
+      const found = guidesList.find((g) => g.id === id);
+      if (!found) return null;
+      const ts = Date.now();
+      if (input.categoryCode !== undefined) found.categoryCode = input.categoryCode;
+      if (input.difficulty !== undefined) found.difficulty = input.difficulty;
+      if (input.titlePt !== undefined) found.titlePt = input.titlePt;
+      if (input.titleEn !== undefined) found.titleEn = input.titleEn;
+      if (input.summaryPt !== undefined) found.summaryPt = input.summaryPt;
+      if (input.summaryEn !== undefined) found.summaryEn = input.summaryEn;
+      if (input.triggerTimeWindow !== undefined) {
+        found.triggerTimeWindow = input.triggerTimeWindow;
+      }
+      if (input.triggerWeather !== undefined) {
+        found.triggerWeather = input.triggerWeather;
+      }
+      if (input.chapterRequirementPt !== undefined) {
+        found.chapterRequirementPt = input.chapterRequirementPt;
+      }
+      if (input.chapterRequirementEn !== undefined) {
+        found.chapterRequirementEn = input.chapterRequirementEn;
+      }
+      if (input.rewardDescriptionPt !== undefined) {
+        found.rewardDescriptionPt = input.rewardDescriptionPt;
+      }
+      if (input.rewardDescriptionEn !== undefined) {
+        found.rewardDescriptionEn = input.rewardDescriptionEn;
+      }
+      if (input.coverImageUrl !== undefined) found.coverImageUrl = input.coverImageUrl;
+      if (input.imageUrls !== undefined) {
+        found.imageUrls = [...input.imageUrls];
+        if (input.coverImageUrl === undefined) {
+          found.coverImageUrl = input.imageUrls[0] ?? null;
+        }
+      }
+      if (input.videoUrl !== undefined) found.videoUrl = input.videoUrl;
+      if (input.spoilerWarning !== undefined) {
+        found.spoilerWarning = input.spoilerWarning;
+      }
+      if (input.verified !== undefined) found.verified = input.verified;
+      if (input.status !== undefined) found.status = input.status;
+      if (input.steps !== undefined) {
+        found.steps = input.steps.map((s, idx) => ({
+          id: nextStepId++,
+          guideId: id,
+          stepOrder: idx + 1,
+          titlePt: s.titlePt,
+          titleEn: s.titleEn ?? null,
+          instructionPt: s.instructionPt,
+          instructionEn: s.instructionEn ?? null,
+          actionVerb: s.actionVerb,
+          requiredItemPt: s.requiredItemPt ?? null,
+          requiredItemEn: s.requiredItemEn ?? null,
+          pinId: s.pinId ?? null,
+          pinSlug: null,
+          pinTitlePt: null,
+          createdAt: ts,
+        }));
+        found.stepsCount = found.steps.length;
+      }
+      found.updatedAt = ts;
+      return found;
+    },
+    deleteGuide: async (id) => {
+      const idx = guidesList.findIndex((g) => g.id === id);
+      if (idx === -1) return false;
+      guidesList.splice(idx, 1);
+      return true;
     },
     listGuidesByStatus: async (status) =>
       guidesList.filter((g) => g.status === status).map(toSummary),
@@ -2120,6 +2391,68 @@ export function createInMemoryEasterEggRepo(
       const existing = map.get(stepId);
       if (!existing || existing.guideId !== guideId) return false;
       return map.delete(stepId);
+    },
+  };
+}
+
+export function createInMemoryPersonalNoteRepo(): IPersonalNoteRepository {
+  const notes: PersonalNoteRecord[] = [];
+  let nextId = 1;
+
+  return {
+    listByUserId: async (userId, targetType) =>
+      notes
+        .filter(
+          (n) =>
+            n.userId === userId &&
+            (!targetType || n.targetType === targetType)
+        )
+        .sort((a, b) => b.updatedAt - a.updatedAt || b.id - a.id),
+    upsertNote: async (input: {
+      userId: number;
+      targetType: PersonalNoteTargetType;
+      targetSlug: string;
+      targetTitle?: string | null;
+      content: string;
+    }) => {
+      const now = Date.now();
+      const existing = notes.find(
+        (n) =>
+          n.userId === input.userId &&
+          n.targetType === input.targetType &&
+          n.targetSlug === input.targetSlug
+      );
+      if (existing) {
+        existing.content = input.content;
+        if (input.targetTitle !== undefined) {
+          existing.targetTitle = input.targetTitle;
+        }
+        existing.updatedAt = now;
+        return existing;
+      }
+      const created: PersonalNoteRecord = {
+        id: nextId++,
+        userId: input.userId,
+        targetType: input.targetType,
+        targetSlug: input.targetSlug,
+        targetTitle: input.targetTitle ?? null,
+        content: input.content,
+        createdAt: now,
+        updatedAt: now,
+      };
+      notes.unshift(created);
+      return created;
+    },
+    deleteNote: async (userId, targetType, targetSlug) => {
+      const idx = notes.findIndex(
+        (n) =>
+          n.userId === userId &&
+          n.targetType === targetType &&
+          n.targetSlug === targetSlug
+      );
+      if (idx === -1) return false;
+      notes.splice(idx, 1);
+      return true;
     },
   };
 }

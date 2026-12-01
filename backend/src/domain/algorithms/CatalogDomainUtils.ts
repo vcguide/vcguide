@@ -1,3 +1,11 @@
+import type { VideoProvidersConfig } from "../../config/ConfigSchemas.js";
+import { ValidationError } from "../errors/AppError.js";
+import { SafeUrlValidator } from "./SafeUrlValidator.js";
+import { VideoUrlParser } from "./VideoUrlParser.js";
+
+export const MAX_CATALOG_IMAGES = 5;
+export const MAX_CATALOG_IMAGE_DATA_URL_CHARS = 1_800_000;
+
 export interface ShoppingRoutePieceInput {
   storePinId: number;
   storePinSlug: string;
@@ -134,4 +142,126 @@ export function canAutoApproveCatalogSubmission(
     permissions.includes("admin:ops") ||
     permissions.includes("submissions:auto_approve")
   );
+}
+
+/**
+ * Normalizes and validates up to 5 safe image sources (`imageUrls` + legacy `primaryImageUrl`)
+ * and 1 optional video URL (YouTube, Shorts, TikTok, Instagram Reels, X/Twitter, or HTTPS MP4/WebM).
+ */
+export function normalizeCatalogMedia(input: {
+  imageUrls?: readonly string[] | null;
+  primaryImageUrl?: string | null;
+  videoUrl?: string | null;
+  providersConfig: VideoProvidersConfig;
+}): {
+  imageUrls: string[];
+  primaryImageUrl: string | null;
+  videoUrl: string | null;
+} {
+  const candidates: string[] = [];
+  if (Array.isArray(input.imageUrls)) {
+    for (const raw of input.imageUrls) {
+      if (typeof raw === "string" && raw.trim().length > 0) {
+        candidates.push(raw.trim());
+      }
+    }
+  }
+  if (
+    typeof input.primaryImageUrl === "string" &&
+    input.primaryImageUrl.trim().length > 0 &&
+    !Array.isArray(input.imageUrls)
+  ) {
+    candidates.unshift(input.primaryImageUrl.trim());
+  } else if (
+    typeof input.primaryImageUrl === "string" &&
+    input.primaryImageUrl.trim().length > 0 &&
+    candidates.length === 0
+  ) {
+    candidates.push(input.primaryImageUrl.trim());
+  }
+
+  const deduped: string[] = [];
+  const seen = new Set<string>();
+  for (const url of candidates) {
+    if (seen.has(url)) continue;
+    seen.add(url);
+    deduped.push(url);
+  }
+
+  if (deduped.length > MAX_CATALOG_IMAGES) {
+    throw new ValidationError(
+      `Você pode anexar no máximo ${MAX_CATALOG_IMAGES} imagens.`,
+      [
+        {
+          name: "imageUrls",
+          reason: `Máximo de ${MAX_CATALOG_IMAGES} imagens permitido.`,
+        },
+      ]
+    );
+  }
+
+  for (const img of deduped) {
+    if (
+      !SafeUrlValidator.isSafeImageSource(img, {
+        maxDataUrlChars: MAX_CATALOG_IMAGE_DATA_URL_CHARS,
+      })
+    ) {
+      throw new ValidationError("Uma ou mais imagens possuem URL ou formato inválido.", [
+        {
+          name: "imageUrls",
+          reason: "Use URL HTTPS válida ou imagem PNG/JPEG/WEBP enviada pelo formulário.",
+        },
+      ]);
+    }
+  }
+
+  let normalizedVideoUrl: string | null = null;
+  if (typeof input.videoUrl === "string" && input.videoUrl.trim().length > 0) {
+    const trimmedVideo = input.videoUrl.trim();
+    const parsedVideo = VideoUrlParser.parse(trimmedVideo, input.providersConfig);
+    if (parsedVideo) {
+      normalizedVideoUrl = parsedVideo.originalUrl;
+    } else if (
+      SafeUrlValidator.isSafeHttpUrl(trimmedVideo, {
+        allowHttp: false,
+        maxLength: 500,
+      })
+    ) {
+      const parsedUrl = new URL(trimmedVideo);
+      const host = parsedUrl.hostname.toLowerCase();
+      const isXPost =
+        (host === "x.com" ||
+          host === "www.x.com" ||
+          host === "twitter.com" ||
+          host === "www.twitter.com") &&
+        /\/status\/\d+/.test(parsedUrl.pathname);
+      const isDirectVideo = /\.(mp4|webm)$/i.test(parsedUrl.pathname);
+      if (!isXPost && !isDirectVideo) {
+        throw new ValidationError(
+          "URL de vídeo não reconhecida ou provedor não autorizado.",
+          [
+            {
+              name: "videoUrl",
+              reason:
+                "Informe um link válido do YouTube, Shorts, TikTok, Instagram Reels, X/Twitter ou vídeo .mp4/.webm HTTPS.",
+            },
+          ]
+        );
+      }
+      normalizedVideoUrl = trimmedVideo;
+    } else {
+      throw new ValidationError("URL de vídeo inválida.", [
+        {
+          name: "videoUrl",
+          reason: "A URL do vídeo precisa usar HTTPS e domínio público válido.",
+        },
+      ]);
+    }
+  }
+
+  return {
+    imageUrls: deduped,
+    primaryImageUrl: deduped[0] ?? null,
+    videoUrl: normalizedVideoUrl,
+  };
 }

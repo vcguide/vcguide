@@ -10,6 +10,7 @@ interface PinVideoSectionProps {
   videos: PinVideoDto[];
   fallbackCount: number;
   providersConfig: VideoProvidersConfigDto;
+  canEditVideos?: boolean;
   canDeleteVideos?: boolean;
   votedVideoIds?: Set<number>;
   showForm: boolean;
@@ -26,6 +27,7 @@ interface PinVideoSectionProps {
   onSubmitVideo: (e: React.FormEvent) => void;
   onVoteVideo: (videoId: number) => Promise<void>;
   onUnvoteVideo?: (videoId: number) => Promise<void>;
+  onEditVideo?: (video: PinVideoDto) => void;
   onDeleteVideo?: (videoId: number) => Promise<void>;
 }
 
@@ -33,6 +35,7 @@ export function PinVideoSection({
   videos,
   fallbackCount,
   providersConfig,
+  canEditVideos = false,
   canDeleteVideos = false,
   votedVideoIds,
   showForm,
@@ -49,6 +52,7 @@ export function PinVideoSection({
   onSubmitVideo,
   onVoteVideo,
   onUnvoteVideo,
+  onEditVideo,
   onDeleteVideo,
 }: PinVideoSectionProps) {
   const { t } = useTranslation();
@@ -141,9 +145,11 @@ export function PinVideoSection({
               video={video}
               providersConfig={providersConfig}
               isVoted={votedVideoIds?.has(video.id) ?? false}
+              canEdit={canEditVideos}
               canDelete={canDeleteVideos}
               onVoteVideo={onVoteVideo}
               onUnvoteVideo={onUnvoteVideo}
+              onEditVideo={onEditVideo}
               onDeleteVideo={onDeleteVideo}
             />
           ))}

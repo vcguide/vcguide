@@ -12,6 +12,7 @@ export interface RegisterPayload {
   username: string;
   email: string;
   password: string;
+  passwordConfirmation?: string;
   displayName?: string;
   preferredLanguage?: string;
   fastLogin?: boolean;
@@ -99,7 +100,12 @@ export class AuthApiService {
 
   public async updateProfile(
     bearerToken: string,
-    payload: { displayName?: string; avatarUrl?: string | null }
+    payload: {
+      displayName?: string;
+      username?: string;
+      email?: string;
+      avatarUrl?: string | null;
+    }
   ): Promise<AuthUserDto> {
     const res = await this.httpClient.patch<
       ApiEnvelopeDto<{ user: AuthUserDto }>
@@ -163,11 +169,11 @@ export class AuthApiService {
 
   public async deleteMyAccount(
     bearerToken: string,
-    password: string
+    confirmation: { username: string; email: string; password: string }
   ): Promise<void> {
     await this.httpClient.post(
       "/v1/me/delete",
-      { password },
+      confirmation,
       { bearerToken }
     );
   }

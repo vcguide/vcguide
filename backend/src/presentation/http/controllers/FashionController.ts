@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { ValidationError } from "../../../domain/errors/AppError.js";
 import type {
   CharacterCode,
   IConfigProvider,
@@ -64,7 +65,9 @@ export const CreateOutfitBodySchema = z.object({
   descriptionPt: z.string().trim().max(600).nullable().optional(),
   descriptionEn: z.string().trim().max(600).nullable().optional(),
   styleTag: z.string().trim().min(2).max(40).default("streetwear"),
-  coverImageUrl: z.string().trim().max(1_500_000).nullable().optional(),
+  coverImageUrl: z.string().trim().max(1_800_000).nullable().optional(),
+  imageUrls: z.array(z.string().trim().max(1_800_000)).max(5).optional(),
+  videoUrl: z.string().trim().max(500).nullable().optional(),
   items: z
     .array(
       z.object({
@@ -118,6 +121,38 @@ export const FashionItemIdParamSchema = z.object({
 
 export const ReviewFashionItemBodySchema = z.object({
   decision: z.enum(["approved", "rejected"]),
+});
+
+export const UpdateAdminOutfitBodySchema = z.object({
+  characterCode: CharacterCodeSchema.optional(),
+  titlePt: z.string().trim().min(2).max(160).optional(),
+  titleEn: z.string().trim().max(160).nullable().optional(),
+  descriptionPt: z.string().trim().max(1000).nullable().optional(),
+  descriptionEn: z.string().trim().max(1000).nullable().optional(),
+  styleTag: z.string().trim().min(2).max(40).optional(),
+  totalPriceUsd: z.coerce.number().int().min(0).max(5_000_000).optional(),
+  coverImageUrl: z.string().trim().max(1_800_000).nullable().optional(),
+  imageUrls: z.array(z.string().trim().max(1_800_000)).max(5).optional(),
+  videoUrl: z.string().trim().max(500).nullable().optional(),
+  featured: z.boolean().optional(),
+  verified: z.boolean().optional(),
+  status: z.enum(["pending", "approved", "rejected"]).optional(),
+});
+
+export const UpdateAdminStoreItemBodySchema = z.object({
+  characterCode: CharacterCodeSchema.optional(),
+  slotCode: SlotCodeSchema.optional(),
+  namePt: z.string().trim().min(2).max(160).optional(),
+  nameEn: z.string().trim().max(160).nullable().optional(),
+  brandName: z.string().trim().max(120).nullable().optional(),
+  priceUsd: z.coerce.number().int().min(0).max(1_000_000).optional(),
+  colorNamePt: z.string().trim().max(80).nullable().optional(),
+  colorNameEn: z.string().trim().max(80).nullable().optional(),
+  imageUrl: z.string().trim().max(1_800_000).nullable().optional(),
+  unlockRequirementPt: z.string().trim().max(240).nullable().optional(),
+  unlockRequirementEn: z.string().trim().max(240).nullable().optional(),
+  verified: z.boolean().optional(),
+  status: z.enum(["pending", "approved", "rejected"]).optional(),
 });
 
 export class FashionController {
@@ -300,6 +335,8 @@ export class FashionController {
         descriptionEn: body.descriptionEn ?? null,
         styleTag: body.styleTag,
         coverImageUrl: body.coverImageUrl ?? null,
+        imageUrls: body.imageUrls,
+        videoUrl: body.videoUrl ?? null,
         items: body.items,
         customItems: body.customItems,
         actor: request.authUser!,
@@ -574,6 +611,126 @@ export class FashionController {
         messageKey: "outfit.reviewed",
         lang,
         data: { outfit },
+      })
+    );
+  };
+
+  public updateAdminOutfit = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply
+  ) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const params = parseOrThrow(
+      FashionItemIdParamSchema,
+      request.params,
+      this.translator,
+      lang,
+      "params"
+    );
+    const body = parseOrThrow(
+      UpdateAdminOutfitBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
+    if (Object.keys(body).length === 0) {
+      throw new ValidationError(undefined, [
+        { name: "body", reason: "Informe ao menos um campo para atualizar." },
+      ]);
+    }
+    const outfit = await this.fashionService.updateAdminOutfit(params.id, {
+      ...body,
+      characterCode: body.characterCode as CharacterCode | undefined,
+    });
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ADMIN_OUTFIT_UPDATED",
+        messageKey: "admin.catalog.updated",
+        lang,
+        data: { outfit },
+      })
+    );
+  };
+
+  public deleteAdminOutfit = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply
+  ) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const params = parseOrThrow(
+      FashionItemIdParamSchema,
+      request.params,
+      this.translator,
+      lang,
+      "params"
+    );
+    await this.fashionService.deleteAdminOutfit(params.id);
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ADMIN_OUTFIT_DELETED",
+        messageKey: "admin.catalog.deleted",
+        lang,
+        data: { deleted: true, id: params.id },
+      })
+    );
+  };
+
+  public updateAdminStoreItem = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply
+  ) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const params = parseOrThrow(
+      FashionItemIdParamSchema,
+      request.params,
+      this.translator,
+      lang,
+      "params"
+    );
+    const body = parseOrThrow(
+      UpdateAdminStoreItemBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
+    if (Object.keys(body).length === 0) {
+      throw new ValidationError(undefined, [
+        { name: "body", reason: "Informe ao menos um campo para atualizar." },
+      ]);
+    }
+    const item = await this.fashionService.updateAdminStoreItem(params.id, {
+      ...body,
+      characterCode: body.characterCode as CharacterCode | undefined,
+    });
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ADMIN_FASHION_ITEM_UPDATED",
+        messageKey: "admin.catalog.updated",
+        lang,
+        data: { item },
+      })
+    );
+  };
+
+  public deleteAdminStoreItem = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply
+  ) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const params = parseOrThrow(
+      FashionItemIdParamSchema,
+      request.params,
+      this.translator,
+      lang,
+      "params"
+    );
+    await this.fashionService.deleteAdminStoreItem(params.id);
+    return reply.code(200).send(
+      this.messages.build({
+        code: "ADMIN_FASHION_ITEM_DELETED",
+        messageKey: "admin.catalog.deleted",
+        lang,
+        data: { deleted: true, id: params.id },
       })
     );
   };

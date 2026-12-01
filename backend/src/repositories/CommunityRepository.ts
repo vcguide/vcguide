@@ -407,6 +407,77 @@ export class CommunityRepository implements ICommunityRepository {
     });
   }
 
+  public async updateVideo(input: {
+    videoId: number;
+    actorUserId: number;
+    isModerator: boolean;
+    titlePt?: string;
+    creatorName?: string;
+    creatorChannelUrl?: string | null;
+    startSeconds?: number;
+    provider?: string;
+    videoIdParsed?: string;
+    originalUrl?: string;
+    thumbnailUrl?: string | null;
+  }): Promise<{ video: PinVideoRecord; pinSlug: string } | "forbidden" | null> {
+    return this.database.withTransaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(pinVideos)
+        .where(eq(pinVideos.id, input.videoId))
+        .limit(1);
+
+      if (!existing) return null;
+      if (!input.isModerator && existing.submittedByUserId !== input.actorUserId) {
+        return "forbidden";
+      }
+
+      const updateSet: Partial<typeof pinVideos.$inferInsert> = {
+        updatedAt: Date.now(),
+      };
+      if (input.titlePt !== undefined) updateSet.titlePt = input.titlePt;
+      if (input.creatorName !== undefined) updateSet.creatorName = input.creatorName;
+      if (input.creatorChannelUrl !== undefined) {
+        updateSet.creatorChannelUrl = input.creatorChannelUrl;
+      }
+      if (input.startSeconds !== undefined) updateSet.startSeconds = input.startSeconds;
+      if (input.provider !== undefined) updateSet.provider = input.provider;
+      if (input.videoIdParsed !== undefined) updateSet.videoId = input.videoIdParsed;
+      if (input.originalUrl !== undefined) updateSet.originalUrl = input.originalUrl;
+      if (input.thumbnailUrl !== undefined) updateSet.thumbnailUrl = input.thumbnailUrl;
+
+      const [updated] = await tx
+        .update(pinVideos)
+        .set(updateSet)
+        .where(eq(pinVideos.id, input.videoId))
+        .returning();
+
+      if (!updated) return null;
+
+      const [pinRow] = await tx
+        .select({ slug: pins.slug })
+        .from(pins)
+        .where(eq(pins.id, updated.pinId))
+        .limit(1);
+
+      return {
+        pinSlug: pinRow?.slug ?? "",
+        video: {
+          id: updated.id,
+          provider: updated.provider,
+          videoId: updated.videoId,
+          originalUrl: updated.originalUrl,
+          startSeconds: updated.startSeconds,
+          titlePt: updated.titlePt,
+          creatorName: updated.creatorName,
+          creatorChannelUrl: updated.creatorChannelUrl,
+          thumbnailUrl: updated.thumbnailUrl,
+          votesCount: updated.votesCount,
+        },
+      };
+    });
+  }
+
   public async findSubmissionById(
     id: number
   ): Promise<PinSubmissionRecord | null> {
@@ -553,6 +624,43 @@ export class CommunityRepository implements ICommunityRepository {
       )
       .returning({ id: pinSubmissions.id });
 
+    return deleted.length > 0;
+  }
+
+  public async updateSubmissionAdmin(input: {
+    submissionId: number;
+    payload?: Record<string, unknown>;
+    moderatorNotes?: string | null;
+  }): Promise<PinSubmissionRecord | null> {
+    const existing = await this.findSubmissionById(input.submissionId);
+    if (!existing) return null;
+
+    const mergedPayload = input.payload
+      ? { ...(existing.payload ?? {}), ...input.payload }
+      : existing.payload;
+    const updateSet: Partial<typeof pinSubmissions.$inferInsert> = {};
+    if (input.payload !== undefined) {
+      updateSet.payload = mergedPayload;
+    }
+    if (input.moderatorNotes !== undefined) {
+      updateSet.moderatorNotes = input.moderatorNotes;
+    }
+    if (Object.keys(updateSet).length > 0) {
+      await this.database
+        .getDb()
+        .update(pinSubmissions)
+        .set(updateSet)
+        .where(eq(pinSubmissions.id, input.submissionId));
+    }
+    return this.findSubmissionById(input.submissionId);
+  }
+
+  public async deleteSubmissionAdmin(submissionId: number): Promise<boolean> {
+    const deleted = await this.database
+      .getDb()
+      .delete(pinSubmissions)
+      .where(eq(pinSubmissions.id, submissionId))
+      .returning({ id: pinSubmissions.id });
     return deleted.length > 0;
   }
 
@@ -1000,24 +1108,39 @@ export class CommunityRepository implements ICommunityRepository {
   public async updateTip(
     tipId: number,
     userId: number,
-    content: string
+    content: string,
+    isModerator = false
   ): Promise<PinTipRecord | null> {
     const db = this.database.getDb();
+    const whereClause = isModerator
+      ? eq(pinTips.id, tipId)
+      : and(eq(pinTips.id, tipId), eq(pinTips.userId, userId));
+
     const updated = await db
       .update(pinTips)
       .set({ content })
-      .where(and(eq(pinTips.id, tipId), eq(pinTips.userId, userId)))
+      .where(whereClause)
       .returning();
 
     const row = updated[0];
     if (!row) return null;
+
+    let authorUsername: string | null = null;
+    if (row.userId) {
+      const [authorRow] = await db
+        .select({ username: users.username })
+        .from(users)
+        .where(eq(users.id, row.userId))
+        .limit(1);
+      authorUsername = authorRow?.username ?? null;
+    }
 
     return {
       id: row.id,
       pinId: row.pinId,
       content: row.content,
       votesCount: row.votesCount,
-      authorUsername: null,
+      authorUsername,
       createdAt: row.createdAt,
     };
   }

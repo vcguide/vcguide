@@ -16,3 +16,19 @@ export function canAutoApproveClient(
     permissions.includes("submissions:auto_approve")
   );
 }
+
+/**
+ * Mirrors backend moderator/admin capability for editing & deleting any catalog entry.
+ */
+export function canAdminEditClient(
+  permissions: readonly string[] | undefined,
+  moduleModeratePerm?: string
+): boolean {
+  if (!permissions || permissions.length === 0) return false;
+  return (
+    permissions.includes("*") ||
+    (moduleModeratePerm ? permissions.includes(moduleModeratePerm) : false) ||
+    permissions.includes("moderation:review") ||
+    permissions.includes("admin:ops")
+  );
+}

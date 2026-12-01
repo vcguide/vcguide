@@ -1,6 +1,13 @@
 import { CacheKeys } from "../config/CacheKeys.js";
+import {
+  DISPLAY_NAME_COOLDOWN_MS,
+  EMAIL_COOLDOWN_MS,
+  USERNAME_COOLDOWN_MS,
+  evaluateCooldown,
+} from "../domain/algorithms/AccountCooldownUtils.js";
 import { SafeUrlValidator } from "../domain/algorithms/SafeUrlValidator.js";
 import {
+  ConflictError,
   ForbiddenError,
   NotFoundError,
   RateLimitError,
@@ -154,13 +161,19 @@ export class UserAccountService implements IUserAccountService {
 
   public async updateProfile(
     userId: number,
-    input: { displayName?: string; avatarUrl?: string | null }
+    input: {
+      displayName?: string;
+      username?: string;
+      email?: string;
+      avatarUrl?: string | null;
+    }
   ): Promise<SafeUserDto> {
     const existing = await this.userRepo.findById(userId);
     if (!existing) {
       throw new NotFoundError("user.error.not_found");
     }
 
+    const now = Date.now();
     let safeAvatarUrl: string | null | undefined;
     if (input.avatarUrl !== undefined) {
       if (input.avatarUrl === null || input.avatarUrl.trim() === "") {
@@ -179,14 +192,136 @@ export class UserAccountService implements IUserAccountService {
       }
     }
 
-    const cleanName =
-      input.displayName !== undefined ? input.displayName.trim() : undefined;
+    let nextDisplayName: string | undefined;
+    let nextDisplayNameUpdatedAt: number | undefined;
+    if (input.displayName !== undefined) {
+      const cleanName = input.displayName.trim();
+      if (cleanName !== (existing.displayName ?? "")) {
+        const evalResult = evaluateCooldown(
+          existing.displayNameUpdatedAt,
+          DISPLAY_NAME_COOLDOWN_MS,
+          now
+        );
+        if (!evalResult.allowed) {
+          throw new ConflictError(
+            "user.profile.display_name_cooldown",
+            `Você poderá alterar o Nome de Exibição novamente em ${evalResult.remainingDays} dia(s).`,
+            { days: evalResult.remainingDays },
+            { nextAvailableAt: evalResult.nextAvailableAt }
+          );
+        }
+        nextDisplayName = cleanName;
+        nextDisplayNameUpdatedAt = now;
+      }
+    }
+
+    let nextUsername: string | undefined;
+    let nextUsernameUpdatedAt: number | undefined;
+    if (input.username !== undefined) {
+      const cleanHandle = input.username.trim().replace(/^@+/, "");
+      if (!/^[a-zA-Z0-9_]{3,24}$/.test(cleanHandle)) {
+        throw new ValidationError(undefined, [
+          {
+            name: "username",
+            reason:
+              "O @usuário deve ter de 3 a 24 caracteres (apenas letras, números e _).",
+          },
+        ]);
+      }
+      if (cleanHandle !== existing.username) {
+        const evalResult = evaluateCooldown(
+          existing.usernameUpdatedAt,
+          USERNAME_COOLDOWN_MS,
+          now
+        );
+        if (!evalResult.allowed) {
+          throw new ConflictError(
+            "user.profile.username_cooldown",
+            `Você poderá alterar o @usuário novamente em ${evalResult.remainingDays} dia(s).`,
+            { days: evalResult.remainingDays },
+            { nextAvailableAt: evalResult.nextAvailableAt }
+          );
+        }
+        if (cleanHandle.toLowerCase() !== existing.username.toLowerCase()) {
+          const taken = await this.userRepo.findByUsernameLower(cleanHandle);
+          if (taken && taken.id !== userId) {
+            throw new ConflictError(
+              "auth.register.username_taken",
+              "Este @usuário já está em uso."
+            );
+          }
+        }
+        nextUsername = cleanHandle;
+        nextUsernameUpdatedAt = now;
+      }
+    }
+
+    let nextEmail: string | undefined;
+    let nextEmailUpdatedAt: number | undefined;
+    if (input.email !== undefined) {
+      const cleanEmail = input.email.trim().toLowerCase();
+      if (cleanEmail !== existing.email.toLowerCase()) {
+        const evalResult = evaluateCooldown(
+          existing.emailUpdatedAt,
+          EMAIL_COOLDOWN_MS,
+          now
+        );
+        if (!evalResult.allowed) {
+          throw new ConflictError(
+            "user.profile.email_cooldown",
+            `Você poderá alterar o e-mail novamente em ${evalResult.remainingDays} dia(s).`,
+            { days: evalResult.remainingDays },
+            { nextAvailableAt: evalResult.nextAvailableAt }
+          );
+        }
+        const taken = await this.userRepo.findByEmailLower(cleanEmail);
+        if (taken && taken.id !== userId) {
+          throw new ConflictError(
+            "auth.register.email_taken",
+            "Este e-mail já está cadastrado."
+          );
+        }
+        nextEmail = cleanEmail;
+        nextEmailUpdatedAt = now;
+      }
+    }
+
     const updated = await this.userRepo.updateProfile({
       userId,
-      displayName: cleanName,
+      displayName: nextDisplayName,
+      displayNameUpdatedAt: nextDisplayNameUpdatedAt,
+      username: nextUsername,
+      usernameUpdatedAt: nextUsernameUpdatedAt,
+      email: nextEmail,
+      emailUpdatedAt: nextEmailUpdatedAt,
       avatarUrl: safeAvatarUrl,
-      updatedAt: Date.now(),
+      updatedAt: now,
     });
+
+    if (nextUsername !== undefined || nextEmail !== undefined) {
+      const activeUuids = await this.sessionRepo.listActiveUuidsByUserId(userId);
+      await Promise.all(
+        activeUuids.map(async (uuid) => {
+          const key = CacheKeys.session(uuid);
+          const cached = await this.cache.getJson<CachedSessionPayload>(key);
+          if (!cached) return;
+          const remainingTtl = Math.max(
+            60,
+            Math.floor((cached.expiresAt - now) / 1000)
+          );
+          await this.cache.setJson(
+            key,
+            {
+              ...cached,
+              username: updated.username,
+              email: updated.email,
+            } satisfies CachedSessionPayload,
+            remainingTtl
+          );
+        })
+      );
+    }
+
     const effective = await this.roleRepo.getUserEffectivePermissions(userId);
     return toSafeUserDto(updated, effective.primaryRole);
   }
@@ -256,12 +391,12 @@ export class UserAccountService implements IUserAccountService {
 
   public async deleteAccount(
     userId: number,
-    currentPassword: string
+    confirmation: { username: string; email: string; password: string }
   ): Promise<void> {
     const rate = await this.cache.checkRateLimit(
       "auth_account_delete",
       String(userId),
-      3,
+      5,
       3600
     );
     if (!rate.allowed) {
@@ -273,14 +408,18 @@ export class UserAccountService implements IUserAccountService {
       throw new NotFoundError("user.error.not_found");
     }
 
-    const valid = await this.passwordHasher.compare(
-      currentPassword,
+    const expectedHandle = confirmation.username.trim().replace(/^@+/, "").toLowerCase();
+    const expectedEmail = confirmation.email.trim().toLowerCase();
+    const handleMatches = user.username.toLowerCase() === expectedHandle;
+    const emailMatches = user.email.toLowerCase() === expectedEmail;
+    const passwordMatches = await this.passwordHasher.compare(
+      confirmation.password,
       user.passwordHash
     );
-    if (!valid) {
+    if (!handleMatches || !emailMatches || !passwordMatches) {
       throw new UnauthorizedError(
-        "auth.error.invalid_credentials",
-        "Senha atual incorreta."
+        "user.account.delete_confirmation_mismatch",
+        "Confirme corretamente seu @usuário, e-mail e senha atual para excluir a conta."
       );
     }
 
@@ -288,6 +427,7 @@ export class UserAccountService implements IUserAccountService {
     await Promise.all([
       ...sessionUuids.map((uuid) => this.cache.del(CacheKeys.session(uuid))),
       this.cache.del(CacheKeys.userChecklist(userId)),
+      this.cache.del(CacheKeys.userPersonalNotes(userId)),
     ]);
 
     await this.userRepo.deleteUserById(userId);

@@ -8,7 +8,10 @@ import {
   ChevronUp,
   Heart,
   MapPin,
+  NotebookPen,
+  Pencil,
   Plus,
+  RotateCcw,
   Route,
   Search,
   Shirt,
@@ -17,14 +20,28 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useMemo, useState } from "react";
+import {
+  AdminEntityEditorModal,
+  type AdminEditorTarget,
+} from "@/components/admin/AdminEntityEditorModal";
+import { CatalogMediaCarousel } from "@/components/common/CatalogMediaCarousel";
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
+import { PersonalNoteBox } from "@/components/common/PersonalNoteBox";
 import { OutfitBuilderModal } from "@/components/fashion/OutfitBuilderModal";
 import { useTranslation } from "@/context/TranslationContext";
 import { fashionApi } from "@/services/api/clients";
 import { ErrorMapper } from "@/services/errors/ErrorMapper";
 import { useAuthStore } from "@/store/useAuthStore";
-import { canAutoApproveClient } from "@/utils/staffPermissions";
+import {
+  buildNoteScopeKey,
+  getNoteScope,
+  usePersonalNotesStore,
+} from "@/store/usePersonalNotesStore";
+import {
+  canAdminEditClient,
+  canAutoApproveClient,
+} from "@/utils/staffPermissions";
 import type {
   FashionCharacterCode,
   FashionMetaDto,
@@ -55,15 +72,23 @@ export function OutfitsClient({
     effectivePermissions,
     "outfits:moderate"
   );
+  const canAdminEdit =
+    Boolean(token) &&
+    canAdminEditClient(effectivePermissions, "outfits:moderate");
+  const notesByKey = usePersonalNotesStore((s) => s.notesByKey);
+  const noteScope = getNoteScope(user?.id);
 
   const [query, setQuery] = useState("");
   const [character, setCharacter] = useState<"all" | FashionCharacterCode>("all");
   const [styleFilter, setStyleFilter] = useState<string>("all");
+  const [onlyWithNotes, setOnlyWithNotes] = useState(false);
   const [sort, setSort] = useState<"popular" | "recent">("popular");
   const [expandedSlug, setExpandedSlug] = useState<string | null>(
     initialOutfits[0]?.slug ?? null
   );
   const [builderOpen, setBuilderOpen] = useState(false);
+  const [adminEditTarget, setAdminEditTarget] =
+    useState<AdminEditorTarget | null>(null);
   const [feedback, setFeedback] = useState<{
     kind: "success" | "info" | "error";
     text: string;
@@ -160,6 +185,12 @@ export function OutfitsClient({
     const list = outfits.filter((o) => {
       if (character !== "all" && o.characterCode !== character) return false;
       if (styleFilter !== "all" && o.styleTag !== styleFilter) return false;
+      if (
+        onlyWithNotes &&
+        !notesByKey[buildNoteScopeKey(noteScope, "outfit", o.slug)]
+      ) {
+        return false;
+      }
       if (q) {
         const hay = `${o.titlePt} ${o.titleEn ?? ""} ${o.descriptionPt ?? ""} ${o.styleTag}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -174,7 +205,20 @@ export function OutfitsClient({
         b.votesCount - a.votesCount ||
         b.createdAt - a.createdAt
     );
-  }, [outfits, character, styleFilter, query, sort]);
+  }, [outfits, character, styleFilter, onlyWithNotes, notesByKey, noteScope, query, sort]);
+
+  const hasActiveFilters =
+    Boolean(query.trim()) ||
+    character !== "all" ||
+    styleFilter !== "all" ||
+    onlyWithNotes;
+
+  const handleClearFilters = () => {
+    setQuery("");
+    setCharacter("all");
+    setStyleFilter("all");
+    setOnlyWithNotes(false);
+  };
 
   const handleToggleVote = async (slug: string) => {
     if (!token) {
@@ -327,36 +371,80 @@ export function OutfitsClient({
             </select>
           </div>
 
-          {availableStyles.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setStyleFilter("all")}
-                className={`cursor-pointer rounded px-2.5 py-0.5 text-[11px] font-semibold transition ${styleFilter === "all"
-                    ? "bg-white/20 text-white"
-                    : "bg-white/5 text-white/60 hover:text-white"
-                  }`}
-              >
-                {t("ui.fashion.all_styles", "Todos os estilos")}
-              </button>
-              {availableStyles.map((tag) => (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {availableStyles.length > 0 && (
+              <>
                 <button
-                  key={tag}
                   type="button"
-                  onClick={() => setStyleFilter(tag)}
-                  className={`cursor-pointer rounded px-2.5 py-0.5 text-[11px] font-semibold uppercase transition ${styleFilter === tag
-                      ? "bg-pink-500/35 text-pink-200"
-                      : "bg-white/5 text-white/65 hover:text-white"
+                  onClick={() => setStyleFilter("all")}
+                  className={`cursor-pointer rounded px-2.5 py-0.5 text-[11px] font-semibold transition ${styleFilter === "all"
+                      ? "bg-white/20 text-white"
+                      : "bg-white/5 text-white/60 hover:text-white"
                     }`}
                 >
-                  {tag}
+                  {t("ui.fashion.all_styles", "Todos os estilos")}
                 </button>
-              ))}
-            </div>
-          )}
+                {availableStyles.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => setStyleFilter(tag)}
+                    className={`cursor-pointer rounded px-2.5 py-0.5 text-[11px] font-semibold uppercase transition ${styleFilter === tag
+                        ? "bg-pink-500/35 text-pink-200"
+                        : "bg-white/5 text-white/65 hover:text-white"
+                      }`}
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </>
+            )}
+
+            <button
+              type="button"
+              aria-pressed={onlyWithNotes}
+              onClick={() => setOnlyWithNotes((prev) => !prev)}
+              className={`inline-flex cursor-pointer items-center gap-1 rounded px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                onlyWithNotes
+                  ? "border border-amber-400/50 bg-amber-500/20 text-amber-200"
+                  : "border border-white/15 bg-white/5 text-white/70 hover:text-white"
+              }`}
+            >
+              <NotebookPen className="size-3" />
+              {t("ui.notes.filter_only_notes", "Com Anotação")}
+            </button>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="inline-flex cursor-pointer items-center gap-1 rounded border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] font-semibold text-white/75 hover:bg-white/15"
+              >
+                <RotateCcw className="size-3" />
+                {t("ui.common.clear_filters", "Limpar filtros")}
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Outfits Grid */}
+        {filteredOutfits.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-white/15 bg-[#141026]/65 p-8 text-center">
+            <p className="text-sm text-white/70">
+              {t("ui.fashion.empty_filtered", "Nenhum outfit encontrado com os filtros atuais.")}
+            </p>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+              >
+                <RotateCcw className="size-3.5" />
+                {t("ui.common.clear_filters", "Limpar filtros")}
+              </button>
+            )}
+          </div>
+        ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {filteredOutfits.map((outfit) => {
             const isExpanded = expandedSlug === outfit.slug;
@@ -386,13 +474,16 @@ export function OutfitsClient({
                 className="flex flex-col justify-between rounded-xl border border-white/15 bg-[#141026]/85 p-5 shadow-xl backdrop-blur-md transition hover:border-pink-400/40"
               >
                 <div>
-                  {outfit.coverImageUrl && (
-                    <div className="mb-3 overflow-hidden rounded-lg border border-white/10 bg-black/40">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={outfit.coverImageUrl}
-                        alt={title}
-                        className="h-44 w-full object-cover"
+                  {(outfit.coverImageUrl ||
+                    (outfit.imageUrls && outfit.imageUrls.length > 0) ||
+                    outfit.videoUrl) && (
+                    <div className="mb-3 overflow-hidden rounded-lg border border-white/10">
+                      <CatalogMediaCarousel
+                        title={title}
+                        primaryImageUrl={outfit.coverImageUrl}
+                        imageUrls={outfit.imageUrls}
+                        videoUrl={outfit.videoUrl}
+                        aspectClass="h-44"
                       />
                     </div>
                   )}
@@ -487,9 +578,19 @@ export function OutfitsClient({
                   </div>
                 )}
 
+                {/* Private Personal Note */}
+                <div className="mt-3">
+                  <PersonalNoteBox
+                    targetType="outfit"
+                    targetSlug={outfit.slug}
+                    targetTitle={title}
+                    compact
+                  />
+                </div>
+
                 {/* Action Footer */}
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => void handleToggleVote(outfit.slug)}
@@ -531,6 +632,19 @@ export function OutfitsClient({
                         </>
                       )}
                     </button>
+
+                    {canAdminEdit && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAdminEditTarget({ kind: "outfit", data: outfit })
+                        }
+                        className="inline-flex cursor-pointer items-center gap-1 rounded border border-amber-400/35 bg-amber-500/15 px-2.5 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
+                      >
+                        <Pencil className="size-3" />
+                        {t("ui.common.edit", "Editar")}
+                      </button>
+                    )}
                   </div>
 
                   <Link
@@ -545,6 +659,7 @@ export function OutfitsClient({
             );
           })}
         </div>
+        )}
       </main>
 
       {token && (
@@ -567,6 +682,21 @@ export function OutfitsClient({
           onNotify={(kind, text) => setFeedback({ kind, text })}
         />
       )}
+
+      <AdminEntityEditorModal
+        target={adminEditTarget}
+        token={token}
+        onClose={() => setAdminEditTarget(null)}
+        onSaved={async () => {
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["outfits-catalog"] }),
+            queryClient.invalidateQueries({ queryKey: ["fashion-items-approved"] }),
+          ]);
+        }}
+        onNotify={(kind, text) =>
+          setFeedback({ kind: kind === "err" ? "error" : "success", text })
+        }
+      />
 
       <GtaFooter />
     </div>
