@@ -563,6 +563,10 @@ export const apiRequestLogs = pgTable(
     }),
     ip: varchar("ip", { length: 45 }),
     countryCode: varchar("country_code", { length: 8 }),
+    userAgentCategory: varchar("user_agent_category", { length: 32 })
+      .notNull()
+      .default("human"),
+    botName: varchar("bot_name", { length: 64 }),
     createdAt: bigint("created_at", { mode: "number" })
       .notNull()
       .default(epochMsNowDefault),

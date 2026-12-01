@@ -42,8 +42,8 @@ jobs:
       - name: Validar Assets & Compilar Front-End
         working-directory: frontend
         env:
-          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'https://gta6maps.198.89.99.42.sslip.io' }}
-          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://gta6maps.198.89.99.42.sslip.io' }}
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'https://vcguide.com.br' }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://vcguide.com.br' }}
           NEXT_TELEMETRY_DISABLED: "1"
         run: |
           npm ci
@@ -127,8 +127,8 @@ jobs:
 
       - name: Subir 6 Containers no Docker (Nginx, Frontend, Backend, Postgres, Redis, Grafana) e SSL HTTPS
         env:
-          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'https://gta6maps.198.89.99.42.sslip.io' }}
-          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://gta6maps.198.89.99.42.sslip.io' }}
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'https://vcguide.com.br' }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://vcguide.com.br' }}
         run: |
           ssh vps << ENDSSH
             set -e
@@ -178,6 +178,14 @@ jobs:
             if [ -z "\$CUR_GF_DB_PASS" ] || [ "\$CUR_GF_DB_PASS" = "gta6maps_change_this_grafana_ro_password" ]; then
               upsert_env "GRAFANA_DB_PASSWORD" "\$(openssl rand -hex 24)"
             fi
+            upsert_env "NEXT_PUBLIC_APP_URL" "${NEXT_PUBLIC_APP_URL}"
+            upsert_env "NEXT_PUBLIC_API_URL" "${NEXT_PUBLIC_API_URL}"
+            CUR_CORS=\$(grep -E '^CORS_ORIGIN=' .env | head -n1 | cut -d= -f2- || true)
+            if [ -z "\$CUR_CORS" ] || ! echo "\$CUR_CORS" | grep -q "vcguide.com.br"; then
+              upsert_env "CORS_ORIGIN" "https://vcguide.com.br,https://www.vcguide.com.br,http://localhost:3000,http://localhost:3400"
+            fi
+            upsert_env "GRAFANA_ROOT_URL" "https://grafana.vcguide.com.br"
+            upsert_env "TRUST_PROXY" "2"
 
             set -a
             . ./.env
@@ -265,33 +273,48 @@ jobs:
             curl -fsS "http://127.0.0.1:3400/api/health"
             echo ""
 
-            # Configurar Nginx do Host (preservando SSL Certbot existente) para https://gta6maps.198.89.99.42.sslip.io
+            # Configurar Nginx do Host (vcguide.com.br, grafana.vcguide.com.br e tela de migração dos domínios antigos)
             if [ -d /etc/nginx/sites-available ]; then
-              if [ ! -f /etc/nginx/sites-available/gta6maps ]; then
-                cp /opt/gta6maps/infra/nginx/host-gta6maps.conf /etc/nginx/sites-available/gta6maps
-              elif ! grep -q "client_max_body_size" /etc/nginx/sites-available/gta6maps; then
-                sed -i '/server_name/a \    client_max_body_size 15M;' /etc/nginx/sites-available/gta6maps
+              mkdir -p /var/www/vcguide-legacy
+              cp /opt/gta6maps/infra/nginx/legacy-domain-notice.html /var/www/vcguide-legacy/legacy-domain-notice.html
+              chmod 644 /var/www/vcguide-legacy/legacy-domain-notice.html
+
+              if [ ! -f /etc/nginx/sites-available/vcguide.com.br.conf ]; then
+                cp /opt/gta6maps/infra/nginx/host-vcguide.conf /etc/nginx/sites-available/vcguide.com.br.conf
               fi
-              ln -sf /etc/nginx/sites-available/gta6maps /etc/nginx/sites-enabled/gta6maps
+              if [ ! -f /etc/nginx/sites-available/grafana.vcguide.com.br.conf ]; then
+                cp /opt/gta6maps/infra/nginx/host-grafana.vcguide.com.br.conf /etc/nginx/sites-available/grafana.vcguide.com.br.conf
+              fi
+              if [ ! -f /etc/nginx/sites-available/vcguide-legacy-domains.conf ]; then
+                cp /opt/gta6maps/infra/nginx/host-legacy-domains.conf /etc/nginx/sites-available/vcguide-legacy-domains.conf
+              fi
+
+              ln -sf /etc/nginx/sites-available/vcguide.com.br.conf /etc/nginx/sites-enabled/vcguide.com.br.conf
+              ln -sf /etc/nginx/sites-available/grafana.vcguide.com.br.conf /etc/nginx/sites-enabled/grafana.vcguide.com.br.conf
+              ln -sf /etc/nginx/sites-available/vcguide-legacy-domains.conf /etc/nginx/sites-enabled/vcguide-legacy-domains.conf
+
+              rm -f /etc/nginx/sites-enabled/gta6maps /etc/nginx/sites-enabled/grafana.gta6maps \
+                    /etc/nginx/sites-enabled/host-gta6maps.conf /etc/nginx/sites-enabled/host-grafana.gta6maps.conf || true
+
               nginx -t && systemctl reload nginx
 
-              if [ ! -f /etc/letsencrypt/live/gta6maps.198.89.99.42.sslip.io/fullchain.pem ]; then
-                if ! command -v certbot >/dev/null 2>&1; then
-                  apt-get update -qq && apt-get install -y -qq certbot python3-certbot-nginx
+              if ! command -v certbot >/dev/null 2>&1; then
+                apt-get update -qq && apt-get install -y -qq certbot python3-certbot-nginx || true
+              fi
+
+              if command -v certbot >/dev/null 2>&1; then
+                if [ ! -f /etc/letsencrypt/live/vcguide.com.br/fullchain.pem ]; then
+                  certbot --nginx -d vcguide.com.br -d www.vcguide.com.br --non-interactive --agree-tos --register-unsafely-without-email --redirect --hsts || true
                 fi
-                certbot --nginx -d gta6maps.198.89.99.42.sslip.io --non-interactive --agree-tos --register-unsafely-without-email --redirect || true
-                nginx -t && systemctl reload nginx
-              fi
-
-              # Configurar Nginx do Host + SSL Let's Encrypt para https://grafana.gta6maps.198.89.99.42.sslip.io
-              if [ ! -f /etc/nginx/sites-available/grafana.gta6maps ]; then
-                cp /opt/gta6maps/infra/nginx/host-grafana.gta6maps.conf /etc/nginx/sites-available/grafana.gta6maps
-              fi
-              ln -sf /etc/nginx/sites-available/grafana.gta6maps /etc/nginx/sites-enabled/grafana.gta6maps
-              nginx -t && systemctl reload nginx
-
-              if [ ! -f /etc/letsencrypt/live/grafana.gta6maps.198.89.99.42.sslip.io/fullchain.pem ]; then
-                certbot --nginx -d grafana.gta6maps.198.89.99.42.sslip.io --non-interactive --agree-tos --register-unsafely-without-email --redirect || true
+                if [ ! -f /etc/letsencrypt/live/grafana.vcguide.com.br/fullchain.pem ]; then
+                  certbot --nginx -d grafana.vcguide.com.br --non-interactive --agree-tos --register-unsafely-without-email --redirect --hsts || true
+                fi
+                if [ ! -f /etc/letsencrypt/live/gta6maps.198.89.99.42.sslip.io/fullchain.pem ]; then
+                  certbot --nginx -d gta6maps.198.89.99.42.sslip.io --non-interactive --agree-tos --register-unsafely-without-email --redirect || true
+                fi
+                if [ ! -f /etc/letsencrypt/live/grafana.gta6maps.198.89.99.42.sslip.io/fullchain.pem ]; then
+                  certbot --nginx -d grafana.gta6maps.198.89.99.42.sslip.io --non-interactive --agree-tos --register-unsafely-without-email --redirect || true
+                fi
                 nginx -t && systemctl reload nginx
               fi
             fi

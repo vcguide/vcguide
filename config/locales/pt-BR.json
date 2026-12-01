@@ -550,5 +550,7 @@
   "ui.auth.show_password": "Mostrar senha",
   "ui.auth.hide_password": "Ocultar senha",
   "ui.auth.passwords_match": "As senhas coincidem",
-  "ui.auth.passwords_mismatch": "As senhas não coincidem"
+  "ui.auth.passwords_mismatch": "As senhas não coincidem",
+  "auth.error.bot_detected": "Solicitação bloqueada pela proteção anti-bot. Tente novamente em um navegador válido.",
+  "auth.error.turnstile_required": "Complete a verificação anti-bot antes de continuar."
 }

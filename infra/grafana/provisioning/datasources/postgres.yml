@@ -1,7 +1,7 @@
 apiVersion: 1
 
 datasources:
-  - name: GTA6Maps Postgres
+  - name: VC Guide Postgres
     uid: gta6maps-pg
     type: grafana-postgresql-datasource
     access: proxy

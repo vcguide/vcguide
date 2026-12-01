@@ -34,6 +34,7 @@ const EnvSchema = z
     JWT_SECRET: z.string().min(16).default(DEV_DEFAULT_JWT_SECRET),
     JWT_EXPIRES_HOURS_DEFAULT: z.coerce.number().int().positive().default(24),
     JWT_EXPIRES_HOURS_FAST: z.coerce.number().int().positive().default(24 * 30),
+    TURNSTILE_SECRET_KEY: z.string().default(""),
   })
   .superRefine((val, ctx) => {
     if (val.NODE_ENV === "production") {

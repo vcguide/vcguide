@@ -7,6 +7,7 @@ import type {
   ISessionService,
   ITranslationService,
 } from "../../../domain/interfaces/index.js";
+import type { AntiBotGuard } from "../../../infrastructure/security/AntiBotGuard.js";
 import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
 import { ClientMetadataParser } from "../helpers/ClientMetadataParser.js";
 import {
@@ -33,6 +34,8 @@ export const RegisterBodySchema = z
     displayName: z.string().trim().min(1).max(100).optional(),
     preferredLanguage: z.string().trim().min(2).max(10).optional(),
     fastLogin: z.boolean().optional(),
+    website: z.string().max(200).optional(),
+    turnstileToken: z.string().max(2048).optional(),
     version: z.string().trim().max(32).optional(),
     platform: z
       .enum(["web_desktop", "web_mobile", "ios", "android", "api"])
@@ -52,6 +55,8 @@ export const LoginBodySchema = z.object({
   login: z.string().trim().min(1).max(255),
   password: z.string().min(1).max(128),
   fastLogin: z.boolean().optional(),
+  website: z.string().max(200).optional(),
+  turnstileToken: z.string().max(2048).optional(),
   version: z.string().trim().max(32).optional(),
   platform: z
     .enum(["web_desktop", "web_mobile", "ios", "android", "api"])
@@ -69,19 +74,22 @@ export class AuthController {
   private readonly translator: ITranslationService;
   private readonly messages: IMessageResponseBuilder;
   private readonly defaultVersion: string;
+  private readonly antiBotGuard?: AntiBotGuard;
 
   constructor(
     authService: IAuthService,
     sessionService: ISessionService,
     translator: ITranslationService,
     defaultVersion: string,
-    messages?: IMessageResponseBuilder
+    messages?: IMessageResponseBuilder,
+    antiBotGuard?: AntiBotGuard
   ) {
     this.authService = authService;
     this.sessionService = sessionService;
     this.translator = translator;
     this.messages = messages ?? new MessageResponseBuilder(translator);
     this.defaultVersion = defaultVersion;
+    this.antiBotGuard = antiBotGuard;
   }
 
   public register = async (request: FastifyRequest, reply: FastifyReply) => {
@@ -92,6 +100,13 @@ export class AuthController {
       this.translator,
       lang
     );
+
+    await this.antiBotGuard?.verifySubmissionOrAuth({
+      scope: "auth_register",
+      ip: request.ip,
+      honeypot: body.website,
+      turnstileToken: body.turnstileToken,
+    });
 
     const meta = ClientMetadataParser.extractClientMeta(
       request,
@@ -131,13 +146,28 @@ export class AuthController {
       lang
     );
 
+    await this.antiBotGuard?.verifySubmissionOrAuth({
+      scope: "auth_login",
+      ip: request.ip,
+      honeypot: body.website,
+      turnstileToken: body.turnstileToken,
+    });
+
     const meta = ClientMetadataParser.extractClientMeta(
       request,
       this.defaultVersion,
       body.version,
       body.platform
     );
-    const result = await this.authService.login(body, meta);
+
+    let result;
+    try {
+      result = await this.authService.login(body, meta);
+      await this.antiBotGuard?.clearAuthFailures("auth_login", request.ip);
+    } catch (err) {
+      await this.antiBotGuard?.recordAuthFailure("auth_login", request.ip);
+      throw err;
+    }
 
     return reply.code(200).send(
       this.messages.build({

@@ -119,6 +119,35 @@
           "rawSql": "SELECT to_timestamp(created_at / 1000.0) AS \"Data/Hora\", device_type AS \"Dispositivo\", page_path AS \"Página\", COALESCE(metadata->>'message', '-') AS \"Erro JS\" FROM analytics_events WHERE event_type = 'js_error' ORDER BY created_at DESC LIMIT 20;"
         }
       ]
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Latência p99 (ms - 24h)",
+      "description": "99% das requisições da API responderam abaixo deste tempo.",
+      "gridPos": { "x": 0, "y": 21, "w": 6, "h": 5 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "unit": "ms", "color": { "mode": "fixed", "fixedColor": "orange" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(ROUND(PERCENTILE_CONT(0.99) WITHIN GROUP (ORDER BY latency_ms))::int, 0) AS \"p99 (ms)\" FROM api_request_logs WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Distribuição de Status HTTP (24h)",
+      "description": "Visão consolidada de respostas 2xx, 3xx, 4xx, 429 (Rate Limit) e 5xx.",
+      "gridPos": { "x": 6, "y": 21, "w": 18, "h": 5 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT CASE WHEN status_code BETWEEN 200 AND 299 THEN '2xx Sucesso' WHEN status_code BETWEEN 300 AND 399 THEN '3xx Redirecionamento' WHEN status_code = 429 THEN '429 Rate Limit / Anti-Bot' WHEN status_code = 403 THEN '403 Bloqueado / Sem Permissão' WHEN status_code BETWEEN 400 AND 499 THEN '4xx Erro Cliente' ELSE '5xx Erro Servidor' END AS \"Faixa HTTP\", COUNT(*) AS \"Requisições\", ROUND(AVG(latency_ms))::int AS \"Latência Média (ms)\" FROM api_request_logs WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint GROUP BY 1 ORDER BY \"Requisições\" DESC;"
+        }
+      ]
     }
   ]
 }

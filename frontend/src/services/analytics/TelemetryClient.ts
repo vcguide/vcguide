@@ -31,6 +31,14 @@ export interface TelemetryEventPayload {
     | "easter_egg_step_toggled"
     | "easter_egg_submitted"
     | "spoiler_revealed"
+    | "legacy_domain_visit"
+    | "personal_note_saved"
+    | "cheat_copied"
+    | "outfit_voted"
+    | "outfit_saved"
+    | "security_bot_blocked"
+    | "security_rate_limited"
+    | "crawler_hit"
     | "js_error";
   categorySlug?: string | null;
   regionSlug?: string | null;

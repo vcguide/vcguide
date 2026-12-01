@@ -28,7 +28,7 @@
       "id": 2,
       "type": "stat",
       "title": "Contas Cadastradas (Total)",
-      "description": "Total de jogadores que criaram conta no GTA6 Maps.",
+      "description": "Total de jogadores que criaram conta no VC Guide.",
       "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" } } },
@@ -113,13 +113,97 @@
       "id": 7,
       "type": "timeseries",
       "title": "Atividade no Site por Hora (Últimas 24h)",
-      "description": "Evolução horária de acessos, cliques em locais e rotas criadas.",
+      "description": "Evolução horária de acessos, buscas, cliques em locais, rotas, outfits, garagem e notas pessoais.",
       "gridPos": { "x": 0, "y": 13, "w": 24, "h": 8 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "targets": [
         {
           "format": "time_series",
-          "rawSql": "SELECT date_trunc('hour', to_timestamp(created_at / 1000.0)) AS time, CASE event_type WHEN 'page_view' THEN 'Acessos ao Mapa' WHEN 'pin_view' THEN 'Cliques em Locais' WHEN 'route_started' THEN 'Rotas Iniciadas' WHEN 'route_completed' THEN 'Rotas Concluídas' WHEN 'auth_login' THEN 'Logins' WHEN 'auth_register' THEN 'Novos Cadastros' ELSE event_type END AS metric, COUNT(*) AS value FROM analytics_events WHERE event_type <> 'heartbeat' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint GROUP BY 1, 2 ORDER BY 1;"
+          "rawSql": "SELECT date_trunc('hour', to_timestamp(created_at / 1000.0)) AS time, CASE event_type WHEN 'page_view' THEN 'Acessos de Páginas' WHEN 'legacy_domain_visit' THEN 'Vindos de Domínios Antigos' WHEN 'pin_view' THEN 'Cliques em Locais' WHEN 'search_query' THEN 'Buscas Realizadas' WHEN 'route_started' THEN 'Rotas Iniciadas' WHEN 'route_completed' THEN 'Rotas Concluídas' WHEN 'outfit_created' THEN 'Outfits Criados' WHEN 'outfit_voted' THEN 'Votos em Outfits' WHEN 'outfit_saved' THEN 'Outfits Salvos' WHEN 'vehicle_garage_toggled' THEN 'Veículos na Garagem' WHEN 'easter_egg_step_toggled' THEN 'Passos Easter Eggs' WHEN 'personal_note_saved' THEN 'Anotações Pessoais' WHEN 'cheat_copied' THEN 'Códigos Copiados' WHEN 'auth_login' THEN 'Logins' WHEN 'auth_register' THEN 'Novos Cadastros' ELSE event_type END AS metric, COUNT(*) AS value FROM analytics_events WHERE event_type <> 'heartbeat' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint GROUP BY 1, 2 ORDER BY 1;"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Outfits Publicados",
+      "description": "Total de looks da comunidade aprovados no catálogo VC Guide.",
+      "gridPos": { "x": 0, "y": 21, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS value FROM outfits WHERE status = 'approved';"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Veículos na Garagem",
+      "description": "Veículos marcados pelos jogadores em suas garagens pessoais.",
+      "gridPos": { "x": 6, "y": 21, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS value FROM user_garage_vehicles;"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Etapas Easter Eggs Marcadas",
+      "description": "Passos de segredos e mistérios concluídos pelos usuários.",
+      "gridPos": { "x": 12, "y": 21, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS value FROM user_easter_egg_progress;"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Anotações Pessoais Salvas",
+      "description": "Notas privadas salvas por usuários em pins, outfits, veículos e easter eggs.",
+      "gridPos": { "x": 18, "y": 21, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS value FROM user_personal_notes;"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Páginas Mais Visitadas (Últimos 7d)",
+      "description": "Rotas do VC Guide mais acessadas pelos visitantes com consentimento.",
+      "gridPos": { "x": 0, "y": 25, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(NULLIF(page_path, ''), '/') AS pagina, COUNT(*) AS visualizacoes, COUNT(DISTINCT COALESCE(session_hash, user_id::text)) AS sessoes FROM analytics_events WHERE event_type IN ('page_view', 'legacy_domain_visit') AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY 1 ORDER BY visualizacoes DESC LIMIT 20;"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "table",
+      "title": "Origens de Tráfego / Referrers (Últimos 7d)",
+      "description": "Sites de origem, buscadores, redes sociais (X) e migração de domínios antigos.",
+      "gridPos": { "x": 12, "y": 25, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(NULLIF(metadata->>'referrerHost', ''), 'direto') AS origem, COALESCE(NULLIF(metadata->>'utmSource', ''), '-') AS utm_source, COUNT(*) AS visitas FROM analytics_events WHERE event_type IN ('page_view', 'legacy_domain_visit') AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY 1, 2 ORDER BY visitas DESC LIMIT 20;"
         }
       ]
     }

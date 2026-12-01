@@ -8,24 +8,47 @@ export default function robots(): MetadataRoute.Robots {
     "https://vcguide.com.br"
   ).replace(/\/+$/, "");
 
-  const disallowPaths = ["/admin", "/api/"];
+  const disallowPaths = ["/admin", "/api/", "/v1/admin/"];
 
   return {
     rules: [
       {
         userAgent: [
           "Googlebot",
+          "Googlebot-Image",
           "Bingbot",
+          "Applebot",
+          "DuckDuckBot",
+          "Yandex",
+          "Twitterbot",
+          "facebookexternalhit",
+          "WhatsApp",
+          "Discordbot",
+          "LinkedInBot",
+          "TelegramBot",
+          "Slackbot",
           "GPTBot",
           "OAI-SearchBot",
           "ChatGPT-User",
           "ClaudeBot",
           "PerplexityBot",
           "Google-Extended",
-          "Applebot",
         ],
         allow: "/",
         disallow: disallowPaths,
+      },
+      {
+        userAgent: [
+          "AhrefsBot",
+          "SemrushBot",
+          "MJ12bot",
+          "DotBot",
+          "BLEXBot",
+          "Bytespider",
+          "PetalBot",
+          "DataForSeoBot",
+        ],
+        disallow: "/",
       },
       {
         userAgent: "*",

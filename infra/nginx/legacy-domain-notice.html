@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, follow" />
+  <meta name="theme-color" content="#120D24" />
+  <link rel="canonical" href="https://vcguide.com.br/" />
+  <link rel="icon" type="image/svg+xml" href="https://vcguide.com.br/assets/brand/favicon.svg" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="VC Guide mudou de endereço — Acesse https://vcguide.com.br" />
+  <meta property="og:description" content="Nosso mapa interativo de GTA 6, outfits, veículos e Easter Eggs agora está em https://vcguide.com.br. Siga também @vcguidemaps no X." />
+  <meta property="og:url" content="https://vcguide.com.br/" />
+  <meta property="og:image" content="https://vcguide.com.br/assets/brand/og-default.png" />
+  <title>Endereço Atualizado — Agora somos VC Guide (vcguide.com.br)</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-deep: #120d24;
+      --bg-mid: #271a52;
+      --bg-surface: rgba(20, 16, 38, 0.88);
+      --border-soft: rgba(255, 255, 255, 0.16);
+      --neon-pink: #ec4899;
+      --neon-purple: #a855f7;
+      --neon-cyan: #06b6d4;
+      --text-main: #ffffff;
+      --text-muted: rgba(255, 255, 255, 0.72);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: var(--text-main);
+      background: radial-gradient(circle at top right, rgba(236, 72, 153, 0.2), transparent 45%),
+                  radial-gradient(circle at bottom left, rgba(6, 182, 212, 0.18), transparent 45%),
+                  linear-gradient(155deg, var(--bg-deep) 0%, var(--bg-mid) 55%, #160f30 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 620px;
+      border-radius: 18px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-surface);
+      backdrop-filter: blur(18px);
+      padding: 36px 28px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+      text-align: center;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(236, 72, 153, 0.45);
+      background: rgba(236, 72, 153, 0.12);
+      color: #f9a8d4;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+    .logo-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .logo-title {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #ffffff 0%, #f5d0fe 60%, #67e8f9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    h1 {
+      font-size: clamp(22px, 4vw, 30px);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 14px;
+    }
+    p {
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+    .domain-pill {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 16px;
+      font-weight: 800;
+      color: #67e8f9;
+      background: rgba(6, 182, 212, 0.12);
+      border: 1px solid rgba(6, 182, 212, 0.45);
+      border-radius: 10px;
+      padding: 10px 18px;
+      margin-bottom: 24px;
+      word-break: break-all;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 22px;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 24px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: #120d24;
+      background: linear-gradient(90deg, #ffffff 0%, #a5f3fc 100%);
+      box-shadow: 0 10px 30px rgba(6, 182, 212, 0.3);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-x {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 22px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.08);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-x:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(236, 72, 153, 0.6);
+    }
+    .hint {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.5);
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="badge">Aviso de Novo Domínio • VC Guide</div>
+
+    <div class="logo-wrap">
+      <svg width="42" height="42" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="vcg-b" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#EC4899"/>
+            <stop offset="50%" stop-color="#A855F7"/>
+            <stop offset="100%" stop-color="#06B6D4"/>
+          </linearGradient>
+        </defs>
+        <rect x="3" y="3" width="58" height="58" rx="14" fill="#120D24" stroke="url(#vcg-b)" stroke-width="4"/>
+        <path d="M12 49L25 38L32 31" stroke="#06B6D4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M32 10L48 44L32 36.5L16 44L32 10Z" fill="#FFFFFF"/>
+        <circle cx="32" cy="27" r="3" fill="#EC4899"/>
+      </svg>
+      <span class="logo-title">VC Guide</span>
+    </div>
+
+    <h1>Este endereço antigo foi descontinuado e agora estamos em casa nova!</h1>
+
+    <p>
+      O projeto evoluiu para <strong>VC Guide (VCG)</strong>. Todos os nossos mapas de Leonida e Vice City, rotas GPS, outfits das lojas, garagem de veículos, Easter Eggs e códigos continuam ativos no nosso domínio oficial em HTTPS:
+    </p>
+
+    <div class="domain-pill">https://vcguide.com.br</div>
+
+    <div class="actions">
+      <a id="vcg-explore-link" class="btn-primary" href="https://vcguide.com.br/?utm_source=legacy_domain&utm_medium=migration_notice">
+        Entrar e Explorar vcguide.com.br &rarr;
+      </a>
+      <a class="btn-x" href="https://x.com/vcguidemaps" target="_blank" rel="noopener noreferrer">
+        <span aria-hidden="true">&#120143;</span>
+        <span>Seguir @vcguidemaps no X</span>
+      </a>
+    </div>
+
+    <p class="hint">
+      Salve <strong>https://vcguide.com.br</strong> nos seus favoritos e acompanhe novidades em tempo real no X <strong>@vcguidemaps</strong>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      var link = document.getElementById("vcg-explore-link");
+      if (!link) return;
+      var path = window.location.pathname || "/";
+      var blocked = path.indexOf("/admin") === 0 || path.indexOf("/api") === 0 || path.indexOf("/v1") === 0;
+      var targetPath = blocked ? "/" : path;
+      link.href = "https://vcguide.com.br" + targetPath + "?utm_source=legacy_domain&utm_medium=migration_notice";
+    })();
+  </script>
+</body>
+</html>

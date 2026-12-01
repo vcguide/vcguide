@@ -31,8 +31,8 @@ jobs:
       - name: Validar & Compilar Front-End
         working-directory: frontend
         env:
-          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'https://gta6maps.198.89.99.42.sslip.io' }}
-          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://gta6maps.198.89.99.42.sslip.io' }}
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'https://vcguide.com.br' }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://vcguide.com.br' }}
           NEXT_TELEMETRY_DISABLED: "1"
         run: |
           npm ci
@@ -104,8 +104,8 @@ jobs:
 
       - name: Atualizar Apenas Container do Front-End (Sem Reiniciar Back-End)
         env:
-          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'https://gta6maps.198.89.99.42.sslip.io' }}
-          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://gta6maps.198.89.99.42.sslip.io' }}
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'https://vcguide.com.br' }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://vcguide.com.br' }}
         run: |
           ssh vps << ENDSSH
             set -e

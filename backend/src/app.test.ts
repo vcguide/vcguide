@@ -1046,6 +1046,19 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     });
     expect(matchRes.statusCode).toBe(201);
 
+    const botTrapRes = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/register",
+      payload: {
+        username: "bot_trap_user",
+        email: "bot_trap@example.com",
+        password: "StrongPassword123!",
+        passwordConfirmation: "StrongPassword123!",
+        website: "https://spam-bot.invalid",
+      },
+    });
+    expect(botTrapRes.statusCode).toBe(403);
+
     await app.close();
   });
 });

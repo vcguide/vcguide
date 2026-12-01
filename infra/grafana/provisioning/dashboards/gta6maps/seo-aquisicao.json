@@ -1,0 +1,157 @@
+{
+  "uid": "vcguide-seo-aquisicao",
+  "title": "5. SEO, Buscadores & Aquisição de Tráfego",
+  "description": "Monitoramento de indexação (Googlebot, Bingbot, IA e redes sociais), origens de tráfego (Google, X @vcguidemaps, domínios antigos), páginas acessadas e navegadores.",
+  "tags": ["vcguide", "gta6maps", "seo", "trafego"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-7d", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Visitas de Buscadores (Google/Bing - 7d)",
+      "description": "Total de varreduras realizadas por robôs de mecanismos de busca nos últimos 7 dias.",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "green" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Buscadores\" FROM api_request_logs WHERE user_agent_category = 'search_crawler' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Prévias em Redes Sociais (7d)",
+      "description": "Rastreamentos por WhatsApp, X/Twitter, Discord, Facebook, LinkedIn e Telegram.",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "super-light-blue" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Redes Sociais\" FROM api_request_logs WHERE user_agent_category = 'social_preview' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Buscadores de IA (GPT/Claude/Perplexity - 7d)",
+      "description": "Consultas realizadas por mecanismos de resposta e busca baseados em IA.",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"IA Crawlers\" FROM api_request_logs WHERE user_agent_category = 'ai_crawler' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Migrados de Domínios Antigos (7d)",
+      "description": "Jogadores que clicaram para explorar https://vcguide.com.br a partir da tela de aviso nos domínios antigos.",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "orange" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(DISTINCT session_key) AS \"Migrados\" FROM analytics_events WHERE (event_type = 'legacy_domain_visit' OR metadata->>'utmSource' = 'legacy_domain') AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Aparições em Buscadores & Redes Sociais por Hora (7 dias)",
+      "description": "Evolução horária de acessos de crawlers de SEO, IA e cartões de compartilhamento.",
+      "gridPos": { "x": 0, "y": 4, "w": 24, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "time_series",
+          "rawSql": "SELECT date_trunc('hour', to_timestamp(created_at / 1000.0)) AS time, COALESCE(bot_name, user_agent_category) AS metric, COUNT(*) AS value FROM api_request_logs WHERE user_agent_category IN ('search_crawler', 'social_preview', 'ai_crawler') AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY 1, 2 ORDER BY 1 ASC;"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "De Onde os Visitantes Vêm (Origem / Referrer / UTM - 7d)",
+      "description": "Principais sites de origem, buscas orgânicas, redes sociais (X @vcguidemaps) e links de campanha.",
+      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(NULLIF(metadata->>'referrerHost', ''), 'direct') AS \"Origem\", COALESCE(NULLIF(metadata->>'utmSource', ''), '-') AS \"UTM Source\", COUNT(*) AS \"Visualizações\", COUNT(DISTINCT session_key) AS \"Sessões Únicas\" FROM analytics_events WHERE event_type = 'page_view' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY 1, 2 ORDER BY \"Sessões Únicas\" DESC LIMIT 20;"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Páginas Mais Acessadas do VC Guide (7d)",
+      "description": "Ranking das rotas que os usuários abrem e permanecem navegando.",
+      "gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(NULLIF(page_path, ''), '/') AS \"Página\", COUNT(*) AS \"Visualizações\", COUNT(DISTINCT session_key) AS \"Visitantes Únicos\", COUNT(DISTINCT user_id) AS \"Logados\" FROM analytics_events WHERE event_type = 'page_view' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY 1 ORDER BY \"Visualizações\" DESC LIMIT 20;"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "piechart",
+      "title": "Navegadores Mais Usados (7d)",
+      "description": "Compatibilidade em Chrome, Safari, Edge, Firefox e outros navegadores.",
+      "gridPos": { "x": 0, "y": 20, "w": 8, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(NULLIF(metadata->>'browser', ''), 'Outro') AS \"Navegador\", COUNT(DISTINCT session_key) AS \"Sessões\" FROM analytics_events WHERE event_type = 'page_view' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY 1;"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "piechart",
+      "title": "Sistemas Operacionais (7d)",
+      "description": "Distribuição entre iOS, Android, Windows, macOS e Linux.",
+      "gridPos": { "x": 8, "y": 20, "w": 8, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(NULLIF(metadata->>'os', ''), 'Outro') AS \"Sistema\", COUNT(DISTINCT session_key) AS \"Sessões\" FROM analytics_events WHERE event_type = 'page_view' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY 1;"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Rotas Mais Rastreadas por Robôs SEO (7d)",
+      "description": "Endpoints mais consultados pelo Googlebot, Bingbot e redes sociais.",
+      "gridPos": { "x": 16, "y": 20, "w": 8, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(bot_name, user_agent_category) AS \"Robô\", route AS \"Rota\", COUNT(*) AS \"Hits\", ROUND(AVG(latency_ms))::int AS \"Latência Média (ms)\" FROM api_request_logs WHERE user_agent_category IN ('search_crawler', 'social_preview', 'ai_crawler') AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY 1, 2 ORDER BY \"Hits\" DESC LIMIT 20;"
+        }
+      ]
+    }
+  ]
+}

@@ -50,6 +50,13 @@ export interface AppConfigDto {
     secondaryCtaLabel: string;
     highlights: HighlightConfigItem[];
   };
+  social?: {
+    discordInviteUrl: string;
+    youtubeUrl: string;
+    instagramUrl: string;
+    xUrl?: string;
+    xHandle?: string;
+  };
 }
 
 export interface AssetIconEntryDto {

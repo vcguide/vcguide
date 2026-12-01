@@ -10,6 +10,7 @@ services:
       - "127.0.0.1:8810:80"
     volumes:
       - ./infra/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./infra/nginx/legacy-domain-notice.html:/usr/share/nginx/html/legacy-domain-notice.html:ro
     depends_on:
       frontend:
         condition: service_healthy
@@ -37,8 +38,11 @@ services:
       context: .
       dockerfile: frontend/Dockerfile
       args:
-        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://gta6maps.198.89.99.42.sslip.io}
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://gta6maps.198.89.99.42.sslip.io}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://vcguide.com.br}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://vcguide.com.br}
+        NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: ${NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION:-}
+        NEXT_PUBLIC_BING_SITE_VERIFICATION: ${NEXT_PUBLIC_BING_SITE_VERIFICATION:-}
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
     container_name: gta6maps-frontend
     restart: unless-stopped
     ports:
@@ -49,8 +53,9 @@ services:
       HOSTNAME: "0.0.0.0"
       CONFIG_DIR: /app/config
       GTADB_ASSETS_DIR: /app/gtadb-assets
-      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://gta6maps.198.89.99.42.sslip.io}
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://gta6maps.198.89.99.42.sslip.io}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://vcguide.com.br}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://vcguide.com.br}
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
       INTERNAL_API_URL: ${INTERNAL_API_URL:-http://backend:3001}
     volumes:
       - ./config:/app/config:ro
@@ -89,9 +94,11 @@ services:
       AUTO_MIGRATE: ${AUTO_MIGRATE:-true}
       PRUNE_REMOVED_SEEDS: ${PRUNE_REMOVED_SEEDS:-false}
       ENABLE_SWAGGER: ${ENABLE_SWAGGER:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-2}
       OWNER_USERNAMES: ${OWNER_USERNAMES:-}
       CONFIG_DIR: /app/config
-      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3400,https://gta6maps.198.89.99.42.sslip.io}
+      CORS_ORIGIN: ${CORS_ORIGIN:-https://vcguide.com.br,http://localhost:3400}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       DATABASE_URL: postgresql://${POSTGRES_USER:-gta6maps}:${POSTGRES_PASSWORD:-gta6maps_dev}@postgres:5432/${POSTGRES_DB:-gta6maps_db}
       REDIS_URL: redis://:${REDIS_PASSWORD:-gta6maps_redis_dev}@redis:6379
       JWT_SECRET: ${JWT_SECRET:-gta6maps_dev_secret_change_in_production_32chars_min}
@@ -185,9 +192,13 @@ services:
     ports:
       - "127.0.0.1:3402:3000"
     environment:
-      GF_SERVER_ROOT_URL: https://grafana.gta6maps.198.89.99.42.sslip.io
+      GF_SERVER_ROOT_URL: https://grafana.vcguide.com.br
+      GF_SERVER_DOMAIN: grafana.vcguide.com.br
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-gta6maps_grafana_2026}
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_SECURITY_COOKIE_SAMESITE: "lax"
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: "/etc/grafana/provisioning/dashboards/gta6maps/visao-geral.json"
       GRAFANA_DB_USER: ${GRAFANA_DB_USER:-gta6maps_grafana_ro}

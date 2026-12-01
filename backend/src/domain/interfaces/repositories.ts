@@ -990,6 +990,8 @@ export interface ApiRequestLogInput {
   userId?: number | null;
   ip?: string | null;
   countryCode?: string | null;
+  userAgentCategory?: string | null;
+  botName?: string | null;
   createdAt: number;
 }
 

@@ -71,4 +71,7 @@ export const CacheKeys = {
   idempotency(scope: string, actorKey: string, keyHash: string): string {
     return `${CACHE_NAMESPACE}:idempotency:${scope}:${actorKey}:${keyHash}`;
   },
+  abuseLockout(scope: string, ip: string): string {
+    return `${CACHE_NAMESPACE}:abuse:${scope}:${ip}`;
+  },
 } as const;

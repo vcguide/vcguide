@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import { CookieConsentBanner } from "@/components/common/CookieConsentBanner";
+import { RouteTelemetryTracker } from "@/components/common/RouteTelemetryTracker";
 import { AssetProvider } from "@/context/AssetContext";
 import { QueryProvider } from "@/context/QueryProvider";
 import { TranslationProvider } from "@/context/TranslationContext";
@@ -34,8 +36,21 @@ export function generateMetadata(): Metadata {
   const appConfig = LocalConfigLoader.getAppConfig();
   const assetsConfig = LocalConfigLoader.getAssetsConfig();
 
+  const googleVerification =
+    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim() || undefined;
+  const bingVerification =
+    process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION?.trim() || undefined;
+
   return {
     metadataBase: new URL(appUrl),
+    alternates: {
+      canonical: "./",
+      languages: {
+        "pt-BR": appUrl,
+        "en-US": appUrl,
+        "x-default": appUrl,
+      },
+    },
     title: {
       default: appConfig.seo.defaultTitle,
       template: appConfig.seo.titleTemplate,
@@ -43,7 +58,7 @@ export function generateMetadata(): Metadata {
     description: appConfig.seo.description,
     keywords: appConfig.seo.keywords,
     applicationName: appConfig.brand.name,
-    authors: [{ name: appConfig.brand.name }],
+    authors: [{ name: appConfig.brand.name, url: appUrl }],
     creator: appConfig.brand.name,
     publisher: appConfig.brand.name,
     category: "games",
@@ -58,9 +73,54 @@ export function generateMetadata(): Metadata {
         "max-video-preview": -1,
       },
     },
+    ...(googleVerification || bingVerification
+      ? {
+          verification: {
+            ...(googleVerification ? { google: googleVerification } : {}),
+            ...(bingVerification
+              ? { other: { "msvalidate.01": bingVerification } }
+              : {}),
+          },
+        }
+      : {}),
     icons: {
-      icon: [{ url: assetsConfig.branding.favicon, type: "image/svg+xml" }],
-      apple: "/assets/brand/apple-touch-icon.png",
+      icon: [
+        { url: "/favicon.ico", sizes: "any" },
+        { url: assetsConfig.branding.favicon, type: "image/svg+xml" },
+        {
+          url: "/assets/brand/favicon-16x16.png",
+          sizes: "16x16",
+          type: "image/png",
+        },
+        {
+          url: "/assets/brand/favicon-32x32.png",
+          sizes: "32x32",
+          type: "image/png",
+        },
+        {
+          url: "/assets/brand/favicon-48x48.png",
+          sizes: "48x48",
+          type: "image/png",
+        },
+        {
+          url: "/assets/brand/icon-192.png",
+          sizes: "192x192",
+          type: "image/png",
+        },
+        {
+          url: "/assets/brand/icon-512.png",
+          sizes: "512x512",
+          type: "image/png",
+        },
+      ],
+      shortcut: ["/favicon.ico"],
+      apple: [
+        {
+          url: "/assets/brand/apple-touch-icon.png",
+          sizes: "180x180",
+          type: "image/png",
+        },
+      ],
     },
     manifest: "/manifest.webmanifest",
     appleWebApp: {
@@ -81,12 +141,15 @@ export function generateMetadata(): Metadata {
           url: assetsConfig.branding.ogFallbackImage,
           width: 1200,
           height: 630,
+          type: "image/png",
           alt: `${appConfig.brand.name} — ${appConfig.brand.tagline}`,
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
+      site: "@vcguidemaps",
+      creator: "@vcguidemaps",
       title: appConfig.seo.defaultTitle,
       description: appConfig.seo.description,
       images: [assetsConfig.branding.ogFallbackImage],
@@ -129,6 +192,7 @@ export default function RootLayout({
         name: appConfig.brand.name,
         description: appConfig.seo.description,
         inLanguage: ["pt-BR", "en-US"],
+        publisher: { "@id": `${appUrl}/#organization` },
         potentialAction: {
           "@type": "SearchAction",
           target: `${appUrl}/?q={search_term_string}`,
@@ -140,9 +204,12 @@ export default function RootLayout({
         "@id": `${appUrl}/#organization`,
         name: appConfig.brand.name,
         url: appUrl,
+        sameAs: ["https://x.com/vcguidemaps"],
         logo: {
           "@type": "ImageObject",
-          url: `${appUrl}${assetsConfig.branding.favicon}`,
+          url: `${appUrl}/assets/brand/icon-512.png`,
+          width: 512,
+          height: 512,
         },
       },
       {
@@ -203,6 +270,9 @@ export default function RootLayout({
               availableLanguages={availableLanguages}
               initialDictionaries={initialDictionaries}
             >
+              <Suspense fallback={null}>
+                <RouteTelemetryTracker />
+              </Suspense>
               {children}
               <CookieConsentBanner />
             </TranslationProvider>

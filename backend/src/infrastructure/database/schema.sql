@@ -343,10 +343,15 @@ CREATE TABLE IF NOT EXISTS api_request_logs (
     user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
     ip VARCHAR(45),
     country_code VARCHAR(8),
+    user_agent_category VARCHAR(32) NOT NULL DEFAULT 'human',
+    bot_name VARCHAR(64),
     created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
 );
+ALTER TABLE api_request_logs ADD COLUMN IF NOT EXISTS user_agent_category VARCHAR(32) NOT NULL DEFAULT 'human';
+ALTER TABLE api_request_logs ADD COLUMN IF NOT EXISTS bot_name VARCHAR(64);
 CREATE INDEX IF NOT EXISTS idx_api_request_logs_ts ON api_request_logs(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_api_request_logs_route_status ON api_request_logs(route, status_code);
+CREATE INDEX IF NOT EXISTS idx_api_request_logs_ua_ts ON api_request_logs(user_agent_category, created_at DESC);
 
 -- 11. PIN_TIPS (Dicas Curtas da Comunidade nos Pinos com Upvotes)
 CREATE TABLE IF NOT EXISTS pin_tips (

@@ -550,5 +550,7 @@
   "ui.auth.show_password": "Show password",
   "ui.auth.hide_password": "Hide password",
   "ui.auth.passwords_match": "Passwords match",
-  "ui.auth.passwords_mismatch": "Passwords do not match"
+  "ui.auth.passwords_mismatch": "Passwords do not match",
+  "auth.error.bot_detected": "Request blocked by anti-bot protection. Please retry from a valid browser.",
+  "auth.error.turnstile_required": "Please complete the anti-bot check before continuing."
 }

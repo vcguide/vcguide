@@ -111,6 +111,8 @@ export const AppConfigSchema = z.object({
     discordInviteUrl: z.string(),
     youtubeUrl: z.string(),
     instagramUrl: z.string(),
+    xUrl: z.string().default("https://x.com/vcguidemaps"),
+    xHandle: z.string().default("@vcguidemaps"),
   }),
 });
 

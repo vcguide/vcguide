@@ -24,6 +24,15 @@ export function GtaFooter() {
               Guia e mapa interativo de exploração de Leonida e Vice City em
               português, com outfits, veículos, Easter Eggs, rotas GPS e códigos.
             </p>
+            <a
+              href="https://x.com/vcguidemaps"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold text-white/85 transition hover:border-sky-300/60 hover:bg-white/10 hover:text-white"
+            >
+              <span aria-hidden="true" className="font-black">𝕏</span>
+              <span>@vcguidemaps</span>
+            </a>
           </div>
 
           {/* Navegação */}

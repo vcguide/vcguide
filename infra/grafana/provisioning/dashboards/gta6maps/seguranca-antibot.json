@@ -1,0 +1,140 @@
+{
+  "uid": "vcguide-seguranca-antibot",
+  "title": "6. Segurança, Anti-Bot & Proteção contra Ataques",
+  "description": "Detecção em tempo real de ataques HTTP, bloqueios Anti-Bot (honeypot/Turnstile), força bruta de login, rate limiting (429) e scanners maliciosos.",
+  "tags": ["vcguide", "gta6maps", "seguranca", "antibot"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": { "from": "now-24h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Bloqueios Rate Limit 429 (24h)",
+      "description": "Requisições bloqueadas por excesso de chamadas ou brute force.",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 10 },
+              { "color": "red", "value": 50 }
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"429\" FROM api_request_logs WHERE status_code = 429 AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Bots / Honeypot Bloqueados (24h)",
+      "description": "Tentativas bloqueadas por AntiBotGuard (honeypot, Turnstile) ou HTTP 403.",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "red" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT (SELECT COUNT(*) FROM api_request_logs WHERE (status_code = 403 OR user_agent_category = 'malicious_bot') AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint) + (SELECT COUNT(*) FROM analytics_events WHERE event_type IN ('security_bot_blocked', 'security_rate_limited') AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint) AS \"Bloqueios Anti-Bot\";"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Falhas 401 no Login (24h)",
+      "description": "Monitora possíveis ataques de credential stuffing ou força bruta.",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "orange" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Falhas Login\" FROM api_request_logs WHERE route LIKE '/v1/public/auth/%' AND status_code IN (401, 403, 429) AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Scanners Hostis na API (24h)",
+      "description": "Chamadas identificadas com assinaturas sqlmap, nikto, nuclei, nmap e scrapers agressivos.",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Maliciosos\" FROM api_request_logs WHERE user_agent_category = 'malicious_bot' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Tentativas Suspeitas e Bloqueios ao Longo do Tempo (24h)",
+      "description": "Série temporal de respostas 401, 403 e 429 processadas pelo Back-End.",
+      "gridPos": { "x": 0, "y": 4, "w": 16, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "time_series",
+          "rawSql": "SELECT date_trunc('hour', to_timestamp(created_at / 1000.0)) AS time, CASE status_code WHEN 429 THEN '429 Rate Limit' WHEN 403 THEN '403 Anti-Bot / Forbidden' ELSE '401 Unauthorized' END AS metric, COUNT(*) AS value FROM api_request_logs WHERE status_code IN (401, 403, 429) AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint GROUP BY 1, 2 ORDER BY 1 ASC;"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "piechart",
+      "title": "Composição do Tráfego na API (24h)",
+      "description": "Humanos vs Buscadores SEO vs Prévias Sociais vs Scripts vs Bots Hostis.",
+      "gridPos": { "x": 16, "y": 4, "w": 8, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT CASE user_agent_category WHEN 'human' THEN 'Navegadores Humanos' WHEN 'search_crawler' THEN 'Buscadores SEO' WHEN 'social_preview' THEN 'Prévias Sociais' WHEN 'ai_crawler' THEN 'Crawlers de IA' WHEN 'malicious_bot' THEN 'Bots Maliciosos' ELSE 'Scripts / Automação' END AS \"Categoria\", COUNT(*) AS \"Requisições\" FROM api_request_logs WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint GROUP BY 1;"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Top Bots, Automação & Scanners Detectados (24h)",
+      "description": "Agentes não-humanos que acessaram endpoints da API nas últimas 24 horas.",
+      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(bot_name, user_agent_category) AS \"Agente\", user_agent_category AS \"Categoria\", COUNT(*) AS \"Chamadas\", COUNT(*) FILTER (WHERE status_code IN (403, 429)) AS \"Bloqueadas\" FROM api_request_logs WHERE user_agent_category <> 'human' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint GROUP BY 1, 2 ORDER BY \"Chamadas\" DESC LIMIT 20;"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Origens com Mais Bloqueios 401/403/429 (IP Mascarado LGPD)",
+      "description": "Último octeto mascarado automaticamente por conformidade com a LGPD.",
+      "gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT regexp_replace(COALESCE(ip, '0.0.0.0'), '(\\.[0-9]+|:[0-9a-fA-F]+)$', '.xxx') AS \"IP Mascarado\", COALESCE(country_code, '-') AS \"País\", COUNT(*) FILTER (WHERE status_code = 429) AS \"429\", COUNT(*) FILTER (WHERE status_code = 403) AS \"403\", COUNT(*) FILTER (WHERE status_code = 401) AS \"401\" FROM api_request_logs WHERE status_code IN (401, 403, 429) AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint GROUP BY 1, 2 ORDER BY (COUNT(*)) DESC LIMIT 20;"
+        }
+      ]
+    }
+  ]
+}

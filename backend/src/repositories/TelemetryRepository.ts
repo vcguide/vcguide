@@ -67,6 +67,8 @@ export class TelemetryRepository implements ITelemetryRepository {
         userId: log.userId ?? null,
         ip: log.ip ?? null,
         countryCode: log.countryCode ?? null,
+        userAgentCategory: log.userAgentCategory ?? "human",
+        botName: log.botName ?? null,
         createdAt: log.createdAt,
       }))
     );

@@ -16,12 +16,16 @@ export interface RegisterPayload {
   displayName?: string;
   preferredLanguage?: string;
   fastLogin?: boolean;
+  website?: string;
+  turnstileToken?: string;
 }
 
 export interface LoginPayload {
   login: string;
   password: string;
   fastLogin?: boolean;
+  website?: string;
+  turnstileToken?: string;
 }
 
 /**

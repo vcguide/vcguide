@@ -9,6 +9,7 @@ import swaggerUi from "@fastify/swagger-ui";
 import { CacheKeys } from "./config/CacheKeys.js";
 import { ConfigRegistry } from "./config/ConfigRegistry.js";
 import type { EnvConfig } from "./config/EnvConfig.js";
+import { classifyUserAgent } from "./domain/algorithms/BotTrafficClassifier.js";
 import { ErrorAuditor } from "./domain/errors/ErrorAuditor.js";
 import type {
   IAdminOpsRepository,
@@ -40,6 +41,7 @@ import { DatabaseInitializer } from "./infrastructure/database/DatabaseInitializ
 import { PostgresDatabase } from "./infrastructure/database/PostgresDatabase.js";
 import { IdempotencyService } from "./infrastructure/http/IdempotencyService.js";
 import { JwtTokenVerifier } from "./infrastructure/http/JwtTokenVerifier.js";
+import { AntiBotGuard } from "./infrastructure/security/AntiBotGuard.js";
 import { BcryptPasswordHasher } from "./infrastructure/security/BcryptPasswordHasher.js";
 import { AdminOpsController } from "./presentation/http/controllers/AdminOpsController.js";
 import { AdminPinController } from "./presentation/http/controllers/AdminPinController.js";
@@ -292,6 +294,29 @@ export class FastifyAppBuilder {
       this.deps.adminOpsRepo ?? (appDb ? new AdminOpsRepository(appDb) : null);
 
     const telemetryService = new TelemetryService(telemetryRepo);
+    const antiBotGuard = new AntiBotGuard({
+      cache,
+      turnstileSecretKey: env.values.TURNSTILE_SECRET_KEY,
+      onBotEvent: (ev) => {
+        void telemetryService
+          .ingestEvents({
+            sessionKey: `sec-${Date.now()}`,
+            countryCode: null,
+            userAgent: "AntiBotGuard",
+            events: [
+              {
+                eventType: ev.eventType,
+                pagePath: ev.scope,
+                metadata: {
+                  reason: ev.reason,
+                  ipMasked: ev.ip.replace(/\d+$/, "xxx"),
+                },
+              },
+            ],
+          })
+          .catch(() => undefined);
+      },
+    });
 
     /* Global REST API Observability Hook: X-API-Version + non-blocking latency/status logging */
     app.addHook("onSend", async (_request, reply, payload) => {
@@ -303,6 +328,14 @@ export class FastifyAppBuilder {
       if (!route.startsWith("/v1/") || route === "/v1/public/telemetry/events") {
         return;
       }
+      const rawUa = request.headers["user-agent"] as string | undefined;
+      const uaInfo = classifyUserAgent(rawUa);
+      const cfCountry =
+        ((request.headers["cf-ipcountry"] as string | undefined) ?? null)?.slice(
+          0,
+          8
+        ) ?? null;
+
       telemetryService.recordApiRequestNonBlocking({
         method: request.method,
         route: route.slice(0, 200),
@@ -310,13 +343,48 @@ export class FastifyAppBuilder {
         latencyMs: Math.max(0, Math.round(reply.elapsedTime)),
         userId: request.authUser?.id ?? null,
         ip: request.ip ?? null,
-        countryCode:
-          ((request.headers["cf-ipcountry"] as string | undefined) ?? null)?.slice(
-            0,
-            8
-          ) ?? null,
+        countryCode: cfCountry,
+        userAgentCategory: uaInfo.category,
+        botName: uaInfo.botName,
         createdAt: Date.now(),
       });
+
+      if (
+        route !== "/v1/public/health" &&
+        (reply.statusCode === 429 ||
+          reply.statusCode === 403 ||
+          uaInfo.category === "malicious_bot" ||
+          uaInfo.category === "search_crawler" ||
+          uaInfo.category === "ai_crawler" ||
+          uaInfo.category === "social_preview")
+      ) {
+        const eventType =
+          reply.statusCode === 429
+            ? "security_rate_limited"
+            : reply.statusCode === 403 || uaInfo.category === "malicious_bot"
+              ? "security_bot_blocked"
+              : "crawler_hit";
+        void telemetryService
+          .ingestEvents({
+            sessionKey: `edge-${uaInfo.botName ?? "bot"}`.slice(0, 64),
+            userId: request.authUser?.id ?? null,
+            countryCode: cfCountry,
+            userAgent: rawUa,
+            events: [
+              {
+                eventType,
+                pagePath: route.slice(0, 255),
+                metadata: {
+                  method: request.method,
+                  statusCode: reply.statusCode,
+                  botName: uaInfo.botName,
+                  category: uaInfo.category,
+                },
+              },
+            ],
+          })
+          .catch(() => undefined);
+      }
     });
 
     const passwordHasher =
@@ -454,7 +522,8 @@ export class FastifyAppBuilder {
       sessionService,
       translator,
       env.values.APP_VERSION,
-      messageBuilder
+      messageBuilder,
+      antiBotGuard
     );
     const roleController = new RoleController(
       roleService,

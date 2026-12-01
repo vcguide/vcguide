@@ -46,6 +46,7 @@ export function AuthModal({
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [honeypotWebsite, setHoneypotWebsite] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -92,6 +93,7 @@ export function AuthModal({
             displayName: displayName.trim() || undefined,
             preferredLanguage: language,
             fastLogin: rememberMe,
+            ...(honeypotWebsite ? { website: honeypotWebsite } : {}),
           },
           language
         );
@@ -109,6 +111,7 @@ export function AuthModal({
             login: loginInput,
             password,
             fastLogin: rememberMe,
+            ...(honeypotWebsite ? { website: honeypotWebsite } : {}),
           },
           language
         );
@@ -237,6 +240,19 @@ export function AuthModal({
             onSubmit={handleSubmit}
             className="flex flex-col gap-3.5"
           >
+            {/* Invisible honeypot trap for automated credential-stuffing bots */}
+            <div className="sr-only" aria-hidden="true">
+              <label htmlFor="auth-website-hp">Website</label>
+              <input
+                id="auth-website-hp"
+                name="website"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={honeypotWebsite}
+                onChange={(e) => setHoneypotWebsite(e.target.value)}
+              />
+            </div>
             {tab === "login" ? (
               <div>
                 <label
