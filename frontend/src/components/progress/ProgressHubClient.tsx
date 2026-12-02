@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Award,
+  BookOpen,
   CarFront,
   CheckCircle2,
   Clock,
@@ -10,6 +11,7 @@ import {
   Copy,
   Eye,
   EyeOff,
+  GitBranch,
   HardDrive,
   PawPrint,
   Plus,
@@ -27,6 +29,8 @@ import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { ChallengesTab } from "@/components/progress/ChallengesTab";
 import { Checklist100Tab } from "@/components/progress/Checklist100Tab";
 import { CollectiblesTab } from "@/components/progress/CollectiblesTab";
+import { EndingsTab } from "@/components/progress/EndingsTab";
+import { StoryChaptersTab } from "@/components/progress/StoryChaptersTab";
 import { TrophiesTab } from "@/components/progress/TrophiesTab";
 import { VehicleCollectionsTab } from "@/components/progress/VehicleCollectionsTab";
 import { WildlifeTab } from "@/components/progress/WildlifeTab";
@@ -56,6 +60,8 @@ import type {
 
 export type ProgressSubTabKey =
   | "checklist"
+  | "story"
+  | "endings"
   | "collectibles"
   | "vehicles"
   | "wildlife"
@@ -117,6 +123,20 @@ const SUB_TABS: Array<{
     labelPt: "Desafios",
     labelEn: "Challenges",
     icon: Target,
+  },
+  {
+    key: "story",
+    href: "/progresso/historia",
+    labelPt: "História",
+    labelEn: "Story",
+    icon: BookOpen,
+  },
+  {
+    key: "endings",
+    href: "/progresso/finais",
+    labelPt: "Finais",
+    labelEn: "Endings",
+    icon: GitBranch,
   },
 ];
 
@@ -769,6 +789,30 @@ export function ProgressHubClient({
                 nextCount,
                 item.targetCount
               )
+            }
+          />
+        )}
+
+        {activeSubTab === "story" && (
+          <StoryChaptersTab
+            chapters={catalog.storyChapters ?? []}
+            entriesByKey={activeEntriesByKey}
+            showSpoilers={showSpoilers}
+            readOnly={isReadOnly}
+            onToggleMission={(mission) =>
+              handleToggleBooleanEntry("story_mission", mission.slug, 1)
+            }
+          />
+        )}
+
+        {activeSubTab === "endings" && (
+          <EndingsTab
+            storyEndings={catalog.storyEndings}
+            entriesByKey={activeEntriesByKey}
+            showSpoilers={showSpoilers}
+            readOnly={isReadOnly}
+            onToggleEndingEntry={(slug) =>
+              handleToggleBooleanEntry("ending", slug, 1)
             }
           />
         )}

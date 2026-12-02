@@ -42,6 +42,13 @@ export interface TelemetryEventPayload {
     | "cheat_copied"
     | "outfit_voted"
     | "outfit_saved"
+    | "ui_button_click"
+    | "vehicle_compared"
+    | "vehicle_build_viewed"
+    | "story_mission_toggled"
+    | "language_auto_detected"
+    | "language_switched"
+    | "filter_preset_selected"
     | "security_bot_blocked"
     | "security_rate_limited"
     | "crawler_hit"
@@ -116,6 +123,25 @@ export class TelemetryClient {
 
   public setBearerToken(token: string | null): void {
     this.bearerToken = token;
+  }
+
+  public trackButtonClick(
+    buttonId: string,
+    surface: string,
+    extra?: Record<string, unknown>
+  ): void {
+    this.track({
+      eventType: "ui_button_click",
+      metadata: {
+        buttonId,
+        surface,
+        viewport:
+          typeof window !== "undefined"
+            ? `${window.innerWidth}x${window.innerHeight}`
+            : "ssr",
+        ...extra,
+      },
+    });
   }
 
   private async sendHeartbeat(): Promise<void> {

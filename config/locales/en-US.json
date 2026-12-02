@@ -565,5 +565,15 @@
   "progress.save.created": "New save slot created successfully.",
   "progress.save.updated": "Save slot updated successfully.",
   "progress.save.deleted": "Save slot deleted.",
-  "progress.save.not_found": "Save slot not found."
+  "progress.save.not_found": "Save slot not found.",
+  "ui.lang.auto_detected_desc": "Matched your device language automatically.",
+  "ui.map.preset_essentials": "Essentials",
+  "ui.map.filters_onboarding_title": "Clean Starter View",
+  "ui.map.filters_onboarding_desc": "Showing only Safehouses and key landmarks to keep the map uncluttered. Open Filters anytime to reveal collectibles and all 7,957 spots.",
+  "ui.vehicles.tab_builds": "Builds & Tuning",
+  "ui.vehicles.tab_compare": "Compare",
+  "ui.vehicles.tab_best": "Best Car For...",
+  "ui.vehicles.tab_free": "Free Cars",
+  "ui.progress.tab_story": "Story Chapters",
+  "ui.progress.tab_endings": "Endings"
 }

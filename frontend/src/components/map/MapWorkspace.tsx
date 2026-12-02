@@ -8,6 +8,7 @@ import { SyncProgressDialog } from "@/components/auth/SyncProgressDialog";
 import { WelcomeGuestModal } from "@/components/auth/WelcomeGuestModal";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { CommandPalette } from "@/components/map/CommandPalette";
+import { FilterOnboardingHint } from "@/components/map/FilterOnboardingHint";
 import { MapControls } from "@/components/map/MapControls";
 import { MapSidebar } from "@/components/map/MapSidebar";
 import { NeighborhoodDrawer } from "@/components/map/NeighborhoodDrawer";
@@ -144,6 +145,7 @@ export function MapWorkspace({
   const [welcomeModalOpen, setWelcomeModalOpen] = useState(false);
   const [syncDialogOpen, setSyncDialogOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [cloudCountSnapshot, setCloudCountSnapshot] = useState(0);
   const [behaviorProfile, setBehaviorProfile] = useState<SearchBehaviorProfile>(
     () => loadBehaviorProfile()
@@ -273,6 +275,19 @@ export function MapWorkspace({
     () => categories.map((c) => c.slug),
     [categories]
   );
+  const essentialCategorySlugs = useMemo(
+    () => categories.filter((c) => c.defaultVisible).map((c) => c.slug),
+    [categories]
+  );
+  const collectibleCategorySlugs = useMemo(
+    () =>
+      categories
+        .filter((c) => c.groupKey === "collectibles")
+        .map((c) => c.slug),
+    [categories]
+  );
+  const setAllCategoriesVisibleAction = setAllCategoriesVisible;
+  void setAllCategoriesVisibleAction;
   const allCategorySlugSet = useMemo(
     () => new Set(allCategorySlugs),
     [allCategorySlugs]
@@ -927,6 +942,7 @@ export function MapWorkspace({
         regions={regions}
         allPins={allPins}
         foundPinIds={foundPinIds}
+        visiblePinsCount={filteredPins.length}
         isLoadingPins={isFetching}
         onJumpRegion={(region) => {
           trackBehavior({ regionSlug: region.slug });
@@ -938,7 +954,33 @@ export function MapWorkspace({
         }}
         onOpenCommandPalette={() => setPaletteOpen(true)}
         onOpenAuthModal={() => setAuthModalOpen(true)}
+        onOpenMobileMenu={() => setMobileNavOpen(true)}
+        onLogout={() => void handleLogout()}
+        onOpenNewMarkerModal={() => {
+          setPendingNoteCoords({
+            x: Math.round(mapConfig.initialView.centerX),
+            y: Math.round(mapConfig.initialView.centerY),
+          });
+          setMarkerModalTab("public");
+          setNoteTitleInput("");
+          setNoteBodyInput("");
+        }}
         onNotify={showToast}
+      />
+
+      <FilterOnboardingHint
+        visiblePinsCount={filteredPins.length}
+        totalPinsCount={allPins.length}
+        onSelectEssentials={() => {
+          setAllCategoriesVisible(allCategorySlugs, false);
+          setAllCategoriesVisible(essentialCategorySlugs, true);
+        }}
+        onSelectCollectibles={() => {
+          setAllCategoriesVisible(allCategorySlugs, false);
+          setAllCategoriesVisible(collectibleCategorySlugs, true);
+        }}
+        onSelectAll={() => setAllCategoriesVisible(allCategorySlugs, true)}
+        onOpenFilters={() => setSidebarOpen(true)}
       />
 
       <MapControls
@@ -980,6 +1022,8 @@ export function MapWorkspace({
       <GtaTopBar
         activeTab="map"
         autoHide
+        mobileOpen={mobileNavOpen}
+        onMobileOpenChange={setMobileNavOpen}
         onOpenAuthModal={() => setAuthModalOpen(true)}
       />
 

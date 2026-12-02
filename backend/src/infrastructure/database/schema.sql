@@ -697,7 +697,7 @@ CREATE TABLE IF NOT EXISTS user_progress_entries (
     user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     save_slot_id BIGINT NOT NULL REFERENCES user_save_slots(id) ON DELETE CASCADE,
     domain_type VARCHAR(32) NOT NULL
-        CHECK (domain_type IN ('track', 'collectible_set', 'vehicle_collection', 'wildlife', 'trophy', 'challenge')),
+        CONSTRAINT chk_user_progress_domain_type CHECK (domain_type IN ('track', 'collectible_set', 'vehicle_collection', 'wildlife', 'trophy', 'challenge', 'story_mission', 'ending')),
     item_slug VARCHAR(160) NOT NULL,
     completed_count INTEGER NOT NULL DEFAULT 0 CHECK (completed_count >= 0),
     completed BOOLEAN NOT NULL DEFAULT false,
@@ -706,6 +706,15 @@ CREATE TABLE IF NOT EXISTS user_progress_entries (
     CONSTRAINT uq_user_progress_slot_domain_slug UNIQUE (save_slot_id, domain_type, item_slug)
 );
 CREATE INDEX IF NOT EXISTS idx_user_progress_entries_user_slot ON user_progress_entries(user_id, save_slot_id, domain_type);
+
+DO $$
+BEGIN
+  ALTER TABLE user_progress_entries DROP CONSTRAINT IF EXISTS user_progress_entries_domain_type_check;
+  ALTER TABLE user_progress_entries DROP CONSTRAINT IF EXISTS chk_user_progress_domain_type;
+  ALTER TABLE user_progress_entries
+    ADD CONSTRAINT chk_user_progress_domain_type
+    CHECK (domain_type IN ('track', 'collectible_set', 'vehicle_collection', 'wildlife', 'trophy', 'challenge', 'story_mission', 'ending'));
+END $$;
 
 DO $$
 BEGIN

@@ -55,7 +55,7 @@ export const VehiclesQuerySchema = z.object({
   waink: z.enum(["true", "false"]).optional(),
   q: z.string().trim().max(120).optional(),
   page: z.coerce.number().int().min(1).max(1000).optional(),
-  limit: z.coerce.number().int().min(1).max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
 });
 
 export const AddGarageBodySchema = z.object({

@@ -1112,7 +1112,9 @@ export interface ProgressEntryInputDto {
     | "vehicle_collection"
     | "wildlife"
     | "trophy"
-    | "challenge";
+    | "challenge"
+    | "story_mission"
+    | "ending";
   itemSlug: string;
   completedCount: number;
   completed: boolean;
@@ -1145,7 +1147,9 @@ export interface UserProgressBundleDto {
       | "vehicle_collection"
       | "wildlife"
       | "trophy"
-      | "challenge";
+      | "challenge"
+      | "story_mission"
+      | "ending";
     itemSlug: string;
     completedCount: number;
     completed: boolean;

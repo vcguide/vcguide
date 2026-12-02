@@ -254,7 +254,7 @@ export async function loadVehiclesPageData(): Promise<{
   let liveVehicles: VehicleDto[] | null = null;
   try {
     const res = await fetch(
-      `${resolveInternalApiBase()}/v1/public/vehicles?limit=100`,
+      `${resolveInternalApiBase()}/v1/public/vehicles?limit=200`,
       { next: { revalidate: 300 } }
     );
     if (res.ok) {

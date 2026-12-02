@@ -1607,7 +1607,9 @@ export type ProgressDomainType =
   | "vehicle_collection"
   | "wildlife"
   | "trophy"
-  | "challenge";
+  | "challenge"
+  | "story_mission"
+  | "ending";
 
 export interface SaveSlotRecord {
   id: number;

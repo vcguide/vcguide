@@ -1,0 +1,187 @@
+{
+  "uid": "vcguide-mobile-vs-desktop",
+  "title": "8. Mobile vs Desktop — Comportamento & Uso de Botões",
+  "description": "Comparativo completo entre usuários Mobile, Desktop e Tablet: sessões ativas, ações preferidas por plataforma, clique por botão (UI telemetry), páginas mais acessadas e idioma automático.",
+  "tags": ["gta6maps", "vcguide", "mobile", "desktop", "ux", "buttons"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-7d", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Sessões Únicas — Mobile (7d)",
+      "description": "Sessões distintas acessando via smartphone nos últimos 7 dias.",
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "pink" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(DISTINCT session_key) AS \"Sessões Mobile (7d)\" FROM analytics_events WHERE device_type = 'mobile' AND created_at >= (extract(epoch from now() - interval '7 days') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Sessões Únicas — Desktop (7d)",
+      "description": "Sessões distintas acessando via desktop nos últimos 7 dias.",
+      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "super-light-blue" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(DISTINCT session_key) AS \"Sessões Desktop (7d)\" FROM analytics_events WHERE device_type = 'desktop' AND created_at >= (extract(epoch from now() - interval '7 days') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Sessões Únicas — Tablet (7d)",
+      "description": "Sessões distintas acessando via tablet nos últimos 7 dias.",
+      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(DISTINCT session_key) AS \"Sessões Tablet (7d)\" FROM analytics_events WHERE device_type = 'tablet' AND created_at >= (extract(epoch from now() - interval '7 days') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Participação Mobile (%)",
+      "description": "Percentual de sessões Mobile frente ao total de sessões com consentimento analítico nos últimos 7 dias.",
+      "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "unit": "percent", "color": { "mode": "fixed", "fixedColor": "orange" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT ROUND((COUNT(DISTINCT session_key) FILTER (WHERE device_type = 'mobile')::numeric * 100.0) / NULLIF(COUNT(DISTINCT session_key), 0), 1) AS \"% Mobile\" FROM analytics_events WHERE created_at >= (extract(epoch from now() - interval '7 days') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Cliques de Botão — Mobile (7d)",
+      "description": "Total de interações em botões instrumentados no Mobile.",
+      "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "green" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Botões Mobile (7d)\" FROM analytics_events WHERE event_type = 'ui_button_click' AND device_type = 'mobile' AND created_at >= (extract(epoch from now() - interval '7 days') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Cliques de Botão — Desktop (7d)",
+      "description": "Total de interações em botões instrumentados no Desktop.",
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "light-blue" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Botões Desktop (7d)\" FROM analytics_events WHERE event_type = 'ui_button_click' AND device_type = 'desktop' AND created_at >= (extract(epoch from now() - interval '7 days') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Sessões Ativas por Hora — Mobile vs Desktop vs Tablet",
+      "description": "Evolução temporal de sessões distintas segmentadas por dispositivo.",
+      "gridPos": { "x": 0, "y": 4, "w": 16, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "time_series",
+          "rawSql": "SELECT date_trunc('hour', to_timestamp(created_at / 1000.0)) AS time, device_type AS metric, COUNT(DISTINCT session_key)::float AS value FROM analytics_events WHERE $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY 1, 2 ORDER BY 1;"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "piechart",
+      "title": "Divisão de Dispositivos (Sessões Únicas)",
+      "description": "Proporção de usuários em Mobile, Desktop e Tablet na janela selecionada.",
+      "gridPos": { "x": 16, "y": 4, "w": 8, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(device_type, 'desconhecido') AS \"Dispositivo\", COUNT(DISTINCT session_key) AS \"Sessões\" FROM analytics_events WHERE $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY 1 ORDER BY 2 DESC;"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Ações Preferidas — Mobile vs Desktop",
+      "description": "Comparativo direto de quais eventos/ações são mais executados no Mobile versus Desktop.",
+      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 10 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT event_type AS \"Ação / Evento\", COUNT(*) FILTER (WHERE device_type = 'mobile') AS \"Mobile\", COUNT(*) FILTER (WHERE device_type = 'desktop') AS \"Desktop\", COUNT(*) FILTER (WHERE device_type = 'tablet') AS \"Tablet\", ROUND((COUNT(*) FILTER (WHERE device_type = 'mobile')::numeric * 100.0) / NULLIF(COUNT(*), 0), 1) AS \"% Mobile\", COUNT(*) AS \"Total\" FROM analytics_events WHERE event_type <> 'heartbeat' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY event_type ORDER BY \"Total\" DESC LIMIT 40;"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Uso de Cada Botão por Plataforma (Mobile vs Desktop)",
+      "description": "Analisa quantas vezes e quantas sessões clicaram em cada botão específico para avaliar descoberta e facilidade de toque no Mobile.",
+      "gridPos": { "x": 12, "y": 12, "w": 12, "h": 10 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(metadata->>'buttonId', '(sem id)') AS \"Botão\", COALESCE(metadata->>'surface', '-') AS \"Tela / Área\", COUNT(*) FILTER (WHERE device_type = 'mobile') AS \"Cliques Mobile\", COUNT(*) FILTER (WHERE device_type = 'desktop') AS \"Cliques Desktop\", COUNT(DISTINCT session_key) FILTER (WHERE device_type = 'mobile') AS \"Sessões Mobile\", COUNT(DISTINCT session_key) FILTER (WHERE device_type = 'desktop') AS \"Sessões Desktop\", ROUND((COUNT(*) FILTER (WHERE device_type = 'mobile')::numeric * 100.0) / NULLIF(COUNT(*), 0), 1) AS \"% Mobile\", COUNT(*) AS \"Total Cliques\" FROM analytics_events WHERE event_type = 'ui_button_click' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY 1, 2 ORDER BY \"Total Cliques\" DESC LIMIT 50;"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Rotas & Páginas Mais Acessadas — Mobile vs Desktop",
+      "description": "Quais seções do site (Mapa, Progresso, Outfits, Veículos, História) concentram mais acessos em cada dispositivo.",
+      "gridPos": { "x": 0, "y": 22, "w": 12, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(page_path, '/') AS \"Página\", COUNT(*) FILTER (WHERE device_type = 'mobile') AS \"Mobile\", COUNT(*) FILTER (WHERE device_type = 'desktop') AS \"Desktop\", ROUND((COUNT(*) FILTER (WHERE device_type = 'mobile')::numeric * 100.0) / NULLIF(COUNT(*), 0), 1) AS \"% Mobile\", COUNT(*) AS \"Total Views\" FROM analytics_events WHERE event_type = 'page_view' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY 1 ORDER BY \"Total Views\" DESC LIMIT 30;"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Idiomas Detectados & Preferidos — Mobile vs Desktop",
+      "description": "Distribuição de idiomas (PT-BR, EN-US e outros) por dispositivo e conversões de troca de idioma.",
+      "gridPos": { "x": 12, "y": 22, "w": 12, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(language, 'desconhecido') AS \"Idioma\", COUNT(DISTINCT session_key) FILTER (WHERE device_type = 'mobile') AS \"Sessões Mobile\", COUNT(DISTINCT session_key) FILTER (WHERE device_type = 'desktop') AS \"Sessões Desktop\", COUNT(*) FILTER (WHERE event_type = 'language_auto_detected') AS \"Auto-Detectados\", COUNT(*) FILTER (WHERE event_type = 'language_switched') AS \"Trocas Manuais\", COUNT(DISTINCT session_key) AS \"Sessões Totais\" FROM analytics_events WHERE $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY 1 ORDER BY \"Sessões Totais\" DESC LIMIT 20;"
+        }
+      ]
+    }
+  ]
+}

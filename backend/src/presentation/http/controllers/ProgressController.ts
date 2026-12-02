@@ -16,6 +16,8 @@ export const ProgressDomainEnum = z.enum([
   "wildlife",
   "trophy",
   "challenge",
+  "story_mission",
+  "ending",
 ]);
 
 export const ProgressQuerySchema = z.object({

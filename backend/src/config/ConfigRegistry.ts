@@ -138,6 +138,8 @@ export class ConfigRegistry implements IConfigProvider {
         version: this.vehiclesConfig.version,
         classes: this.vehiclesConfig.classes,
         acquisitionMethods: this.vehiclesConfig.acquisitionMethods,
+        builds: this.vehiclesConfig.builds ?? [],
+        bestCarFor: this.vehiclesConfig.bestCarFor ?? [],
       },
       easterEggsMeta: {
         version: this.easterEggsConfig.version,

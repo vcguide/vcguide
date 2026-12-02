@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useTranslation } from "@/context/TranslationContext";
+import { telemetry } from "@/services/analytics/TelemetryClient";
 import { useAuthStore } from "@/store/useAuthStore";
 
 interface MapControlsProps {
@@ -44,12 +45,15 @@ export function MapControls({
 
   return (
     <>
-      {/* Top-Right: Found Progress Pill + Visible Pin Count + New Marker + Account HUD */}
-      <div className="fixed top-3 right-3 z-20 flex items-center gap-2">
+      {/* Desktop Top-Right HUD (hidden on mobile; mobile has its dedicated slim top bar + bottom dock) */}
+      <div className="fixed top-3 right-3 z-20 hidden items-center gap-2 md:flex">
         {totalTrackableCount > 0 && (
           <Link
             href="/progresso"
-            className="font-gta hidden items-center gap-1.5 rounded border border-emerald-400/35 bg-[#141026]/90 px-3 py-1.5 text-xs font-bold tracking-wider text-emerald-300 uppercase shadow-lg backdrop-blur-xl transition hover:border-emerald-300 hover:bg-emerald-500/20 md:inline-flex"
+            onClick={() =>
+              telemetry.trackButtonClick("hud_progress_pill", "map_controls")
+            }
+            className="font-gta inline-flex items-center gap-1.5 rounded border border-emerald-400/35 bg-[#141026]/90 px-3 py-1.5 text-xs font-bold tracking-wider text-emerald-300 uppercase shadow-lg backdrop-blur-xl transition hover:border-emerald-300 hover:bg-emerald-500/20"
             title={t("ui.progress.open_hub", "Abrir Hub de Progresso 100%")}
           >
             <span className="size-1.5 rounded-full bg-emerald-400" />
@@ -71,13 +75,14 @@ export function MapControls({
         {onOpenNewMarkerModal && (
           <button
             type="button"
-            onClick={onOpenNewMarkerModal}
+            onClick={() => {
+              telemetry.trackButtonClick("hud_add_marker", "map_controls");
+              onOpenNewMarkerModal();
+            }}
             className="font-gta inline-flex h-9 cursor-pointer items-center gap-1.5 rounded border border-white/20 bg-[#141026]/90 px-3 text-xs font-bold tracking-wider text-white uppercase shadow-lg backdrop-blur-xl transition hover:bg-white hover:text-[#141026]"
           >
             <MapPinPlus className="size-4 text-sky-300" />
-            <span className="hidden sm:inline">
-              {t("ui.map.add_marker", "+ Marcador")}
-            </span>
+            <span>{t("ui.map.add_marker", "+ Marcador")}</span>
           </button>
         )}
 
@@ -100,7 +105,6 @@ export function MapControls({
 
             <Link
               href={`/perfil/${encodeURIComponent(user.username)}`}
-              title={t("ui.map.open_profile", "Abrir perfil")}
               className="flex h-full items-center gap-2 px-2.5 text-xs font-bold text-white transition hover:bg-white hover:text-[#141026]"
             >
               <span className="font-gta flex size-5 items-center justify-center rounded bg-gradient-to-br from-[#6d4dd6] to-[#38bdf8] text-[10px] font-extrabold text-white">
@@ -126,7 +130,10 @@ export function MapControls({
         ) : (
           <button
             type="button"
-            onClick={onOpenAuthModal}
+            onClick={() => {
+              telemetry.trackButtonClick("hud_login", "map_controls");
+              onOpenAuthModal();
+            }}
             className="font-gta inline-flex h-9 cursor-pointer items-center gap-1.5 rounded bg-white px-3.5 text-xs font-extrabold tracking-wider text-[#141026] uppercase shadow-lg transition hover:bg-sky-200"
           >
             <UserCircle2 className="size-4" />
@@ -136,30 +143,39 @@ export function MapControls({
       </div>
 
       {/* Bottom-Right Zoom & Reset Compass Controls */}
-      <div className="fixed right-3 bottom-3 z-20 flex flex-col gap-1 rounded-lg border border-white/20 bg-[#141026]/90 p-1.5 shadow-xl backdrop-blur-xl">
+      <div className="fixed right-3 bottom-3 z-20 flex flex-col gap-1 rounded-xl border border-white/20 bg-[#141026]/90 p-1.5 shadow-xl backdrop-blur-xl">
         <button
           type="button"
-          onClick={onZoomIn}
+          onClick={() => {
+            telemetry.trackButtonClick("map_zoom_in", "map_controls");
+            onZoomIn();
+          }}
           aria-label={t("ui.map.zoom_in", "Aproximar zoom")}
-          className="flex size-9 cursor-pointer items-center justify-center rounded text-white/85 transition hover:bg-white hover:text-[#141026]"
+          className="flex size-9 cursor-pointer items-center justify-center rounded-lg text-white/85 transition hover:bg-white hover:text-[#141026]"
         >
           <Plus className="size-4" />
         </button>
         <button
           type="button"
-          onClick={onZoomOut}
+          onClick={() => {
+            telemetry.trackButtonClick("map_zoom_out", "map_controls");
+            onZoomOut();
+          }}
           aria-label={t("ui.map.zoom_out", "Afastar zoom")}
-          className="flex size-9 cursor-pointer items-center justify-center rounded text-white/85 transition hover:bg-white hover:text-[#141026]"
+          className="flex size-9 cursor-pointer items-center justify-center rounded-lg text-white/85 transition hover:bg-white hover:text-[#141026]"
         >
           <Minus className="size-4" />
         </button>
         <div className="mx-1 h-px bg-white/15" />
         <button
           type="button"
-          onClick={onResetView}
+          onClick={() => {
+            telemetry.trackButtonClick("map_reset_view", "map_controls");
+            onResetView();
+          }}
           title={t("ui.map.reset_view", "Centralizar mapa")}
           aria-label={t("ui.map.reset_view", "Centralizar mapa")}
-          className="flex size-9 cursor-pointer items-center justify-center rounded text-sky-300 transition hover:bg-white hover:text-[#141026]"
+          className="flex size-9 cursor-pointer items-center justify-center rounded-lg text-sky-300 transition hover:bg-white hover:text-[#141026]"
         >
           <Compass className="size-4" />
         </button>

@@ -8,12 +8,18 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import { telemetry } from "@/services/analytics/TelemetryClient";
 import { publicApi } from "@/services/api/clients";
+import { detectDeviceLanguage } from "@/utils/languageDetection";
 
 interface TranslationContextValue {
   language: string;
   availableLanguages: string[];
+  detectedDeviceLanguage: string | null;
+  showLanguageBanner: boolean;
   setLanguage: (lang: string) => void;
+  confirmDetectedLanguage: () => void;
+  dismissLanguageBanner: () => void;
   t: (
     key: string,
     defaultValue?: string,
@@ -26,6 +32,7 @@ const TranslationContext = createContext<TranslationContextValue | undefined>(
 );
 
 const STORAGE_KEY = "gta6maps_lang";
+const BANNER_DISMISSED_KEY = "gta6maps-lang-banner-dismissed-v1";
 
 function formatTemplate(
   template: string,
@@ -54,13 +61,55 @@ export function TranslationProvider({
     useState<Record<string, Record<string, string>>>(initialDictionaries);
 
   const [language, setLanguageState] = useState<string>(initialLanguage);
+  const [detectedDeviceLanguage, setDetectedDeviceLanguage] = useState<
+    string | null
+  >(null);
+  const [showLanguageBanner, setShowLanguageBanner] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
         const saved = window.localStorage.getItem(STORAGE_KEY);
-        if (saved && availableLanguages.includes(saved) && saved !== initialLanguage) {
-          setLanguageState(saved);
+        if (saved && availableLanguages.includes(saved)) {
+          if (saved !== initialLanguage) {
+            setLanguageState(saved);
+          }
+          document.documentElement.lang = saved;
+          return;
+        }
+
+        const browserLangs =
+          navigator.languages && navigator.languages.length > 0
+            ? navigator.languages
+            : navigator.language
+              ? [navigator.language]
+              : [];
+
+        const detected = detectDeviceLanguage(
+          browserLangs,
+          availableLanguages,
+          initialLanguage
+        );
+
+        if (detected.matchedFromDevice) {
+          setDetectedDeviceLanguage(detected.language);
+          if (detected.language !== initialLanguage) {
+            setLanguageState(detected.language);
+            document.documentElement.lang = detected.language;
+          }
+          const dismissed =
+            window.localStorage.getItem(BANNER_DISMISSED_KEY) === "1";
+          if (!dismissed && detected.language !== initialLanguage) {
+            setShowLanguageBanner(true);
+            telemetry.track({
+              eventType: "language_auto_detected",
+              language: detected.language,
+              metadata: {
+                fromDefault: initialLanguage,
+                navigatorLanguages: browserLangs.slice(0, 3),
+              },
+            });
+          }
         }
       } catch {
         /* Ignore storage restrictions */
@@ -69,12 +118,35 @@ export function TranslationProvider({
     return () => window.clearTimeout(timer);
   }, [availableLanguages, initialLanguage]);
 
+  const dismissLanguageBanner = useCallback(() => {
+    setShowLanguageBanner(false);
+    try {
+      window.localStorage.setItem(BANNER_DISMISSED_KEY, "1");
+    } catch {
+      /* Ignore storage restrictions */
+    }
+  }, []);
+
   const setLanguage = useCallback(
     (nextLang: string) => {
       if (!availableLanguages.includes(nextLang)) return;
-      setLanguageState(nextLang);
+      setLanguageState((prev) => {
+        if (prev !== nextLang) {
+          telemetry.track({
+            eventType: "language_switched",
+            language: nextLang,
+            metadata: { from: prev, to: nextLang },
+          });
+        }
+        return nextLang;
+      });
+      setShowLanguageBanner(false);
+      if (typeof document !== "undefined") {
+        document.documentElement.lang = nextLang;
+      }
       try {
         window.localStorage.setItem(STORAGE_KEY, nextLang);
+        window.localStorage.setItem(BANNER_DISMISSED_KEY, "1");
       } catch {
         /* Ignore storage restrictions */
       }
@@ -84,7 +156,10 @@ export function TranslationProvider({
         .getTranslations(nextLang)
         .then((res) => {
           if (res?.messages) {
-            setDictionaries((prev) => ({ ...prev, [res.language]: res.messages }));
+            setDictionaries((prev) => ({
+              ...prev,
+              [res.language]: res.messages,
+            }));
           }
         })
         .catch(() => {
@@ -94,6 +169,10 @@ export function TranslationProvider({
     [availableLanguages]
   );
 
+  const confirmDetectedLanguage = useCallback(() => {
+    setLanguage(language);
+  }, [language, setLanguage]);
+
   const t = useCallback(
     (
       key: string,
@@ -102,7 +181,8 @@ export function TranslationProvider({
     ): string => {
       const currentDict = dictionaries[language];
       const fallbackDict = dictionaries[initialLanguage];
-      const raw = currentDict?.[key] ?? fallbackDict?.[key] ?? defaultValue ?? key;
+      const raw =
+        currentDict?.[key] ?? fallbackDict?.[key] ?? defaultValue ?? key;
       return formatTemplate(raw, params);
     },
     [dictionaries, language, initialLanguage]
@@ -112,10 +192,23 @@ export function TranslationProvider({
     () => ({
       language,
       availableLanguages,
+      detectedDeviceLanguage,
+      showLanguageBanner,
       setLanguage,
+      confirmDetectedLanguage,
+      dismissLanguageBanner,
       t,
     }),
-    [language, availableLanguages, setLanguage, t]
+    [
+      language,
+      availableLanguages,
+      detectedDeviceLanguage,
+      showLanguageBanner,
+      setLanguage,
+      confirmDetectedLanguage,
+      dismissLanguageBanner,
+      t,
+    ]
   );
 
   return (

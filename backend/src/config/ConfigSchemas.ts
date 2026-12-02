@@ -548,11 +548,36 @@ export const VehicleSeedSchema = z.object({
   locations: z.array(VehicleLocationSeedSchema),
 });
 
+export const VehicleBuildSeedSchema = z.object({
+  slug: z.string(),
+  vehicleSlug: z.string(),
+  titlePt: z.string(),
+  titleEn: z.string().nullable().optional(),
+  purposeTag: z.string(),
+  totalUpgradeUsd: z.number().int().nonnegative().default(0),
+  authorName: z.string(),
+  modShopPinSlug: z.string(),
+  partsPt: z.array(z.string()),
+  notesPt: z.string(),
+});
+
+export const VehicleBestForSchema = z.object({
+  code: z.string(),
+  titlePt: z.string(),
+  titleEn: z.string().nullable().optional(),
+  descriptionPt: z.string(),
+  winnerVehicleSlug: z.string(),
+  runnerUpSlugs: z.array(z.string()),
+  reasonPt: z.string(),
+});
+
 export const VehiclesConfigSchema = z.object({
   version: z.string(),
   classes: z.array(VehicleClassMetaSchema).min(1),
   acquisitionMethods: z.array(VehicleAcquisitionMethodMetaSchema).min(1),
   vehicles: z.array(VehicleSeedSchema),
+  builds: z.array(VehicleBuildSeedSchema).optional(),
+  bestCarFor: z.array(VehicleBestForSchema).optional(),
 });
 
 export const EasterEggCategoryEnum = z.enum([
@@ -747,6 +772,75 @@ export const ChallengeConfigItemSchema = z.object({
   linkedPinSlug: z.string().nullable().optional(),
 });
 
+export const StoryMissionConfigItemSchema = z.object({
+  slug: z.string().min(1),
+  number: z.number().int().nonnegative(),
+  titlePt: z.string().min(1),
+  titleEn: z.string().optional(),
+  protagonist: z.enum(["jason", "lucia", "both", "any"]),
+  summaryPt: z.string().min(1),
+  summaryEn: z.string().optional(),
+  isMissable: z.boolean().default(false),
+  isPointOfNoReturn: z.boolean().default(false),
+  isDecision: z.boolean().default(false),
+  spoilerWarning: z.boolean().default(false),
+  regionSlug: z.string().optional(),
+  pinSlug: z.string().optional(),
+  rewardPt: z.string().optional(),
+});
+
+export const StoryChapterConfigItemSchema = z.object({
+  slug: z.string().min(1),
+  chapterNumber: z.number().int().nonnegative(),
+  anchorId: z.string().min(1),
+  legacyAnchorId: z.string().optional(),
+  titlePt: z.string().min(1),
+  titleEn: z.string().optional(),
+  subtitlePt: z.string().min(1),
+  subtitleEn: z.string().optional(),
+  regionPt: z.string().min(1),
+  regionEn: z.string().optional(),
+  estimatedHoursLabel: z.string().min(1),
+  totalMissionsCount: z.number().int().positive(),
+  pointOfNoReturnWarningPt: z.string().optional(),
+  summaryPt: z.string().min(1),
+  summaryEn: z.string().optional(),
+  spoilerWarning: z.boolean().default(false),
+  missions: z.array(StoryMissionConfigItemSchema),
+});
+
+export const StoryEndingFactorConfigItemSchema = z.object({
+  slug: z.string().min(1),
+  titlePt: z.string().min(1),
+  titleEn: z.string().optional(),
+  requirementPt: z.string().min(1),
+  requirementEn: z.string().optional(),
+  tipPt: z.string().min(1),
+  spoilerWarning: z.boolean().default(false),
+});
+
+export const StoryEndingConfigItemSchema = z.object({
+  slug: z.string().min(1),
+  pathKey: z.enum(["bridge", "penthouse"]),
+  pathLabelPt: z.string().min(1),
+  titlePt: z.string().min(1),
+  titleEn: z.string().optional(),
+  badgePt: z.string().min(1),
+  conditionsPt: z.array(z.string()),
+  summaryPt: z.string().min(1),
+  trophyImpactPt: z.string().optional(),
+  isRecommended: z.boolean().default(false),
+  spoilerWarning: z.boolean().default(true),
+});
+
+export const StoryEndingsConfigSchema = z.object({
+  overviewPt: z.string().min(1),
+  decisionMissionPt: z.string().min(1),
+  rewindNotePt: z.string().min(1),
+  factors: z.array(StoryEndingFactorConfigItemSchema),
+  endings: z.array(StoryEndingConfigItemSchema),
+});
+
 export const ProgressConfigSchema = z.object({
   version: z.string(),
   summary: z.object({
@@ -773,6 +867,8 @@ export const ProgressConfigSchema = z.object({
     )
     .optional(),
   challenges: z.array(ChallengeConfigItemSchema),
+  storyChapters: z.array(StoryChapterConfigItemSchema).optional(),
+  storyEndings: StoryEndingsConfigSchema.optional(),
 });
 
 export type AppConfig = z.infer<typeof AppConfigSchema>;
@@ -799,6 +895,8 @@ export type OutfitSeed = z.infer<typeof OutfitSeedSchema>;
 export type FashionConfig = z.infer<typeof FashionConfigSchema>;
 export type VehicleClassMeta = z.infer<typeof VehicleClassMetaSchema>;
 export type VehicleAcquisitionMethodMeta = z.infer<typeof VehicleAcquisitionMethodMetaSchema>;
+export type VehicleBuildMeta = z.infer<typeof VehicleBuildSeedSchema>;
+export type VehicleBestForMeta = z.infer<typeof VehicleBestForSchema>;
 export type VehicleSeed = z.infer<typeof VehicleSeedSchema>;
 export type VehiclesConfig = z.infer<typeof VehiclesConfigSchema>;
 export type EasterEggCategoryMeta = z.infer<typeof EasterEggCategoryMetaSchema>;
@@ -813,6 +911,11 @@ export type VehicleCollectionConfigItem = z.infer<typeof VehicleCollectionConfig
 export type WildlifeSpeciesConfigItem = z.infer<typeof WildlifeSpeciesConfigItemSchema>;
 export type TrophyConfigItem = z.infer<typeof TrophyConfigItemSchema>;
 export type ChallengeConfigItem = z.infer<typeof ChallengeConfigItemSchema>;
+export type StoryMissionConfigItem = z.infer<typeof StoryMissionConfigItemSchema>;
+export type StoryChapterConfigItem = z.infer<typeof StoryChapterConfigItemSchema>;
+export type StoryEndingFactorConfigItem = z.infer<typeof StoryEndingFactorConfigItemSchema>;
+export type StoryEndingConfigItem = z.infer<typeof StoryEndingConfigItemSchema>;
+export type StoryEndingsConfig = z.infer<typeof StoryEndingsConfigSchema>;
 export type ProgressConfig = z.infer<typeof ProgressConfigSchema>;
 
 export interface FashionMetaSnapshot {
@@ -826,6 +929,8 @@ export interface VehiclesMetaSnapshot {
   version: string;
   classes: VehicleClassMeta[];
   acquisitionMethods: VehicleAcquisitionMethodMeta[];
+  builds?: VehicleBuildMeta[];
+  bestCarFor?: VehicleBestForMeta[];
 }
 
 export interface EasterEggsMetaSnapshot {

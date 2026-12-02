@@ -611,6 +611,8 @@ export class LocalConfigLoader {
         version: raw.version,
         classes: raw.classes,
         acquisitionMethods: raw.acquisitionMethods,
+        builds: raw.builds ?? [],
+        bestCarFor: raw.bestCarFor ?? [],
       },
       vehicles,
     };

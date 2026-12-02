@@ -2,12 +2,14 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Award,
   BadgeCheck,
   Camera,
   Car,
   Check,
   Film,
   Gauge,
+  GitCompare,
   Heart,
   KeyRound,
   MapPin,
@@ -18,6 +20,8 @@ import {
   RotateCcw,
   Route,
   Search,
+  Sparkles,
+  Wrench,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -30,6 +34,10 @@ import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { PaginationBar } from "@/components/common/PaginationBar";
 import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
+import { BestCarForPanel } from "@/components/vehicles/BestCarForPanel";
+import { FreeCarsPanel } from "@/components/vehicles/FreeCarsPanel";
+import { VehicleBuildsPanel } from "@/components/vehicles/VehicleBuildsPanel";
+import { VehicleComparePanel } from "@/components/vehicles/VehicleComparePanel";
 import { VehicleDetailModal } from "@/components/vehicles/VehicleDetailModal";
 import { VehicleLocationsDirectoryPanel } from "@/components/vehicles/VehicleLocationsDirectoryPanel";
 import { VehicleSubmitModal } from "@/components/vehicles/VehicleSubmitModal";
@@ -63,11 +71,30 @@ import {
   toggleMultiFilterValue,
 } from "@/utils/urlFilters";
 
+export type VehicleViewMode =
+  | "vehicles"
+  | "builds"
+  | "compare"
+  | "best"
+  | "free"
+  | "locations";
+
+const VIEW_MODES_SET = new Set<string>([
+  "vehicles",
+  "builds",
+  "compare",
+  "best",
+  "free",
+  "locations",
+]);
+
 interface VehiclesClientProps {
   initialMeta: VehiclesMetaDto;
   initialVehicles: VehicleDto[];
   initialMapLocations?: VehicleMapLocationDto[];
   initialClasses?: string[];
+  initialViewMode?: VehicleViewMode;
+  initialCompareIds?: string[];
   basePath?: string;
   seoHeading?: {
     title: string;
@@ -80,6 +107,8 @@ export function VehiclesClient({
   initialVehicles,
   initialMapLocations = [],
   initialClasses = [],
+  initialViewMode = "vehicles",
+  initialCompareIds,
   basePath = "/veiculos",
   seoHeading,
 }: VehiclesClientProps) {
@@ -102,10 +131,16 @@ export function VehiclesClient({
   const notesByKey = usePersonalNotesStore((s) => s.notesByKey);
   const noteScope = getNoteScope(user?.id);
 
-  const [viewMode, setViewMode] = useState<"vehicles" | "locations">("vehicles");
+  const [viewMode, setViewMode] = useState<VehicleViewMode>(initialViewMode);
   const [query, setQuery] = useState("");
   const [selectedClasses, setSelectedClasses] =
     useState<string[]>(initialClasses);
+  const [compareSlugs, setCompareSlugs] = useState<string[]>(() => {
+    if (initialCompareIds && initialCompareIds.length > 0) {
+      return initialCompareIds.slice(0, 3);
+    }
+    return initialVehicles.slice(0, 3).map((v) => v.slug);
+  });
   const [onlyWaink, setOnlyWaink] = useState(false);
   const [onlyKeyCloner, setOnlyKeyCloner] = useState(false);
   const [onlyOwned, setOnlyOwned] = useState(false);
@@ -138,10 +173,20 @@ export function VehiclesClient({
     const tabParam = parseSingleFilterParam(
       params,
       ["aba", "tab"],
-      new Set(["vehicles", "locations"])
+      VIEW_MODES_SET
     );
-    if (tabParam === "locations" || tabParam === "vehicles") {
-      setViewMode(tabParam);
+    if (tabParam && VIEW_MODES_SET.has(tabParam)) {
+      setViewMode(tabParam as VehicleViewMode);
+    }
+
+    if (params.has("ids")) {
+      const idsFromUrl = parseMultiFilterParam(params, ["ids"]);
+      if (idsFromUrl.length > 0) {
+        setCompareSlugs(idsFromUrl.slice(0, 3));
+        if (!tabParam) {
+          setViewMode("compare");
+        }
+      }
     }
 
     if (params.has("classe") || params.has("class")) {
@@ -193,6 +238,10 @@ export function VehiclesClient({
         sort: null,
         aba: viewMode !== "vehicles" ? viewMode : null,
         tab: null,
+        ids:
+          viewMode === "compare" && compareSlugs.length > 0
+            ? compareSlugs.join(",")
+            : null,
         pagina: page > 1 ? String(page) : null,
         page: null,
       },
@@ -200,6 +249,12 @@ export function VehiclesClient({
     );
 
     const parts: string[] = [];
+    if (viewMode === "builds") parts.push("Builds & Tuning");
+    else if (viewMode === "compare") parts.push("Comparar");
+    else if (viewMode === "best") parts.push("Melhor Carro Para");
+    else if (viewMode === "free") parts.push("Carros Grátis");
+    else if (viewMode === "locations") parts.push("Spawns & Oficinas");
+
     if (selectedClasses.length > 0) {
       parts.push(selectedClasses.map((c) => c.toUpperCase()).join(", "));
     }
@@ -213,6 +268,7 @@ export function VehiclesClient({
         : "Veículos, Spawns & Garagem em Leonida — GTA 6 | VC Guide";
   }, [
     selectedClasses,
+    compareSlugs,
     query,
     onlyWaink,
     onlyKeyCloner,
@@ -228,14 +284,14 @@ export function VehiclesClient({
     queryKey: ["vehicles-catalog"],
     queryFn: async () => {
       try {
-        return await vehicleApi.listVehicles({ limit: 100 });
+        return await vehicleApi.listVehicles({ limit: 200 });
       } catch {
         return {
           vehicles: initialVehicles,
           totalCount: initialVehicles.length,
           pagination: {
             page: 1,
-            limit: 100,
+            limit: 200,
             total: initialVehicles.length,
             totalPages: 1,
             hasNext: false,
@@ -249,7 +305,7 @@ export function VehiclesClient({
       totalCount: initialVehicles.length,
       pagination: {
         page: 1,
-        limit: 100,
+        limit: 200,
         total: initialVehicles.length,
         totalPages: 1,
         hasNext: false,
@@ -459,40 +515,6 @@ export function VehiclesClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-lg border border-white/15 bg-black/40 p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  hasUserInteractedRef.current = true;
-                  setViewMode("vehicles");
-                }}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-extrabold uppercase transition ${
-                  viewMode === "vehicles"
-                    ? "bg-white text-[#141026]"
-                    : "text-white/70 hover:text-white"
-                }`}
-              >
-                <Car className="size-3.5" />
-                {t("ui.vehicles.tab_catalog", "Veículos")} ({vehicles.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  hasUserInteractedRef.current = true;
-                  setViewMode("locations");
-                }}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-extrabold uppercase transition ${
-                  viewMode === "locations"
-                    ? "bg-amber-400 text-[#141026]"
-                    : "text-white/70 hover:text-white"
-                }`}
-              >
-                <MapPin className="size-3.5" />
-                {t("ui.vehicles.tab_locations", "Spawns & Oficinas")} (
-                {initialMapLocations.length})
-              </button>
-            </div>
-
             {token && (
               <div className="rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-200">
                 {t("ui.vehicles.garage_badge", "Garagem")}:{" "}
@@ -504,6 +526,7 @@ export function VehiclesClient({
             <button
               type="button"
               onClick={() => {
+                telemetry.trackButtonClick("vehicle_submit_open", "vehicles");
                 if (!token) {
                   router.push("/?auth=login");
                   return;
@@ -516,6 +539,69 @@ export function VehiclesClient({
               {t("ui.vehicles.submit_btn", "Enviar Veículo")}
             </button>
           </div>
+        </div>
+
+        {/* 6 Garage Sub-Navigation Modes */}
+        <div className="vice-scroll mb-5 flex items-center gap-1.5 overflow-x-auto pb-1">
+          {(
+            [
+              {
+                key: "vehicles",
+                label: `${t("ui.vehicles.tab_catalog", "Veículos")} (${vehicles.length})`,
+                icon: Car,
+              },
+              {
+                key: "builds",
+                label: `${t("ui.vehicles.tab_builds", "Builds")} (${(initialMeta.builds ?? []).length})`,
+                icon: Wrench,
+              },
+              {
+                key: "compare",
+                label: `${t("ui.vehicles.tab_compare", "Comparar")} (${compareSlugs.length})`,
+                icon: GitCompare,
+              },
+              {
+                key: "best",
+                label: t("ui.vehicles.tab_best", "Melhor Carro Para..."),
+                icon: Award,
+              },
+              {
+                key: "free",
+                label: t("ui.vehicles.tab_free", "Carros Grátis"),
+                icon: Sparkles,
+              },
+              {
+                key: "locations",
+                label: `${t("ui.vehicles.tab_locations", "Spawns & Oficinas")} (${initialMapLocations.length})`,
+                icon: MapPin,
+              },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const active = viewMode === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => {
+                  telemetry.trackButtonClick(
+                    `vehicles_tab_${tab.key}`,
+                    "vehicles"
+                  );
+                  hasUserInteractedRef.current = true;
+                  setViewMode(tab.key);
+                }}
+                className={`font-gta inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-extrabold tracking-wider uppercase transition ${
+                  active
+                    ? "border-amber-300 bg-amber-400 text-[#141026] shadow-lg"
+                    : "border-white/15 bg-[#141026]/80 text-white/75 hover:border-white/35 hover:text-white"
+                }`}
+              >
+                <Icon className="size-3.5" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {feedback && (
@@ -540,6 +626,40 @@ export function VehiclesClient({
               setViewMode("vehicles");
               setSelectedSlug(slug);
             }}
+          />
+        ) : viewMode === "builds" ? (
+          <VehicleBuildsPanel
+            builds={initialMeta.builds ?? []}
+            vehicles={vehicles}
+            onOpenVehicle={(slug) => setSelectedSlug(slug)}
+          />
+        ) : viewMode === "compare" ? (
+          <VehicleComparePanel
+            vehicles={vehicles}
+            meta={initialMeta}
+            selectedSlugs={compareSlugs}
+            onChangeSlugs={(nextSlugs) => {
+              hasUserInteractedRef.current = true;
+              setCompareSlugs(nextSlugs);
+            }}
+            onOpenVehicle={(slug) => setSelectedSlug(slug)}
+          />
+        ) : viewMode === "best" ? (
+          <BestCarForPanel
+            scenarios={initialMeta.bestCarFor ?? []}
+            vehicles={vehicles}
+            onCompareSlugs={(slugs) => {
+              hasUserInteractedRef.current = true;
+              setCompareSlugs(slugs.slice(0, 3));
+              setViewMode("compare");
+            }}
+            onOpenVehicle={(slug) => setSelectedSlug(slug)}
+          />
+        ) : viewMode === "free" ? (
+          <FreeCarsPanel
+            vehicles={vehicles}
+            meta={initialMeta}
+            onOpenVehicle={(slug) => setSelectedSlug(slug)}
           />
         ) : (
           <>
@@ -976,6 +1096,29 @@ export function VehiclesClient({
                             {t("ui.vehicles.view_specs_spawns", "Ficha & Locais")}
                           </button>
 
+                          <button
+                            type="button"
+                            aria-pressed={compareSlugs.includes(vehicle.slug)}
+                            title="Adicionar ou remover da comparação (máx. 3)"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              hasUserInteractedRef.current = true;
+                              setCompareSlugs((prev) => {
+                                if (prev.includes(vehicle.slug)) {
+                                  return prev.filter((s) => s !== vehicle.slug);
+                                }
+                                return [...prev.slice(-2), vehicle.slug];
+                              });
+                            }}
+                            className={`inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-1.5 text-[11px] font-bold transition ${
+                              compareSlugs.includes(vehicle.slug)
+                                ? "border-amber-300 bg-amber-400 text-[#141026]"
+                                : "border-white/15 bg-white/5 text-white/75 hover:border-amber-300/60"
+                            }`}
+                          >
+                            <GitCompare className="size-3.5" />
+                          </button>
+
                           {routeSlugs.length >= 2 ? (
                             <Link
                               href={`/?routeSlugs=${encodeURIComponent(
@@ -1052,6 +1195,30 @@ export function VehiclesClient({
                     {language === "en-US" ? cls.labelEn : cls.labelPt}
                   </Link>
                 ))}
+                <Link
+                  href="/veiculos/builds"
+                  className="rounded border border-amber-400/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold uppercase text-amber-200 hover:bg-amber-500/20"
+                >
+                  Builds &amp; Tuning
+                </Link>
+                <Link
+                  href="/veiculos/comparar"
+                  className="rounded border border-sky-400/30 bg-sky-500/10 px-2.5 py-1 text-[11px] font-semibold uppercase text-sky-200 hover:bg-sky-500/20"
+                >
+                  Comparar Carros
+                </Link>
+                <Link
+                  href="/veiculos/melhor-carro-para"
+                  className="rounded border border-pink-400/30 bg-pink-500/10 px-2.5 py-1 text-[11px] font-semibold uppercase text-pink-200 hover:bg-pink-500/20"
+                >
+                  Melhor Carro Para
+                </Link>
+                <Link
+                  href="/veiculos/carros-gratis"
+                  className="rounded border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold uppercase text-emerald-200 hover:bg-emerald-500/20"
+                >
+                  Carros Grátis
+                </Link>
               </div>
             </nav>
           </>

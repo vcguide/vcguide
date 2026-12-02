@@ -120,8 +120,11 @@ export function NeighborhoodDrawer({
   return (
     <aside
       aria-label={displayName}
-      className="fixed inset-x-2 bottom-2 z-30 flex max-h-[82dvh] flex-col overflow-hidden rounded-lg border border-white/20 bg-[#141026]/95 text-white shadow-2xl backdrop-blur-xl md:inset-x-auto md:top-3 md:right-3 md:bottom-auto md:max-h-[calc(100dvh-1.5rem)] md:w-[392px]"
+      className="fixed inset-x-0 bottom-0 z-35 flex max-h-[72dvh] flex-col overflow-hidden rounded-t-2xl border-t border-white/20 bg-[#141026]/97 text-white shadow-2xl backdrop-blur-xl md:inset-x-auto md:top-3 md:right-3 md:bottom-auto md:max-h-[calc(100dvh-1.5rem)] md:w-[392px] md:rounded-lg md:border"
     >
+      <div className="flex justify-center pt-2 md:hidden">
+        <div className="h-1 w-10 rounded-full bg-white/25" />
+      </div>
       <div className="border-b border-white/15 bg-gradient-to-r from-[#241a47] to-[#141026] px-4 py-3.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">

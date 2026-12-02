@@ -565,5 +565,15 @@
   "progress.save.created": "Novo slot de save criado com sucesso.",
   "progress.save.updated": "Slot de save atualizado com sucesso.",
   "progress.save.deleted": "Slot de save removido.",
-  "progress.save.not_found": "Slot de save não encontrado."
+  "progress.save.not_found": "Slot de save não encontrado.",
+  "ui.lang.auto_detected_desc": "Detectamos o idioma do seu dispositivo automaticamente.",
+  "ui.map.preset_essentials": "Essenciais",
+  "ui.map.filters_onboarding_title": "Modo Limpo Ativado",
+  "ui.map.filters_onboarding_desc": "Exibindo apenas Casas Seguras e pontos essenciais para evitar poluição visual. Use os filtros para revelar colecionáveis e os 7.957 locais.",
+  "ui.vehicles.tab_builds": "Builds & Tuning",
+  "ui.vehicles.tab_compare": "Comparar",
+  "ui.vehicles.tab_best": "Melhor Carro Para...",
+  "ui.vehicles.tab_free": "Carros Grátis",
+  "ui.progress.tab_story": "História (Capítulos)",
+  "ui.progress.tab_endings": "Finais"
 }

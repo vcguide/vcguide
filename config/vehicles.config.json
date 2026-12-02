@@ -1,22 +1,87 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "classes": [
-    { "code": "super", "labelPt": "Supercarro", "labelEn": "Super", "colorHex": "#EC4899" },
-    { "code": "sports", "labelPt": "Esportivo", "labelEn": "Sports", "colorHex": "#F97316" },
-    { "code": "muscle", "labelPt": "Muscle", "labelEn": "Muscle", "colorHex": "#EAB308" },
-    { "code": "suv", "labelPt": "SUV", "labelEn": "SUV", "colorHex": "#22C55E" },
-    { "code": "motorcycle", "labelPt": "Motocicleta", "labelEn": "Motorcycle", "colorHex": "#A855F7" },
-    { "code": "boat", "labelPt": "Embarcação / Aerobarco", "labelEn": "Boat / Airboat", "colorHex": "#0EA5E9" },
-    { "code": "aircraft", "labelPt": "Aeronave", "labelEn": "Aircraft", "colorHex": "#38BDF8" },
-    { "code": "offroad", "labelPt": "Off-Road", "labelEn": "Off-Road", "colorHex": "#84CC16" },
-    { "code": "compact", "labelPt": "Compacto / Bike", "labelEn": "Compact / Bike", "colorHex": "#94A3B8" }
+    {
+      "code": "super",
+      "labelPt": "Supercarro",
+      "labelEn": "Super",
+      "colorHex": "#EC4899"
+    },
+    {
+      "code": "sports",
+      "labelPt": "Esportivo",
+      "labelEn": "Sports",
+      "colorHex": "#F97316"
+    },
+    {
+      "code": "muscle",
+      "labelPt": "Muscle",
+      "labelEn": "Muscle",
+      "colorHex": "#EAB308"
+    },
+    {
+      "code": "suv",
+      "labelPt": "SUV",
+      "labelEn": "SUV",
+      "colorHex": "#22C55E"
+    },
+    {
+      "code": "motorcycle",
+      "labelPt": "Motocicleta",
+      "labelEn": "Motorcycle",
+      "colorHex": "#A855F7"
+    },
+    {
+      "code": "boat",
+      "labelPt": "Embarcação / Aerobarco",
+      "labelEn": "Boat / Airboat",
+      "colorHex": "#0EA5E9"
+    },
+    {
+      "code": "aircraft",
+      "labelPt": "Aeronave",
+      "labelEn": "Aircraft",
+      "colorHex": "#38BDF8"
+    },
+    {
+      "code": "offroad",
+      "labelPt": "Off-Road",
+      "labelEn": "Off-Road",
+      "colorHex": "#84CC16"
+    },
+    {
+      "code": "compact",
+      "labelPt": "Compacto / Bike",
+      "labelEn": "Compact / Bike",
+      "colorHex": "#94A3B8"
+    }
   ],
   "acquisitionMethods": [
-    { "code": "street_steal", "labelPt": "Roubo nas Ruas (Key Cloner)", "labelEn": "Street Steal (Key Cloner)" },
-    { "code": "dealership", "labelPt": "Concessionária / Compra", "labelEn": "Dealership Purchase" },
-    { "code": "secret_spawn", "labelPt": "Spawn Secreto / Único", "labelEn": "Secret / Unique Spawn" },
-    { "code": "mission_reward", "labelPt": "Recompensa de Missão", "labelEn": "Mission Reward" },
-    { "code": "rental", "labelPt": "Aluguel", "labelEn": "Rental" }
+    {
+      "code": "street_steal",
+      "labelPt": "Roubo nas Ruas (Key Cloner)",
+      "labelEn": "Street Steal (Key Cloner)"
+    },
+    {
+      "code": "dealership",
+      "labelPt": "Concessionária / Compra",
+      "labelEn": "Dealership Purchase"
+    },
+    {
+      "code": "secret_spawn",
+      "labelPt": "Spawn Secreto / Único",
+      "labelEn": "Secret / Unique Spawn"
+    },
+    {
+      "code": "mission_reward",
+      "labelPt": "Recompensa de Missão",
+      "labelEn": "Mission Reward"
+    },
+    {
+      "code": "rental",
+      "labelPt": "Aluguel",
+      "labelEn": "Rental"
+    }
   ],
   "vehicles": [
     {
@@ -32,7 +97,7 @@
       "keyClonerRequired": true,
       "wainkCompatible": false,
       "recommendedModShopPinSlug": "gps-mod-shops-5",
-      "imageUrl": null,
+      "imageUrl": "/api/photos/L2372,ig.jpg",
       "descriptionPt": "Chopper customizada exclusiva Midnight Sun com pintura fosca e guidão alto. Requer Key Cloner se estiver trancada durante rondas noturnas.",
       "descriptionEn": "Unique custom Midnight Sun chopper featuring matte trim and high ape hangers. Requires a Key Cloner when locked on night patrols.",
       "verified": true,
@@ -58,7 +123,7 @@
       "keyClonerRequired": false,
       "wainkCompatible": true,
       "recommendedModShopPinSlug": "gps-mod-shops-1",
-      "imageUrl": null,
+      "imageUrl": "/api/photos/L3635,ig.jpg",
       "descriptionPt": "SUV temático equipado com sensores de frequência para caçadas paranormais em Leonida e antenas compatíveis com o scanner WAiNK.",
       "descriptionEn": "Themed utility SUV fitted for paranormal hunting across Leonida, compatible with WAiNK frequency tracking.",
       "verified": true,
@@ -116,7 +181,7 @@
       "keyClonerRequired": true,
       "wainkCompatible": true,
       "recommendedModShopPinSlug": "gps-mod-shops-2",
-      "imageUrl": null,
+      "imageUrl": "/api/photos/L3169,ig.jpg",
       "descriptionPt": "Cupê esportivo modificado com aerofólio de pista e imobilizador digital. Utilize o Key Cloner para desbloquear sem disparar alerta.",
       "descriptionEn": "Tuned sports coupe featuring track aero and a digital immobilizer. Use a Key Cloner for silent entry.",
       "verified": true,
@@ -142,7 +207,7 @@
       "keyClonerRequired": false,
       "wainkCompatible": false,
       "recommendedModShopPinSlug": "gps-mod-shops-4",
-      "imageUrl": null,
+      "imageUrl": "/api/photos/L2805,ig.jpg",
       "descriptionPt": "Buggy off-road leve com suspensão de longo curso para dunas e estradas de terra vermelha ao redor do Lago Leonida.",
       "descriptionEn": "Lightweight dune and trail buggy with long-travel suspension around Lake Leonida.",
       "verified": true,
@@ -168,7 +233,7 @@
       "keyClonerRequired": false,
       "wainkCompatible": false,
       "recommendedModShopPinSlug": null,
-      "imageUrl": null,
+      "imageUrl": "/api/photos/L1992,ig.jpg",
       "descriptionPt": "BMX rara com acabamento cromado personalizada para manobras urbanas e saltos em rampas de Vice Beach.",
       "descriptionEn": "Rare chrome-finished stunt BMX tuned for Vice Beach skateparks and urban rail tricks.",
       "verified": true,
@@ -194,7 +259,7 @@
       "keyClonerRequired": false,
       "wainkCompatible": true,
       "recommendedModShopPinSlug": "gps-mod-shops-3",
-      "imageUrl": null,
+      "imageUrl": "/api/photos/L3163,ig.jpg",
       "descriptionPt": "Variante exclusiva Blood Moon com pneus cravados de competição e chassi tubular visível no app WAiNK.",
       "descriptionEn": "Exclusive Blood Moon trophy buggy with competition mud tires and WAiNK showcase metadata.",
       "verified": true,
@@ -220,7 +285,7 @@
       "keyClonerRequired": true,
       "wainkCompatible": true,
       "recommendedModShopPinSlug": "gps-mod-shops-2",
-      "imageUrl": null,
+      "imageUrl": "/api/photos/L1005,ig.jpg",
       "descriptionPt": "Muscle preparado para perseguições interestaduais. Exige Key Cloner para clonagem rápida de chave e pode ser avaliado via scanner WAiNK.",
       "descriptionEn": "Interstate pursuit-spec muscle coupe. Requires Key Cloner for fast break-in and appears on WAiNK vehicle scans.",
       "verified": true,
@@ -232,6 +297,3724 @@
           "conditionEn": "Periodic spawn or parked near the highway interchange."
         }
       ]
+    },
+    {
+      "slug": "granforma-tsunami-zorrusso",
+      "manufacturer": "Granforma",
+      "modelName": "Tsunami Zorrusso",
+      "vehicleClass": "super",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 1925000,
+      "topSpeedMph": 159,
+      "accelerationScore": 87,
+      "handlingScore": 83,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": "/api/photos/L2018,ig.jpg",
+      "descriptionPt": "Está na garagem da mansão perto da extremidade sul de Peacock Estates. É necessário um Clonador de Chaves para acessar. O alarme está ativo. Possui um rastreador avançado instalado. • Localizado em Vice City.",
+      "descriptionEn": "Granforma Tsunami Zorrusso spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916975",
+          "spawnType": "fixed",
+          "conditionPt": "Está na garagem da mansão perto da extremidade sul de Peacock Estates. É necessário um Clonador de Chaves para acessar. O alarme está ativo. Possui um rastreador avançado instalado. • Localizado em Vice City.",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "invetero-enforcer-coquette",
+      "manufacturer": "Invetero",
+      "modelName": "Enforcer Coquette",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 543000,
+      "topSpeedMph": 142,
+      "accelerationScore": 81,
+      "handlingScore": 85,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": "/api/photos/L3685,ig.jpg",
+      "descriptionPt": "Fica exposto no pedestal em frente à Capri Police Station, no centro de Capri. É necessário um Key Cloner para acessá-lo. O alarme está ativo. Possui um rastreador avançado instalado. • Localizado em Capri.",
+      "descriptionEn": "Invetero Enforcer Coquette spotted across Leonida (mount kalaga). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916926",
+          "spawnType": "fixed",
+          "conditionPt": "Fica exposto no pedestal em frente à Capri Police Station, no centro de Capri. É necessário um Key Cloner para acessá-lo. O alarme está ativo. Possui um rastreador avançado instalado. • Localizado em Capri.",
+          "conditionEn": "Verified spawn in mount kalaga."
+        }
+      ]
+    },
+    {
+      "slug": "pegassi-charred-toros",
+      "manufacturer": "Pegassi",
+      "modelName": "Charred Toros",
+      "vehicleClass": "suv",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 297000,
+      "topSpeedMph": 116,
+      "accelerationScore": 68,
+      "handlingScore": 72,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": "/api/photos/L2785,ig.jpg",
+      "descriptionPt": "Está no quintal da frente da La Perle Trap House, perto da NW 10th Ave em La Perle. O veículo está destrancado. O alarme está desativado. Nenhum rastreador listado. • Localizado em Vice City.",
+      "descriptionEn": "Pegassi Charred Toros spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916987",
+          "spawnType": "fixed",
+          "conditionPt": "Está no quintal da frente da La Perle Trap House, perto da NW 10th Ave em La Perle. O veículo está destrancado. O alarme está desativado. Nenhum rastreador listado. • Localizado em Vice City.",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "pegassi-gold-rope-infernus",
+      "manufacturer": "Pegassi",
+      "modelName": "Gold Rope Infernus",
+      "vehicleClass": "super",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 2237000,
+      "topSpeedMph": 161,
+      "accelerationScore": 76,
+      "handlingScore": 77,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-9",
+      "imageUrl": "/api/photos/L1199,ig.jpg",
+      "descriptionPt": "Na pequena casa à beira da água na Reservoir St em Ambrosia, fica sob a cobertura da varanda. É necessário um Key Cloner para acessá-lo. O alarme está ativo. Possui um rastreador avançado instalado. • Localizado em Ambrosia.",
+      "descriptionEn": "Pegassi Gold Rope Infernus spotted across Leonida (ambrosia). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916957",
+          "spawnType": "fixed",
+          "conditionPt": "Na pequena casa à beira da água na Reservoir St em Ambrosia, fica sob a cobertura da varanda. É necessário um Key Cloner para acessá-lo. O alarme está ativo. Possui um rastreador avançado instalado. • Localizado em Ambro",
+          "conditionEn": "Verified spawn in ambrosia."
+        }
+      ]
+    },
+    {
+      "slug": "pegassi-valiant-tempesta",
+      "manufacturer": "Pegassi",
+      "modelName": "Valiant Tempesta",
+      "vehicleClass": "super",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 1329000,
+      "topSpeedMph": 156,
+      "accelerationScore": 84,
+      "handlingScore": 86,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": "/api/photos/L428,ig.jpg",
+      "descriptionPt": "Fica em exibição no pátio em frente ao Vice Museum of Art, no sul de Washington Beach. É necessário um Key Cloner para acessá-lo. O alarme está ativo. Possui um rastreador avançado instalado. • Localizado em Vice Beach.",
+      "descriptionEn": "Pegassi Valiant Tempesta spotted across Leonida (vice beach). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916943",
+          "spawnType": "fixed",
+          "conditionPt": "Fica em exibição no pátio em frente ao Vice Museum of Art, no sul de Washington Beach. É necessário um Key Cloner para acessá-lo. O alarme está ativo. Possui um rastreador avançado instalado. • Localizado em Vice Beach.",
+          "conditionEn": "Verified spawn in vice beach."
+        }
+      ]
+    },
+    {
+      "slug": "pfister-class-act-comet",
+      "manufacturer": "Pfister",
+      "modelName": "Class Act Comet",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 328000,
+      "topSpeedMph": 137,
+      "accelerationScore": 65,
+      "handlingScore": 72,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-3",
+      "imageUrl": "/api/photos/L2190,ig.jpg",
+      "descriptionPt": "No lado sudoeste de Starfish Island, suba pela entrada da mansão. O veículo fica no canto do lado de fora das duas portas de garagem. É necessário um Key Cloner para acessá-lo. O alarme está ativo. Possui um rastreador avançado instalado. • Localizado em Vice-Dale County.",
+      "descriptionEn": "Pfister Class Act Comet spotted across Leonida (grassrivers). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916951",
+          "spawnType": "fixed",
+          "conditionPt": "No lado sudoeste de Starfish Island, suba pela entrada da mansão. O veículo fica no canto do lado de fora das duas portas de garagem. É necessário um Key Cloner para acessá-lo. O alarme está ativo. Possui um rastreador a",
+          "conditionEn": "Verified spawn in grassrivers."
+        }
+      ]
+    },
+    {
+      "slug": "progen-purple-drank-emerus",
+      "manufacturer": "Progen",
+      "modelName": "Purple Drank Emerus",
+      "vehicleClass": "super",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 2750000,
+      "topSpeedMph": 164,
+      "accelerationScore": 83,
+      "handlingScore": 85,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-3",
+      "imageUrl": "/api/photos/L837,ig.jpg",
+      "descriptionPt": "Na Chatfield Storage & Logistics, em Waxman Island, verifique os contêineres na orla. O veículo pode estar dentro de um deles ou logo do lado de fora. O veículo está destrancado. O alarme está desativado. Nenhum rastreador listado. • Localizado em Vice-Dale County.",
+      "descriptionEn": "Progen Purple Drank Emerus spotted across Leonida (grassrivers). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916983",
+          "spawnType": "fixed",
+          "conditionPt": "Na Chatfield Storage & Logistics, em Waxman Island, verifique os contêineres na orla. O veículo pode estar dentro de um deles ou logo do lado de fora. O veículo está destrancado. O alarme está desativado. Nenhum rastread",
+          "conditionEn": "Verified spawn in grassrivers."
+        }
+      ]
+    },
+    {
+      "slug": "progen-royal-ruby-emerus",
+      "manufacturer": "Progen",
+      "modelName": "Royal Ruby Emerus",
+      "vehicleClass": "super",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 2750000,
+      "topSpeedMph": 164,
+      "accelerationScore": 83,
+      "handlingScore": 85,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-3",
+      "imageUrl": "/api/photos/L792,ig.jpg",
+      "descriptionPt": "A Vespucci Mansion fica perto da Neptune Cir, em Vespucci Island. O veículo está na pequena garagem junto à entrada. O veículo está destrancado. O alarme está desativado. Nenhum rastreador listado. • Localizado em Vice-Dale County.",
+      "descriptionEn": "Progen Royal Ruby Emerus spotted across Leonida (grassrivers). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916984",
+          "spawnType": "fixed",
+          "conditionPt": "A Vespucci Mansion fica perto da Neptune Cir, em Vespucci Island. O veículo está na pequena garagem junto à entrada. O veículo está destrancado. O alarme está desativado. Nenhum rastreador listado. • Localizado em Vice-D",
+          "conditionEn": "Verified spawn in grassrivers."
+        }
+      ]
+    },
+    {
+      "slug": "truffade-andrew-node-s-thrax",
+      "manufacturer": "Truffade",
+      "modelName": "Andrew Node's Thrax",
+      "vehicleClass": "super",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 2325000,
+      "topSpeedMph": 168,
+      "accelerationScore": 86,
+      "handlingScore": 81,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-3",
+      "imageUrl": "/api/photos/L3284,ig.jpg",
+      "descriptionPt": "Perto da Sabal Cir, no lado sul de Starfish Island, ele fica na garagem da grande mansão. O veículo está destrancado. O alarme está desativado. Nenhum rastreador listado. • Localizado em Vice-Dale County.",
+      "descriptionEn": "Truffade Andrew Node's Thrax spotted across Leonida (grassrivers). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916968",
+          "spawnType": "fixed",
+          "conditionPt": "Perto da Sabal Cir, no lado sul de Starfish Island, ele fica na garagem da grande mansão. O veículo está destrancado. O alarme está desativado. Nenhum rastreador listado. • Localizado em Vice-Dale County.",
+          "conditionEn": "Verified spawn in grassrivers."
+        }
+      ]
+    },
+    {
+      "slug": "albany-teniente-manana",
+      "manufacturer": "Albany",
+      "modelName": "Teniente Manana",
+      "vehicleClass": "muscle",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 130000,
+      "topSpeedMph": 130,
+      "accelerationScore": 61,
+      "handlingScore": 59,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-3",
+      "imageUrl": "/api/photos/L361,ig.jpg",
+      "descriptionPt": "No Nova Auto Junkyard, em Hamlet, ele fica na grande garagem coberta, sendo um dos itens valiosos dessa operação do M7. O veículo está destrancado. Nenhum alarme listado. Possui um rastreador instalado. • Localizado em Hamlet.",
+      "descriptionEn": "Albany Teniente Manana spotted across Leonida (grassrivers). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916976",
+          "spawnType": "fixed",
+          "conditionPt": "No Nova Auto Junkyard, em Hamlet, ele fica na grande garagem coberta, sendo um dos itens valiosos dessa operação do M7. O veículo está destrancado. Nenhum alarme listado. Possui um rastreador instalado. • Localizado em H",
+          "conditionEn": "Verified spawn in grassrivers."
+        }
+      ]
+    },
+    {
+      "slug": "benefactor-nightlight-schafer",
+      "manufacturer": "Benefactor",
+      "modelName": "Nightlight Schafer",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 391500,
+      "topSpeedMph": 139,
+      "accelerationScore": 71,
+      "handlingScore": 68,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": "/api/photos/L684,ig.jpg",
+      "descriptionPt": "Na Casa Guardia, perto da NW 3rd Ave em Little Cuba, pule para o quintal lateral tomado pelo mato, suba na caçamba de lixo para passar pelo muro dos fundos e procure no canto mais distante do quintal traseiro. O veículo está destrancado. O alarme está desativado. Nenhum rastreador listado. • Localizado em Vice City.",
+      "descriptionEn": "Benefactor Nightlight Schafer spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916982",
+          "spawnType": "fixed",
+          "conditionPt": "Na Casa Guardia, perto da NW 3rd Ave em Little Cuba, pule para o quintal lateral tomado pelo mato, suba na caçamba de lixo para passar pelo muro dos fundos e procure no canto mais distante do quintal traseiro. O veículo ",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "bravado-circles-of-hell-youga",
+      "manufacturer": "Bravado",
+      "modelName": "Circles of Hell Youga",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 582500,
+      "topSpeedMph": 143,
+      "accelerationScore": 71,
+      "handlingScore": 74,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": "/api/photos/L3567,ig.jpg",
+      "descriptionPt": "Está estacionada do lado de fora da Circles of Hell House na Gellhorn Ave, no norte de Port Gellhorn. O veículo está destrancado. Nenhum alarme listado. Nenhum rastreador listado. • Localizado em Port Gellhorn.",
+      "descriptionEn": "Bravado Circles of Hell Youga spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916973",
+          "spawnType": "fixed",
+          "conditionPt": "Está estacionada do lado de fora da Circles of Hell House na Gellhorn Ave, no norte de Port Gellhorn. O veículo está destrancado. Nenhum alarme listado. Nenhum rastreador listado. • Localizado em Port Gellhorn.",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "bravado-third-eye-youga",
+      "manufacturer": "Bravado",
+      "modelName": "Third Eye Youga",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 272500,
+      "topSpeedMph": 136,
+      "accelerationScore": 67,
+      "handlingScore": 70,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": "/api/photos/L631,ig.jpg",
+      "descriptionPt": "No centro de Grayson, fica ao lado da SR-45 perto do trailer residencial. O veículo está trancado. Sem alarme registrado. Sem rastreador registrado. • Localizado em Yorktown.",
+      "descriptionEn": "Bravado Third Eye Youga spotted across Leonida (mount kalaga). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916947",
+          "spawnType": "fixed",
+          "conditionPt": "No centro de Grayson, fica ao lado da SR-45 perto do trailer residencial. O veículo está trancado. Sem alarme registrado. Sem rastreador registrado. • Localizado em Yorktown.",
+          "conditionEn": "Verified spawn in mount kalaga."
+        },
+        {
+          "pinSlug": "gps-gamersky-916971",
+          "spawnType": "fixed",
+          "conditionPt": "Visite a Third Eye Psychic, perto da SR-45 no centro de Grayson, algumas vezes. Depois disso, a van aparecerá na entrada da vidente. O veículo está trancado. Nenhum alarme listado. Nenhum rastreador listado. • Localizado",
+          "conditionEn": "Verified spawn in mount kalaga."
+        }
+      ]
+    },
+    {
+      "slug": "bravado-tropic-dawn-youga",
+      "manufacturer": "Bravado",
+      "modelName": "Tropic Dawn Youga",
+      "vehicleClass": "boat",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 42000,
+      "topSpeedMph": 69,
+      "accelerationScore": 52,
+      "handlingScore": 57,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-6",
+      "imageUrl": "/api/photos/L1514,ig.jpg",
+      "descriptionPt": "Entre no galpão da New Wave Customs na Dolphin Dr, no norte de Key Lento. O veículo está encostado na parede lateral. O veículo está destrancado. Nenhum alarme listado. Nenhum rastreador listado. • Localizado em Key Lento.",
+      "descriptionEn": "Bravado Tropic Dawn Youga spotted across Leonida (leonida keys). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916972",
+          "spawnType": "fixed",
+          "conditionPt": "Entre no galpão da New Wave Customs na Dolphin Dr, no norte de Key Lento. O veículo está encostado na parede lateral. O veículo está destrancado. Nenhum alarme listado. Nenhum rastreador listado. • Localizado em Key Lent",
+          "conditionEn": "Verified spawn in leonida keys."
+        }
+      ]
+    },
+    {
+      "slug": "brute-boxville",
+      "manufacturer": "Brute",
+      "modelName": "Boxville",
+      "vehicleClass": "compact",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 37000,
+      "topSpeedMph": 66,
+      "accelerationScore": 69,
+      "handlingScore": 91,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": "/api/photos/L2809,ig.jpg",
+      "descriptionPt": "No centro de Vinewood Beach, confira as vagas de estacionamento em frente ao Harper Crematorium & Funeral Homes. O veículo está trancado. O alarme está ativo. Sem rastreador registrado. • Localizado em Waning Sands.",
+      "descriptionEn": "Brute Boxville spotted across Leonida (mount kalaga). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916923",
+          "spawnType": "fixed",
+          "conditionPt": "No centro de Vinewood Beach, confira as vagas de estacionamento em frente ao Harper Crematorium & Funeral Homes. O veículo está trancado. O alarme está ativo. Sem rastreador registrado. • Localizado em Waning Sands.",
+          "conditionEn": "Verified spawn in mount kalaga."
+        }
+      ]
+    },
+    {
+      "slug": "buckingham-bourbon-windsor",
+      "manufacturer": "Buckingham",
+      "modelName": "Bourbon Windsor",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 797000,
+      "topSpeedMph": 148,
+      "accelerationScore": 68,
+      "handlingScore": 71,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": "/api/photos/L2238,ig.jpg",
+      "descriptionPt": "No Sound4Sound Studio, em Stockyard, passe pelas portas duplas oeste à esquerda do toldo e depois vire à direita para entrar no estúdio fotográfico no canto noroeste. O veículo está destrancado. O alarme está desativado. Nenhum rastreador listado. • Localizado em Vice City.",
+      "descriptionEn": "Buckingham Bourbon Windsor spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916988",
+          "spawnType": "fixed",
+          "conditionPt": "No Sound4Sound Studio, em Stockyard, passe pelas portas duplas oeste à esquerda do toldo e depois vire à direita para entrar no estúdio fotográfico no canto noroeste. O veículo está destrancado. O alarme está desativado.",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "declasse-bugstars-burrito",
+      "manufacturer": "Declasse",
+      "modelName": "Bugstars Burrito",
+      "vehicleClass": "compact",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 40000,
+      "topSpeedMph": 68,
+      "accelerationScore": 39,
+      "handlingScore": 45,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": "/api/photos/L3739,ig.jpg",
+      "descriptionPt": "No sudeste de Capri, a Leonida Pest Control cobriu uma casa com lona de dedetização. O veículo está estacionado do lado de fora. O veículo está trancado. O alarme está ativo. Sem rastreador registrado. • Localizado em Capri.",
+      "descriptionEn": "Declasse Bugstars Burrito spotted across Leonida (mount kalaga). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916924",
+          "spawnType": "fixed",
+          "conditionPt": "No sudeste de Capri, a Leonida Pest Control cobriu uma casa com lona de dedetização. O veículo está estacionado do lado de fora. O veículo está trancado. O alarme está ativo. Sem rastreador registrado. • Localizado em Ca",
+          "conditionEn": "Verified spawn in mount kalaga."
+        }
+      ]
+    },
+    {
+      "slug": "declasse-fruit-outlet-walton",
+      "manufacturer": "Declasse",
+      "modelName": "Fruit Outlet Walton",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 447500,
+      "topSpeedMph": 140,
+      "accelerationScore": 62,
+      "handlingScore": 74,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": "/api/photos/L1372,ig.jpg",
+      "descriptionPt": "O Leonida Fruit Outlet fica logo após a saída da US-9 em Port Gellhorn. O veículo está na entrada ao lado da grande placa \"Fruit\". O veículo está destrancado. Sem alarme registrado. Sem rastreador registrado. • Localizado em Port Gellhorn.",
+      "descriptionEn": "Declasse Fruit Outlet Walton spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916946",
+          "spawnType": "fixed",
+          "conditionPt": "O Leonida Fruit Outlet fica logo após a saída da US-9 em Port Gellhorn. O veículo está na entrada ao lado da grande placa \"Fruit\". O veículo está destrancado. Sem alarme registrado. Sem rastreador registrado. • Localizad",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "declasse-pink-gin-tulip",
+      "manufacturer": "Declasse",
+      "modelName": "Pink Gin Tulip",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 797000,
+      "topSpeedMph": 148,
+      "accelerationScore": 84,
+      "handlingScore": 76,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": "/api/photos/L414,ig.jpg",
+      "descriptionPt": "Na Janjak's Garage, ao norte da Del Rio Blvd em La Perle, entre pela porta norte da garagem. Ou suba pela escada oeste e desça do telhado ao lado do carro. O veículo está destrancado. Nenhum alarme listado. Nenhum rastreador listado. • Localizado em Vice City.",
+      "descriptionEn": "Declasse Pink Gin Tulip spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916986",
+          "spawnType": "fixed",
+          "conditionPt": "Na Janjak's Garage, ao norte da Del Rio Blvd em La Perle, entre pela porta norte da garagem. Ou suba pela escada oeste e desça do telhado ao lado do carro. O veículo está destrancado. Nenhum alarme listado. Nenhum rastre",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "dundreary-cherry-bomb-chino",
+      "manufacturer": "Dundreary",
+      "modelName": "Cherry Bomb Chino",
+      "vehicleClass": "muscle",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 416500,
+      "topSpeedMph": 148,
+      "accelerationScore": 63,
+      "handlingScore": 54,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": "/api/photos/L2321,ig.jpg",
+      "descriptionPt": "No Saber Shipping Yard, perto da Northbrook Dr em Little Cuba, ele fica logo após o portão da frente. O veículo está destrancado. O alarme está desativado. Nenhum rastreador listado. • Localizado em Vice City.",
+      "descriptionEn": "Dundreary Cherry Bomb Chino spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916981",
+          "spawnType": "fixed",
+          "conditionPt": "No Saber Shipping Yard, perto da Northbrook Dr em Little Cuba, ele fica logo após o portão da frente. O veículo está destrancado. O alarme está desativado. Nenhum rastreador listado. • Localizado em Vice City.",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "imponte-bloodbath-phoenix",
+      "manufacturer": "Imponte",
+      "modelName": "Bloodbath Phoenix",
+      "vehicleClass": "muscle",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 147500,
+      "topSpeedMph": 131,
+      "accelerationScore": 83,
+      "handlingScore": 71,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": "/api/photos/L2855,ig.jpg",
+      "descriptionPt": "Chegue à Slator Towing Inc, em Salton, pela SW 8th Ave e pule o muro baixo à esquerda da entrada. O veículo está sob o toldo metálico lá dentro. O veículo está destrancado. O alarme está desativado. Nenhum rastreador listado. • Localizado em Vice City.",
+      "descriptionEn": "Imponte Bloodbath Phoenix spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916979",
+          "spawnType": "fixed",
+          "conditionPt": "Chegue à Slator Towing Inc, em Salton, pela SW 8th Ave e pule o muro baixo à esquerda da entrada. O veículo está sob o toldo metálico lá dentro. O veículo está destrancado. O alarme está desativado. Nenhum rastreador lis",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "karin-busted-cheater-rebel",
+      "manufacturer": "Karin",
+      "modelName": "Busted Cheater Rebel",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 702000,
+      "topSpeedMph": 146,
+      "accelerationScore": 63,
+      "handlingScore": 71,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": "/api/photos/L3557,ig.jpg",
+      "descriptionPt": "Visite novamente a casa móvel perto da Ignatius Rd, no oeste de Port Gellhorn, para avançar na história do marido infiel. Depois disso, o veículo aparece em um canto do quintal da frente. O veículo está trancado. O alarme está ativo. Nenhum rastreador listado. • Localizado em Port Gellhorn.",
+      "descriptionEn": "Karin Busted Cheater Rebel spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916962",
+          "spawnType": "fixed",
+          "conditionPt": "Visite novamente a casa móvel perto da Ignatius Rd, no oeste de Port Gellhorn, para avançar na história do marido infiel. Depois disso, o veículo aparece em um canto do quintal da frente. O veículo está trancado. O alarm",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "maibatsu-myways-manchez",
+      "manufacturer": "Maibatsu",
+      "modelName": "MyWays Manchez",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 511000,
+      "topSpeedMph": 141,
+      "accelerationScore": 67,
+      "handlingScore": 71,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-9",
+      "imageUrl": "/api/photos/L905,ig.jpg",
+      "descriptionPt": "Uma ponte ferroviária cruza a água entre Moreau e South West Lummox County. A moto está na borda dela. O veículo está destrancado. Sem alarme registrado. Sem rastreador registrado. • Localizado em Lummox County.",
+      "descriptionEn": "Maibatsu MyWays Manchez spotted across Leonida (ambrosia). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916959",
+          "spawnType": "fixed",
+          "conditionPt": "Uma ponte ferroviária cruza a água entre Moreau e South West Lummox County. A moto está na borda dela. O veículo está destrancado. Sem alarme registrado. Sem rastreador registrado. • Localizado em Lummox County.",
+          "conditionEn": "Verified spawn in ambrosia."
+        }
+      ]
+    },
+    {
+      "slug": "maibatsu-speedy-boomazoom",
+      "manufacturer": "Maibatsu",
+      "modelName": "Speedy Boomazoom",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 725500,
+      "topSpeedMph": 146,
+      "accelerationScore": 75,
+      "handlingScore": 84,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": "/api/photos/L3080,ig.jpg",
+      "descriptionPt": "A casa vermelha no cruzamento da NW 3rd Ave com a NW 3rd St, em Little Cuba, tem uma pequena garagem separada. O veículo está lá dentro. O veículo está destrancado. Sem alarme registrado. Sem rastreador registrado. • Localizado em Vice City.",
+      "descriptionEn": "Maibatsu Speedy Boomazoom spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916933",
+          "spawnType": "fixed",
+          "conditionPt": "A casa vermelha no cruzamento da NW 3rd Ave com a NW 3rd St, em Little Cuba, tem uma pequena garagem separada. O veículo está lá dentro. O veículo está destrancado. Sem alarme registrado. Sem rastreador registrado. • Loc",
+          "conditionEn": "Verified spawn in vice city."
+        },
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-254",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Leonida Man; Souped-up Maibatsu Boomazoom with extra speed for a competitive edge. Discovered in a garage in Little Cuba. • Shoreline (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "maibatsu-tropical-manchez",
+      "manufacturer": "Maibatsu",
+      "modelName": "Tropical Manchez",
+      "vehicleClass": "boat",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 100500,
+      "topSpeedMph": 73,
+      "accelerationScore": 65,
+      "handlingScore": 61,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": "/api/photos/L1491,ig.jpg",
+      "descriptionPt": "Na Krystal Inc. Electronics, perto da SW 13th St no norte de Southside, suba pelos contêineres no lado sudeste até o telhado e desça pela abertura sul acima do escritório. A moto de trilha está ao lado do escritório. O veículo está destrancado. Nenhum alarme listado. Nenhum rastreador listado. • Localizado em Vice City.",
+      "descriptionEn": "Maibatsu Tropical Manchez spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916978",
+          "spawnType": "fixed",
+          "conditionPt": "Na Krystal Inc. Electronics, perto da SW 13th St no norte de Southside, suba pelos contêineres no lado sudeste até o telhado e desça pela abertura sul acima do escritório. A moto de trilha está ao lado do escritório. O v",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "nagasaki-rudolph-tao",
+      "manufacturer": "Nagasaki",
+      "modelName": "Rudolph Tao",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 662000,
+      "topSpeedMph": 145,
+      "accelerationScore": 70,
+      "handlingScore": 70,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-6",
+      "imageUrl": "/api/photos/L1192,ig.jpg",
+      "descriptionPt": "Na Holiday House, na Sunset Dr no oeste de Key Lento, há um trailer estacionado do lado de fora; esse é o veículo. O veículo está trancado. O alarme está ativo. Sem rastreador registrado. • Localizado em Key Lento.",
+      "descriptionEn": "Nagasaki Rudolph Tao spotted across Leonida (leonida keys). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916942",
+          "spawnType": "fixed",
+          "conditionPt": "Na Holiday House, na Sunset Dr no oeste de Key Lento, há um trailer estacionado do lado de fora; esse é o veículo. O veículo está trancado. O alarme está ativo. Sem rastreador registrado. • Localizado em Key Lento.",
+          "conditionEn": "Verified spawn in leonida keys."
+        }
+      ]
+    },
+    {
+      "slug": "ocelot-bloodless-jugular",
+      "manufacturer": "Ocelot",
+      "modelName": "Bloodless Jugular",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 566500,
+      "topSpeedMph": 143,
+      "accelerationScore": 86,
+      "handlingScore": 75,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": "/api/photos/L3490,ig.jpg",
+      "descriptionPt": "A vila branca na Chastity Ave, no norte de Belville, tem uma garagem separada. O veículo está lá dentro. É necessário um Key Cloner para acessá-lo. O alarme está ativo. Possui um rastreador padrão instalado. • Localizado em Belville.",
+      "descriptionEn": "Ocelot Bloodless Jugular spotted across Leonida (mount kalaga). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916958",
+          "spawnType": "fixed",
+          "conditionPt": "A vila branca na Chastity Ave, no norte de Belville, tem uma garagem separada. O veículo está lá dentro. É necessário um Key Cloner para acessá-lo. O alarme está ativo. Possui um rastreador padrão instalado. • Localizado",
+          "conditionEn": "Verified spawn in mount kalaga."
+        }
+      ]
+    },
+    {
+      "slug": "sirius-holdout-sungrazer",
+      "manufacturer": "Sirius",
+      "modelName": "Holdout Sungrazer",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 821000,
+      "topSpeedMph": 148,
+      "accelerationScore": 67,
+      "handlingScore": 72,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-9",
+      "imageUrl": "/api/photos/L1056,ig.jpg",
+      "descriptionPt": "Logo a sudoeste de Ambrosia, a casa Anti Sugar possui uma garagem separada. O veículo está lá dentro. O veículo está destrancado. O alarme está desativado. Possui um rastreador padrão instalado. • Localizado em Ambrosia.",
+      "descriptionEn": "Sirius Holdout Sungrazer spotted across Leonida (ambrosia). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916966",
+          "spawnType": "fixed",
+          "conditionPt": "Logo a sudoeste de Ambrosia, a casa Anti Sugar possui uma garagem separada. O veículo está lá dentro. O veículo está destrancado. O alarme está desativado. Possui um rastreador padrão instalado. • Localizado em Ambrosia.",
+          "conditionEn": "Verified spawn in ambrosia."
+        }
+      ]
+    },
+    {
+      "slug": "vapid-beer-monster-marshall",
+      "manufacturer": "Vapid",
+      "modelName": "Beer Monster Marshall",
+      "vehicleClass": "offroad",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 67000,
+      "topSpeedMph": 100,
+      "accelerationScore": 79,
+      "handlingScore": 80,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-9",
+      "imageUrl": "/api/photos/L1993,ig.jpg",
+      "descriptionPt": "No nordeste de Frogswater, perto da ferrovia, o veículo fica sobre o telhado do Thrillbilly Mud Club Bar. Escale até lá para alcançá-lo. O veículo está destrancado. O alarme está desativado. Possui um rastreador padrão instalado. • Localizado em Kelly County.",
+      "descriptionEn": "Vapid Beer Monster Marshall spotted across Leonida (ambrosia). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916932",
+          "spawnType": "fixed",
+          "conditionPt": "No nordeste de Frogswater, perto da ferrovia, o veículo fica sobre o telhado do Thrillbilly Mud Club Bar. Escale até lá para alcançá-lo. O veículo está destrancado. O alarme está desativado. Possui um rastreador padrão i",
+          "conditionEn": "Verified spawn in ambrosia."
+        }
+      ]
+    },
+    {
+      "slug": "vapid-cultivator-sandking",
+      "manufacturer": "Vapid",
+      "modelName": "Cultivator Sandking",
+      "vehicleClass": "offroad",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 138000,
+      "topSpeedMph": 107,
+      "accelerationScore": 53,
+      "handlingScore": 65,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": "/api/photos/L935,ig.jpg",
+      "descriptionPt": "Na Industrial Weed Grow perto de Tola Bay, em North Mariana County, a picape está logo após a entrada noroeste do galpão. O veículo está destrancado. O alarme está desativado. Nenhum rastreador listado. • Localizado em Mariana County.",
+      "descriptionEn": "Vapid Cultivator Sandking spotted across Leonida (mount kalaga). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916980",
+          "spawnType": "fixed",
+          "conditionPt": "Na Industrial Weed Grow perto de Tola Bay, em North Mariana County, a picape está logo após a entrada noroeste do galpão. O veículo está destrancado. O alarme está desativado. Nenhum rastreador listado. • Localizado em M",
+          "conditionEn": "Verified spawn in mount kalaga."
+        }
+      ]
+    },
+    {
+      "slug": "vapid-firebug-dominator",
+      "manufacturer": "Vapid",
+      "modelName": "Firebug Dominator",
+      "vehicleClass": "muscle",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 365000,
+      "topSpeedMph": 144,
+      "accelerationScore": 84,
+      "handlingScore": 66,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": "/api/photos/L806,ig.jpg",
+      "descriptionPt": "Está estacionado em frente ao abandonado La Cascara Motel, na beira da praia perto da Gellhorn Ave, em Port Gellhorn. O veículo está trancado. O alarme está ativo. Nenhum rastreador listado. • Localizado em Port Gellhorn.",
+      "descriptionEn": "Vapid Firebug Dominator spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916993",
+          "spawnType": "fixed",
+          "conditionPt": "Está estacionado em frente ao abandonado La Cascara Motel, na beira da praia perto da Gellhorn Ave, em Port Gellhorn. O veículo está trancado. O alarme está ativo. Nenhum rastreador listado. • Localizado em Port Gellhorn",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "vapid-red-hot-hustler",
+      "manufacturer": "Vapid",
+      "modelName": "Red Hot Hustler",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 678000,
+      "topSpeedMph": 145,
+      "accelerationScore": 88,
+      "handlingScore": 79,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": "/api/photos/L1884,ig.jpg",
+      "descriptionPt": "Fica em um canto do estacionamento do La Costa Hotel na costa de Capri. O veículo está trancado. O alarme está ativo. Sem rastreador registrado. • Localizado em Capri.",
+      "descriptionEn": "Vapid Red Hot Hustler spotted across Leonida (mount kalaga). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916956",
+          "spawnType": "fixed",
+          "conditionPt": "Fica em um canto do estacionamento do La Costa Hotel na costa de Capri. O veículo está trancado. O alarme está ativo. Sem rastreador registrado. • Localizado em Capri.",
+          "conditionEn": "Verified spawn in mount kalaga."
+        }
+      ]
+    },
+    {
+      "slug": "vapid-rumpo",
+      "manufacturer": "Vapid",
+      "modelName": "Rumpo",
+      "vehicleClass": "compact",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 9500,
+      "topSpeedMph": 42,
+      "accelerationScore": 67,
+      "handlingScore": 91,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": "/api/photos/L2453,ig.jpg",
+      "descriptionPt": "Perto da Emory Ave, no centro de South Vice-Dale County, entre no galpão da Apollo Aggregates. Perto da garagem há uma van cheia de ursinhos de pelúcia e cocaína. O veículo está destrancado. O alarme está desativado. Sem rastreador registrado. • Localizado em Vice City.",
+      "descriptionEn": "Vapid Rumpo spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916938",
+          "spawnType": "fixed",
+          "conditionPt": "Perto da Emory Ave, no centro de South Vice-Dale County, entre no galpão da Apollo Aggregates. Perto da garagem há uma van cheia de ursinhos de pelúcia e cocaína. O veículo está destrancado. O alarme está desativado. Sem",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "vapid-shrimp-and-save-shifter",
+      "manufacturer": "Vapid",
+      "modelName": "Shrimp and Save Shifter",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 511000,
+      "topSpeedMph": 141,
+      "accelerationScore": 82,
+      "handlingScore": 86,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-6",
+      "imageUrl": "/api/photos/L1370,ig.jpg",
+      "descriptionPt": "Está estacionado em frente ao Shrimp and Save na Sunbelt Hwy, no sul de Key Lento. O veículo está trancado. O alarme está ativo. Possui um rastreador instalado. • Localizado em Key Lento.",
+      "descriptionEn": "Vapid Shrimp and Save Shifter spotted across Leonida (leonida keys). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916940",
+          "spawnType": "fixed",
+          "conditionPt": "Está estacionado em frente ao Shrimp and Save na Sunbelt Hwy, no sul de Key Lento. O veículo está trancado. O alarme está ativo. Possui um rastreador instalado. • Localizado em Key Lento.",
+          "conditionEn": "Verified spawn in leonida keys."
+        }
+      ]
+    },
+    {
+      "slug": "vapid-smuggler-caracara",
+      "manufacturer": "Vapid",
+      "modelName": "Smuggler Caracara",
+      "vehicleClass": "offroad",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 138000,
+      "topSpeedMph": 107,
+      "accelerationScore": 59,
+      "handlingScore": 62,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": "/api/photos/L3649,ig.jpg",
+      "descriptionPt": "Na peixaria ao lado da Brooks Boatworks, no norte de Port Gellhorn, ele fica estacionado do lado de fora da lateral leste do prédio. O veículo está destrancado. O alarme está desativado. Nenhum rastreador listado. • Localizado em Port Gellhorn.",
+      "descriptionEn": "Vapid Smuggler Caracara spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916994",
+          "spawnType": "fixed",
+          "conditionPt": "Na peixaria ao lado da Brooks Boatworks, no norte de Port Gellhorn, ele fica estacionado do lado de fora da lateral leste do prédio. O veículo está destrancado. O alarme está desativado. Nenhum rastreador listado. • Loca",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "vapid-truth-justice-caracara",
+      "manufacturer": "Vapid",
+      "modelName": "Truth & Justice Caracara",
+      "vehicleClass": "offroad",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 192000,
+      "topSpeedMph": 112,
+      "accelerationScore": 71,
+      "handlingScore": 79,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": "/api/photos/L301,ig.jpg",
+      "descriptionPt": "No June Warehouse, perto da US-9 com a Glenwood Ave em Port Gellhorn, ele fica do lado de fora da parede leste do galpão. O veículo está destrancado. O alarme está desativado. Nenhum rastreador listado. • Localizado em Port Gellhorn.",
+      "descriptionEn": "Vapid Truth & Justice Caracara spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916992",
+          "spawnType": "fixed",
+          "conditionPt": "No June Warehouse, perto da US-9 com a Glenwood Ave em Port Gellhorn, ele fica do lado de fora da parede leste do galpão. O veículo está destrancado. O alarme está desativado. Nenhum rastreador listado. • Localizado em P",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "walter-ghost-cruiser",
+      "manufacturer": "Walter",
+      "modelName": "Ghost Cruiser",
+      "vehicleClass": "muscle",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 330500,
+      "topSpeedMph": 142,
+      "accelerationScore": 75,
+      "handlingScore": 69,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": "/api/photos/L411,ig.jpg",
+      "descriptionPt": "Ao lado da I-404, no sul de Port Gellhorn, há um memorial para Connie Hamilton. A bicicleta está deitada sob o poste inclinado. O veículo está destrancado. Sem alarme registrado. Sem rastreador registrado. • Localizado em Port Gellhorn.",
+      "descriptionEn": "Walter Ghost Cruiser spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916927",
+          "spawnType": "fixed",
+          "conditionPt": "Ao lado da I-404, no sul de Port Gellhorn, há um memorial para Connie Hamilton. A bicicleta está deitada sob o poste inclinado. O veículo está destrancado. Sem alarme registrado. Sem rastreador registrado. • Localizado e",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "western-magma-cliffhanger",
+      "manufacturer": "Western",
+      "modelName": "Magma Cliffhanger",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 829000,
+      "topSpeedMph": 149,
+      "accelerationScore": 77,
+      "handlingScore": 82,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": "/api/photos/L3380,ig.jpg",
+      "descriptionPt": "Perto da Sweetbay Rd, na orla de Watson Bay, ficam duas cabanas abandonadas. A moto está encostada na cabana do sul. O veículo está trancado. Sem alarme registrado. Sem rastreador registrado. • Localizado em Watson Bay.",
+      "descriptionEn": "Western Magma Cliffhanger spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916950",
+          "spawnType": "fixed",
+          "conditionPt": "Perto da Sweetbay Rd, na orla de Watson Bay, ficam duas cabanas abandonadas. A moto está encostada na cabana do sul. O veículo está trancado. Sem alarme registrado. Sem rastreador registrado. • Localizado em Watson Bay.",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "annis-95-hellion",
+      "manufacturer": "Annis",
+      "modelName": "'95 Hellion",
+      "vehicleClass": "offroad",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 287500,
+      "topSpeedMph": 121,
+      "accelerationScore": 85,
+      "handlingScore": 88,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-9",
+      "imageUrl": null,
+      "descriptionPt": "Está estacionado na vaga bem em frente ao restaurante Bountiful Hunt em Lake Tallaloko. O veículo está trancado. O alarme está ativo. Sem rastreador registrado. • Localizado em Lummox County.",
+      "descriptionEn": "Annis '95 Hellion spotted across Leonida (ambrosia). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916931",
+          "spawnType": "fixed",
+          "conditionPt": "Está estacionado na vaga bem em frente ao restaurante Bountiful Hunt em Lake Tallaloko. O veículo está trancado. O alarme está ativo. Sem rastreador registrado. • Localizado em Lummox County.",
+          "conditionEn": "Verified spawn in ambrosia."
+        }
+      ]
+    },
+    {
+      "slug": "bravado-banshee",
+      "manufacturer": "Bravado",
+      "modelName": "Banshee",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 503000,
+      "topSpeedMph": 141,
+      "accelerationScore": 63,
+      "handlingScore": 65,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "At the Port Gellhorn raceway, between the stands. • Port Gellhorn (Kelly County)",
+      "descriptionEn": "Bravado Banshee spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-017",
+          "spawnType": "random_traffic",
+          "conditionPt": "At the Port Gellhorn raceway, between the stands. • Port Gellhorn (Kelly County)",
+          "conditionEn": "Verified spawn in port gellhorn."
+        },
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-138",
+          "spawnType": "random_traffic",
+          "conditionPt": "Standout vehicle mapeado em Leonida • Capri (Kelly County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in port gellhorn."
+        },
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-076",
+          "spawnType": "random_traffic",
+          "conditionPt": "One or two Banshees are always parked here. • Kelly County (Kelly County)",
+          "conditionEn": "Verified spawn in port gellhorn."
+        },
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-212",
+          "spawnType": "random_traffic",
+          "conditionPt": "Standout vehicle mapeado em Leonida • Hamlet (Vice-Dale County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "bravado-driveshaft-banshee",
+      "manufacturer": "Bravado",
+      "modelName": "Driveshaft Banshee",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 630000,
+      "topSpeedMph": 144,
+      "accelerationScore": 82,
+      "handlingScore": 85,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-6",
+      "imageUrl": null,
+      "descriptionPt": "In the junkyard. • Hamlet (Vice-Dale County)",
+      "descriptionEn": "Bravado Driveshaft Banshee spotted across Leonida (leonida keys). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-103",
+          "spawnType": "fixed",
+          "conditionPt": "In the junkyard. • Hamlet (Vice-Dale County)",
+          "conditionEn": "Verified spawn in leonida keys."
+        }
+      ]
+    },
+    {
+      "slug": "coquette-1964",
+      "manufacturer": "coquette",
+      "modelName": "1964",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 702000,
+      "topSpeedMph": 146,
+      "accelerationScore": 84,
+      "handlingScore": 75,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "behind the Fontana motorsports • Capri (Kelly County)",
+      "descriptionEn": "coquette 1964 spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-189",
+          "spawnType": "random_traffic",
+          "conditionPt": "behind the Fontana motorsports • Capri (Kelly County)",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "granforma-zorrusso",
+      "manufacturer": "Granforma",
+      "modelName": "Zorrusso",
+      "vehicleClass": "super",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 1925000,
+      "topSpeedMph": 159,
+      "accelerationScore": 87,
+      "handlingScore": 83,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "A very valuable supercar, in the garage. • Capri (Kelly County)",
+      "descriptionEn": "Granforma Zorrusso spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-055",
+          "spawnType": "random_traffic",
+          "conditionPt": "A very valuable supercar, in the garage. • Capri (Kelly County)",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "grotti-itali-rsx-black-white",
+      "manufacturer": "Grotti",
+      "modelName": "Itali RSX (black & white)",
+      "vehicleClass": "super",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 3465000,
+      "topSpeedMph": 163,
+      "accelerationScore": 89,
+      "handlingScore": 82,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Black and white Itali RSX in the garage. • Vice-Dale County (Vice-Dale County)",
+      "descriptionEn": "Grotti Itali RSX (black & white) spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-103",
+          "spawnType": "random_traffic",
+          "conditionPt": "Black and white Itali RSX in the garage. • Vice-Dale County (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "invetero-64-coquette",
+      "manufacturer": "Invetero",
+      "modelName": "'64 Coquette",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 646000,
+      "topSpeedMph": 144,
+      "accelerationScore": 80,
+      "handlingScore": 85,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-9",
+      "imageUrl": null,
+      "descriptionPt": "At this location you can find a red 1964 Invetero Coquette. • Leonard County (Leonard County)",
+      "descriptionEn": "Invetero '64 Coquette spotted across Leonida (ambrosia). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-087",
+          "spawnType": "fixed",
+          "conditionPt": "At this location you can find a red 1964 Invetero Coquette. • Leonard County (Leonard County)",
+          "conditionEn": "Verified spawn in ambrosia."
+        },
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-105",
+          "spawnType": "fixed",
+          "conditionPt": "Spawns in this alleyway (every time for one member). • Capri (Kelly County)",
+          "conditionEn": "Verified spawn in ambrosia."
+        }
+      ]
+    },
+    {
+      "slug": "invetero-coquette-64",
+      "manufacturer": "Invetero",
+      "modelName": "Coquette '64",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 725500,
+      "topSpeedMph": 146,
+      "accelerationScore": 64,
+      "handlingScore": 68,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Spawns here most of the time. • Vice Beach (Vice-Dale County)",
+      "descriptionEn": "Invetero Coquette '64 spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-138",
+          "spawnType": "fixed",
+          "conditionPt": "Spawns here most of the time. • Vice Beach (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "invetero-coquette-classic-raul-s",
+      "manufacturer": "Invetero",
+      "modelName": "Coquette Classic (Raul's)",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 821000,
+      "topSpeedMph": 148,
+      "accelerationScore": 78,
+      "handlingScore": 76,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Invetero Coquette Classic, Retro collection, also found at Ocean Beach Marina. This is during Ch 3 before the final heist you can scan it as you walk in the building. • Stockyard (Vice-Dale County)",
+      "descriptionEn": "Invetero Coquette Classic (Raul's) spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-153",
+          "spawnType": "fixed",
+          "conditionPt": "Invetero Coquette Classic, Retro collection, also found at Ocean Beach Marina. This is during Ch 3 before the final heist you can scan it as you walk in the building. • Stockyard (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "invetero-coquette-d10-graffiti",
+      "manufacturer": "Invetero",
+      "modelName": "Coquette D10 (Graffiti)",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 288500,
+      "topSpeedMph": 136,
+      "accelerationScore": 73,
+      "handlingScore": 70,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Pink and teal graffiti wrap, parked under the canopy. • Catalan Blvd (Vice-Dale County)",
+      "descriptionEn": "Invetero Coquette D10 (Graffiti) spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-125",
+          "spawnType": "fixed",
+          "conditionPt": "Pink and teal graffiti wrap, parked under the canopy. • Catalan Blvd (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "invetero-oubliette-coquette",
+      "manufacturer": "Invetero",
+      "modelName": "Oubliette Coquette",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 900500,
+      "topSpeedMph": 150,
+      "accelerationScore": 69,
+      "handlingScore": 70,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Set: Retro; Invetero Coquette left to rust in a shipping container in La Perle. Modified at some point before being abandoned. Inside a SCOOP container: open it with the Cut-Off Tool. • La Perle (Vice-Dale County)",
+      "descriptionEn": "Invetero Oubliette Coquette spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-288",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Retro; Invetero Coquette left to rust in a shipping container in La Perle. Modified at some point before being abandoned. Inside a SCOOP container: open it with the Cut-Off Tool. • La Perle (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "pegassi-dante-s-vitello",
+      "manufacturer": "Pegassi",
+      "modelName": "Dante's Vitello",
+      "vehicleClass": "super",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 1980000,
+      "topSpeedMph": 162,
+      "accelerationScore": 84,
+      "handlingScore": 82,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Set: Ultra-Luxe; Unique Pegassi Vitello with a custom finish, discovered at Dante Fresh's mansion on Starfish Island. • Vice City (Vice-Dale County)",
+      "descriptionEn": "Pegassi Dante's Vitello spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-248",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Ultra-Luxe; Unique Pegassi Vitello with a custom finish, discovered at Dante Fresh's mansion on Starfish Island. • Vice City (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "pegassi-gold-rush-tempesta",
+      "manufacturer": "Pegassi",
+      "modelName": "Gold Rush Tempesta",
+      "vehicleClass": "super",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 1329000,
+      "topSpeedMph": 156,
+      "accelerationScore": 84,
+      "handlingScore": 86,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": null,
+      "descriptionPt": "Located here is a Pegassi Gold Rush Tempesta. • Ocean Beach (Vice-Dale County)",
+      "descriptionEn": "Pegassi Gold Rush Tempesta spotted across Leonida (vice beach). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-090",
+          "spawnType": "fixed",
+          "conditionPt": "Located here is a Pegassi Gold Rush Tempesta. • Ocean Beach (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice beach."
+        }
+      ]
+    },
+    {
+      "slug": "pegassi-infernus-purple",
+      "manufacturer": "Pegassi",
+      "modelName": "Infernus (purple)",
+      "vehicleClass": "super",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 1540000,
+      "topSpeedMph": 155,
+      "accelerationScore": 74,
+      "handlingScore": 72,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Purple Infernus around the side of the building. • Vice City (Vice-Dale County)",
+      "descriptionEn": "Pegassi Infernus (purple) spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-102",
+          "spawnType": "fixed",
+          "conditionPt": "Purple Infernus around the side of the building. • Vice City (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "pegassi-mojito-tempesta",
+      "manufacturer": "Pegassi",
+      "modelName": "Mojito Tempesta",
+      "vehicleClass": "super",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 1329000,
+      "topSpeedMph": 156,
+      "accelerationScore": 84,
+      "handlingScore": 86,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-3",
+      "imageUrl": null,
+      "descriptionPt": "Set: Street Racer; Pegassi Tempesta with a distinctive custom livery. Found outside a hotel in Tequesta Retreat. • Tequesta Retreat (Mariana County)",
+      "descriptionEn": "Pegassi Mojito Tempesta spotted across Leonida (grassrivers). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-271",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Street Racer; Pegassi Tempesta with a distinctive custom livery. Found outside a hotel in Tequesta Retreat. • Tequesta Retreat (Mariana County)",
+          "conditionEn": "Verified spawn in grassrivers."
+        }
+      ]
+    },
+    {
+      "slug": "pegassi-raul-s-tempesta",
+      "manufacturer": "Pegassi",
+      "modelName": "Raul's Tempesta",
+      "vehicleClass": "super",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 1329000,
+      "topSpeedMph": 156,
+      "accelerationScore": 84,
+      "handlingScore": 86,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-3",
+      "imageUrl": null,
+      "descriptionPt": "Set: Ultra-Luxe; Pegassi Tempesta stolen to order for Raul. Now fitted with custom mods and a hot new finish. • Salton (Mariana County)",
+      "descriptionEn": "Pegassi Raul's Tempesta spotted across Leonida (grassrivers). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-245",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Ultra-Luxe; Pegassi Tempesta stolen to order for Raul. Now fitted with custom mods and a hot new finish. • Salton (Mariana County)",
+          "conditionEn": "Verified spawn in grassrivers."
+        }
+      ]
+    },
+    {
+      "slug": "pegassi-splattered-vitello",
+      "manufacturer": "Pegassi",
+      "modelName": "Splattered Vitello",
+      "vehicleClass": "super",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 1980000,
+      "topSpeedMph": 162,
+      "accelerationScore": 84,
+      "handlingScore": 82,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "In front of the house covered in paint. • Capri (Kelly County)",
+      "descriptionEn": "Pegassi Splattered Vitello spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-115",
+          "spawnType": "fixed",
+          "conditionPt": "In front of the house covered in paint. • Capri (Kelly County)",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "pegassi-tempesta",
+      "manufacturer": "Pegassi",
+      "modelName": "Tempesta",
+      "vehicleClass": "super",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 1329000,
+      "topSpeedMph": 156,
+      "accelerationScore": 84,
+      "handlingScore": 86,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Randy´s request vehicle spawn point • Crosstown (Vice-Dale County)",
+      "descriptionEn": "Pegassi Tempesta spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-007",
+          "spawnType": "random_traffic",
+          "conditionPt": "Randy´s request vehicle spawn point • Crosstown (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        },
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-024",
+          "spawnType": "random_traffic",
+          "conditionPt": "Guaranteed Tempesta spawn: if it is not here, save and reload until it appears. • Decor District (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        },
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-039",
+          "spawnType": "random_traffic",
+          "conditionPt": "Standout vehicle mapeado em Leonida • Capri (Kelly County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "pegassi-tempesta-gold",
+      "manufacturer": "Pegassi",
+      "modelName": "Tempesta (Gold)",
+      "vehicleClass": "super",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 1329000,
+      "topSpeedMph": 156,
+      "accelerationScore": 84,
+      "handlingScore": 86,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": null,
+      "descriptionPt": "Located here is a gold Pegassi Tempesta. • Washington Beach (Vice-Dale County)",
+      "descriptionEn": "Pegassi Tempesta (Gold) spotted across Leonida (vice beach). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-089",
+          "spawnType": "fixed",
+          "conditionPt": "Located here is a gold Pegassi Tempesta. • Washington Beach (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice beach."
+        }
+      ]
+    },
+    {
+      "slug": "pegassi-tempesta-off-road-kit",
+      "manufacturer": "Pegassi",
+      "modelName": "Tempesta (Off-Road Kit)",
+      "vehicleClass": "super",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 1329000,
+      "topSpeedMph": 156,
+      "accelerationScore": 84,
+      "handlingScore": 86,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Tempesta with the off-road kit. • Stockyard (Vice-Dale County)",
+      "descriptionEn": "Pegassi Tempesta (Off-Road Kit) spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-018",
+          "spawnType": "random_traffic",
+          "conditionPt": "Tempesta with the off-road kit. • Stockyard (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "pegassi-toros",
+      "manufacturer": "Pegassi",
+      "modelName": "Toros",
+      "vehicleClass": "suv",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 283500,
+      "topSpeedMph": 116,
+      "accelerationScore": 55,
+      "handlingScore": 52,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": null,
+      "descriptionPt": "Linked to an NPC you meet after rescuing a tourist from a black bear; the same NPC also appears in Lummox County near the MacAlister Gold Mine, so it may not be a fixed spawn. • Kelly County (Kelly County)",
+      "descriptionEn": "Pegassi Toros spotted across Leonida (mount kalaga). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-027",
+          "spawnType": "random_traffic",
+          "conditionPt": "Linked to an NPC you meet after rescuing a tourist from a black bear; the same NPC also appears in Lummox County near the MacAlister Gold Mine, so it may not be a fixed spawn. • Kelly County (Kelly County)",
+          "conditionEn": "Verified spawn in mount kalaga."
+        },
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-072",
+          "spawnType": "random_traffic",
+          "conditionPt": "Standout vehicle mapeado em Leonida • Vice Beach (Vice-Dale County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in mount kalaga."
+        },
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-114",
+          "spawnType": "random_traffic",
+          "conditionPt": "Standout vehicle mapeado em Leonida • Leonard County (Leonard County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in mount kalaga."
+        },
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-160",
+          "spawnType": "random_traffic",
+          "conditionPt": "High chances to appear across from the entrance to the Nine1Nine • Crosstown (Vice-Dale County)",
+          "conditionEn": "Verified spawn in mount kalaga."
+        },
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-191",
+          "spawnType": "random_traffic",
+          "conditionPt": "Standout vehicle mapeado em Leonida • Vice-Dale County (Vice-Dale County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in mount kalaga."
+        }
+      ]
+    },
+    {
+      "slug": "pegassi-vitello",
+      "manufacturer": "Pegassi",
+      "modelName": "Vitello",
+      "vehicleClass": "super",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 1980000,
+      "topSpeedMph": 162,
+      "accelerationScore": 84,
+      "handlingScore": 82,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "Standout vehicle mapeado em Leonida • Capri (Kelly County). Dados base comunitários GTADB (CC BY 4.0).",
+      "descriptionEn": "Pegassi Vitello spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-038",
+          "spawnType": "random_traffic",
+          "conditionPt": "Standout vehicle mapeado em Leonida • Capri (Kelly County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in port gellhorn."
+        },
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-104",
+          "spawnType": "random_traffic",
+          "conditionPt": "Standout vehicle mapeado em Leonida • Capri (Kelly County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in port gellhorn."
+        },
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-155",
+          "spawnType": "random_traffic",
+          "conditionPt": "Standout vehicle mapeado em Leonida • Vice City (Vice-Dale County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in port gellhorn."
+        },
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-203",
+          "spawnType": "random_traffic",
+          "conditionPt": "Standout vehicle mapeado em Leonida • Vice City (Vice-Dale County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "pegassi-vitello-orange",
+      "manufacturer": "Pegassi",
+      "modelName": "Vitello (Orange)",
+      "vehicleClass": "super",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 1980000,
+      "topSpeedMph": 162,
+      "accelerationScore": 84,
+      "handlingScore": 82,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "Standout vehicle mapeado em Leonida • Capri (Kelly County). Dados base comunitários GTADB (CC BY 4.0).",
+      "descriptionEn": "Pegassi Vitello (Orange) spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-137",
+          "spawnType": "fixed",
+          "conditionPt": "Standout vehicle mapeado em Leonida • Capri (Kelly County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "pfister-88-comet",
+      "manufacturer": "Pfister",
+      "modelName": "'88 Comet",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 240500,
+      "topSpeedMph": 135,
+      "accelerationScore": 79,
+      "handlingScore": 80,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": null,
+      "descriptionPt": "In the garage in the alley. • Shore Dr (Vice-Dale County)",
+      "descriptionEn": "Pfister '88 Comet spotted across Leonida (vice beach). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-123",
+          "spawnType": "fixed",
+          "conditionPt": "In the garage in the alley. • Shore Dr (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice beach."
+        }
+      ]
+    },
+    {
+      "slug": "pfister-buttermilk-comet-retro",
+      "manufacturer": "Pfister",
+      "modelName": "Buttermilk Comet Retro",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 240500,
+      "topSpeedMph": 135,
+      "accelerationScore": 65,
+      "handlingScore": 72,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "Set: Blinged Up; '88 Pfister Comet, customized with a flamboyant gold and cream design. Found at a mansion on the Capri coast. • Capri (Kelly County)",
+      "descriptionEn": "Pfister Buttermilk Comet Retro spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-249",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Blinged Up; '88 Pfister Comet, customized with a flamboyant gold and cream design. Found at a mansion on the Capri coast. • Capri (Kelly County)",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "pfister-comet-88-purple-custom-rims",
+      "manufacturer": "Pfister",
+      "modelName": "Comet '88 (purple, custom rims)",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 646000,
+      "topSpeedMph": 144,
+      "accelerationScore": 64,
+      "handlingScore": 65,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Purple Comet with custom teal rims and interior. • Vice-Dale County (Vice-Dale County)",
+      "descriptionEn": "Pfister Comet '88 (purple, custom rims) spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-206",
+          "spawnType": "fixed",
+          "conditionPt": "Purple Comet with custom teal rims and interior. • Vice-Dale County (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "pfister-comet-88",
+      "manufacturer": "Pfister",
+      "modelName": "Comet ('88)",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 391500,
+      "topSpeedMph": 139,
+      "accelerationScore": 88,
+      "handlingScore": 81,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "Standout vehicle mapeado em Leonida • Capri (Kelly County). Dados base comunitários GTADB (CC BY 4.0).",
+      "descriptionEn": "Pfister Comet ('88) spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-135",
+          "spawnType": "fixed",
+          "conditionPt": "Standout vehicle mapeado em Leonida • Capri (Kelly County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "pfister-comet-s2-so-salty-plate",
+      "manufacturer": "Pfister",
+      "modelName": "Comet S2 ('SO SALTY' plate)",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 670000,
+      "topSpeedMph": 145,
+      "accelerationScore": 84,
+      "handlingScore": 86,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Inside the garage there is a custom Comet S2 with a special license plate (need a key cloner and it has an Advanced Tracker) • Waning Sands (Kelly County)",
+      "descriptionEn": "Pfister Comet S2 ('SO SALTY' plate) spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-146",
+          "spawnType": "fixed",
+          "conditionPt": "Inside the garage there is a custom Comet S2 with a special license plate (need a key cloner and it has an Advanced Tracker) • Waning Sands (Kelly County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "pfister-comet-s2-orange",
+      "manufacturer": "Pfister",
+      "modelName": "Comet S2 (orange)",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 344000,
+      "topSpeedMph": 138,
+      "accelerationScore": 63,
+      "handlingScore": 70,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "A fully orange Comet S2 with an advanced tracker, in the garage. • Vice City (Vice-Dale County)",
+      "descriptionEn": "Pfister Comet S2 (orange) spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-119",
+          "spawnType": "random_traffic",
+          "conditionPt": "A fully orange Comet S2 with an advanced tracker, in the garage. • Vice City (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "pfister-gentrifier-comet",
+      "manufacturer": "Pfister",
+      "modelName": "Gentrifier Comet",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 622500,
+      "topSpeedMph": 144,
+      "accelerationScore": 79,
+      "handlingScore": 76,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-3",
+      "imageUrl": null,
+      "descriptionPt": "Set: Ultra-Luxe; Striking Pfister Comet S2 belonging to a real estate agent. Found outside a motel in Salton. • Vice City (Vice-Dale County)",
+      "descriptionEn": "Pfister Gentrifier Comet spotted across Leonida (grassrivers). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-272",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Ultra-Luxe; Striking Pfister Comet S2 belonging to a real estate agent. Found outside a motel in Salton. • Vice City (Vice-Dale County)",
+          "conditionEn": "Verified spawn in grassrivers."
+        }
+      ]
+    },
+    {
+      "slug": "progen-black-widow-emerus",
+      "manufacturer": "Progen",
+      "modelName": "Black Widow Emerus",
+      "vehicleClass": "super",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 2750000,
+      "topSpeedMph": 164,
+      "accelerationScore": 83,
+      "handlingScore": 85,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Set: Street Racer; Black Progen Emerus with a custom livery, found inside a SCOOP Container. Requires the cutter tool (Chapter 3). • Port Vice City (Vice-Dale County)",
+      "descriptionEn": "Progen Black Widow Emerus spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-296",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Street Racer; Black Progen Emerus with a custom livery, found inside a SCOOP Container. Requires the cutter tool (Chapter 3). • Port Vice City (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "progen-emerus-parking-lot",
+      "manufacturer": "Progen",
+      "modelName": "Emerus (parking lot)",
+      "vehicleClass": "super",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 2750000,
+      "topSpeedMph": 164,
+      "accelerationScore": 83,
+      "handlingScore": 85,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-3",
+      "imageUrl": null,
+      "descriptionPt": "In the parking lot, with no tracker. • Gloriana Key (Vice-Dale County)",
+      "descriptionEn": "Progen Emerus (parking lot) spotted across Leonida (grassrivers). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-237",
+          "spawnType": "random_traffic",
+          "conditionPt": "In the parking lot, with no tracker. • Gloriana Key (Vice-Dale County)",
+          "conditionEn": "Verified spawn in grassrivers."
+        }
+      ]
+    },
+    {
+      "slug": "progen-honeycomb-emerus",
+      "manufacturer": "Progen",
+      "modelName": "Honeycomb Emerus",
+      "vehicleClass": "super",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 2750000,
+      "topSpeedMph": 164,
+      "accelerationScore": 83,
+      "handlingScore": 85,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Set: Ultra-Luxe; Modified Progen Emerus with a honeycomb design, found at Dolos Exotic Car Rental. • Crosstown (Vice-Dale County)",
+      "descriptionEn": "Progen Honeycomb Emerus spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-235",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Ultra-Luxe; Modified Progen Emerus with a honeycomb design, found at Dolos Exotic Car Rental. • Crosstown (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "spiderweb-coquette",
+      "manufacturer": "Spiderweb",
+      "modelName": "Coquette",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 757500,
+      "topSpeedMph": 147,
+      "accelerationScore": 73,
+      "handlingScore": 72,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-6",
+      "imageUrl": null,
+      "descriptionPt": "In the garage downstairs. The code for the back door of the garage is on the photos upstairs. • Key Lento (Vice-Dale County)",
+      "descriptionEn": "Spiderweb Coquette spotted across Leonida (leonida keys). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-107",
+          "spawnType": "fixed",
+          "conditionPt": "In the garage downstairs. The code for the back door of the garage is on the photos upstairs. • Key Lento (Vice-Dale County)",
+          "conditionEn": "Verified spawn in leonida keys."
+        }
+      ]
+    },
+    {
+      "slug": "vice-vinyl-coquette",
+      "manufacturer": "Vice",
+      "modelName": "Vinyl Coquette",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 678000,
+      "topSpeedMph": 145,
+      "accelerationScore": 61,
+      "handlingScore": 63,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "In the garage. • Vice-Dale County (Vice-Dale County)",
+      "descriptionEn": "Vice Vinyl Coquette spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-144",
+          "spawnType": "fixed",
+          "conditionPt": "In the garage. • Vice-Dale County (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "55-stainer-ultimate-edition",
+      "manufacturer": "'55",
+      "modelName": "Stainer (Ultimate Edition)",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 519000,
+      "topSpeedMph": 142,
+      "accelerationScore": 69,
+      "handlingScore": 69,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": null,
+      "descriptionPt": "Vehicle spawn mapeado em Leonida • Ocean Beach (Vice-Dale County). Dados base comunitários GTADB (CC BY 4.0).",
+      "descriptionEn": "'55 Stainer (Ultimate Edition) spotted across Leonida (vice beach). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-004",
+          "spawnType": "fixed",
+          "conditionPt": "Vehicle spawn mapeado em Leonida • Ocean Beach (Vice-Dale County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in vice beach."
+        }
+      ]
+    },
+    {
+      "slug": "65-albany-buccaneer",
+      "manufacturer": "'65",
+      "modelName": "Albany Buccaneer",
+      "vehicleClass": "muscle",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 365000,
+      "topSpeedMph": 144,
+      "accelerationScore": 60,
+      "handlingScore": 60,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "3rd or 4th floor of parking garage • Decor District (Vice-Dale County)",
+      "descriptionEn": "'65 Albany Buccaneer spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-188",
+          "spawnType": "fixed",
+          "conditionPt": "3rd or 4th floor of parking garage • Decor District (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "95-bison-900",
+      "manufacturer": "'95",
+      "modelName": "Bison 900",
+      "vehicleClass": "offroad",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 102500,
+      "topSpeedMph": 103,
+      "accelerationScore": 69,
+      "handlingScore": 64,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "Off-road 1990s classic on big wheels (like a mini monster truck), white with black stripes. • Gellhorn International Raceway (Kelly County)",
+      "descriptionEn": "'95 Bison 900 spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-118",
+          "spawnType": "fixed",
+          "conditionPt": "Off-road 1990s classic on big wheels (like a mini monster truck), white with black stripes. • Gellhorn International Raceway (Kelly County)",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "airboat",
+      "manufacturer": "Leonida",
+      "modelName": "Airboat",
+      "vehicleClass": "boat",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 356000,
+      "topSpeedMph": 93,
+      "accelerationScore": 72,
+      "handlingScore": 77,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-6",
+      "imageUrl": null,
+      "descriptionPt": "An airboat parked at the water's edge. • Mariana County (Mariana County)",
+      "descriptionEn": "Airboat spotted across Leonida (leonida keys). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-215",
+          "spawnType": "random_traffic",
+          "conditionPt": "An airboat parked at the water's edge. • Mariana County (Mariana County)",
+          "conditionEn": "Verified spawn in leonida keys."
+        }
+      ]
+    },
+    {
+      "slug": "airgator-airboat-09",
+      "manufacturer": "Airgator",
+      "modelName": "Airboat 09",
+      "vehicleClass": "boat",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 38500,
+      "topSpeedMph": 68,
+      "accelerationScore": 58,
+      "handlingScore": 62,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-6",
+      "imageUrl": null,
+      "descriptionPt": "Standout vehicle mapeado em Leonida • Mariana County (Mariana County). Dados base comunitários GTADB (CC BY 4.0).",
+      "descriptionEn": "Airgator Airboat 09 spotted across Leonida (leonida keys). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-041",
+          "spawnType": "random_traffic",
+          "conditionPt": "Standout vehicle mapeado em Leonida • Mariana County (Mariana County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in leonida keys."
+        }
+      ]
+    },
+    {
+      "slug": "airgator-big-game-airboat",
+      "manufacturer": "Airgator",
+      "modelName": "Big Game Airboat",
+      "vehicleClass": "boat",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 69500,
+      "topSpeedMph": 71,
+      "accelerationScore": 74,
+      "handlingScore": 78,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-9",
+      "imageUrl": null,
+      "descriptionPt": "Set: Swamp Style; Patriotic Airgator Airboat 09 loaded with alligator carcasses. Found in the waters outside Swampy Sal's • Vice-Dale County (Vice-Dale County)",
+      "descriptionEn": "Airgator Big Game Airboat spotted across Leonida (ambrosia). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-218",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Swamp Style; Patriotic Airgator Airboat 09 loaded with alligator carcasses. Found in the waters outside Swampy Sal's • Vice-Dale County (Vice-Dale County)",
+          "conditionEn": "Verified spawn in ambrosia."
+        }
+      ]
+    },
+    {
+      "slug": "airgator-will-o-the-wisp-airboat",
+      "manufacturer": "Airgator",
+      "modelName": "Will O' The Wisp Airboat",
+      "vehicleClass": "boat",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 359500,
+      "topSpeedMph": 93,
+      "accelerationScore": 62,
+      "handlingScore": 69,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-9",
+      "imageUrl": null,
+      "descriptionPt": "Set: Swamp Style; Customized Airgator Airboat 09 with eye-catching flame decals. Found at a dock in Buckskin Swamp. • Kelly County (Kelly County)",
+      "descriptionEn": "Airgator Will O' The Wisp Airboat spotted across Leonida (ambrosia). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-207",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Swamp Style; Customized Airgator Airboat 09 with eye-catching flame decals. Found at a dock in Buckskin Swamp. • Kelly County (Kelly County)",
+          "conditionEn": "Verified spawn in ambrosia."
+        }
+      ]
+    },
+    {
+      "slug": "albany-cereza-manana",
+      "manufacturer": "Albany",
+      "modelName": "Cereza Manana",
+      "vehicleClass": "muscle",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 164500,
+      "topSpeedMph": 132,
+      "accelerationScore": 81,
+      "handlingScore": 69,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": null,
+      "descriptionPt": "Set: Lowriders; Classic lowrider found at a crime scene in Ocean Beach. Built out of a '77 Albany Manana. • Ocean Beach (Vice-Dale County)",
+      "descriptionEn": "Albany Cereza Manana spotted across Leonida (vice beach). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-246",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Lowriders; Classic lowrider found at a crime scene in Ocean Beach. Built out of a '77 Albany Manana. • Ocean Beach (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice beach."
+        }
+      ]
+    },
+    {
+      "slug": "albany-cotton-candy-devanity",
+      "manufacturer": "Albany",
+      "modelName": "Cotton Candy Devanity",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 550500,
+      "topSpeedMph": 142,
+      "accelerationScore": 84,
+      "handlingScore": 78,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": null,
+      "descriptionPt": "Set: Girlypop; '59 Albany Devanity with a stylish custom finish. Parked in a garage at a large property in Waning Sands. • Vice-Dale County (Vice-Dale County)",
+      "descriptionEn": "Albany Cotton Candy Devanity spotted across Leonida (vice beach). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-198",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Girlypop; '59 Albany Devanity with a stylish custom finish. Parked in a garage at a large property in Waning Sands. • Vice-Dale County (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice beach."
+        }
+      ]
+    },
+    {
+      "slug": "albany-cuban-hermes",
+      "manufacturer": "Albany",
+      "modelName": "Cuban Hermes",
+      "vehicleClass": "aircraft",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 943500,
+      "topSpeedMph": 159,
+      "accelerationScore": 84,
+      "handlingScore": 75,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "Set: Throwback; Inside a yellow SCOOP Container, requires the cutter tool. Push the red container in front of it out of the way with a vehicle to get in. • Port Gellhorn (Kelly County)",
+      "descriptionEn": "Albany Cuban Hermes spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-298",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Throwback; Inside a yellow SCOOP Container, requires the cutter tool. Push the red container in front of it out of the way with a vehicle to get in. • Port Gellhorn (Kelly County)",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "albany-devanity-59-lowrider",
+      "manufacturer": "Albany",
+      "modelName": "Devanity '59 (lowrider)",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 471000,
+      "topSpeedMph": 140,
+      "accelerationScore": 69,
+      "handlingScore": 66,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "A restored 1950s lowrider inside a locked garage. • SW 4th St (Vice-Dale County)",
+      "descriptionEn": "Albany Devanity '59 (lowrider) spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-209",
+          "spawnType": "fixed",
+          "conditionPt": "A restored 1950s lowrider inside a locked garage. • SW 4th St (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "albany-devanity-1959",
+      "manufacturer": "Albany",
+      "modelName": "Devanity (1959)",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 463500,
+      "topSpeedMph": 140,
+      "accelerationScore": 66,
+      "handlingScore": 74,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-6",
+      "imageUrl": null,
+      "descriptionPt": "Standout vehicle mapeado em Leonida • Key Lento (Vice-Dale County). Dados base comunitários GTADB (CC BY 4.0).",
+      "descriptionEn": "Albany Devanity (1959) spotted across Leonida (leonida keys). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-086",
+          "spawnType": "random_traffic",
+          "conditionPt": "Standout vehicle mapeado em Leonida • Key Lento (Vice-Dale County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in leonida keys."
+        }
+      ]
+    },
+    {
+      "slug": "albany-driveshaft-devanity",
+      "manufacturer": "Albany",
+      "modelName": "Driveshaft Devanity",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 503000,
+      "topSpeedMph": 141,
+      "accelerationScore": 87,
+      "handlingScore": 85,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-9",
+      "imageUrl": null,
+      "descriptionPt": "Na fazenda em North Leonard County, encontre a escavadeira. O veículo está no pequeno celeiro ao lado dela. O veículo está trancado. Sem alarme registrado. Sem rastreador registrado. • Localizado em Lummox County.",
+      "descriptionEn": "Albany Driveshaft Devanity spotted across Leonida (ambrosia). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916953",
+          "spawnType": "random_traffic",
+          "conditionPt": "Na fazenda em North Leonard County, encontre a escavadeira. O veículo está no pequeno celeiro ao lado dela. O veículo está trancado. Sem alarme registrado. Sem rastreador registrado. • Localizado em Lummox County.",
+          "conditionEn": "Verified spawn in ambrosia."
+        }
+      ]
+    },
+    {
+      "slug": "albany-emperor-85",
+      "manufacturer": "Albany",
+      "modelName": "Emperor ('85)",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 574500,
+      "topSpeedMph": 143,
+      "accelerationScore": 81,
+      "handlingScore": 79,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "There is always an Emperor here. • Port Gellhorn (Kelly County)",
+      "descriptionEn": "Albany Emperor ('85) spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-133",
+          "spawnType": "fixed",
+          "conditionPt": "There is always an Emperor here. • Port Gellhorn (Kelly County)",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "albany-manana-77",
+      "manufacturer": "Albany",
+      "modelName": "Manana ('77)",
+      "vehicleClass": "muscle",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 227000,
+      "topSpeedMph": 136,
+      "accelerationScore": 81,
+      "handlingScore": 65,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "A Manana spawns here consistently. • Port Gellhorn (Kelly County)",
+      "descriptionEn": "Albany Manana ('77) spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-135",
+          "spawnType": "fixed",
+          "conditionPt": "A Manana spawns here consistently. • Port Gellhorn (Kelly County)",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "albany-manana-scarface-car",
+      "manufacturer": "Albany",
+      "modelName": "Manana (Scarface car)",
+      "vehicleClass": "muscle",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 168000,
+      "topSpeedMph": 132,
+      "accelerationScore": 68,
+      "handlingScore": 58,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "A Scarface-style Albany Manana parked by the dock, with no tracker. A Scarface shirt is in the trunk. • Vice City (Vice-Dale County)",
+      "descriptionEn": "Albany Manana (Scarface car) spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-231",
+          "spawnType": "random_traffic",
+          "conditionPt": "A Scarface-style Albany Manana parked by the dock, with no tracker. A Scarface shirt is in the trunk. • Vice City (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "albany-narcos-cavalcade",
+      "manufacturer": "Albany",
+      "modelName": "Narcos Cavalcade",
+      "vehicleClass": "suv",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 465500,
+      "topSpeedMph": 125,
+      "accelerationScore": 66,
+      "handlingScore": 63,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Set: Clout Chaser; Albany Cavalcade XL used to promote the Vice City Narcos. Discovered in a parking garage in Downtown. • Bayside (Vice-Dale County)",
+      "descriptionEn": "Albany Narcos Cavalcade spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-243",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Clout Chaser; Albany Cavalcade XL used to promote the Vice City Narcos. Discovered in a parking garage in Downtown. • Bayside (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "albany-primo-wreck",
+      "manufacturer": "Albany",
+      "modelName": "Primo (wreck)",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 407500,
+      "topSpeedMph": 139,
+      "accelerationScore": 84,
+      "handlingScore": 85,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "Standout vehicle mapeado em Leonida • Port Gellhorn (Kelly County). Dados base comunitários GTADB (CC BY 4.0).",
+      "descriptionEn": "Albany Primo (wreck) spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-182",
+          "spawnType": "random_traffic",
+          "conditionPt": "Standout vehicle mapeado em Leonida • Port Gellhorn (Kelly County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "albany-sunrise-emperor",
+      "manufacturer": "Albany",
+      "modelName": "Sunrise Emperor",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 813000,
+      "topSpeedMph": 148,
+      "accelerationScore": 76,
+      "handlingScore": 82,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Parked in the alley with the murals. • Stockyard (Vice-Dale County)",
+      "descriptionEn": "Albany Sunrise Emperor spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-114",
+          "spawnType": "fixed",
+          "conditionPt": "Parked in the alley with the murals. • Stockyard (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        },
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-299",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Lowriders; Additional spawn of the Sunrise Emperor, an orange flake lowrider built from an '85 Albany Emperor. Parked indoors. • Decor District (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "albany-verdant-buccaneer",
+      "manufacturer": "Albany",
+      "modelName": "Verdant Buccaneer",
+      "vehicleClass": "muscle",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 365000,
+      "topSpeedMph": 144,
+      "accelerationScore": 68,
+      "handlingScore": 60,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": null,
+      "descriptionPt": "Na plantação de maconha do M7 em Tallaloko, ele fica do lado de fora do maior galpão. O veículo está destrancado. Nenhum alarme listado. Nenhum rastreador listado. • Localizado em Millport.",
+      "descriptionEn": "Albany Verdant Buccaneer spotted across Leonida (mount kalaga). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916995",
+          "spawnType": "random_traffic",
+          "conditionPt": "Na plantação de maconha do M7 em Tallaloko, ele fica do lado de fora do maior galpão. O veículo está destrancado. Nenhum alarme listado. Nenhum rastreador listado. • Localizado em Millport.",
+          "conditionEn": "Verified spawn in mount kalaga."
+        }
+      ]
+    },
+    {
+      "slug": "annis-90-elegy",
+      "manufacturer": "Annis",
+      "modelName": "'90 Elegy",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 535000,
+      "topSpeedMph": 142,
+      "accelerationScore": 67,
+      "handlingScore": 74,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Stock Elegy (no tracker, no alarm) parked across the street from Tyrone's apartment parking lot. • La Perle (Vice-Dale County)",
+      "descriptionEn": "Annis '90 Elegy spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-211",
+          "spawnType": "fixed",
+          "conditionPt": "Stock Elegy (no tracker, no alarm) parked across the street from Tyrone's apartment parking lot. • La Perle (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "annis-chameleon-elegy",
+      "manufacturer": "Annis",
+      "modelName": "Chameleon Elegy",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 805000,
+      "topSpeedMph": 148,
+      "accelerationScore": 63,
+      "handlingScore": 72,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": null,
+      "descriptionPt": "Set: Street Racer; Iridescent '90 Annis Elegy prepped for racing, found behind some condos in Ocean Beach. • Ocean Beach (Vice-Dale County)",
+      "descriptionEn": "Annis Chameleon Elegy spotted across Leonida (vice beach). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-231",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Street Racer; Iridescent '90 Annis Elegy prepped for racing, found behind some condos in Ocean Beach. • Ocean Beach (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice beach."
+        }
+      ]
+    },
+    {
+      "slug": "annis-elegy-90",
+      "manufacturer": "Annis",
+      "modelName": "Elegy '90",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 821000,
+      "topSpeedMph": 148,
+      "accelerationScore": 69,
+      "handlingScore": 72,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Standout vehicle mapeado em Leonida • La Perle (Vice-Dale County). Dados base comunitários GTADB (CC BY 4.0).",
+      "descriptionEn": "Annis Elegy '90 spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-159",
+          "spawnType": "fixed",
+          "conditionPt": "Standout vehicle mapeado em Leonida • La Perle (Vice-Dale County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "annis-elegy-drift",
+      "manufacturer": "Annis",
+      "modelName": "Elegy (Drift)",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 773500,
+      "topSpeedMph": 147,
+      "accelerationScore": 68,
+      "handlingScore": 65,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "Drift-spec Elegy in the garage. • Gellhorn International Raceway (Kelly County)",
+      "descriptionEn": "Annis Elegy (Drift) spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-116",
+          "spawnType": "fixed",
+          "conditionPt": "Drift-spec Elegy in the garage. • Gellhorn International Raceway (Kelly County)",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "annis-pixel-elegy",
+      "manufacturer": "Annis",
+      "modelName": "Pixel Elegy",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 757500,
+      "topSpeedMph": 147,
+      "accelerationScore": 83,
+      "handlingScore": 81,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "Set: Street Racer; Custom '90 Annis Elegy with a unique design, recovered from a shipping container in Capri. Inside a yellow container at the back of the construction site: move the portable toilet and the crate with a vehicle, then use the Cut-Off Tool. • Capri (Kelly County)",
+      "descriptionEn": "Annis Pixel Elegy spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-292",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Street Racer; Custom '90 Annis Elegy with a unique design, recovered from a shipping container in Capri. Inside a yellow container at the back of the construction site: move the portable toilet and the crate with a ",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "annis-venturas-blvd-elegy",
+      "manufacturer": "Annis",
+      "modelName": "Venturas BLVD Elegy",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 344000,
+      "topSpeedMph": 138,
+      "accelerationScore": 74,
+      "handlingScore": 75,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Set: Street Racer; Special GTA+ reward. • Crosstown (Vice-Dale County)",
+      "descriptionEn": "Annis Venturas BLVD Elegy spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-223",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Street Racer; Special GTA+ reward. • Crosstown (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "ascot-paragon",
+      "manufacturer": "Ascot",
+      "modelName": "Paragon",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 431500,
+      "topSpeedMph": 140,
+      "accelerationScore": 67,
+      "handlingScore": 69,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "In the Garage • Capri (Kelly County)",
+      "descriptionEn": "Ascot Paragon spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-179",
+          "spawnType": "random_traffic",
+          "conditionPt": "In the Garage • Capri (Kelly County)",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "ascot-paragon-garage",
+      "manufacturer": "Ascot",
+      "modelName": "Paragon (garage)",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 733500,
+      "topSpeedMph": 146,
+      "accelerationScore": 61,
+      "handlingScore": 68,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "In the garage. • Vice Beach (Vice-Dale County)",
+      "descriptionEn": "Ascot Paragon (garage) spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-226",
+          "spawnType": "random_traffic",
+          "conditionPt": "In the garage. • Vice Beach (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "ascot-queen-bee-paragon",
+      "manufacturer": "Ascot",
+      "modelName": "Queen Bee Paragon",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 384000,
+      "topSpeedMph": 139,
+      "accelerationScore": 78,
+      "handlingScore": 79,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": null,
+      "descriptionPt": "Set: Blinged Up; Ascot Paragon with a striking rose gold finish. Discovered outside a huge property in Waning Sands. • Vice-Dale County (Vice-Dale County)",
+      "descriptionEn": "Ascot Queen Bee Paragon spotted across Leonida (vice beach). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-196",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Blinged Up; Ascot Paragon with a striking rose gold finish. Discovered outside a huge property in Waning Sands. • Vice-Dale County (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice beach."
+        }
+      ]
+    },
+    {
+      "slug": "benefactor-dwnply-s-schutzen",
+      "manufacturer": "Benefactor",
+      "modelName": "DWNPLY's Schutzen",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 662000,
+      "topSpeedMph": 145,
+      "accelerationScore": 79,
+      "handlingScore": 83,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Set: Clout Chaser; Benefactor Schutzen owned by Vice City rapper DWNPLY. Found outside a Pay 'n' Spray in Stockyard. • Stockyard (Vice-Dale County)",
+      "descriptionEn": "Benefactor DWNPLY's Schutzen spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-210",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Clout Chaser; Benefactor Schutzen owned by Vice City rapper DWNPLY. Found outside a Pay 'n' Spray in Stockyard. • Stockyard (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "benefactor-fatstaks-dubsta",
+      "manufacturer": "Benefactor",
+      "modelName": "Fatstaks Dubsta",
+      "vehicleClass": "suv",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 456500,
+      "topSpeedMph": 125,
+      "accelerationScore": 47,
+      "handlingScore": 61,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Set: Ultra-Luxe; Imposing, high-end Benefactor Dubsta discovered at a luxury residence on Starfish Island. • Vice City (Vice-Dale County)",
+      "descriptionEn": "Benefactor Fatstaks Dubsta spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-250",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Ultra-Luxe; Imposing, high-end Benefactor Dubsta discovered at a luxury residence on Starfish Island. • Vice City (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "benefactor-freddie-s-dubsta",
+      "manufacturer": "Benefactor",
+      "modelName": "Freddie's Dubsta",
+      "vehicleClass": "suv",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 119500,
+      "topSpeedMph": 107,
+      "accelerationScore": 61,
+      "handlingScore": 74,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": null,
+      "descriptionPt": "Set: Blinged Up; Custom Benefactor Dubsta, stashed in Freddie's bunker in readiness for the collapse of society. • Ambrosia (Kelly County)",
+      "descriptionEn": "Benefactor Freddie's Dubsta spotted across Leonida (mount kalaga). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-165",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Blinged Up; Custom Benefactor Dubsta, stashed in Freddie's bunker in readiness for the collapse of society. • Ambrosia (Kelly County)",
+          "conditionEn": "Verified spawn in mount kalaga."
+        }
+      ]
+    },
+    {
+      "slug": "benefactor-gilded-dubsta",
+      "manufacturer": "Benefactor",
+      "modelName": "Gilded Dubsta",
+      "vehicleClass": "suv",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 292500,
+      "topSpeedMph": 116,
+      "accelerationScore": 60,
+      "handlingScore": 74,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Solid gold, in the garage next to two gold jet skis. Needs the key cloner and has a standard tracker. • Vice City (Vice-Dale County)",
+      "descriptionEn": "Benefactor Gilded Dubsta spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-128",
+          "spawnType": "fixed",
+          "conditionPt": "Solid gold, in the garage next to two gold jet skis. Needs the key cloner and has a standard tracker. • Vice City (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "benefactor-lagoon-schafter",
+      "manufacturer": "Benefactor",
+      "modelName": "Lagoon Schafter",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 519000,
+      "topSpeedMph": 142,
+      "accelerationScore": 75,
+      "handlingScore": 78,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": null,
+      "descriptionPt": "In a SCOOP container next to the baseball field. • Ocean Beach (Vice-Dale County)",
+      "descriptionEn": "Benefactor Lagoon Schafter spotted across Leonida (vice beach). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-143",
+          "spawnType": "random_traffic",
+          "conditionPt": "In a SCOOP container next to the baseball field. • Ocean Beach (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice beach."
+        }
+      ]
+    },
+    {
+      "slug": "benefactor-red-queen-dubsta",
+      "manufacturer": "Benefactor",
+      "modelName": "Red Queen Dubsta",
+      "vehicleClass": "suv",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 110500,
+      "topSpeedMph": 106,
+      "accelerationScore": 61,
+      "handlingScore": 66,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Set: Blinged Up; Opulent Benefactor Dubsta with a head-turning red and gold design. Found in a garage at a large property in Leaf Links. • Vice Beach (Vice-Dale County)",
+      "descriptionEn": "Benefactor Red Queen Dubsta spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-205",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Blinged Up; Opulent Benefactor Dubsta with a head-turning red and gold design. Found in a garage at a large property in Leaf Links. • Vice Beach (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "benefactor-schafter-v12",
+      "manufacturer": "Benefactor",
+      "modelName": "Schafter V12",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 876500,
+      "topSpeedMph": 150,
+      "accelerationScore": 87,
+      "handlingScore": 79,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "Parked here, and it looks far too good for the place. • Port Gellhorn (Kelly County)",
+      "descriptionEn": "Benefactor Schafter V12 spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-124",
+          "spawnType": "fixed",
+          "conditionPt": "Parked here, and it looks far too good for the place. • Port Gellhorn (Kelly County)",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "benefactor-schutzen",
+      "manufacturer": "Benefactor",
+      "modelName": "Schutzen",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 360000,
+      "topSpeedMph": 138,
+      "accelerationScore": 69,
+      "handlingScore": 65,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Parked in the driveway behind the gate in front of the mansion, next to the garage with the caged cheetah. • Rialto Islands (Vice-Dale County)",
+      "descriptionEn": "Benefactor Schutzen spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-084",
+          "spawnType": "random_traffic",
+          "conditionPt": "Parked in the driveway behind the gate in front of the mansion, next to the garage with the caged cheetah. • Rialto Islands (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        },
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-129",
+          "spawnType": "random_traffic",
+          "conditionPt": "Parked beyond the black gate. • Rialto Islands (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "benefactor-spritz",
+      "manufacturer": "Benefactor",
+      "modelName": "Spritz",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 296500,
+      "topSpeedMph": 137,
+      "accelerationScore": 63,
+      "handlingScore": 67,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": null,
+      "descriptionPt": "Standout vehicle mapeado em Leonida • Waning Sands (Kelly County). Dados base comunitários GTADB (CC BY 4.0).",
+      "descriptionEn": "Benefactor Spritz spotted across Leonida (vice beach). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-120",
+          "spawnType": "random_traffic",
+          "conditionPt": "Standout vehicle mapeado em Leonida • Waning Sands (Kelly County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in vice beach."
+        }
+      ]
+    },
+    {
+      "slug": "bf-77-bandito-stars-and-stripes",
+      "manufacturer": "BF",
+      "modelName": "'77 Bandito (Stars and Stripes)",
+      "vehicleClass": "offroad",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 124000,
+      "topSpeedMph": 105,
+      "accelerationScore": 81,
+      "handlingScore": 78,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "In the garage. • Port Gellhorn (Kelly County)",
+      "descriptionEn": "BF '77 Bandito (Stars and Stripes) spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-126",
+          "spawnType": "fixed",
+          "conditionPt": "In the garage. • Port Gellhorn (Kelly County)",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "blazing-mallard",
+      "manufacturer": "Blazing",
+      "modelName": "Mallard",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 590500,
+      "topSpeedMph": 143,
+      "accelerationScore": 74,
+      "handlingScore": 69,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "Flame-painted Mallard plane in the hangar. • Watson Bay (Vice-Dale County)",
+      "descriptionEn": "Blazing Mallard spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-111",
+          "spawnType": "fixed",
+          "conditionPt": "Flame-painted Mallard plane in the hangar. • Watson Bay (Vice-Dale County)",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "bmx-on-the-lawn",
+      "manufacturer": "BMX",
+      "modelName": "(on the lawn)",
+      "vehicleClass": "compact",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 23000,
+      "topSpeedMph": 54,
+      "accelerationScore": 50,
+      "handlingScore": 64,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "A BMX lying on the lawn. • Port Gellhorn (Kelly County)",
+      "descriptionEn": "BMX (on the lawn) spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-229",
+          "spawnType": "random_traffic",
+          "conditionPt": "A BMX lying on the lawn. • Port Gellhorn (Kelly County)",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "bombora-s23",
+      "manufacturer": "Bombora",
+      "modelName": "S23",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 511000,
+      "topSpeedMph": 141,
+      "accelerationScore": 79,
+      "handlingScore": 77,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-6",
+      "imageUrl": null,
+      "descriptionPt": "Standout vehicle mapeado em Leonida • Route 1 (Vice-Dale County). Dados base comunitários GTADB (CC BY 4.0).",
+      "descriptionEn": "Bombora S23 spotted across Leonida (leonida keys). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-021",
+          "spawnType": "random_traffic",
+          "conditionPt": "Standout vehicle mapeado em Leonida • Route 1 (Vice-Dale County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in leonida keys."
+        }
+      ]
+    },
+    {
+      "slug": "bombora-s23-ccs",
+      "manufacturer": "Bombora",
+      "modelName": "S23 CCS",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 900500,
+      "topSpeedMph": 150,
+      "accelerationScore": 70,
+      "handlingScore": 72,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": null,
+      "descriptionPt": "A Bombora S23 CCS boat. • Lummox County (Lummox County)",
+      "descriptionEn": "Bombora S23 CCS spotted across Leonida (mount kalaga). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-033",
+          "spawnType": "random_traffic",
+          "conditionPt": "A Bombora S23 CCS boat. • Lummox County (Lummox County)",
+          "conditionEn": "Verified spawn in mount kalaga."
+        },
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-034",
+          "spawnType": "random_traffic",
+          "conditionPt": "A Bombora S23 CCS boat.",
+          "conditionEn": "Verified spawn in mount kalaga."
+        }
+      ]
+    },
+    {
+      "slug": "bombora-s23-cs-boat",
+      "manufacturer": "Bombora",
+      "modelName": "S23 CS (Boat)",
+      "vehicleClass": "boat",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 42000,
+      "topSpeedMph": 69,
+      "accelerationScore": 59,
+      "handlingScore": 65,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-2",
+      "imageUrl": null,
+      "descriptionPt": "On the shore, next to a couple sitting by a fire. • Mariana County (Mariana County)",
+      "descriptionEn": "Bombora S23 CS (Boat) spotted across Leonida (port gellhorn). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-012",
+          "spawnType": "random_traffic",
+          "conditionPt": "On the shore, next to a couple sitting by a fire. • Mariana County (Mariana County)",
+          "conditionEn": "Verified spawn in port gellhorn."
+        }
+      ]
+    },
+    {
+      "slug": "bottcher-meteor-duster",
+      "manufacturer": "Bottcher",
+      "modelName": "Meteor Duster",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 797000,
+      "topSpeedMph": 148,
+      "accelerationScore": 75,
+      "handlingScore": 79,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": null,
+      "descriptionPt": "Set: Retro; One-of-a-kind Bottcher Duster with a unique livery. Discovered at an airstrip in North Kelly County. • Kelly County (Kelly County)",
+      "descriptionEn": "Bottcher Meteor Duster spotted across Leonida (mount kalaga). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-162",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Retro; One-of-a-kind Bottcher Duster with a unique livery. Discovered at an airstrip in North Kelly County. • Kelly County (Kelly County)",
+          "conditionEn": "Verified spawn in mount kalaga."
+        }
+      ]
+    },
+    {
+      "slug": "bravado-69-gauntlet-hwl-yeah",
+      "manufacturer": "Bravado",
+      "modelName": "'69 Gauntlet (HWL YEAH)",
+      "vehicleClass": "muscle",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 140500,
+      "topSpeedMph": 130,
+      "accelerationScore": 71,
+      "handlingScore": 52,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-7",
+      "imageUrl": null,
+      "descriptionPt": "Black and purple, licence plate \"HWL YEAH\", in the warehouse. • La Perle (Vice-Dale County)",
+      "descriptionEn": "Bravado '69 Gauntlet (HWL YEAH) spotted across Leonida (vice city). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-127",
+          "spawnType": "fixed",
+          "conditionPt": "Black and purple, licence plate \"HWL YEAH\", in the warehouse. • La Perle (Vice-Dale County)",
+          "conditionEn": "Verified spawn in vice city."
+        }
+      ]
+    },
+    {
+      "slug": "bravado-allegiance-dorado",
+      "manufacturer": "Bravado",
+      "modelName": "Allegiance Dorado",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 773500,
+      "topSpeedMph": 147,
+      "accelerationScore": 61,
+      "handlingScore": 67,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-9",
+      "imageUrl": null,
+      "descriptionPt": "Set: Patriot; Custom Bravado Dorado with a unique roof livery, discovered at a car wash in Ambrosia. • Allied Crystal (Kelly County)",
+      "descriptionEn": "Bravado Allegiance Dorado spotted across Leonida (ambrosia). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-183",
+          "spawnType": "fixed",
+          "conditionPt": "Set: Patriot; Custom Bravado Dorado with a unique roof livery, discovered at a car wash in Ambrosia. • Allied Crystal (Kelly County)",
+          "conditionEn": "Verified spawn in ambrosia."
+        }
+      ]
+    },
+    {
+      "slug": "bravado-bison-1800",
+      "manufacturer": "Bravado",
+      "modelName": "Bison 1800",
+      "vehicleClass": "offroad",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 135000,
+      "topSpeedMph": 106,
+      "accelerationScore": 56,
+      "handlingScore": 66,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-9",
+      "imageUrl": null,
+      "descriptionPt": "No posto da Leonida Highway Patrol na US-628, no leste de Moreau, ele está estacionado do lado de fora da porta esquerda da garagem. O veículo está trancado. O alarme está ativo. Possui um rastreador padrão instalado. • Localizado em Lummox County.",
+      "descriptionEn": "Bravado Bison 1800 spotted across Leonida (ambrosia). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916920",
+          "spawnType": "random_traffic",
+          "conditionPt": "No posto da Leonida Highway Patrol na US-628, no leste de Moreau, ele está estacionado do lado de fora da porta esquerda da garagem. O veículo está trancado. O alarme está ativo. Possui um rastreador padrão instalado. • ",
+          "conditionEn": "Verified spawn in ambrosia."
+        }
+      ]
+    },
+    {
+      "slug": "bravado-bison-900-1995-wreck",
+      "manufacturer": "Bravado",
+      "modelName": "bison 900 (1995) (wreck)",
+      "vehicleClass": "offroad",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 249500,
+      "topSpeedMph": 117,
+      "accelerationScore": 81,
+      "handlingScore": 77,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": null,
+      "descriptionPt": "Standout vehicle mapeado em Leonida • Lummox County (Lummox County). Dados base comunitários GTADB (CC BY 4.0).",
+      "descriptionEn": "Bravado bison 900 (1995) (wreck) spotted across Leonida (mount kalaga). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-185",
+          "spawnType": "random_traffic",
+          "conditionPt": "Standout vehicle mapeado em Leonida • Lummox County (Lummox County). Dados base comunitários GTADB (CC BY 4.0).",
+          "conditionEn": "Verified spawn in mount kalaga."
+        }
+      ]
+    },
+    {
+      "slug": "bravado-copperheads-gauntlet",
+      "manufacturer": "Bravado",
+      "modelName": "Copperheads Gauntlet",
+      "vehicleClass": "muscle",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 151000,
+      "topSpeedMph": 131,
+      "accelerationScore": 65,
+      "handlingScore": 61,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-9",
+      "imageUrl": null,
+      "descriptionPt": "A pequena casa perto do rio na Reservoir St, no nordeste de Ambrosia, tem uma garagem. O veículo está lá dentro. O veículo está trancado. Sem alarme registrado. Possui um rastreador padrão instalado. • Localizado em Ambrosia.",
+      "descriptionEn": "Bravado Copperheads Gauntlet spotted across Leonida (ambrosia). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916955",
+          "spawnType": "random_traffic",
+          "conditionPt": "A pequena casa perto do rio na Reservoir St, no nordeste de Ambrosia, tem uma garagem. O veículo está lá dentro. O veículo está trancado. Sem alarme registrado. Possui um rastreador padrão instalado. • Localizado em Ambr",
+          "conditionEn": "Verified spawn in ambrosia."
+        }
+      ]
+    },
+    {
+      "slug": "bravado-devil-s-rope-gauntlet",
+      "manufacturer": "Bravado",
+      "modelName": "Devil's Rope Gauntlet",
+      "vehicleClass": "muscle",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 413000,
+      "topSpeedMph": 148,
+      "accelerationScore": 81,
+      "handlingScore": 76,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-9",
+      "imageUrl": null,
+      "descriptionPt": "Na Hog Stars Garage, na Acacia St em Ambrosia, o carro está bem à vista logo na entrada. Você também pode entrar pela escada sudoeste e pela claraboia aberta; cuidado com os cães. O veículo está destrancado. O alarme está desativado. Nenhum rastreador listado. • Localizado em Ambrosia.",
+      "descriptionEn": "Bravado Devil's Rope Gauntlet spotted across Leonida (ambrosia). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916989",
+          "spawnType": "fixed",
+          "conditionPt": "Na Hog Stars Garage, na Acacia St em Ambrosia, o carro está bem à vista logo na entrada. Você também pode entrar pela escada sudoeste e pela claraboia aberta; cuidado com os cães. O veículo está destrancado. O alarme est",
+          "conditionEn": "Verified spawn in ambrosia."
+        }
+      ]
+    },
+    {
+      "slug": "bravado-driveshaft-youga",
+      "manufacturer": "Bravado",
+      "modelName": "DriveShaft Youga",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "secret_spawn",
+      "priceUsd": 622500,
+      "topSpeedMph": 144,
+      "accelerationScore": 62,
+      "handlingScore": 72,
+      "keyClonerRequired": true,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": null,
+      "descriptionPt": "Set: DriveShaft Famous; '79 Bravado Youga XL with a custom livery. Kept by Jillian Jones at her residence in Millport and has seen a lot of use. • Millport (Leonard County)",
+      "descriptionEn": "Bravado DriveShaft Youga spotted across Leonida (mount kalaga). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-standout-vehicle-160",
+          "spawnType": "fixed",
+          "conditionPt": "Set: DriveShaft Famous; '79 Bravado Youga XL with a custom livery. Kept by Jillian Jones at her residence in Millport and has seen a lot of use. • Millport (Leonard County)",
+          "conditionEn": "Verified spawn in mount kalaga."
+        }
+      ]
+    },
+    {
+      "slug": "bravado-elven-queen-youga",
+      "manufacturer": "Bravado",
+      "modelName": "Elven Queen Youga",
+      "vehicleClass": "sports",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 622500,
+      "topSpeedMph": 144,
+      "accelerationScore": 70,
+      "handlingScore": 71,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-1",
+      "imageUrl": null,
+      "descriptionPt": "Logo ao norte de Capri, no oeste de South Kelly County, uma estrada secundária leva até Fort Acid. O veículo está junto à cerca. O veículo está destrancado. Nenhum alarme listado. Nenhum rastreador listado. • Localizado em Capri.",
+      "descriptionEn": "Bravado Elven Queen Youga spotted across Leonida (mount kalaga). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gps-gamersky-916974",
+          "spawnType": "random_traffic",
+          "conditionPt": "Logo ao norte de Capri, no oeste de South Kelly County, uma estrada secundária leva até Fort Acid. O veículo está junto à cerca. O veículo está destrancado. Nenhum alarme listado. Nenhum rastreador listado. • Localizado ",
+          "conditionEn": "Verified spawn in mount kalaga."
+        }
+      ]
+    },
+    {
+      "slug": "bravado-gauntlet-hellfire",
+      "manufacturer": "Bravado",
+      "modelName": "Gauntlet Hellfire",
+      "vehicleClass": "muscle",
+      "acquisitionMethod": "street_steal",
+      "priceUsd": 202500,
+      "topSpeedMph": 134,
+      "accelerationScore": 76,
+      "handlingScore": 70,
+      "keyClonerRequired": false,
+      "wainkCompatible": true,
+      "recommendedModShopPinSlug": "gps-mod-shops-6",
+      "imageUrl": null,
+      "descriptionPt": "Muscle car. • Key Lento (Vice-Dale County)",
+      "descriptionEn": "Bravado Gauntlet Hellfire spotted across Leonida (leonida keys). Scan via WAiNK and register cleanly in your garage.",
+      "verified": true,
+      "locations": [
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-118",
+          "spawnType": "random_traffic",
+          "conditionPt": "Muscle car. • Key Lento (Vice-Dale County)",
+          "conditionEn": "Verified spawn in leonida keys."
+        },
+        {
+          "pinSlug": "gtadb-unique-vehicles-vehicle-spawn-102",
+          "spawnType": "random_traffic",
+          "conditionPt": "Parked at a decorated house in the evening. • Key Lento (Vice-Dale County)",
+          "conditionEn": "Verified spawn in leonida keys."
+        }
+      ]
+    }
+  ],
+  "builds": [
+    {
+      "slug": "thrax-ocean-drive-apex",
+      "vehicleSlug": "truffade-andrew-node-s-thrax",
+      "titlePt": "Thrax Ocean Drive Hyper",
+      "titleEn": "Thrax Ocean Drive Hyper",
+      "purposeTag": "track",
+      "totalUpgradeUsd": 485000,
+      "authorName": "VC Guide Tuning",
+      "modShopPinSlug": "gps-mod-shops-1",
+      "partsPt": [
+        "Motor Nível 4 + Turbo Duplo",
+        "Transmissão de Competição 7 Marchas",
+        "Aerofólio GT Carbono Ativo",
+        "Freios Cerâmicos + Suspensão Baixa"
+      ],
+      "notesPt": "Extrai a velocidade máxima de 168 mph nas retas da Ocean Drive e pontes de Leonida Keys."
+    },
+    {
+      "slug": "emerus-starfish-time-attack",
+      "vehicleSlug": "progen-purple-drank-emerus",
+      "titlePt": "Emerus Starfish Time Attack",
+      "titleEn": "Emerus Starfish Time Attack",
+      "purposeTag": "track",
+      "totalUpgradeUsd": 440000,
+      "authorName": "VC Guide Tuning",
+      "modShopPinSlug": "gps-mod-shops-1",
+      "partsPt": [
+        "Downforce Splitter Dianteiro Pro",
+        "Diferencial Autoblocante Pista",
+        "Suspensão Track Calibrada",
+        "Pneus Semi-Slick WAiNK"
+      ],
+      "notesPt": "Referência absoluta em curvas fechadas de Downtown Vice City mantendo saída de curva agressiva."
+    },
+    {
+      "slug": "akane-midnight-drift-spec",
+      "vehicleSlug": "declasse-cousin-carlos-akane",
+      "titlePt": "Akane Port Gellhorn Drift",
+      "titleEn": "Akane Port Gellhorn Drift",
+      "purposeTag": "drift",
+      "totalUpgradeUsd": 162000,
+      "authorName": "Cousin Carlo",
+      "modShopPinSlug": "gps-mod-shops-2",
+      "partsPt": [
+        "Kit de Ângulo de Esterçamento +30%",
+        "Pneus Low-Grip Traseiros",
+        "Turbo Sequencial + Escape Titanium",
+        "Diferencial Soldado Drift"
+      ],
+      "notesPt": "Setup cirúrgico para emendar curvas longas nos galpões industriais de Port Gellhorn."
+    },
+    {
+      "slug": "vitello-vice-beach-show",
+      "vehicleSlug": "pegassi-dante-s-vitello",
+      "titlePt": "Vitello Vice Beach Neon Show",
+      "titleEn": "Vitello Vice Beach Neon Show",
+      "purposeTag": "street",
+      "totalUpgradeUsd": 315000,
+      "authorName": "VC Guide Tuning",
+      "modShopPinSlug": "gps-mod-shops-1",
+      "partsPt": [
+        "Pintura Camaleão Flamingo / Ciano",
+        "Kit Neon Inferior RGB",
+        "Motor Calibrado Nível 4",
+        "Rodas Forjadas Deep Dish"
+      ],
+      "notesPt": "Combinação de impacto visual noturno em Vice Beach com aceleração explosiva nos semáforos."
+    },
+    {
+      "slug": "interceptor-five-star-escape",
+      "vehicleSlug": "leonida-highway-interceptor",
+      "titlePt": "Interceptor Fuga 5 Estrelas",
+      "titleEn": "Interceptor 5-Star Escape",
+      "purposeTag": "getaway",
+      "totalUpgradeUsd": 210000,
+      "authorName": "Lucia & Jason Crew",
+      "modShopPinSlug": "gps-mod-shops-2",
+      "partsPt": [
+        "Blindagem Reforçada 100%",
+        "Pneus À Prova de Balas",
+        "Escapamento Duplo + Nitrous Street",
+        "Bloqueador Anti-Scanner Policial"
+      ],
+      "notesPt": "Equilíbrio perfeito entre resistência a bloqueios policiais e velocidade final nas rodovias."
+    },
+    {
+      "slug": "bandito-grassrivers-raid",
+      "vehicleSlug": "bf-blood-moon-bandito",
+      "titlePt": "Bandito Trilha de Grassrivers",
+      "titleEn": "Bandito Grassrivers Raid",
+      "purposeTag": "offroad",
+      "totalUpgradeUsd": 128000,
+      "authorName": "Ambrosia Customs",
+      "modShopPinSlug": "gps-mod-shops-3",
+      "partsPt": [
+        "Suspensão Long-Travel + Snorkel",
+        "Pneus Mud-Terrain Cravados",
+        "Gaiola Tubular Reforçada",
+        "Faróis Auxiliares LED Rally"
+      ],
+      "notesPt": "Domina lama, bancos de areia e travessias rasas pelos pântanos de Grassrivers sem perder tração."
+    },
+    {
+      "slug": "tempesta-key-lento-sprint",
+      "vehicleSlug": "pegassi-valiant-tempesta",
+      "titlePt": "Tempesta Key Lento Sprint",
+      "titleEn": "Tempesta Key Lento Sprint",
+      "purposeTag": "street",
+      "totalUpgradeUsd": 295000,
+      "authorName": "VC Guide Tuning",
+      "modShopPinSlug": "gps-mod-shops-6",
+      "partsPt": [
+        "Transmissão Curta + Tração Integral",
+        "Capô Ventilado Fibra de Carbono",
+        "Freios Esportivos Ranhurados",
+        "Suspensão Street Esportiva"
+      ],
+      "notesPt": "Arrancadas imediatas e controle previsível para corridas urbanas e fugas pelas ilhas Keys."
+    },
+    {
+      "slug": "hellion-kalaga-overland",
+      "vehicleSlug": "annis-95-hellion",
+      "titlePt": "Hellion Mount Kalaga Overland",
+      "titleEn": "Hellion Mount Kalaga Overland",
+      "purposeTag": "offroad",
+      "totalUpgradeUsd": 94000,
+      "authorName": "Kalaga Trail Club",
+      "modShopPinSlug": "gps-mod-shops-5",
+      "partsPt": [
+        "Kit Lift 4 Polegadas",
+        "Para-choque de Aço + Guincho",
+        "Pneus Todo-Terreno 35\"",
+        "Proteção Inferior de Cárter"
+      ],
+      "notesPt": "Sobe qualquer trilha íngreme de Mount Kalaga e facilita alcançar colecionáveis em penhascos."
+    },
+    {
+      "slug": "coquette-sunset-cruiser",
+      "vehicleSlug": "invetero-enforcer-coquette",
+      "titlePt": "Coquette Boulevard Cruiser",
+      "titleEn": "Coquette Boulevard Cruiser",
+      "purposeTag": "street",
+      "totalUpgradeUsd": 188000,
+      "authorName": "Vice Customs",
+      "modShopPinSlug": "gps-mod-shops-1",
+      "partsPt": [
+        "Escape Sport V8 Ronco Grave",
+        "Aerofólio Ducktail Clássico",
+        "Interior Couro Branco",
+        "Rodas Cromadas Clássicas"
+      ],
+      "notesPt": "Visual clássico de conversível americano com torque forte em médias rotações."
+    },
+    {
+      "slug": "toros-heist-executive",
+      "vehicleSlug": "pegassi-charred-toros",
+      "titlePt": "Toros SUV Blindado de Golpes",
+      "titleEn": "Toros Armored Heist SUV",
+      "purposeTag": "getaway",
+      "totalUpgradeUsd": 260000,
+      "authorName": "Payday Crew",
+      "modShopPinSlug": "gps-mod-shops-1",
+      "partsPt": [
+        "Blindagem Pesada + Vidros Balísticos",
+        "Turbo Twin-Scroll Nível 4",
+        "4 Lugares para Esquadrão",
+        "Pneus Run-Flat"
+      ],
+      "notesPt": "Carrega equipe inteira com velocidade de esportivo e blindagem para assaltos a bancos."
+    },
+    {
+      "slug": "comet-gellhorn-touge",
+      "vehicleSlug": "pfister-class-act-comet",
+      "titlePt": "Comet Touge Precisão",
+      "titleEn": "Comet Touge Precision",
+      "purposeTag": "track",
+      "totalUpgradeUsd": 215000,
+      "authorName": "VC Guide Tuning",
+      "modShopPinSlug": "gps-mod-shops-3",
+      "partsPt": [
+        "Asa Traseira GT Média",
+        "Suspensão Coilover Ajustável",
+        "Embreagem Dupla Competição",
+        "Alívio de Peso Carbono"
+      ],
+      "notesPt": "Traseira viva e comunicação direta no volante para estradas sinuosas entre bairros."
+    },
+    {
+      "slug": "avarus-ambrosia-outlaw",
+      "vehicleSlug": "lcc-midnight-sun-avarus",
+      "titlePt": "Avarus Bobber Ambrosia",
+      "titleEn": "Avarus Ambrosia Bobber",
+      "purposeTag": "street",
+      "totalUpgradeUsd": 54000,
+      "authorName": "Midnight Sun MC",
+      "modShopPinSlug": "gps-mod-shops-5",
+      "partsPt": [
+        "Escapamento Curto Preto Fosco",
+        "Guidão Ape Hanger Alto",
+        "Motor V-Twin Estágio 3",
+        "Banco Solo Costurado"
+      ],
+      "notesPt": "Chopper de presença marcante com agilidade no trânsito apertado de Vice City."
+    }
+  ],
+  "bestCarFor": [
+    {
+      "code": "fastest",
+      "titlePt": "Velocidade Máxima Pura",
+      "titleEn": "Highest Top Speed",
+      "descriptionPt": "Os carros mais velozes nas retas e rodovias interestaduais de Leonida.",
+      "winnerVehicleSlug": "truffade-andrew-node-s-thrax",
+      "runnerUpSlugs": [
+        "progen-purple-drank-emerus",
+        "pegassi-dante-s-vitello"
+      ],
+      "reasonPt": "Lidera em mph final (168 mph) mesmo na versão original antes das melhorias na oficina."
+    },
+    {
+      "code": "handling",
+      "titlePt": "Pista & Dirigibilidade",
+      "titleEn": "Track & Handling",
+      "descriptionPt": "Máxima aderência em curvas técnicas e desvios rápidos no trânsito urbano.",
+      "winnerVehicleSlug": "progen-purple-drank-emerus",
+      "runnerUpSlugs": [
+        "pegassi-valiant-tempesta",
+        "pfister-class-act-comet"
+      ],
+      "reasonPt": "Combina nota 85 em dirigibilidade com downforce elevado para manter velocidade em curvas."
+    },
+    {
+      "code": "getaway",
+      "titlePt": "Fuga Policial & Assaltos",
+      "titleEn": "Heists & Police Getaway",
+      "descriptionPt": "Tração firme, massa para romper bloqueios e estabilidade sob pressão policial.",
+      "winnerVehicleSlug": "pegassi-charred-toros",
+      "runnerUpSlugs": [
+        "leonida-highway-interceptor",
+        "truffade-andrew-node-s-thrax"
+      ],
+      "reasonPt": "Leva múltiplos passageiros com alta resistência a impactos e arrancada imediata."
+    },
+    {
+      "code": "free",
+      "titlePt": "Melhor Carro Grátis no Mapa",
+      "titleEn": "Best Free World-Spawn Car",
+      "descriptionPt": "Superesportivos encontrados gratuitamente no mapa sem gastar milhões na loja.",
+      "winnerVehicleSlug": "truffade-andrew-node-s-thrax",
+      "runnerUpSlugs": [
+        "progen-purple-drank-emerus",
+        "declasse-cousin-carlos-akane"
+      ],
+      "reasonPt": "Você pode capturar um Thrax ou Emerus grátis no mapa e apenas pagar o registro em Moses/oficina."
+    },
+    {
+      "code": "offroad",
+      "titlePt": "Off-Road, Pântano & Trilhas",
+      "titleEn": "Off-Road & Swamps",
+      "descriptionPt": "Ideal para lama de Grassrivers, dunas de Ambrosia e montanhas de Kalaga.",
+      "winnerVehicleSlug": "bf-blood-moon-bandito",
+      "runnerUpSlugs": [
+        "annis-95-hellion",
+        "bf-sludge-wraith-injection"
+      ],
+      "reasonPt": "Chassi tubular leve com pneus cravados que não patinam fora do asfalto."
+    },
+    {
+      "code": "budget",
+      "titlePt": "Melhor Custo-Benefício",
+      "titleEn": "Best Value for Money",
+      "descriptionPt": "Desempenho competitivo com investimento baixo para começo de campanha.",
+      "winnerVehicleSlug": "tuff-immortal-bmx",
+      "runnerUpSlugs": [
+        "bravado-banshee",
+        "invetero-enforcer-coquette"
+      ],
+      "reasonPt": "Spawns gratuitos fáceis de desbloquear ainda nos Capítulos 1 e 2 sem Key Cloner raro."
+    },
+    {
+      "code": "motorcycle",
+      "titlePt": "Melhor Motocicleta",
+      "titleEn": "Best Motorcycle",
+      "descriptionPt": "Corta corredores do centro de Vice City e garante saltos únicos com precisão.",
+      "winnerVehicleSlug": "lcc-midnight-sun-avarus",
+      "runnerUpSlugs": [
+        "tuff-immortal-bmx"
+      ],
+      "reasonPt": "Excelente aceleração urbana, spawn fixo confiável e fácil passagem em vielas."
+    },
+    {
+      "code": "water",
+      "titlePt": "Água, Canais & Pântanos",
+      "titleEn": "Water & Channels",
+      "descriptionPt": "Navegação rápida pelos canais de Grassrivers e arquipélago de Leonida Keys.",
+      "winnerVehicleSlug": "airgator-dr-sheehan-airboat",
+      "runnerUpSlugs": [
+        "airgator-dr-sheehan-airboat"
+      ],
+      "reasonPt": "Casco reforçado desliza em lâmina d'água rasa onde lanchas convencionais encalham."
     }
   ]
 }

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import { CookieConsentBanner } from "@/components/common/CookieConsentBanner";
+import { LanguageSuggestionBanner } from "@/components/common/LanguageSuggestionBanner";
 import { RouteTelemetryTracker } from "@/components/common/RouteTelemetryTracker";
 import { AssetProvider } from "@/context/AssetContext";
 import { QueryProvider } from "@/context/QueryProvider";
@@ -274,6 +275,7 @@ export default function RootLayout({
                 <RouteTelemetryTracker />
               </Suspense>
               {children}
+              <LanguageSuggestionBanner />
               <CookieConsentBanner />
             </TranslationProvider>
           </AssetProvider>

@@ -504,10 +504,35 @@ export interface VehicleAcquisitionMethodMetaDto {
   labelEn: string;
 }
 
+export interface VehicleBuildMetaDto {
+  slug: string;
+  vehicleSlug: string;
+  titlePt: string;
+  titleEn?: string | null;
+  purposeTag: string;
+  totalUpgradeUsd: number;
+  authorName: string;
+  modShopPinSlug: string;
+  partsPt: string[];
+  notesPt: string;
+}
+
+export interface VehicleBestForMetaDto {
+  code: string;
+  titlePt: string;
+  titleEn?: string | null;
+  descriptionPt: string;
+  winnerVehicleSlug: string;
+  runnerUpSlugs: string[];
+  reasonPt: string;
+}
+
 export interface VehiclesMetaSnapshotDto {
   version: string;
   classes: VehicleClassMetaDto[];
   acquisitionMethods: VehicleAcquisitionMethodMetaDto[];
+  builds?: VehicleBuildMetaDto[];
+  bestCarFor?: VehicleBestForMetaDto[];
 }
 
 export interface EasterEggCategoryMetaDto {
@@ -730,7 +755,9 @@ export type ProgressDomainType =
   | "vehicle_collection"
   | "wildlife"
   | "trophy"
-  | "challenge";
+  | "challenge"
+  | "story_mission"
+  | "ending";
 
 export interface ProgressTrackItemDto {
   slug: string;
@@ -826,6 +853,75 @@ export interface ChallengeItemDto {
   linkedPinSlug?: string | null;
 }
 
+export interface StoryMissionItemDto {
+  slug: string;
+  number: number;
+  titlePt: string;
+  titleEn?: string;
+  protagonist: "jason" | "lucia" | "both" | "any";
+  summaryPt: string;
+  summaryEn?: string;
+  isMissable?: boolean;
+  isPointOfNoReturn?: boolean;
+  isDecision?: boolean;
+  spoilerWarning?: boolean;
+  regionSlug?: string;
+  pinSlug?: string;
+  rewardPt?: string;
+}
+
+export interface StoryChapterItemDto {
+  slug: string;
+  chapterNumber: number;
+  anchorId: string;
+  legacyAnchorId?: string;
+  titlePt: string;
+  titleEn?: string;
+  subtitlePt: string;
+  subtitleEn?: string;
+  regionPt: string;
+  regionEn?: string;
+  estimatedHoursLabel: string;
+  totalMissionsCount: number;
+  pointOfNoReturnWarningPt?: string;
+  summaryPt: string;
+  summaryEn?: string;
+  spoilerWarning?: boolean;
+  missions: StoryMissionItemDto[];
+}
+
+export interface StoryEndingFactorItemDto {
+  slug: string;
+  titlePt: string;
+  titleEn?: string;
+  requirementPt: string;
+  requirementEn?: string;
+  tipPt: string;
+  spoilerWarning?: boolean;
+}
+
+export interface StoryEndingItemDto {
+  slug: string;
+  pathKey: "bridge" | "penthouse";
+  pathLabelPt: string;
+  titlePt: string;
+  titleEn?: string;
+  badgePt: string;
+  conditionsPt: string[];
+  summaryPt: string;
+  trophyImpactPt?: string;
+  isRecommended?: boolean;
+  spoilerWarning?: boolean;
+}
+
+export interface StoryEndingsConfigDto {
+  overviewPt: string;
+  decisionMissionPt: string;
+  rewindNotePt: string;
+  factors: StoryEndingFactorItemDto[];
+  endings: StoryEndingItemDto[];
+}
+
 export interface ProgressCatalogDto {
   version: string;
   summary: {
@@ -848,6 +944,8 @@ export interface ProgressCatalogDto {
     descriptionPt: string;
   }>;
   challenges: ChallengeItemDto[];
+  storyChapters?: StoryChapterItemDto[];
+  storyEndings?: StoryEndingsConfigDto;
 }
 
 export interface SaveSlotDto {

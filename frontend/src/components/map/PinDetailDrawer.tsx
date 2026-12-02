@@ -457,7 +457,7 @@ export function PinDetailDrawer({
   return (
     <aside
       aria-label={title}
-      className="fixed inset-x-2 bottom-2 z-30 flex max-h-[80dvh] flex-col overflow-hidden rounded-lg border border-white/20 bg-[#141026]/95 text-white shadow-2xl backdrop-blur-xl transition-all duration-200 md:inset-x-auto md:top-3 md:right-3 md:bottom-auto md:max-h-[calc(100dvh-1.5rem)] md:w-[392px]"
+      className="fixed inset-x-0 bottom-0 z-35 flex max-h-[72dvh] flex-col overflow-hidden rounded-t-2xl border-t border-white/20 bg-[#141026]/97 text-white shadow-2xl backdrop-blur-xl transition-all duration-200 md:inset-x-auto md:top-3 md:right-3 md:bottom-auto md:max-h-[calc(100dvh-1.5rem)] md:w-[392px] md:rounded-lg md:border"
     >
       <div className="flex justify-center pt-2 md:hidden">
         <div className="h-1 w-10 rounded-full bg-white/25" />

@@ -2,6 +2,7 @@
 
 import { Check, Link2 } from "lucide-react";
 import React, { useState } from "react";
+import { telemetry } from "@/services/analytics/TelemetryClient";
 import { buildShareableCurrentUrl } from "@/utils/urlFilters";
 
 interface ShareFilterLinkButtonProps {
@@ -22,6 +23,7 @@ export function ShareFilterLinkButton({
   const handleCopy = async () => {
     const shareUrl = onBuildUrl ? onBuildUrl() : buildShareableCurrentUrl();
     if (!shareUrl) return;
+    telemetry.trackButtonClick("share_filter_link", "filter_toolbar");
 
     try {
       await navigator.clipboard.writeText(shareUrl);

@@ -1232,7 +1232,7 @@ export const userProgressEntries = pgTable(
   (table) => [
     check(
       "chk_user_progress_domain_type",
-      sql`${table.domainType} IN ('track', 'collectible_set', 'vehicle_collection', 'wildlife', 'trophy', 'challenge')`
+      sql`${table.domainType} IN ('track', 'collectible_set', 'vehicle_collection', 'wildlife', 'trophy', 'challenge', 'story_mission', 'ending')`
     ),
     check("chk_user_progress_completed_count", sql`${table.completedCount} >= 0`),
     unique("uq_user_progress_slot_domain_slug").on(

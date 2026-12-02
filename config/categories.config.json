@@ -9,7 +9,7 @@
       "nameEn": "Bars",
       "iconKey": "bars",
       "colorHex": "#ec4899",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 10,
       "openingHours": {
         "labelPt": "24h • Pico à noite",
@@ -26,7 +26,7 @@
       "nameEn": "Street Food Vendors",
       "iconKey": "street-food",
       "colorHex": "#fb923c",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 20,
       "openingHours": {
         "labelPt": "Dia e noite",
@@ -43,7 +43,7 @@
       "nameEn": "Cafés & Takeout",
       "iconKey": "cafes",
       "colorHex": "#d97706",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 30,
       "openingHours": {
         "labelPt": "Aberto 24h",
@@ -60,7 +60,7 @@
       "nameEn": "Fast Food",
       "iconKey": "fast-food",
       "colorHex": "#f97316",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 40,
       "openingHours": {
         "labelPt": "Aberto 24h",
@@ -77,7 +77,7 @@
       "nameEn": "Liquor Stores",
       "iconKey": "liquor-stores",
       "colorHex": "#db2777",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 50,
       "openingHours": {
         "labelPt": "Aberto 24h",
@@ -94,7 +94,7 @@
       "nameEn": "Convenience Stores",
       "iconKey": "convenience-stores",
       "colorHex": "#f59e0b",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 60,
       "openingHours": {
         "labelPt": "Aberto 24h",
@@ -111,7 +111,7 @@
       "nameEn": "Clothing Stores",
       "iconKey": "clothing",
       "colorHex": "#a855f7",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 70,
       "openingHours": {
         "labelPt": "Aberto 24h",
@@ -128,7 +128,7 @@
       "nameEn": "Footwear Stores",
       "iconKey": "footwear",
       "colorHex": "#9333ea",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 80,
       "openingHours": {
         "labelPt": "Aberto 24h",
@@ -145,7 +145,7 @@
       "nameEn": "Electronics Stores",
       "iconKey": "electronics",
       "colorHex": "#6366f1",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 90,
       "openingHours": {
         "labelPt": "Aberto 24h",
@@ -162,7 +162,7 @@
       "nameEn": "Hair & Beauty Salons",
       "iconKey": "salons",
       "colorHex": "#c026d3",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 100,
       "openingHours": {
         "labelPt": "Aberto 24h",
@@ -179,7 +179,7 @@
       "nameEn": "Tattoo Studios",
       "iconKey": "tattoos",
       "colorHex": "#8b5cf6",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 110,
       "openingHours": {
         "labelPt": "Aberto 24h",
@@ -196,7 +196,7 @@
       "nameEn": "Gun Stores",
       "iconKey": "ammu-nation",
       "colorHex": "#ef4444",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 120,
       "openingHours": {
         "labelPt": "Aberto 24h",
@@ -213,7 +213,7 @@
       "nameEn": "Gas Stations",
       "iconKey": "gas-stations",
       "colorHex": "#eab308",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 130,
       "openingHours": {
         "labelPt": "Aberto 24h",
@@ -230,7 +230,7 @@
       "nameEn": "Pay 'n' Spray",
       "iconKey": "pay-n-spray",
       "colorHex": "#06b6d4",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 140,
       "openingHours": {
         "labelPt": "Aberto 24h",
@@ -264,7 +264,7 @@
       "nameEn": "Car Washes",
       "iconKey": "car-washes",
       "colorHex": "#38bdf8",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 160,
       "openingHours": {
         "labelPt": "Aberto 24h",
@@ -281,7 +281,7 @@
       "nameEn": "EV Chargers",
       "iconKey": "ev-chargers",
       "colorHex": "#22c55e",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 170,
       "openingHours": {
         "labelPt": "24h",
@@ -310,7 +310,7 @@
       "nameEn": "Vehicle Rentals",
       "iconKey": "vehicle-rentals",
       "colorHex": "#f59e0b",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 190,
       "openingHours": {
         "labelPt": "Aberto 24h",
@@ -327,7 +327,7 @@
       "nameEn": "ATMs",
       "iconKey": "atms",
       "colorHex": "#10b981",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 200,
       "openingHours": {
         "labelPt": "24h",
@@ -344,7 +344,7 @@
       "nameEn": "Train Stations",
       "iconKey": "train-stations",
       "colorHex": "#0284c7",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 210,
       "isTrackable": false
     },
@@ -356,7 +356,7 @@
       "nameEn": "Bus Stops",
       "iconKey": "bus-stops",
       "colorHex": "#0ea5e9",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 220,
       "isTrackable": false
     },
@@ -368,7 +368,7 @@
       "nameEn": "Ferry Terminals",
       "iconKey": "ferry-terminals",
       "colorHex": "#0369a1",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 230,
       "isTrackable": false
     },
@@ -380,7 +380,7 @@
       "nameEn": "Smash 'n' Grabs",
       "iconKey": "smash-n-grabs",
       "colorHex": "#16a34a",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 240,
       "isTrackable": true
     },
@@ -392,7 +392,7 @@
       "nameEn": "Gang Operations",
       "iconKey": "gang-operations",
       "colorHex": "#dc2626",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 250,
       "isTrackable": true
     },
@@ -404,7 +404,7 @@
       "nameEn": "Bank Jobs & Vaults",
       "iconKey": "bank-jobs",
       "colorHex": "#15803d",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 260,
       "openingHours": {
         "labelPt": "Aberto 24h",
@@ -421,7 +421,7 @@
       "nameEn": "Payday Loan Jobs",
       "iconKey": "payday-loans",
       "colorHex": "#22c55e",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 270,
       "openingHours": {
         "labelPt": "Aberto 24h",
@@ -438,7 +438,7 @@
       "nameEn": "Kitty Litter Labs",
       "iconKey": "kitty-litter-labs",
       "colorHex": "#84cc16",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 280,
       "isTrackable": true
     },
@@ -450,7 +450,7 @@
       "nameEn": "Vehicle Thefts for Moses",
       "iconKey": "vehicle-thefts",
       "colorHex": "#65a30d",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 290,
       "isTrackable": true
     },
@@ -462,7 +462,7 @@
       "nameEn": "Safes",
       "iconKey": "safes",
       "colorHex": "#059669",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 300,
       "isTrackable": true
     },
@@ -474,7 +474,7 @@
       "nameEn": "Delivery Points",
       "iconKey": "delivery-points",
       "colorHex": "#10b981",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 310,
       "isTrackable": false
     },
@@ -486,7 +486,7 @@
       "nameEn": "Randy's Wish List",
       "iconKey": "randys-wish-list",
       "colorHex": "#34d399",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 320,
       "isTrackable": true
     },
@@ -498,7 +498,7 @@
       "nameEn": "Robbery Tips",
       "iconKey": "robbery-tips",
       "colorHex": "#4ade80",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 330,
       "isTrackable": true
     },
@@ -522,7 +522,7 @@
       "nameEn": "Optional Missions",
       "iconKey": "optional-missions",
       "colorHex": "#f59e0b",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 350,
       "isTrackable": true
     },
@@ -534,7 +534,7 @@
       "nameEn": "Side Missions",
       "iconKey": "side-missions",
       "colorHex": "#fbbf24",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 360,
       "isTrackable": true
     },
@@ -546,7 +546,7 @@
       "nameEn": "Random Events",
       "iconKey": "random-events",
       "colorHex": "#c084fc",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 370,
       "isTrackable": true
     },
@@ -575,7 +575,7 @@
       "nameEn": "Races",
       "iconKey": "races",
       "colorHex": "#f43f5e",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 390,
       "isTrackable": true
     },
@@ -587,7 +587,7 @@
       "nameEn": "Stunt Jumps",
       "iconKey": "stunt-jumps",
       "colorHex": "#e11d48",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 400,
       "isTrackable": true
     },
@@ -599,7 +599,7 @@
       "nameEn": "Aerial Stunts",
       "iconKey": "aerial-stunts",
       "colorHex": "#06b6d4",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 410,
       "isTrackable": true
     },
@@ -611,7 +611,7 @@
       "nameEn": "BASE Jumps",
       "iconKey": "base-jumps",
       "colorHex": "#14b8a6",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 420,
       "isTrackable": true
     },
@@ -623,7 +623,7 @@
       "nameEn": "Shooting Ranges",
       "iconKey": "shooting-ranges",
       "colorHex": "#ef4444",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 430,
       "openingHours": {
         "labelPt": "Aberto 24h",
@@ -640,7 +640,7 @@
       "nameEn": "Drone Time Trials",
       "iconKey": "drone-trials",
       "colorHex": "#0ea5e9",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 440,
       "isTrackable": true
     },
@@ -652,7 +652,7 @@
       "nameEn": "Gyms",
       "iconKey": "gyms",
       "colorHex": "#0d9488",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 450,
       "openingHours": {
         "labelPt": "Aberto 24h",
@@ -669,7 +669,7 @@
       "nameEn": "Golf",
       "iconKey": "golf",
       "colorHex": "#10b981",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 460,
       "openingHours": {
         "labelPt": "Dia (06h–19h)",
@@ -686,7 +686,7 @@
       "nameEn": "Hunting Grounds",
       "iconKey": "hunting",
       "colorHex": "#65a30d",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 470,
       "isTrackable": true
     },
@@ -698,7 +698,7 @@
       "nameEn": "Fishing Spots",
       "iconKey": "fishing",
       "colorHex": "#0284c7",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 480,
       "isTrackable": true
     },
@@ -710,7 +710,7 @@
       "nameEn": "Strip Clubs & Nightlife",
       "iconKey": "strip-clubs",
       "colorHex": "#ec4899",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 490,
       "openingHours": {
         "labelPt": "24h • Pico à noite",
@@ -727,7 +727,7 @@
       "nameEn": "Arcade Games",
       "iconKey": "arcade-games",
       "colorHex": "#8b5cf6",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 500,
       "isTrackable": true
     },
@@ -739,7 +739,7 @@
       "nameEn": "Pool Tables",
       "iconKey": "pool-tables",
       "colorHex": "#059669",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 510,
       "isTrackable": true
     },
@@ -751,7 +751,7 @@
       "nameEn": "Basketball Hoops",
       "iconKey": "basketball-hoops",
       "colorHex": "#f97316",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 520,
       "isTrackable": true
     },
@@ -763,7 +763,7 @@
       "nameEn": "Meditation Spots",
       "iconKey": "meditation-spots",
       "colorHex": "#2dd4bf",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 530,
       "isTrackable": true
     },
@@ -775,7 +775,7 @@
       "nameEn": "Collectible Cards",
       "iconKey": "collectible-cards",
       "colorHex": "#ec4899",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 540,
       "isTrackable": true
     },
@@ -787,7 +787,7 @@
       "nameEn": "Style Unlocks",
       "iconKey": "style-unlocks",
       "colorHex": "#f472b6",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 550,
       "isTrackable": true
     },
@@ -799,7 +799,7 @@
       "nameEn": "Unique Vehicles",
       "iconKey": "unique-vehicles",
       "colorHex": "#38bdf8",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 560,
       "isTrackable": true
     },
@@ -811,7 +811,7 @@
       "nameEn": "Unique Weapon Variants",
       "iconKey": "weapon-variants",
       "colorHex": "#f43f5e",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 570,
       "isTrackable": true
     },
@@ -823,7 +823,7 @@
       "nameEn": "Kenton Sets",
       "iconKey": "kenton-sets",
       "colorHex": "#d946ef",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 580,
       "isTrackable": true
     },
@@ -835,7 +835,7 @@
       "nameEn": "Oddities",
       "iconKey": "oddities",
       "colorHex": "#a855f7",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 590,
       "isTrackable": true
     },
@@ -847,7 +847,7 @@
       "nameEn": "Landmarks",
       "iconKey": "landmarks",
       "colorHex": "#fb7185",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 600,
       "isTrackable": false
     },
@@ -859,7 +859,7 @@
       "nameEn": "Magazines",
       "iconKey": "magazines",
       "colorHex": "#f472b6",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 610,
       "isTrackable": true
     },
@@ -871,7 +871,7 @@
       "nameEn": "Sculptures",
       "iconKey": "sculptures",
       "colorHex": "#e879f9",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 620,
       "isTrackable": true
     },
@@ -883,7 +883,7 @@
       "nameEn": "Books",
       "iconKey": "books",
       "colorHex": "#c084fc",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 630,
       "isTrackable": true
     },
@@ -895,7 +895,7 @@
       "nameEn": "Playlists",
       "iconKey": "playlists",
       "colorHex": "#818cf8",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 640,
       "isTrackable": true
     },
@@ -907,7 +907,7 @@
       "nameEn": "Murals",
       "iconKey": "murals",
       "colorHex": "#fb923c",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 650,
       "isTrackable": true
     },
@@ -919,7 +919,7 @@
       "nameEn": "Missing Tourists",
       "iconKey": "missing-tourists",
       "colorHex": "#fbbf24",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 660,
       "isTrackable": true
     },
@@ -931,7 +931,7 @@
       "nameEn": "Meteorites",
       "iconKey": "meteorites",
       "colorHex": "#f97316",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 670,
       "isTrackable": true
     },
@@ -943,7 +943,7 @@
       "nameEn": "Flamingos",
       "iconKey": "flamingos",
       "colorHex": "#f43f5e",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 680,
       "isTrackable": true
     },
@@ -955,7 +955,7 @@
       "nameEn": "Underwater Discoveries",
       "iconKey": "underwater-discoveries",
       "colorHex": "#06b6d4",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 690,
       "isTrackable": true
     },
@@ -967,7 +967,7 @@
       "nameEn": "Easter Eggs",
       "iconKey": "easter-eggs",
       "colorHex": "#eab308",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 700,
       "isTrackable": true
     },
@@ -979,7 +979,7 @@
       "nameEn": "Real-World References",
       "iconKey": "real-world-references",
       "colorHex": "#64748b",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 710,
       "isTrackable": false
     },
@@ -991,7 +991,7 @@
       "nameEn": "Map Notes",
       "iconKey": "map-notes",
       "colorHex": "#475569",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 720,
       "isTrackable": false
     },
@@ -1003,7 +1003,7 @@
       "nameEn": "Miscellaneous Pins",
       "iconKey": "misc-map-pins",
       "colorHex": "#94a3b8",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 730,
       "isTrackable": false
     },
@@ -1015,7 +1015,7 @@
       "nameEn": "Shopping Malls",
       "iconKey": "shopping-mall",
       "colorHex": "#7c3aed",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 165,
       "isTrackable": false
     },
@@ -1027,7 +1027,7 @@
       "nameEn": "QR Codes",
       "iconKey": "qr-code",
       "colorHex": "#0284c7",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 705,
       "isTrackable": true
     },
@@ -1039,7 +1039,7 @@
       "nameEn": "Parking Lots",
       "iconKey": "parking",
       "colorHex": "#2563eb",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "sortOrder": 345,
       "isTrackable": false
     },
@@ -1051,7 +1051,7 @@
       "nameEn": "Yellow Loot Boxes",
       "iconKey": "yellow-loot-boxes",
       "colorHex": "#eab308",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "isTrackable": true,
       "sortOrder": 205
     },
@@ -1063,7 +1063,7 @@
       "nameEn": "SCOOP Containers",
       "iconKey": "scoop-containers",
       "colorHex": "#14b8a6",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "isTrackable": true,
       "sortOrder": 525
     },
@@ -1075,7 +1075,7 @@
       "nameEn": "Hidden Packages",
       "iconKey": "hidden-packages",
       "colorHex": "#f59e0b",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "isTrackable": true,
       "sortOrder": 530
     },
@@ -1087,7 +1087,7 @@
       "nameEn": "WAiNK Scans",
       "iconKey": "waink-scans",
       "colorHex": "#22c55e",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "isTrackable": true,
       "sortOrder": 535
     },
@@ -1099,7 +1099,7 @@
       "nameEn": "Ahol Street Art",
       "iconKey": "street-art",
       "colorHex": "#a855f7",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "isTrackable": true,
       "sortOrder": 540
     },
@@ -1111,7 +1111,7 @@
       "nameEn": "Towable ATMs",
       "iconKey": "towable-atms",
       "colorHex": "#10b981",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "isTrackable": true,
       "sortOrder": 305
     },
@@ -1123,7 +1123,7 @@
       "nameEn": "Luxury Watches",
       "iconKey": "luxury-watches",
       "colorHex": "#facc15",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "isTrackable": true,
       "sortOrder": 545
     },
@@ -1135,7 +1135,7 @@
       "nameEn": "Treasures",
       "iconKey": "treasures",
       "colorHex": "#d97706",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "isTrackable": true,
       "sortOrder": 550
     },
@@ -1147,7 +1147,7 @@
       "nameEn": "Weapon Pickups",
       "iconKey": "weapon-pickups",
       "colorHex": "#ef4444",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "isTrackable": true,
       "sortOrder": 315
     },
@@ -1159,7 +1159,7 @@
       "nameEn": "Helipads",
       "iconKey": "helipads",
       "colorHex": "#38bdf8",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "isTrackable": false,
       "sortOrder": 245
     },
@@ -1171,7 +1171,7 @@
       "nameEn": "Book Swaps",
       "iconKey": "book-swaps",
       "colorHex": "#8b5cf6",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "isTrackable": true,
       "sortOrder": 625
     },
@@ -1183,7 +1183,7 @@
       "nameEn": "Messages in a Bottle",
       "iconKey": "bottles",
       "colorHex": "#06b6d4",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "isTrackable": true,
       "sortOrder": 635
     },
@@ -1195,7 +1195,7 @@
       "nameEn": "Wildlife Sightings",
       "iconKey": "wildlife-sightings",
       "colorHex": "#84cc16",
-      "defaultVisible": true,
+      "defaultVisible": false,
       "isTrackable": true,
       "sortOrder": 485
     }
