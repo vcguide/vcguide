@@ -69,48 +69,130 @@ function isPointInRing(px, py, ring) {
   return inside;
 }
 
-function buildPaddedConvexHull(points, padding = 280) {
-  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
-  if (sorted.length < 3) {
-    const cx = sorted.reduce((acc, p) => acc + p.x, 0) / Math.max(1, sorted.length);
-    const cy = sorted.reduce((acc, p) => acc + p.y, 0) / Math.max(1, sorted.length);
-    const r = Math.max(padding, 450);
-    return [
-      [Math.round(cx - r), Math.round(cy - r)],
-      [Math.round(cx + r), Math.round(cy - r)],
-      [Math.round(cx + r), Math.round(cy + r)],
-      [Math.round(cx - r), Math.round(cy + r)],
-      [Math.round(cx - r), Math.round(cy - r)],
-    ];
-  }
-  const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-  const lower = [];
-  for (const p of sorted) {
-    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
-      lower.pop();
+function clipRingToHalfPlane(ring, px, py, nx, ny) {
+  const open =
+    ring.length > 1 &&
+    ring[0][0] === ring[ring.length - 1][0] &&
+    ring[0][1] === ring[ring.length - 1][1]
+      ? ring.slice(0, -1)
+      : ring;
+  if (open.length < 3) return [];
+
+  const out = [];
+  const evalDist = (pt) => (pt[0] - px) * nx + (pt[1] - py) * ny;
+  let prev = open[open.length - 1];
+  let dPrev = evalDist(prev);
+
+  for (const curr of open) {
+    const dCurr = evalDist(curr);
+    const currInside = dCurr <= 0;
+    const prevInside = dPrev <= 0;
+
+    if (currInside) {
+      if (!prevInside) {
+        const denom = dPrev - dCurr;
+        const t = Math.abs(denom) < 1e-9 ? 0.5 : dPrev / denom;
+        out.push([
+          Math.round(prev[0] + (curr[0] - prev[0]) * t),
+          Math.round(prev[1] + (curr[1] - prev[1]) * t),
+        ]);
+      }
+      out.push([Math.round(curr[0]), Math.round(curr[1])]);
+    } else if (prevInside) {
+      const denom = dPrev - dCurr;
+      const t = Math.abs(denom) < 1e-9 ? 0.5 : dPrev / denom;
+      out.push([
+        Math.round(prev[0] + (curr[0] - prev[0]) * t),
+        Math.round(prev[1] + (curr[1] - prev[1]) * t),
+      ]);
     }
-    lower.push(p);
+    prev = curr;
+    dPrev = dCurr;
   }
-  const upper = [];
-  for (let i = sorted.length - 1; i >= 0; i -= 1) {
-    const p = sorted[i];
-    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
-      upper.pop();
+
+  const dedup = [];
+  for (const pt of out) {
+    const last = dedup[dedup.length - 1];
+    if (!last || last[0] !== pt[0] || last[1] !== pt[1]) {
+      dedup.push(pt);
     }
-    upper.push(p);
   }
-  lower.pop();
-  upper.pop();
-  const hull = [...lower, ...upper];
-  if (hull.length < 3) return buildPaddedConvexHull(sorted.slice(0, 1), padding);
-  const cx = hull.reduce((acc, p) => acc + p.x, 0) / hull.length;
-  const cy = hull.reduce((acc, p) => acc + p.y, 0) / hull.length;
-  const ring = hull.map((p) => {
-    const dx = p.x - cx;
-    const dy = p.y - cy;
-    const len = Math.hypot(dx, dy) || 1;
-    return [Math.round(p.x + (dx / len) * padding), Math.round(p.y + (dy / len) * padding)];
-  });
+  if (
+    dedup.length > 1 &&
+    dedup[0][0] === dedup[dedup.length - 1][0] &&
+    dedup[0][1] === dedup[dedup.length - 1][1]
+  ) {
+    dedup.pop();
+  }
+  if (dedup.length < 3) return [];
+  dedup.push([...dedup[0]]);
+  return dedup;
+}
+
+function clipRingsToVoronoiCell(rings, seed, neighbors, maxRadius, minArea = 15_000) {
+  const halfPlanes = [];
+  for (const other of neighbors) {
+    const nx = other.x - seed.x;
+    const ny = other.y - seed.y;
+    const dist = Math.hypot(nx, ny);
+    if (dist < 1e-6) continue;
+    if (maxRadius !== undefined && dist > maxRadius * 2.2) continue;
+    halfPlanes.push({
+      px: (seed.x + other.x) / 2,
+      py: (seed.y + other.y) / 2,
+      nx,
+      ny,
+    });
+  }
+  if (maxRadius !== undefined && maxRadius > 0) {
+    const sides = 16;
+    for (let i = 0; i < sides; i += 1) {
+      const theta = (i * Math.PI * 2) / sides;
+      const cosT = Math.cos(theta);
+      const sinT = Math.sin(theta);
+      halfPlanes.push({
+        px: seed.x + maxRadius * cosT,
+        py: seed.y + maxRadius * sinT,
+        nx: cosT,
+        ny: sinT,
+      });
+    }
+  }
+
+  const kept = [];
+  for (const rawRing of rings) {
+    let current = rawRing;
+    for (const hp of halfPlanes) {
+      const b = computeRingsBbox([current]);
+      const cx = (b.minX + b.maxX) / 2;
+      const cy = (b.minY + b.maxY) / 2;
+      const halfDiag = Math.hypot(b.maxX - b.minX, b.maxY - b.minY) / 2;
+      const nLen = Math.hypot(hp.nx, hp.ny) || 1;
+      const signedCenterDist = ((cx - hp.px) * hp.nx + (cy - hp.py) * hp.ny) / nLen;
+      if (signedCenterDist < -halfDiag - 1) continue;
+      if (signedCenterDist > halfDiag + 1) {
+        current = [];
+        break;
+      }
+      current = clipRingToHalfPlane(current, hp.px, hp.py, hp.nx, hp.ny);
+      if (current.length < 4) break;
+    }
+    if (current.length >= 4 && computeRingsArea([current]) >= minArea) {
+      kept.push(current);
+    }
+  }
+  return kept;
+}
+
+function buildRoundedDisc(cx, cy, radius = 650, sides = 16) {
+  const ring = [];
+  for (let i = 0; i < sides; i += 1) {
+    const theta = (i * Math.PI * 2) / sides;
+    ring.push([
+      Math.round(cx + radius * Math.cos(theta)),
+      Math.round(cy + radius * Math.sin(theta)),
+    ]);
+  }
   ring.push([...ring[0]]);
   return ring;
 }
@@ -497,12 +579,40 @@ function findContainingNeighborhood(point, neighborhoods) {
 }
 
 async function main() {
-  console.log("Fetching open CC BY 4.0 datasets from fbritoferreira.github.io/gta6...");
-  const [districtsRaw, locationsRaw, placesRaw] = await Promise.all([
+  console.log("Fetching open CC BY 4.0 datasets (including land.json coastlines) from fbritoferreira.github.io/gta6...");
+  const [districtsRaw, landRaw, locationsRaw, placesRaw] = await Promise.all([
     fetch(`${BASE_URL}/districts.json`).then((r) => r.json()),
+    fetch(`${BASE_URL}/land.json`).then((r) => r.json()),
     fetch(`${BASE_URL}/locations.json`).then((r) => r.json()),
     fetch(`${BASE_URL}/places.json`).then((r) => r.json()),
   ]);
+
+  const allLandRings = [];
+  const mainlandRings = [];
+  const islandRings = [];
+  for (const poly of landRaw) {
+    if (!Array.isArray(poly) || poly.length === 0) continue;
+    const rawOuter = poly[0];
+    if (!Array.isArray(rawOuter) || rawOuter.length < 3) continue;
+    const ring = rawOuter.map(([nx, ny]) => {
+      const pt = toPlanar(nx, ny);
+      return [pt.x, pt.y];
+    });
+    const first = ring[0];
+    const last = ring[ring.length - 1];
+    if (first[0] !== last[0] || first[1] !== last[1]) {
+      ring.push([...first]);
+    }
+    const area = computeRingsArea([ring]);
+    if (area < 5_000) continue;
+    allLandRings.push(ring);
+    if (area >= 15_000_000) {
+      mainlandRings.push(ring);
+    } else {
+      islandRings.push(ring);
+    }
+  }
+  console.log(`Loaded land polygons: ${mainlandRings.length} mainland, ${islandRings.length} islands/keys.`);
 
   const regionsCfg = JSON.parse(fs.readFileSync(path.join(configDir, "regions.config.json"), "utf8"));
   const catsCfg = JSON.parse(fs.readFileSync(path.join(configDir, "categories.config.json"), "utf8"));
@@ -597,60 +707,131 @@ async function main() {
     }
   }
 
+  const areaEntries = [];
   for (const [areaName, bucket] of areaBuckets.entries()) {
     if (bucket.pts.length < 4) continue;
     const slug = slugify(areaName);
     if (!slug || seenNeighborhoodSlugs.has(slug)) continue;
-    const ring = buildPaddedConvexHull(bucket.pts, 260);
-    const rings = [ring];
-    const bbox = computeRingsBbox(rings);
     const cx = Math.round(bucket.pts.reduce((s, p) => s + p.x, 0) / bucket.pts.length);
     const cy = Math.round(bucket.pts.reduce((s, p) => s + p.y, 0) / bucket.pts.length);
-    const regionSlug = inferRegionSlug(cx, cy, regionsCfg.regions);
-    const county = inferCountyForRegion(regionSlug, bucket.area);
-    seenNeighborhoodSlugs.add(slug);
-    neighborhoods.push({
+    let maxSpread = 0;
+    for (const pt of bucket.pts) {
+      const d = Math.hypot(pt.x - cx, pt.y - cy);
+      if (d > maxSpread) maxSpread = d;
+    }
+    areaEntries.push({
+      areaName,
       slug,
+      area: bucket.area,
+      cx,
+      cy,
+      adaptiveRadius: Math.max(850, Math.min(2400, Math.round(maxSpread * 1.3 + 450))),
+    });
+  }
+
+  for (const entry of areaEntries) {
+    const seed = { x: entry.cx, y: entry.cy };
+    const neighborSeeds = areaEntries
+      .filter((other) => other.slug !== entry.slug)
+      .map((other) => ({ x: other.cx, y: other.cy }));
+    let rings = clipRingsToVoronoiCell(
+      allLandRings,
+      seed,
+      neighborSeeds,
+      entry.adaptiveRadius,
+      12_000
+    );
+    if (rings.length === 0) {
+      rings = [buildRoundedDisc(entry.cx, entry.cy, Math.min(900, entry.adaptiveRadius), 16)];
+    }
+    const bbox = computeRingsBbox(rings);
+    const regionSlug = inferRegionSlug(entry.cx, entry.cy, regionsCfg.regions);
+    const county = inferCountyForRegion(regionSlug, entry.area);
+    seenNeighborhoodSlugs.add(entry.slug);
+    neighborhoods.push({
+      slug: entry.slug,
       regionSlug,
       countyCode: county.code,
       countyNamePt: county.namePt,
-      namePt: areaName,
-      nameEn: areaName,
+      namePt: entry.areaName,
+      nameEn: entry.areaName,
       isCounty: false,
       rings,
       bbox,
-      centerX: cx,
-      centerY: cy,
+      centerX: entry.cx,
+      centerY: entry.cy,
       areaScore: computeRingsArea(rings),
       sortOrder: orderCounter,
     });
     orderCounter += 10;
   }
 
+  // Coastline-exact County polygons: Voronoi-clip mainland against county centroids
+  // and assign every whole outer island/key polygon cleanly to its nearest county place!
+  const countyAnchors = [];
   for (const [countyName, pts] of countyBuckets.entries()) {
     if (pts.length < 4) continue;
     const slug = slugify(countyName);
     if (!slug || seenNeighborhoodSlugs.has(slug)) continue;
-    const ring = buildPaddedConvexHull(pts, 750);
-    const rings = [ring];
-    const bbox = computeRingsBbox(rings);
     const cx = Math.round(pts.reduce((s, p) => s + p.x, 0) / pts.length);
     const cy = Math.round(pts.reduce((s, p) => s + p.y, 0) / pts.length);
-    const regionSlug = inferRegionSlug(cx, cy, regionsCfg.regions);
-    const county = inferCountyForRegion(regionSlug, countyName);
-    seenNeighborhoodSlugs.add(slug);
+    countyAnchors.push({ countyName, slug, pts, cx, cy });
+  }
+
+  const islandsByCountySlug = new Map(countyAnchors.map((c) => [c.slug, []]));
+  for (const islandRing of islandRings) {
+    const b = computeRingsBbox([islandRing]);
+    const ix = (b.minX + b.maxX) / 2;
+    const iy = (b.minY + b.maxY) / 2;
+    let bestCounty = countyAnchors[0];
+    let bestDistSq = Infinity;
+    for (const c of countyAnchors) {
+      for (const pt of c.pts) {
+        const dSq = (ix - pt.x) ** 2 + (iy - pt.y) ** 2;
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq;
+          bestCounty = c;
+        }
+      }
+    }
+    if (bestCounty) {
+      islandsByCountySlug.get(bestCounty.slug).push(islandRing);
+    }
+  }
+
+  for (const cAnchor of countyAnchors) {
+    const seed = { x: cAnchor.cx, y: cAnchor.cy };
+    const neighborSeeds = countyAnchors
+      .filter((other) => other.slug !== cAnchor.slug)
+      .map((other) => ({ x: other.cx, y: other.cy }));
+
+    const clippedMainland = clipRingsToVoronoiCell(
+      mainlandRings,
+      seed,
+      neighborSeeds,
+      undefined,
+      25_000
+    );
+    const ownedIslands = islandsByCountySlug.get(cAnchor.slug) ?? [];
+    const rings = [...clippedMainland, ...ownedIslands];
+    if (rings.length === 0) continue;
+
+    const bbox = computeRingsBbox(rings);
+    const regionSlug = inferRegionSlug(cAnchor.cx, cAnchor.cy, regionsCfg.regions);
+    const county = inferCountyForRegion(regionSlug, cAnchor.countyName);
+    seenNeighborhoodSlugs.add(cAnchor.slug);
     neighborhoods.push({
-      slug,
+      slug: cAnchor.slug,
       regionSlug,
       countyCode: county.code,
       countyNamePt: county.namePt,
-      namePt: countyName,
-      nameEn: countyName,
+      namePt: cAnchor.countyName,
+      nameEn: cAnchor.countyName,
       isCounty: true,
       rings,
       bbox,
-      centerX: cx,
-      centerY: cy,
+      centerX: cAnchor.cx,
+      centerY: cAnchor.cy,
       areaScore: Math.max(computeRingsArea(rings), 50_000_000),
       sortOrder: 9000 + orderCounter,
     });

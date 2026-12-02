@@ -89,4 +89,38 @@ describe("PolygonUtils", () => {
     expect(ring[0]).toEqual(ring[ring.length - 1]);
     expect(PolygonUtils.isPointInRing({ x: 100, y: 100 }, ring)).toBe(true);
   });
+
+  it("clips a polygon to a Voronoi bisector half-plane cleanly", () => {
+    const clipped = PolygonUtils.clipRingToVoronoiBisector(
+      squareRing,
+      { x: 0, y: 50 },
+      { x: 100, y: 50 }
+    );
+    expect(clipped.length).toBeGreaterThanOrEqual(4);
+    expect(clipped[0]).toEqual(clipped[clipped.length - 1]);
+    expect(PolygonUtils.isPointInRing({ x: 25, y: 50 }, clipped)).toBe(true);
+    expect(PolygonUtils.isPointInRing({ x: 75, y: 50 }, clipped)).toBe(false);
+    expect(Math.round(PolygonUtils.computeRingArea(clipped))).toBe(5000);
+  });
+
+  it("intersects coastline rings with Voronoi cells and smooth radius cap", () => {
+    const bigCoastline: PlanarRing = [
+      [-1000, -1000],
+      [1000, -1000],
+      [1000, 1000],
+      [-1000, 1000],
+      [-1000, -1000],
+    ];
+    const cells = PolygonUtils.clipRingsToVoronoiCell(
+      [bigCoastline],
+      { x: -300, y: 0 },
+      [{ x: 300, y: 0 }],
+      450,
+      1000
+    );
+    expect(cells.length).toBe(1);
+    expect(PolygonUtils.isPointInRing({ x: -200, y: 0 }, cells[0]!)).toBe(true);
+    expect(PolygonUtils.isPointInRing({ x: 100, y: 0 }, cells[0]!)).toBe(false);
+    expect(PolygonUtils.isPointInRing({ x: -900, y: 0 }, cells[0]!)).toBe(false);
+  });
 });

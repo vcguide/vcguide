@@ -26,6 +26,7 @@ import {
 } from "@/components/admin/AdminEntityEditorModal";
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { OutfitBuilderModal } from "@/components/fashion/OutfitBuilderModal";
 import { OutfitDetailModal } from "@/components/fashion/OutfitDetailModal";
 import { StoresDirectoryPanel } from "@/components/fashion/StoresDirectoryPanel";
@@ -55,6 +56,8 @@ interface OutfitsClientProps {
   initialMeta: FashionMetaDto;
   initialItems: StoreItemDto[];
   initialOutfits: OutfitDetailDto[];
+  initialTotalCount?: number;
+  initialStyleTags?: string[];
   initialStoreLocations?: FashionStoreLocationDto[];
 }
 
@@ -62,6 +65,8 @@ export function OutfitsClient({
   initialMeta,
   initialItems,
   initialOutfits,
+  initialTotalCount,
+  initialStyleTags = [],
   initialStoreLocations = [],
 }: OutfitsClientProps) {
   const { language, t } = useTranslation();
@@ -89,6 +94,8 @@ export function OutfitsClient({
   const [styleFilter, setStyleFilter] = useState<string>("all");
   const [onlyWithNotes, setOnlyWithNotes] = useState(false);
   const [sort, setSort] = useState<"popular" | "recent">("popular");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(24);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [builderOpen, setBuilderOpen] = useState(false);
   const [adminEditTarget, setAdminEditTarget] =
@@ -117,38 +124,79 @@ export function OutfitsClient({
     [initialOutfits]
   );
 
+  const baseTotalCount = initialTotalCount ?? initialOutfits.length;
+  const isDefaultFirstPage =
+    page === 1 &&
+    pageSize === 24 &&
+    character === "all" &&
+    styleFilter === "all" &&
+    !query.trim() &&
+    sort === "popular";
+
   const { data: outfitsResponse } = useQuery({
-    queryKey: ["outfits-catalog"],
+    queryKey: [
+      "outfits-catalog",
+      page,
+      pageSize,
+      character,
+      styleFilter,
+      query,
+      sort,
+    ],
     queryFn: async () => {
       try {
-        return await fashionApi.listOutfits({ sort: "popular", limit: 100 });
+        return await fashionApi.listOutfits({
+          page,
+          limit: pageSize,
+          character: character === "all" ? undefined : character,
+          style: styleFilter === "all" ? undefined : styleFilter,
+          q: query.trim() || undefined,
+          sort,
+        });
       } catch {
+        const qNorm = query.trim().toLowerCase();
+        const filteredFallback = (initialOutfits as OutfitSummaryDto[]).filter(
+          (o) => {
+            if (character !== "all" && o.characterCode !== character) return false;
+            if (styleFilter !== "all" && o.styleTag !== styleFilter) return false;
+            if (qNorm) {
+              const hay = `${o.titlePt} ${o.titleEn ?? ""} ${o.descriptionPt ?? ""} ${o.styleTag}`.toLowerCase();
+              if (!hay.includes(qNorm)) return false;
+            }
+            return true;
+          }
+        );
+        const start = (page - 1) * pageSize;
+        const totalItems = filteredFallback.length;
+        const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
         return {
-          outfits: initialOutfits as OutfitSummaryDto[],
-          totalCount: initialOutfits.length,
+          outfits: filteredFallback.slice(start, start + pageSize),
+          totalCount: totalItems,
           pagination: {
-            page: 1,
-            limit: 100,
-            total: initialOutfits.length,
-            totalPages: 1,
-            hasNext: false,
-            hasPrev: false,
+            page,
+            limit: pageSize,
+            totalItems,
+            totalPages,
+            hasNext: page < totalPages,
           },
         };
       }
     },
-    initialData: {
-      outfits: initialOutfits as OutfitSummaryDto[],
-      totalCount: initialOutfits.length,
-      pagination: {
-        page: 1,
-        limit: 100,
-        total: initialOutfits.length,
-        totalPages: 1,
-        hasNext: false,
-        hasPrev: false,
-      },
-    },
+    ...(isDefaultFirstPage
+      ? {
+          initialData: {
+            outfits: initialOutfits as OutfitSummaryDto[],
+            totalCount: baseTotalCount,
+            pagination: {
+              page: 1,
+              limit: pageSize,
+              totalItems: baseTotalCount,
+              totalPages: Math.max(1, Math.ceil(baseTotalCount / pageSize)),
+              hasNext: baseTotalCount > pageSize,
+            },
+          },
+        }
+      : {}),
   });
 
   const { data: approvedItems = initialItems } = useQuery({
@@ -200,6 +248,15 @@ export function OutfitsClient({
   );
 
   const outfits = outfitsResponse?.outfits ?? initialOutfits;
+  const totalOutfitsCount =
+    outfitsResponse?.pagination?.totalItems ??
+    outfitsResponse?.totalCount ??
+    baseTotalCount;
+  const totalOutfitsPages = Math.max(
+    1,
+    outfitsResponse?.pagination?.totalPages ??
+      Math.ceil(totalOutfitsCount / pageSize)
+  );
 
   const selectedOutfitSummary = useMemo(
     () =>
@@ -212,45 +269,21 @@ export function OutfitsClient({
   );
 
   const availableStyles = useMemo(
-    () => Array.from(new Set(outfits.map((o) => o.styleTag))),
-    [outfits]
+    () =>
+      Array.from(
+        new Set([...initialStyleTags, ...outfits.map((o) => o.styleTag)])
+      ),
+    [initialStyleTags, outfits]
   );
 
   const filteredOutfits = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = outfits.filter((o) => {
-      if (character !== "all" && o.characterCode !== character) return false;
-      if (styleFilter !== "all" && o.styleTag !== styleFilter) return false;
-      if (
-        onlyWithNotes &&
-        !notesByKey[buildNoteScopeKey(noteScope, "outfit", o.slug)]
-      ) {
-        return false;
-      }
-      if (q) {
-        const hay = `${o.titlePt} ${o.titleEn ?? ""} ${o.descriptionPt ?? ""} ${o.styleTag} ${o.authorUsername ?? ""}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-
-    return [...list].sort((a, b) =>
-      sort === "recent"
-        ? b.createdAt - a.createdAt || b.id - a.id
-        : Number(b.featured) - Number(a.featured) ||
-          b.votesCount - a.votesCount ||
-          b.createdAt - a.createdAt
-    );
-  }, [
-    outfits,
-    character,
-    styleFilter,
-    onlyWithNotes,
-    notesByKey,
-    noteScope,
-    query,
-    sort,
-  ]);
+    const list = onlyWithNotes
+      ? outfits.filter(
+          (o) => Boolean(notesByKey[buildNoteScopeKey(noteScope, "outfit", o.slug)])
+        )
+      : outfits;
+    return list;
+  }, [outfits, onlyWithNotes, notesByKey, noteScope]);
 
   const hasActiveFilters =
     Boolean(query.trim()) ||
@@ -263,6 +296,7 @@ export function OutfitsClient({
     setCharacter("all");
     setStyleFilter("all");
     setOnlyWithNotes(false);
+    setPage(1);
   };
 
   const handleToggleVote = async (slug: string) => {
@@ -354,7 +388,7 @@ export function OutfitsClient({
                 }`}
               >
                 <Shirt className="size-3.5" />
-                {t("ui.fashion.tab_lookbook", "Outfits")} ({outfits.length})
+                {t("ui.fashion.tab_lookbook", "Outfits")} ({totalOutfitsCount})
               </button>
               <button
                 type="button"
@@ -418,7 +452,10 @@ export function OutfitsClient({
                   <input
                     type="text"
                     value={query}
-                    onChange={(e) => setQuery(e.target.value)}
+                    onChange={(e) => {
+                      setQuery(e.target.value);
+                      setPage(1);
+                    }}
                     placeholder={t(
                       "ui.fashion.search_placeholder",
                       "Buscar outfit, estilo, autor ou descrição..."
@@ -432,7 +469,10 @@ export function OutfitsClient({
                     <button
                       key={code}
                       type="button"
-                      onClick={() => setCharacter(code)}
+                      onClick={() => {
+                        setCharacter(code);
+                        setPage(1);
+                      }}
                       className={`cursor-pointer rounded px-3 py-1.5 text-xs font-bold uppercase transition ${
                         character === code
                           ? "bg-pink-500 text-white"
@@ -448,7 +488,10 @@ export function OutfitsClient({
 
                 <select
                   value={sort}
-                  onChange={(e) => setSort(e.target.value as "popular" | "recent")}
+                  onChange={(e) => {
+                    setSort(e.target.value as "popular" | "recent");
+                    setPage(1);
+                  }}
                   aria-label={t("ui.fashion.sort_label", "Ordenar outfits")}
                   className="h-9 rounded border border-white/15 bg-black/50 px-3 text-xs text-white focus:border-pink-400 focus:outline-none"
                 >
@@ -466,7 +509,10 @@ export function OutfitsClient({
                   <>
                     <button
                       type="button"
-                      onClick={() => setStyleFilter("all")}
+                      onClick={() => {
+                        setStyleFilter("all");
+                        setPage(1);
+                      }}
                       className={`cursor-pointer rounded px-2.5 py-0.5 text-[11px] font-semibold transition ${
                         styleFilter === "all"
                           ? "bg-white/20 text-white"
@@ -479,7 +525,10 @@ export function OutfitsClient({
                       <button
                         key={tag}
                         type="button"
-                        onClick={() => setStyleFilter(tag)}
+                        onClick={() => {
+                          setStyleFilter(tag);
+                          setPage(1);
+                        }}
                         className={`cursor-pointer rounded px-2.5 py-0.5 text-[11px] font-semibold uppercase transition ${
                           styleFilter === tag
                             ? "bg-pink-500/35 text-pink-200"
@@ -567,8 +616,8 @@ export function OutfitsClient({
                       onClick={() => setSelectedSlug(outfit.slug)}
                       className="group flex cursor-pointer flex-col overflow-hidden rounded-xl border border-white/15 bg-[#141026]/90 shadow-xl backdrop-blur-md transition hover:-translate-y-0.5 hover:border-pink-400/55"
                     >
-                      {/* Portrait 3:4 Cover */}
-                      <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#0c0918]">
+                      {/* Portrait 4:5 Cover (object-top keeps character heads crisp) */}
+                      <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#0c0918]">
                         {hasPhoto && coverImage ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
                           <img
@@ -581,7 +630,7 @@ export function OutfitsClient({
                                 [coverImage]: true,
                               }))
                             }
-                            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.04]"
+                            className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-[1.04]"
                           />
                         ) : (
                           <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_top_right,rgba(236,72,153,0.22),transparent_55%),radial-gradient(circle_at_bottom_left,rgba(56,189,248,0.16),transparent_55%)] p-5 text-center">
@@ -763,6 +812,27 @@ export function OutfitsClient({
                 })}
               </div>
             )}
+
+            <div className="mt-6">
+              <PaginationBar
+                currentPage={page}
+                totalPages={totalOutfitsPages}
+                totalItems={totalOutfitsCount}
+                pageSize={pageSize}
+                pageSizeOptions={[12, 24, 48]}
+                onPageChange={(nextPage) => {
+                  setPage(nextPage);
+                  if (typeof window !== "undefined") {
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }
+                }}
+                onPageSizeChange={(nextSize) => {
+                  setPageSize(nextSize);
+                  setPage(1);
+                }}
+                itemLabel="outfits"
+              />
+            </div>
           </>
         )}
       </main>

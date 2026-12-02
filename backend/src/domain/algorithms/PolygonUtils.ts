@@ -219,4 +219,173 @@ export class PolygonUtils {
     ring.push([...ring[0]!] as [number, number]);
     return ring;
   }
+
+  /**
+   * Clips a polygon ring against an arbitrary half-plane `{ p | (p - point) · normal <= 0 }`.
+   */
+  public static clipRingToHalfPlane(
+    ring: PlanarRing,
+    px: number,
+    py: number,
+    nx: number,
+    ny: number
+  ): PlanarRing {
+    const open =
+      ring.length > 1 &&
+      ring[0]![0] === ring[ring.length - 1]![0] &&
+      ring[0]![1] === ring[ring.length - 1]![1]
+        ? ring.slice(0, -1)
+        : ring;
+    if (open.length < 3) return [];
+
+    const out: PlanarRing = [];
+    const evalDist = (pt: [number, number]) =>
+      (pt[0] - px) * nx + (pt[1] - py) * ny;
+
+    let prev = open[open.length - 1]!;
+    let dPrev = evalDist(prev);
+
+    for (const curr of open) {
+      const dCurr = evalDist(curr);
+      const currInside = dCurr <= 0;
+      const prevInside = dPrev <= 0;
+
+      if (currInside) {
+        if (!prevInside) {
+          const denom = dPrev - dCurr;
+          const t = Math.abs(denom) < 1e-9 ? 0.5 : dPrev / denom;
+          out.push([
+            Math.round(prev[0] + (curr[0] - prev[0]) * t),
+            Math.round(prev[1] + (curr[1] - prev[1]) * t),
+          ]);
+        }
+        out.push([Math.round(curr[0]), Math.round(curr[1])]);
+      } else if (prevInside) {
+        const denom = dPrev - dCurr;
+        const t = Math.abs(denom) < 1e-9 ? 0.5 : dPrev / denom;
+        out.push([
+          Math.round(prev[0] + (curr[0] - prev[0]) * t),
+          Math.round(prev[1] + (curr[1] - prev[1]) * t),
+        ]);
+      }
+
+      prev = curr;
+      dPrev = dCurr;
+    }
+
+    if (out.length < 3) return [];
+    const dedup: PlanarRing = [];
+    for (const pt of out) {
+      const last = dedup[dedup.length - 1];
+      if (!last || last[0] !== pt[0] || last[1] !== pt[1]) {
+        dedup.push(pt);
+      }
+    }
+    if (
+      dedup.length > 1 &&
+      dedup[0]![0] === dedup[dedup.length - 1]![0] &&
+      dedup[0]![1] === dedup[dedup.length - 1]![1]
+    ) {
+      dedup.pop();
+    }
+    if (dedup.length < 3) return [];
+    dedup.push([...dedup[0]!] as [number, number]);
+    return dedup;
+  }
+
+  /**
+   * Clips a ring so every kept point is closer to `seedA` than `seedB`.
+   */
+  public static clipRingToVoronoiBisector(
+    ring: PlanarRing,
+    seedA: Point2D,
+    seedB: Point2D
+  ): PlanarRing {
+    const mx = (seedA.x + seedB.x) / 2;
+    const my = (seedA.y + seedB.y) / 2;
+    const nx = seedB.x - seedA.x;
+    const ny = seedB.y - seedA.y;
+    if (Math.hypot(nx, ny) < 1e-6) return ring;
+    return PolygonUtils.clipRingToHalfPlane(ring, mx, my, nx, ny);
+  }
+
+  /**
+   * Intersects high-resolution coastline rings with a Voronoi cell (and optional
+   * 16-sided smooth radius cap) so highlighted regions hug real shorelines cleanly.
+   */
+  public static clipRingsToVoronoiCell(
+    rings: readonly PlanarRing[],
+    seed: Point2D,
+    neighbors: readonly Point2D[],
+    maxRadius?: number,
+    minArea = 15_000
+  ): PlanarRing[] {
+    const halfPlanes: Array<{ px: number; py: number; nx: number; ny: number }> = [];
+
+    for (const other of neighbors) {
+      const nx = other.x - seed.x;
+      const ny = other.y - seed.y;
+      const dist = Math.hypot(nx, ny);
+      if (dist < 1e-6) continue;
+      if (maxRadius !== undefined && dist > maxRadius * 2.2) continue;
+      halfPlanes.push({
+        px: (seed.x + other.x) / 2,
+        py: (seed.y + other.y) / 2,
+        nx,
+        ny,
+      });
+    }
+
+    if (maxRadius !== undefined && maxRadius > 0) {
+      const sides = 16;
+      for (let i = 0; i < sides; i += 1) {
+        const theta = (i * Math.PI * 2) / sides;
+        const cosT = Math.cos(theta);
+        const sinT = Math.sin(theta);
+        halfPlanes.push({
+          px: seed.x + maxRadius * cosT,
+          py: seed.y + maxRadius * sinT,
+          nx: cosT,
+          ny: sinT,
+        });
+      }
+    }
+
+    const kept: PlanarRing[] = [];
+    for (const rawRing of rings) {
+      let current = rawRing;
+      for (const hp of halfPlanes) {
+        const bbox = PolygonUtils.computeRingsBbox([current]);
+        const cx = (bbox.minX + bbox.maxX) / 2;
+        const cy = (bbox.minY + bbox.maxY) / 2;
+        const halfDiag =
+          Math.hypot(bbox.maxX - bbox.minX, bbox.maxY - bbox.minY) / 2;
+        const nLen = Math.hypot(hp.nx, hp.ny) || 1;
+        const signedCenterDist =
+          ((cx - hp.px) * hp.nx + (cy - hp.py) * hp.ny) / nLen;
+
+        if (signedCenterDist < -halfDiag - 1) {
+          continue; // Entire ring is strictly inside this half-plane
+        }
+        if (signedCenterDist > halfDiag + 1) {
+          current = []; // Entire ring is strictly outside
+          break;
+        }
+        current = PolygonUtils.clipRingToHalfPlane(
+          current,
+          hp.px,
+          hp.py,
+          hp.nx,
+          hp.ny
+        );
+        if (current.length < 4) break;
+      }
+
+      if (current.length >= 4 && PolygonUtils.computeRingArea(current) >= minArea) {
+        kept.push(current);
+      }
+    }
+
+    return kept;
+  }
 }

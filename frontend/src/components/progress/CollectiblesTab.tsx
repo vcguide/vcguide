@@ -2,7 +2,8 @@
 
 import { Check, Gift, MapPin, Minus, Plus, Sparkles } from "lucide-react";
 import Link from "next/link";
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { useTranslation } from "@/context/TranslationContext";
 import { makeProgressEntryKey } from "@/store/useProgressStore";
 import type { CollectibleSetItemDto, ProgressEntryDto } from "@/types/config";
@@ -29,6 +30,8 @@ export function CollectiblesTab({
 }: CollectiblesTabProps) {
   const { language, t } = useTranslation();
   const foundSet = useMemo(() => new Set(foundPinIds), [foundPinIds]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const enrichedSets = useMemo(() => {
     return sets.map((set) => {
@@ -51,6 +54,13 @@ export function CollectiblesTab({
     });
   }, [sets, pinIdsByCategory, foundSet, entriesByKey]);
 
+  const totalPages = Math.max(1, Math.ceil(enrichedSets.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedSets = useMemo(
+    () => enrichedSets.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [enrichedSets, safePage, pageSize]
+  );
+
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-white/15 bg-[#141026]/85 p-4 text-xs text-white/75">
@@ -61,7 +71,7 @@ export function CollectiblesTab({
       </div>
 
       <div className="grid gap-3 md:grid-cols-2">
-        {enrichedSets.map(({ set, foundOnMap, currentCount, completed }) => {
+        {pagedSets.map(({ set, foundOnMap, currentCount, completed }) => {
           const title =
             language === "en-US" && set.titleEn ? set.titleEn : set.titlePt;
           const pct =
@@ -180,6 +190,20 @@ export function CollectiblesTab({
           );
         })}
       </div>
+
+      <PaginationBar
+        currentPage={safePage}
+        totalPages={totalPages}
+        totalItems={enrichedSets.length}
+        pageSize={pageSize}
+        pageSizeOptions={[10, 20]}
+        onPageChange={setPage}
+        onPageSizeChange={(next) => {
+          setPageSize(next);
+          setPage(1);
+        }}
+        itemLabel="conjuntos colecionáveis"
+      />
     </div>
   );
 }

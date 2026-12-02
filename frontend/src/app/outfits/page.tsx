@@ -45,13 +45,16 @@ export default async function OutfitsPage() {
   ).replace(/\/+$/, "");
 
   let liveOutfits: OutfitDetailDto[] | null = null;
+  let liveTotalCount: number | null = null;
   try {
-    const res = await fetch(`${internalApi}/v1/public/outfits?limit=48`, {
+    const res = await fetch(`${internalApi}/v1/public/outfits?limit=24&page=1`, {
       next: { revalidate: 300 },
     });
     if (res.ok) {
       const json = (await res.json()) as ApiEnvelopeDto<{
         outfits: OutfitDetailDto[];
+        totalCount?: number;
+        pagination?: { totalItems?: number };
       }>;
       if (Array.isArray(json.data?.outfits) && json.data.outfits.length > 0) {
         const fallbackBySlug = new Map(fallback.outfits.map((o) => [o.slug, o]));
@@ -63,17 +66,27 @@ export default async function OutfitsPage() {
             fallbackBySlug.get(o.slug)?.shoppingStops ??
             [],
         }));
+        liveTotalCount =
+          json.data.pagination?.totalItems ??
+          json.data.totalCount ??
+          fallback.outfits.length;
       }
     }
   } catch {
     /* Fallback cleanly to LocalConfigLoader JSON catalog during build/SSR */
   }
 
+  const initialStyleTags = Array.from(
+    new Set(fallback.outfits.map((o) => o.styleTag))
+  );
+
   return (
     <OutfitsClient
       initialMeta={fallback.meta}
       initialItems={fallback.items}
-      initialOutfits={liveOutfits ?? fallback.outfits}
+      initialOutfits={liveOutfits ?? fallback.outfits.slice(0, 24)}
+      initialTotalCount={liveTotalCount ?? fallback.outfits.length}
+      initialStyleTags={initialStyleTags}
       initialStoreLocations={storeLocations}
     />
   );

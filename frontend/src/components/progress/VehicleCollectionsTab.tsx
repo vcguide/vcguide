@@ -3,6 +3,7 @@
 import { CarFront, Check, MapPin, Minus, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import React, { useMemo, useState } from "react";
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { useTranslation } from "@/context/TranslationContext";
 import { makeProgressEntryKey } from "@/store/useProgressStore";
 import type {
@@ -33,6 +34,8 @@ export function VehicleCollectionsTab({
     "all"
   );
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(12);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -45,6 +48,13 @@ export function VehicleCollectionsTab({
       return true;
     });
   }, [collections, groupFilter, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paged = useMemo(
+    () => filtered.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [filtered, safePage, pageSize]
+  );
 
   return (
     <div className="space-y-4">
@@ -69,7 +79,10 @@ export function VehicleCollectionsTab({
             <button
               key={opt.key}
               type="button"
-              onClick={() => setGroupFilter(opt.key)}
+              onClick={() => {
+                setGroupFilter(opt.key);
+                setPage(1);
+              }}
               className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
                 groupFilter === opt.key
                   ? "border-white bg-white text-[#141026]"
@@ -96,7 +109,10 @@ export function VehicleCollectionsTab({
           <input
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder={t(
               "ui.progress.search_vehicle_collection",
               "Buscar coleção..."
@@ -107,7 +123,7 @@ export function VehicleCollectionsTab({
       </div>
 
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((item) => {
+        {paged.map((item) => {
           const entry =
             entriesByKey[makeProgressEntryKey("vehicle_collection", item.slug)];
           const count = entry?.completedCount ?? 0;
@@ -205,6 +221,20 @@ export function VehicleCollectionsTab({
           );
         })}
       </div>
+
+      <PaginationBar
+        currentPage={safePage}
+        totalPages={totalPages}
+        totalItems={filtered.length}
+        pageSize={pageSize}
+        pageSizeOptions={[12, 24, 48]}
+        onPageChange={setPage}
+        onPageSizeChange={(next) => {
+          setPageSize(next);
+          setPage(1);
+        }}
+        itemLabel="coleções de veículos"
+      />
     </div>
   );
 }

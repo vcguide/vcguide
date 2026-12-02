@@ -802,6 +802,9 @@ export interface TrophyItemDto {
   titleEn?: string;
   descriptionPt: string;
   guidePt: string;
+  iconUrl?: string | null;
+  psnPoints?: number;
+  xboxGamerscore?: number;
   isHidden?: boolean;
   isMissable?: boolean;
   chapterTag?: string | null;
@@ -838,6 +841,12 @@ export interface ProgressCatalogDto {
   vehicleCollections: VehicleCollectionItemDto[];
   wildlife: WildlifeSpeciesItemDto[];
   trophies: TrophyItemDto[];
+  trophyRoadmap?: Array<{
+    titlePt: string;
+    titleEn?: string;
+    hoursLabel: string;
+    descriptionPt: string;
+  }>;
   challenges: ChallengeItemDto[];
 }
 

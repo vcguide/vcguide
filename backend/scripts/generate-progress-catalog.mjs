@@ -915,42 +915,272 @@ const vehicleCollections = VEHICLE_COLLECTION_DEFS.map(([slug, groupCode, titleP
 
 const wildlife = buildWildlife();
 
-const trophies = TROPHIES_RAW.map(([slug, tier, titlePt, descriptionPt, guidePt, isHidden, isMissable, chapterTag, linkedCategorySlug], idx) => ({
-  slug,
-  tier,
-  titlePt,
-  titleEn: titlePt,
-  descriptionPt,
-  guidePt,
-  isHidden,
-  isMissable,
-  chapterTag,
-  linkedCategorySlug,
-  linkedPinSlug: slug === "secret-lake-legend" ? "lake-tallaloko-70k-faca" : null,
-  sortOrder: idx + 1,
-}));
+const trophiesDir = path.join(repoDir, "frontend", "public", "assets", "trophies");
 
-const challenges = buildChallenges();
+function decodeHtmlEntities(str) {
+  return str
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, " ");
+}
 
-const payload = {
-  version: "1.0.0",
-  summary: {
-    totalRequiredFor100: MAIN_100_TRACKS.length,
-    totalExtras: EXTRA_TITLES.length,
-    totalMissables: MISSABLES.length,
-    estimatedHours100: 196,
-    storyHoursLabel: "50–65 h",
-    storyPlusSideHoursLabel: "90–120 h",
-  },
-  tracks,
-  collectibleSets,
-  vehicleCollections,
-  wildlife,
-  trophies,
-  challenges,
+function cleanSpoilerHtml(fragment, sxWords) {
+  let out = fragment.replace(
+    /<span class="spoil[^>]*>[\s\S]*?<span class="redact sx-real">([\s\S]*?)<\/span><\/span>/g,
+    (_, inner) => {
+      const tokens = [...inner.matchAll(/data-sx="(\d+)"/g)].map(
+        (m) => sxWords[Number(m[1])] ?? "???"
+      );
+      return tokens.join(" ");
+    }
+  );
+  out = out.replace(/<span[^>]*data-sx="(\d+)"[^>]*>[^<]*<\/span>/g, (_, idx) => {
+    return sxWords[Number(idx)] ?? "???";
+  });
+  return decodeHtmlEntities(out.replace(/<[^>]+>/g, " "))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function inferTrophyCategory(slug, combinedText) {
+  const hay = `${slug} ${combinedText}`.toLowerCase();
+  if (hay.includes("medit")) return "meditation-spots";
+  if (hay.includes("acorbac") || hay.includes("stunt")) return "stunt-jumps";
+  if (hay.includes("tiro") || hay.includes("shoot")) return "shooting-ranges";
+  if (hay.includes("estranho") || hay.includes("stranger")) return "optional-missions";
+  if (hay.includes("carta") || hay.includes("deck") || hay.includes("baralho")) return "collectible-cards";
+  if (hay.includes("waink")) return "waink-scans";
+  if (hay.includes("banco") || hay.includes("bank") || hay.includes("cofre")) return "bank-jobs";
+  if (hay.includes("drone") || hay.includes("top fun")) return "drone-trials";
+  if (hay.includes("corrida") || hay.includes("race")) return "races";
+  if (hay.includes("pesc") || hay.includes("fish") || hay.includes("tackle")) return "fishing";
+  if (hay.includes("caça") || hay.includes("hunt")) return "hunting";
+  if (hay.includes("fliperama") || hay.includes("arcade")) return "arcade-games";
+  if (hay.includes("flaming")) return "flamingos";
+  if (hay.includes("veíc") || hay.includes("car")) return "unique-vehicles";
+  if (hay.includes("rou") || hay.includes("outfit")) return "clothing";
+  return "main-missions";
+}
+
+const BROWSER_HEADERS = {
+  "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  "accept-language": "pt-BR,pt;q=0.9,en-US;q=0.8",
 };
 
-fs.writeFileSync(outPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
-console.log(
-  `Generated progress.config.json: ${MAIN_100_TRACKS.length} main_100 + ${EXTRA_TITLES.length} extras + ${MISSABLES.length} missables, ${collectibleSets.length} collectible sets, ${vehicleCollections.length} vehicle collections, ${wildlife.length} wildlife (${wildlife.filter((w) => w.taxonGroup === "fish").length} fish), ${trophies.length} trophies, ${challenges.length} challenges.`
-);
+async function fetchOfficialTrophies() {
+  const res = await fetch("https://gtatown.com/pt-br/track/trophies", {
+    headers: BROWSER_HEADERS,
+  });
+  const html = await res.text();
+  const sxMatch = html.match(/\/data\/sx\/[A-Za-z0-9/_.-]+\.json/);
+  let sxWords = [];
+  if (sxMatch) {
+    try {
+      const sxRes = await fetch("https://gtatown.com" + sxMatch[0], {
+        headers: { ...BROWSER_HEADERS, accept: "application/json" },
+      });
+      if (sxRes.ok) {
+        const sxTxt = await sxRes.text();
+        if (sxTxt.trim().startsWith("{")) {
+          const sxJson = JSON.parse(sxTxt);
+          sxWords = Array.isArray(sxJson.t) ? sxJson.t : [];
+        }
+      }
+    } catch {
+      /* Continue cleanly if spoiler dict unavailable */
+    }
+  }
+
+  fs.mkdirSync(trophiesDir, { recursive: true });
+  const rows = [
+    ...html.matchAll(
+      /<li class="tr [^"]*" id="([^"]+)" data-tr([^>]*)>[\s\S]*?<\/details><\/li>/g
+    ),
+  ];
+
+  const list = [];
+  for (let i = 0; i < rows.length; i += 1) {
+    const block = rows[i][0];
+    const slug = rows[i][1];
+    const attrs = rows[i][2];
+
+    const gradeMatch = attrs.match(/data-grade="([^"]+)"/);
+    const tier = ["platinum", "gold", "silver", "bronze"].includes(gradeMatch?.[1])
+      ? gradeMatch[1]
+      : "bronze";
+    const gMatch = attrs.match(/data-g="(\d+)"/);
+    const xboxGamerscore = gMatch ? Number(gMatch[1]) : tier === "gold" ? 90 : tier === "silver" ? 30 : 15;
+    const psnPoints =
+      tier === "platinum" ? 300 : tier === "gold" ? 90 : tier === "silver" ? 30 : 15;
+
+    const imgMatch = block.match(/<img[^>]+src="(\/img\/trophies\/[^"]+)"/);
+    const titleTagMatch = block.match(/<b class="tr-n"([^>]*)>([\s\S]*?)<\/b>/);
+    const rnMatch = titleTagMatch?.[1]?.match(/data-rn="([^"]+)"/);
+    const rawVisibleTitle = cleanSpoilerHtml(titleTagMatch?.[2] ?? slug, sxWords);
+    const decodedTitle = rnMatch
+      ? Buffer.from(rnMatch[1], "base64").toString("utf8").trim()
+      : rawVisibleTitle;
+    const isHidden = Boolean(rnMatch) || block.includes("tr-sp");
+    const isMissable = block.includes("tr-miss");
+
+    const descMatch = block.match(/<span class="tr-e"[^>]*>([\s\S]*?)<\/span>/);
+    const descriptionPt = descMatch
+      ? cleanSpoilerHtml(descMatch[1], sxWords)
+      : "Complete este marco em Leonida.";
+
+    const stepsMatches = [...block.matchAll(/<ol class="tr-steps"[^>]*>([\s\S]*?)<\/ol>/g)];
+    let guidePt = "";
+    if (stepsMatches.length > 0) {
+      const liItems = [...stepsMatches[0][1].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map(
+        (m) => cleanSpoilerHtml(m[1], sxWords).replace(/^\d+\s+/, "")
+      );
+      guidePt = liItems.join(" • ");
+    }
+    if (!guidePt) {
+      const noteMatch = block.match(/<p class="[^"]*tr-note[^"]*"[^>]*>([\s\S]*?)<\/p>/);
+      guidePt = noteMatch
+        ? cleanSpoilerHtml(noteMatch[1], sxWords)
+        : descriptionPt;
+    }
+
+    const chMatches = [...block.matchAll(/<span class="tr-m"[^>]*>([^<]+)<\/span>/g)].map((m) =>
+      cleanSpoilerHtml(m[1], sxWords)
+    );
+    const chapterTag =
+      chMatches.find((m) => /^(Cap\.|Pós-história|Modo Livre)/i.test(m)) ?? null;
+
+    let localIconUrl = null;
+    if (imgMatch) {
+      const fileOut = path.join(trophiesDir, `${slug}.webp`);
+      if (!fs.existsSync(fileOut)) {
+        try {
+          const imgRes = await fetch("https://gtatown.com" + imgMatch[1], {
+            headers: BROWSER_HEADERS,
+          });
+          if (imgRes.ok) {
+            const buf = Buffer.from(await imgRes.arrayBuffer());
+            fs.writeFileSync(fileOut, buf);
+          }
+        } catch {
+          /* Ignore single icon failure; component falls back to chalice SVG */
+        }
+      }
+      if (fs.existsSync(fileOut)) {
+        localIconUrl = `/assets/trophies/${slug}.webp`;
+      }
+    }
+
+    list.push({
+      slug,
+      tier,
+      titlePt: decodedTitle || rawVisibleTitle || slug,
+      titleEn: decodedTitle || rawVisibleTitle || slug,
+      descriptionPt,
+      guidePt,
+      iconUrl: localIconUrl,
+      psnPoints,
+      xboxGamerscore,
+      isHidden,
+      isMissable,
+      chapterTag,
+      linkedCategorySlug: inferTrophyCategory(slug, `${decodedTitle} ${descriptionPt}`),
+      linkedPinSlug: null,
+      sortOrder: i + 1,
+    });
+  }
+
+  return list;
+}
+
+const TROPHY_ROADMAP = [
+  {
+    titlePt: "Capítulos 1-2: Coleta Inicial",
+    titleEn: "Chapters 1-2: Early Missables & Setup",
+    hoursLabel: "~15 h",
+    descriptionPt:
+      "Jogue a campanha normalmente e garanta os troféus perdíveis iniciais, incluindo a meditação da varanda de Lucia no Capítulo 1 e o dinheiro extra em Family Savings.",
+  },
+  {
+    titlePt: "Capítulos 3-5: Troféus Exclusivos de Parceiro",
+    titleEn: "Chapters 3-5: Story & Co-protagonist Milestones",
+    hoursLabel: "~45 h",
+    descriptionPt:
+      "Conclua os assaltos e marcos principais alternando entre Jason e Lucia e conclua cadeias opcionais antes do ato final.",
+  },
+  {
+    titlePt: "Pós-História: Checklist 100%",
+    titleEn: "Post-Story: 100% Completion Run",
+    hoursLabel: "~100 h",
+    descriptionPt:
+      "Conclua os 35 requisitos principais de 100%, baralhos de cartas, flamingos, saltos únicos, estandes de tiro e atividades pelo estado.",
+  },
+  {
+    titlePt: "Estranhos, Segredos & Fauna",
+    titleEn: "Strangers, Secrets & Compendium",
+    hoursLabel: "~40 h",
+    descriptionPt:
+      "Finalize missões de estranhos, escaneamentos WAiNK, desafios de jogabilidade e evite códigos de trapaça para não bloquear conquistas.",
+  },
+];
+
+async function main() {
+  let trophies = [];
+  try {
+    trophies = await fetchOfficialTrophies();
+  } catch (err) {
+    console.warn("Could not fetch remote official trophies, using fallback list:", err.message);
+  }
+  if (trophies.length !== 55) {
+    trophies = TROPHIES_RAW.map(([slug, tier, titlePt, descriptionPt, guidePt, isHidden, isMissable, chapterTag, linkedCategorySlug], idx) => ({
+      slug,
+      tier,
+      titlePt,
+      titleEn: titlePt,
+      descriptionPt,
+      guidePt,
+      iconUrl: null,
+      psnPoints: tier === "platinum" ? 300 : tier === "gold" ? 90 : tier === "silver" ? 30 : 15,
+      xboxGamerscore: tier === "gold" ? 90 : tier === "silver" ? 30 : 15,
+      isHidden,
+      isMissable,
+      chapterTag,
+      linkedCategorySlug,
+      linkedPinSlug: slug === "secret-lake-legend" ? "lake-tallaloko-70k-faca" : null,
+      sortOrder: idx + 1,
+    }));
+  }
+
+  const challenges = buildChallenges();
+
+  const payload = {
+    version: "1.1.0",
+    summary: {
+      totalRequiredFor100: MAIN_100_TRACKS.length,
+      totalExtras: EXTRA_TITLES.length,
+      totalMissables: MISSABLES.length,
+      estimatedHours100: 196,
+      storyHoursLabel: "50–65 h",
+      storyPlusSideHoursLabel: "90–120 h",
+    },
+    tracks,
+    collectibleSets,
+    vehicleCollections,
+    wildlife,
+    trophies,
+    trophyRoadmap: TROPHY_ROADMAP,
+    challenges,
+  };
+
+  fs.writeFileSync(outPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
+  console.log(
+    `Generated progress.config.json: ${MAIN_100_TRACKS.length} main_100 + ${EXTRA_TITLES.length} extras + ${MISSABLES.length} missables, ${collectibleSets.length} collectible sets, ${vehicleCollections.length} vehicle collections, ${wildlife.length} wildlife (${wildlife.filter((w) => w.taxonGroup === "fish").length} fish), ${trophies.length} trophies, ${challenges.length} challenges.`
+  );
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

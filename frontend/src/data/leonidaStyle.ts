@@ -257,9 +257,49 @@ export function buildLeonidaMapStyle(options: {
         },
       },
       {
+        id: "neighborhoods-outline-glow",
+        type: "line",
+        source: "neighborhoods",
+        layout: {
+          "line-join": "round",
+          "line-cap": "round",
+        },
+        paint: {
+          "line-color": [
+            "case",
+            ["boolean", ["feature-state", "selected"], false],
+            "#ec4899",
+            ["boolean", ["feature-state", "hovered"], false],
+            "#a855f7",
+            "#38bdf8",
+          ],
+          "line-width": [
+            "case",
+            ["boolean", ["feature-state", "selected"], false],
+            6,
+            ["boolean", ["feature-state", "hovered"], false],
+            5,
+            0,
+          ],
+          "line-blur": 3.5,
+          "line-opacity": [
+            "case",
+            ["boolean", ["feature-state", "selected"], false],
+            0.48,
+            ["boolean", ["feature-state", "hovered"], false],
+            0.35,
+            0,
+          ],
+        },
+      },
+      {
         id: "neighborhoods-outline",
         type: "line",
         source: "neighborhoods",
+        layout: {
+          "line-join": "round",
+          "line-cap": "round",
+        },
         paint: {
           "line-color": [
             "case",
@@ -272,18 +312,18 @@ export function buildLeonidaMapStyle(options: {
           "line-width": [
             "case",
             ["boolean", ["feature-state", "selected"], false],
-            2.5,
+            2.4,
             ["boolean", ["feature-state", "hovered"], false],
             1.8,
-            0.7,
+            0.65,
           ],
           "line-opacity": [
             "case",
             ["boolean", ["feature-state", "selected"], false],
-            0.95,
+            0.96,
             ["boolean", ["feature-state", "hovered"], false],
-            0.85,
-            0.26,
+            0.88,
+            0.24,
           ],
         },
       },

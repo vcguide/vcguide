@@ -3,6 +3,7 @@
 import { Check, Gift, MapPin, Minus, Plus, Search, Target } from "lucide-react";
 import Link from "next/link";
 import React, { useMemo, useState } from "react";
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { useTranslation } from "@/context/TranslationContext";
 import { makeProgressEntryKey } from "@/store/useProgressStore";
 import type { ChallengeItemDto, ProgressEntryDto } from "@/types/config";
@@ -23,6 +24,8 @@ export function ChallengesTab({
   const { language, t } = useTranslation();
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(12);
 
   const categories = useMemo(() => {
     const map = new Map<string, { code: string; name: string; count: number }>();
@@ -53,13 +56,23 @@ export function ChallengesTab({
     });
   }, [challenges, categoryFilter, search]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paged = useMemo(
+    () => filtered.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [filtered, safePage, pageSize]
+  );
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 rounded-xl border border-white/15 bg-[#141026]/85 p-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
-            onClick={() => setCategoryFilter("all")}
+            onClick={() => {
+              setCategoryFilter("all");
+              setPage(1);
+            }}
             className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
               categoryFilter === "all"
                 ? "border-white bg-white text-[#141026]"
@@ -72,7 +85,10 @@ export function ChallengesTab({
             <button
               key={cat.code}
               type="button"
-              onClick={() => setCategoryFilter(cat.code)}
+              onClick={() => {
+                setCategoryFilter(cat.code);
+                setPage(1);
+              }}
               className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
                 categoryFilter === cat.code
                   ? "border-white bg-white text-[#141026]"
@@ -89,7 +105,10 @@ export function ChallengesTab({
           <input
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder={t("ui.progress.search_challenge", "Buscar desafio...")}
             className="h-9 w-full rounded-lg border border-white/15 bg-black/40 pr-3 pl-8 text-xs text-white placeholder:text-white/45 focus:border-white/50 focus:outline-none"
           />
@@ -97,7 +116,7 @@ export function ChallengesTab({
       </div>
 
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((ch) => {
+        {paged.map((ch) => {
           const entry =
             entriesByKey[makeProgressEntryKey("challenge", ch.slug)];
           const count = entry?.completedCount ?? 0;
@@ -205,6 +224,20 @@ export function ChallengesTab({
           );
         })}
       </div>
+
+      <PaginationBar
+        currentPage={safePage}
+        totalPages={totalPages}
+        totalItems={filtered.length}
+        pageSize={pageSize}
+        pageSizeOptions={[12, 24, 48]}
+        onPageChange={setPage}
+        onPageSizeChange={(next) => {
+          setPageSize(next);
+          setPage(1);
+        }}
+        itemLabel="desafios"
+      />
     </div>
   );
 }

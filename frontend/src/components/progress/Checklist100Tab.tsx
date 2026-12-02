@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import React, { useMemo, useState } from "react";
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { useTranslation } from "@/context/TranslationContext";
 import { makeProgressEntryKey } from "@/store/useProgressStore";
 import type { ProgressEntryDto, ProgressTrackItemDto } from "@/types/config";
@@ -39,6 +40,8 @@ export function Checklist100Tab({
   const { language, t } = useTranslation();
   const [filter, setFilter] = useState<ChecklistFilter>("all");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(12);
 
   const isCompleted = (item: ProgressTrackItemDto): boolean =>
     Boolean(entriesByKey[makeProgressEntryKey("track", item.slug)]?.completed);
@@ -94,6 +97,13 @@ export function Checklist100Tab({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tracks, entriesByKey]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredTracks.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedTracks = useMemo(
+    () => filteredTracks.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [filteredTracks, safePage, pageSize]
+  );
 
   return (
     <div className="space-y-6">
@@ -237,7 +247,10 @@ export function Checklist100Tab({
             <button
               key={chip.key}
               type="button"
-              onClick={() => setFilter(chip.key)}
+              onClick={() => {
+                setFilter(chip.key);
+                setPage(1);
+              }}
               className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
                 filter === chip.key
                   ? "border-white bg-white text-[#141026]"
@@ -254,7 +267,10 @@ export function Checklist100Tab({
           <input
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder={t("ui.progress.search_track", "Buscar requisito...")}
             className="h-9 w-full rounded-lg border border-white/15 bg-black/40 pr-3 pl-8 text-xs text-white placeholder:text-white/45 focus:border-white/50 focus:outline-none"
           />
@@ -263,7 +279,7 @@ export function Checklist100Tab({
 
       {/* Track Checklist Cards */}
       <div className="grid gap-3 md:grid-cols-2">
-        {filteredTracks.map((item) => {
+        {pagedTracks.map((item) => {
           const done = isCompleted(item);
           const blurred = item.spoilerWarning && !showSpoilers;
           const title =
@@ -375,6 +391,20 @@ export function Checklist100Tab({
           );
         })}
       </div>
+
+      <PaginationBar
+        currentPage={safePage}
+        totalPages={totalPages}
+        totalItems={filteredTracks.length}
+        pageSize={pageSize}
+        pageSizeOptions={[12, 24, 48]}
+        onPageChange={setPage}
+        onPageSizeChange={(next) => {
+          setPageSize(next);
+          setPage(1);
+        }}
+        itemLabel="requisitos"
+      />
     </div>
   );
 }

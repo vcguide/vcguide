@@ -745,6 +745,7 @@ export function ProgressHubClient({
         {activeSubTab === "trophies" && (
           <TrophiesTab
             trophies={catalog.trophies}
+            roadmap={catalog.trophyRoadmap}
             entriesByKey={activeEntriesByKey}
             showSpoilers={showSpoilers}
             readOnly={isReadOnly}

@@ -3,6 +3,7 @@
 import { Check, Fish, MapPin, PawPrint, Search } from "lucide-react";
 import Link from "next/link";
 import React, { useMemo, useState } from "react";
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { useTranslation } from "@/context/TranslationContext";
 import { makeProgressEntryKey } from "@/store/useProgressStore";
 import type { ProgressEntryDto, WildlifeSpeciesItemDto } from "@/types/config";
@@ -37,6 +38,8 @@ export function WildlifeTab({
   const [mode, setMode] = useState<WildlifeModeFilter>("all");
   const [taxon, setTaxon] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(24);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -61,6 +64,13 @@ export function WildlifeTab({
     [species]
   );
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paged = useMemo(
+    () => filtered.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [filtered, safePage, pageSize]
+  );
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 rounded-xl border border-white/15 bg-[#141026]/85 p-3.5">
@@ -78,7 +88,10 @@ export function WildlifeTab({
               <button
                 key={opt.key}
                 type="button"
-                onClick={() => setMode(opt.key)}
+                onClick={() => {
+                  setMode(opt.key);
+                  setPage(1);
+                }}
                 className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
                   mode === opt.key
                     ? "border-white bg-white text-[#141026]"
@@ -93,7 +106,10 @@ export function WildlifeTab({
           <div className="flex flex-wrap items-center gap-2">
             <select
               value={taxon}
-              onChange={(e) => setTaxon(e.target.value)}
+              onChange={(e) => {
+                setTaxon(e.target.value);
+                setPage(1);
+              }}
               aria-label="Filtrar grupo taxonômico"
               className="h-9 rounded-lg border border-white/15 bg-black/45 px-2.5 text-xs font-semibold text-white focus:border-white/50 focus:outline-none"
             >
@@ -109,7 +125,10 @@ export function WildlifeTab({
               <input
                 type="search"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 placeholder={t("ui.progress.search_species", "Buscar espécie...")}
                 className="h-9 w-full rounded-lg border border-white/15 bg-black/40 pr-3 pl-8 text-xs text-white placeholder:text-white/45 focus:border-white/50 focus:outline-none"
               />
@@ -119,7 +138,7 @@ export function WildlifeTab({
       </div>
 
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((item) => {
+        {paged.map((item) => {
           const done = Boolean(
             entriesByKey[makeProgressEntryKey("wildlife", item.slug)]?.completed
           );
@@ -193,6 +212,20 @@ export function WildlifeTab({
           );
         })}
       </div>
+
+      <PaginationBar
+        currentPage={safePage}
+        totalPages={totalPages}
+        totalItems={filtered.length}
+        pageSize={pageSize}
+        pageSizeOptions={[24, 48, 96]}
+        onPageChange={setPage}
+        onPageSizeChange={(next) => {
+          setPageSize(next);
+          setPage(1);
+        }}
+        itemLabel="espécies"
+      />
     </div>
   );
 }

@@ -454,127 +454,146 @@ export class DatabaseInitializer {
           });
       }
 
-      /* Idempotent Fashion stores, clothing items, and curated outfits seed */
+      /* Idempotent batched Fashion stores, clothing items, and curated outfits seed */
       const fashionConfig = this.configProvider.getFashionConfig();
       const storeItemIdBySlug = new Map<string, number>();
 
+      const storeItemRows = [];
       for (const item of fashionConfig.items) {
         const storePinId = pinIdBySlug.get(item.storePinSlug);
         if (!storePinId) continue;
+        storeItemRows.push({
+          slug: item.slug,
+          storePinId,
+          characterCode: item.characterCode,
+          slotCode: item.slotCode,
+          namePt: item.namePt,
+          nameEn: item.nameEn ?? null,
+          brandName: item.brandName ?? null,
+          priceUsd: item.priceUsd,
+          colorNamePt: item.colorNamePt ?? null,
+          colorNameEn: item.colorNameEn ?? null,
+          imageUrl: item.imageUrl ?? null,
+          unlockRequirementPt: item.unlockRequirementPt ?? null,
+          unlockRequirementEn: item.unlockRequirementEn ?? null,
+          status: "approved",
+          verified: item.verified,
+          submittedByUserId: null,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
 
-        const [upsertedItem] = await tx
+      const FASHION_BATCH_SIZE = 150;
+      for (let i = 0; i < storeItemRows.length; i += FASHION_BATCH_SIZE) {
+        const batch = storeItemRows.slice(i, i + FASHION_BATCH_SIZE);
+        const upsertedItems = await tx
           .insert(storeItems)
-          .values({
-            slug: item.slug,
-            storePinId,
-            characterCode: item.characterCode,
-            slotCode: item.slotCode,
-            namePt: item.namePt,
-            nameEn: item.nameEn ?? null,
-            brandName: item.brandName ?? null,
-            priceUsd: item.priceUsd,
-            colorNamePt: item.colorNamePt ?? null,
-            colorNameEn: item.colorNameEn ?? null,
-            imageUrl: item.imageUrl ?? null,
-            unlockRequirementPt: item.unlockRequirementPt ?? null,
-            unlockRequirementEn: item.unlockRequirementEn ?? null,
-            status: "approved",
-            verified: item.verified,
-            submittedByUserId: null,
-            createdAt: now,
-            updatedAt: now,
-          })
+          .values(batch)
           .onConflictDoUpdate({
             target: storeItems.slug,
             set: {
-              storePinId,
-              characterCode: item.characterCode,
-              slotCode: item.slotCode,
-              namePt: item.namePt,
-              nameEn: item.nameEn ?? null,
-              brandName: item.brandName ?? null,
-              priceUsd: item.priceUsd,
-              colorNamePt: item.colorNamePt ?? null,
-              colorNameEn: item.colorNameEn ?? null,
-              imageUrl: item.imageUrl ?? null,
-              unlockRequirementPt: item.unlockRequirementPt ?? null,
-              unlockRequirementEn: item.unlockRequirementEn ?? null,
-              verified: item.verified,
+              storePinId: sql`EXCLUDED.store_pin_id`,
+              characterCode: sql`EXCLUDED.character_code`,
+              slotCode: sql`EXCLUDED.slot_code`,
+              namePt: sql`EXCLUDED.name_pt`,
+              nameEn: sql`EXCLUDED.name_en`,
+              brandName: sql`EXCLUDED.brand_name`,
+              priceUsd: sql`EXCLUDED.price_usd`,
+              colorNamePt: sql`EXCLUDED.color_name_pt`,
+              colorNameEn: sql`EXCLUDED.color_name_en`,
+              imageUrl: sql`EXCLUDED.image_url`,
+              unlockRequirementPt: sql`EXCLUDED.unlock_requirement_pt`,
+              unlockRequirementEn: sql`EXCLUDED.unlock_requirement_en`,
+              verified: sql`EXCLUDED.verified`,
               updatedAt: now,
             },
           })
-          .returning({ id: storeItems.id });
-
-        if (upsertedItem) {
-          storeItemIdBySlug.set(item.slug, upsertedItem.id);
+          .returning({ id: storeItems.id, slug: storeItems.slug });
+        for (const row of upsertedItems) {
+          storeItemIdBySlug.set(row.slug, row.id);
         }
       }
 
-      for (const outfit of fashionConfig.outfits) {
-        const [upsertedOutfit] = await tx
+      const outfitRows = fashionConfig.outfits.map((outfit) => ({
+        slug: outfit.slug,
+        authorUserId: null,
+        characterCode: outfit.characterCode,
+        titlePt: outfit.titlePt,
+        titleEn: outfit.titleEn ?? null,
+        descriptionPt: outfit.descriptionPt ?? null,
+        descriptionEn: outfit.descriptionEn ?? null,
+        styleTag: outfit.styleTag,
+        totalPriceUsd: outfit.totalPriceUsd,
+        coverImageUrl: outfit.coverImageUrl ?? null,
+        featured: outfit.featured,
+        verified: outfit.verified,
+        status: outfit.status,
+        createdAt: now,
+        updatedAt: now,
+      }));
+
+      const outfitIdBySlug = new Map<string, number>();
+      for (let i = 0; i < outfitRows.length; i += FASHION_BATCH_SIZE) {
+        const batch = outfitRows.slice(i, i + FASHION_BATCH_SIZE);
+        const upsertedOutfits = await tx
           .insert(outfits)
-          .values({
-            slug: outfit.slug,
-            authorUserId: null,
-            characterCode: outfit.characterCode,
-            titlePt: outfit.titlePt,
-            titleEn: outfit.titleEn ?? null,
-            descriptionPt: outfit.descriptionPt ?? null,
-            descriptionEn: outfit.descriptionEn ?? null,
-            styleTag: outfit.styleTag,
-            totalPriceUsd: outfit.totalPriceUsd,
-            coverImageUrl: outfit.coverImageUrl ?? null,
-            featured: outfit.featured,
-            verified: outfit.verified,
-            status: outfit.status,
-            createdAt: now,
-            updatedAt: now,
-          })
+          .values(batch)
           .onConflictDoUpdate({
             target: outfits.slug,
             set: {
-              characterCode: outfit.characterCode,
-              titlePt: outfit.titlePt,
-              titleEn: outfit.titleEn ?? null,
-              descriptionPt: outfit.descriptionPt ?? null,
-              descriptionEn: outfit.descriptionEn ?? null,
-              styleTag: outfit.styleTag,
-              totalPriceUsd: outfit.totalPriceUsd,
-              coverImageUrl: outfit.coverImageUrl ?? null,
-              featured: outfit.featured,
-              verified: outfit.verified,
+              characterCode: sql`EXCLUDED.character_code`,
+              titlePt: sql`EXCLUDED.title_pt`,
+              titleEn: sql`EXCLUDED.title_en`,
+              descriptionPt: sql`EXCLUDED.description_pt`,
+              descriptionEn: sql`EXCLUDED.description_en`,
+              styleTag: sql`EXCLUDED.style_tag`,
+              totalPriceUsd: sql`EXCLUDED.total_price_usd`,
+              coverImageUrl: sql`EXCLUDED.cover_image_url`,
+              featured: sql`EXCLUDED.featured`,
+              verified: sql`EXCLUDED.verified`,
               updatedAt: now,
             },
           })
-          .returning({ id: outfits.id });
+          .returning({ id: outfits.id, slug: outfits.slug });
+        for (const row of upsertedOutfits) {
+          outfitIdBySlug.set(row.slug, row.id);
+        }
+      }
 
-        if (!upsertedOutfit) continue;
-
+      const outfitItemRows = [];
+      for (const outfit of fashionConfig.outfits) {
+        const outfitId = outfitIdBySlug.get(outfit.slug);
+        if (!outfitId) continue;
         for (const piece of outfit.items) {
           const storeItemId = storeItemIdBySlug.get(piece.itemSlug);
           if (!storeItemId) continue;
-
-          await tx
-            .insert(outfitItems)
-            .values({
-              outfitId: upsertedOutfit.id,
-              storeItemId,
-              slotCode: piece.slotCode,
-              sortOrder: piece.sortOrder,
-              notesPt: piece.notesPt ?? null,
-              notesEn: piece.notesEn ?? null,
-              createdAt: now,
-            })
-            .onConflictDoUpdate({
-              target: [outfitItems.outfitId, outfitItems.storeItemId],
-              set: {
-                slotCode: piece.slotCode,
-                sortOrder: piece.sortOrder,
-                notesPt: piece.notesPt ?? null,
-                notesEn: piece.notesEn ?? null,
-              },
-            });
+          outfitItemRows.push({
+            outfitId,
+            storeItemId,
+            slotCode: piece.slotCode,
+            sortOrder: piece.sortOrder,
+            notesPt: piece.notesPt ?? null,
+            notesEn: piece.notesEn ?? null,
+            createdAt: now,
+          });
         }
+      }
+
+      for (let i = 0; i < outfitItemRows.length; i += FASHION_BATCH_SIZE) {
+        const batch = outfitItemRows.slice(i, i + FASHION_BATCH_SIZE);
+        await tx
+          .insert(outfitItems)
+          .values(batch)
+          .onConflictDoUpdate({
+            target: [outfitItems.outfitId, outfitItems.storeItemId],
+            set: {
+              slotCode: sql`EXCLUDED.slot_code`,
+              sortOrder: sql`EXCLUDED.sort_order`,
+              notesPt: sql`EXCLUDED.notes_pt`,
+              notesEn: sql`EXCLUDED.notes_en`,
+            },
+          });
       }
 
       /* Idempotent Vehicles & spawn locations seed */

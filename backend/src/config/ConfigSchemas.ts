@@ -723,6 +723,9 @@ export const TrophyConfigItemSchema = z.object({
   titleEn: z.string().optional(),
   descriptionPt: z.string(),
   guidePt: z.string(),
+  iconUrl: z.string().nullable().optional(),
+  psnPoints: z.number().int().min(0).default(15),
+  xboxGamerscore: z.number().int().min(0).default(15),
   isHidden: z.boolean().default(false),
   isMissable: z.boolean().default(false),
   chapterTag: z.string().nullable().optional(),
@@ -759,6 +762,16 @@ export const ProgressConfigSchema = z.object({
   vehicleCollections: z.array(VehicleCollectionConfigItemSchema),
   wildlife: z.array(WildlifeSpeciesConfigItemSchema),
   trophies: z.array(TrophyConfigItemSchema),
+  trophyRoadmap: z
+    .array(
+      z.object({
+        titlePt: z.string(),
+        titleEn: z.string().optional(),
+        hoursLabel: z.string(),
+        descriptionPt: z.string(),
+      })
+    )
+    .optional(),
   challenges: z.array(ChallengeConfigItemSchema),
 });
 
