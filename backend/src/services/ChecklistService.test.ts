@@ -14,7 +14,7 @@ describe("PinService & ChecklistService", () => {
     expect(collection.totalCount).toBe(7956);
     expect(collection.features[0]?.id).toBe(1);
     expect(collection.features[0]?.geometry.type).toBe("Point");
-    expect(deps.redisMap.has("gta6maps:pins:published:v6")).toBe(true);
+    expect(deps.redisMap.has("gta6maps:pins:published:v7")).toBe(true);
 
     const filtered = await pinService.getPublishedPinsGeoJson({
       q: "Woodhatch",
