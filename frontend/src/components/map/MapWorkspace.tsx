@@ -406,6 +406,25 @@ export function MapWorkspace({
 
   const allPins = liveCollection.features;
 
+  const handleTogglePinFound = useCallback(
+    (pinId: number) => {
+      const hit = allPins.find((p) => p.id === pinId);
+      if (hit) {
+        const wasFound = foundPinIds.includes(pinId);
+        telemetry.track({
+          eventType: wasFound ? "pin_unfound" : "pin_found",
+          pinSlug: hit.properties.slug,
+          categorySlug: hit.properties.categorySlug,
+          regionSlug: hit.properties.regionSlug,
+          x: hit.properties.x,
+          y: hit.properties.y,
+        });
+      }
+      void togglePin(pinId);
+    },
+    [allPins, foundPinIds, togglePin]
+  );
+
   const hydratedRouteSlugsRef = useRef(false);
   useEffect(() => {
     if (hydratedRouteSlugsRef.current || typeof window === "undefined") return;
@@ -478,6 +497,26 @@ export function MapWorkspace({
       allPins.find((item) => item.properties.slug === selectedPinSlug) ?? null
     );
   }, [allPins, selectedPinSlug]);
+
+  const lastTrackedPinSlugRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!selectedFeature) {
+      lastTrackedPinSlugRef.current = null;
+      return;
+    }
+    const slug = selectedFeature.properties.slug;
+    if (lastTrackedPinSlugRef.current === slug) return;
+    lastTrackedPinSlugRef.current = slug;
+    telemetry.track({
+      eventType: "pin_view",
+      pinSlug: slug,
+      categorySlug: selectedFeature.properties.categorySlug,
+      regionSlug: selectedFeature.properties.regionSlug,
+      x: selectedFeature.properties.x,
+      y: selectedFeature.properties.y,
+    });
+  }, [selectedFeature]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -671,14 +710,6 @@ export function MapWorkspace({
               categorySlug: hit.properties.categorySlug,
               regionSlug: hit.properties.regionSlug,
             });
-            telemetry.track({
-              eventType: "pin_view",
-              pinSlug: slug,
-              categorySlug: hit.properties.categorySlug,
-              regionSlug: hit.properties.regionSlug,
-              x: hit.properties.x,
-              y: hit.properties.y,
-            });
           }
         }}
         onAddPersonalNoteAt={(coords) => {
@@ -767,7 +798,7 @@ export function MapWorkspace({
           onlyRoutePins={onlyRoutePins}
           isUpdating={isUpdatingRoute}
           onToggleOnlyRoutePins={setOnlyRoutePins}
-          onToggleFound={(pinId) => void togglePin(pinId)}
+          onToggleFound={handleTogglePinFound}
           onFocusStop={(stop) => focusCoords(stop.x, stop.y, 5.2)}
           onMoveStop={(fromIdx, toIdx) => void handleMoveRouteStop(fromIdx, toIdx)}
           onRemoveStop={(pinId) => void handleRemoveRouteStop(pinId)}
@@ -839,7 +870,7 @@ export function MapWorkspace({
         foundPinIds={foundPinIds}
         providersConfig={videoProviders}
         onClose={clearSelectedPin}
-        onToggleFound={(pinId) => void togglePin(pinId)}
+        onToggleFound={handleTogglePinFound}
         onSelectPin={(pin) => {
           setSelectedPinSlug(pin.properties.slug);
           focusCoords(pin.properties.x, pin.properties.y, 5.2);

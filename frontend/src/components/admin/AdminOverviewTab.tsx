@@ -122,48 +122,78 @@ export function AdminOverviewTab({
               {[
                 {
                   label: "Contas Cadastradas",
+                  subtitle: "Total de usuários",
                   value: overview.counts.usersCount,
                   color: "text-white",
+                  liveDot: false,
                 },
                 {
-                  label: "Sessões Ativas Agora",
+                  label: "Sessões Ativas",
+                  subtitle: "Usuários logados",
                   value: overview.counts.activeSessionsCount,
+                  color: "text-fuchsia-300",
+                  liveDot: false,
+                },
+                {
+                  label: "Sessões Onlines",
+                  subtitle: "Usuários online (5 min)",
+                  value: overview.counts.onlineSessionsCount ?? 0,
                   color: "text-emerald-300",
+                  liveDot: (overview.counts.onlineSessionsCount ?? 0) > 0,
                 },
                 {
                   label: "Pinos Publicados",
+                  subtitle: "Visíveis no mapa",
                   value: overview.counts.publishedPinsCount,
                   color: "text-sky-300",
+                  liveDot: false,
                 },
                 {
                   label: "Envios Pendentes",
+                  subtitle: "Aguardando moderação",
                   value: overview.counts.pendingSubmissionsCount,
                   color:
                     overview.counts.pendingSubmissionsCount > 0
                       ? "text-amber-300"
                       : "text-white",
+                  liveDot: false,
                 },
                 {
                   label: "Erros Abertos (log_errors)",
+                  subtitle: "Incidentes 5xx",
                   value: overview.counts.openErrorsCount,
                   color:
                     overview.counts.openErrorsCount > 0
                       ? "text-red-300"
                       : "text-emerald-300",
+                  liveDot: false,
                 },
                 {
                   label: "Dicas da Comunidade",
+                  subtitle: "Anotações em pinos",
                   value: overview.counts.tipsCount,
                   color: "text-white",
+                  liveDot: false,
                 },
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="flex items-center justify-between rounded border border-white/10 bg-black/25 px-4 py-3"
+                  className="flex items-center justify-between gap-3 rounded border border-white/10 bg-black/25 px-4 py-3"
                 >
-                  <dt className="font-gta text-xs font-bold tracking-wider text-white/70 uppercase">
-                    {stat.label}
-                  </dt>
+                  <div>
+                    <dt className="font-gta flex items-center gap-2 text-xs font-bold tracking-wider text-white/80 uppercase">
+                      {stat.liveDot && (
+                        <span
+                          aria-hidden="true"
+                          className="inline-block size-2 animate-pulse rounded-full bg-emerald-400"
+                        />
+                      )}
+                      {stat.label}
+                    </dt>
+                    <p className="mt-0.5 text-[11px] text-white/45">
+                      {stat.subtitle}
+                    </p>
+                  </div>
                   <dd className={`font-mono text-lg font-bold ${stat.color}`}>
                     {stat.value.toLocaleString("pt-BR")}
                   </dd>

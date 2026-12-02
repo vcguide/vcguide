@@ -5,15 +5,15 @@
   "tags": ["gta6maps", "realtime", "ao-vivo", "usuarios", "ping"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "5s",
   "time": { "from": "now-30m", "to": "now" },
   "panels": [
     {
       "id": 1,
       "type": "stat",
-      "title": "Online Agora (2 min)",
-      "description": "Sessões únicas ativas nos últimos 2 minutos.",
+      "title": "Sessões Onlines (5 min)",
+      "description": "Quantidade de usuários ONLINE neste momento (sessões únicas ativas nos últimos 5 minutos).",
       "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "fieldConfig": {
@@ -32,16 +32,36 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT COUNT(DISTINCT session_key) AS online_agora FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '2 minutes') * 1000)::bigint;"
+          "rawSql": "SELECT COUNT(DISTINCT session_key) AS sessoes_onlines FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '5 minutes') * 1000)::bigint;"
         }
       ]
     },
     {
       "id": 2,
       "type": "stat",
-      "title": "Contas Logadas Online",
-      "description": "Usuários autenticados ativos nos últimos 2 minutos.",
+      "title": "Sessões Ativas (Logados)",
+      "description": "Quantidade de usuários LOGADOS com sessão ativa válida em users_sessions.",
       "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "fixed", "fixedColor": "purple" }
+        }
+      },
+      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(DISTINCT user_id) AS sessoes_ativas FROM users_sessions WHERE status = 'active' AND expires_at > (EXTRACT(EPOCH FROM NOW()) * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Usuários Logados Online",
+      "description": "Contas autenticadas navegando no site nos últimos 5 minutos.",
+      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "fieldConfig": {
         "defaults": {
@@ -59,27 +79,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT COUNT(DISTINCT user_id) AS contas_online FROM analytics_events WHERE user_id IS NOT NULL AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '2 minutes') * 1000)::bigint;"
-        }
-      ]
-    },
-    {
-      "id": 3,
-      "type": "stat",
-      "title": "Sessões Autenticadas Ativas",
-      "description": "Tokens JWT válidos ativos na tabela users_sessions.",
-      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "fixed", "fixedColor": "purple" }
-        }
-      },
-      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
-      "targets": [
-        {
-          "format": "table",
-          "rawSql": "SELECT COUNT(*) AS sessoes_ativas FROM users_sessions WHERE status = 'active' AND expires_at > (EXTRACT(EPOCH FROM NOW()) * 1000)::bigint;"
+          "rawSql": "SELECT COUNT(DISTINCT user_id) AS logados_online FROM analytics_events WHERE user_id IS NOT NULL AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '5 minutes') * 1000)::bigint;"
         }
       ]
     },
@@ -165,7 +165,7 @@
       "id": 7,
       "type": "geomap",
       "title": "Mapa Ao Vivo — Onde os Usuários Online Estão Agora (últimos 5 min)",
-      "description": "Localização em tempo real das sessões conectadas ao GTA6 Maps nos últimos 5 minutos.",
+      "description": "Localização em tempo real das sessões conectadas ao VC Guide nos últimos 5 minutos.",
       "gridPos": { "x": 0, "y": 4, "w": 14, "h": 10 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "options": {
@@ -212,7 +212,7 @@
             ]
           },
           {
-            "matcher": { "id": "byName", "options": "Sessões Ativas" },
+            "matcher": { "id": "byName", "options": "Sessões Onlines" },
             "properties": [
               { "id": "color", "value": { "mode": "fixed", "fixedColor": "green" } }
             ]
@@ -222,7 +222,7 @@
       "targets": [
         {
           "format": "time_series",
-          "rawSql": "SELECT date_trunc('minute', to_timestamp(created_at / 1000.0)) AS time, COUNT(DISTINCT session_key) AS \"Sessões Ativas\", COALESCE(ROUND(AVG(duration_ms) FILTER (WHERE event_type = 'heartbeat'))::int, 0) AS \"Ping Médio (ms)\" FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 minutes') * 1000)::bigint GROUP BY 1 ORDER BY 1;"
+          "rawSql": "SELECT date_trunc('minute', to_timestamp(created_at / 1000.0)) AS time, COUNT(DISTINCT session_key) AS \"Sessões Onlines\", COALESCE(ROUND(AVG(duration_ms) FILTER (WHERE event_type = 'heartbeat'))::int, 0) AS \"Ping Médio (ms)\" FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 minutes') * 1000)::bigint GROUP BY 1 ORDER BY 1;"
         }
       ]
     },

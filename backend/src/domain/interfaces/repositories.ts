@@ -18,6 +18,7 @@ export interface IErrorLogRepository {
 export interface AdminOverviewCounts {
   usersCount: number;
   activeSessionsCount: number;
+  onlineSessionsCount: number;
   publishedPinsCount: number;
   pendingSubmissionsCount: number;
   openErrorsCount: number;

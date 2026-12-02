@@ -60,6 +60,7 @@ export class AdminOpsService implements IAdminOpsService {
         : Promise.resolve<AdminOverviewCounts>({
             usersCount: 0,
             activeSessionsCount: 0,
+            onlineSessionsCount: 0,
             publishedPinsCount: 0,
             pendingSubmissionsCount: 0,
             openErrorsCount: 0,

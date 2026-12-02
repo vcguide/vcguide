@@ -1,20 +1,50 @@
 {
   "uid": "gta6maps-visao-geral",
   "title": "1. Visão Geral & Funil de Uso",
-  "description": "Resumo executivo de sessões, contas, locais encontrados, funil de engajamento e dispositivos.",
-  "tags": ["gta6maps", "visao-geral", "funil"],
+  "description": "Resumo executivo de sessões ativas e onlines, contas, postagens da comunidade, locais encontrados, funil de engajamento e dispositivos.",
+  "tags": ["gta6maps", "vcguide", "visao-geral", "funil"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "refresh": "30s",
   "time": { "from": "now-7d", "to": "now" },
   "panels": [
     {
       "id": 1,
       "type": "stat",
+      "title": "Sessões Onlines (5 min)",
+      "description": "Quantidade de usuários ONLINE agora no site (sessões únicas nos últimos 5 minutos).",
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "green" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(DISTINCT session_key) AS \"Sessões Onlines\" FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '5 minutes') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Sessões Ativas (Logados)",
+      "description": "Quantidade de usuários LOGADOS com sessão ativa válida.",
+      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(DISTINCT user_id) AS \"Sessões Ativas\" FROM users_sessions WHERE status = 'active' AND expires_at > (EXTRACT(EPOCH FROM NOW()) * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
       "title": "Visitantes Únicos (24h)",
-      "description": "Quantidade de sessões distintas que abriram o mapa nas últimas 24 horas.",
-      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "description": "Quantidade de sessões distintas que abriram o site nas últimas 24 horas.",
+      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "super-light-blue" } } },
       "targets": [
@@ -25,13 +55,13 @@
       ]
     },
     {
-      "id": 2,
+      "id": 4,
       "type": "stat",
       "title": "Contas Cadastradas (Total)",
       "description": "Total de jogadores que criaram conta no VC Guide.",
-      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" } } },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "blue" } } },
       "targets": [
         {
           "format": "table",
@@ -40,11 +70,11 @@
       ]
     },
     {
-      "id": 3,
+      "id": 5,
       "type": "stat",
       "title": "Locais Marcados na Nuvem",
       "description": "Total de marcações de progresso salvas por jogadores logados.",
-      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "green" } } },
       "targets": [
@@ -55,11 +85,11 @@
       ]
     },
     {
-      "id": 4,
+      "id": 6,
       "type": "stat",
       "title": "Velocidade da API (p95)",
       "description": "95% das requisições da API responderam abaixo deste tempo em milissegundos.",
-      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "fieldConfig": {
         "defaults": {
@@ -82,7 +112,7 @@
       ]
     },
     {
-      "id": 5,
+      "id": 7,
       "type": "table",
       "title": "Funil de Jornada — Onde os Jogadores Avançam ou Travam",
       "description": "Mostra quantas sessões únicas atingem cada etapa do aplicativo nos últimos 7 dias.",
@@ -96,7 +126,7 @@
       ]
     },
     {
-      "id": 6,
+      "id": 8,
       "type": "piechart",
       "title": "Acessos por Dispositivo (7 dias)",
       "description": "Proporção de jogadores acessando pelo Celular (Segunda Tela), Computador ou Tablet.",
@@ -110,7 +140,7 @@
       ]
     },
     {
-      "id": 7,
+      "id": 9,
       "type": "timeseries",
       "title": "Atividade no Site por Hora (Últimas 24h)",
       "description": "Evolução horária de acessos, buscas, cliques em locais, rotas, outfits, garagem e notas pessoais.",
@@ -119,12 +149,12 @@
       "targets": [
         {
           "format": "time_series",
-          "rawSql": "SELECT date_trunc('hour', to_timestamp(created_at / 1000.0)) AS time, CASE event_type WHEN 'page_view' THEN 'Acessos de Páginas' WHEN 'legacy_domain_visit' THEN 'Vindos de Domínios Antigos' WHEN 'pin_view' THEN 'Cliques em Locais' WHEN 'search_query' THEN 'Buscas Realizadas' WHEN 'route_started' THEN 'Rotas Iniciadas' WHEN 'route_completed' THEN 'Rotas Concluídas' WHEN 'outfit_created' THEN 'Outfits Criados' WHEN 'outfit_voted' THEN 'Votos em Outfits' WHEN 'outfit_saved' THEN 'Outfits Salvos' WHEN 'vehicle_garage_toggled' THEN 'Veículos na Garagem' WHEN 'easter_egg_step_toggled' THEN 'Passos Easter Eggs' WHEN 'personal_note_saved' THEN 'Anotações Pessoais' WHEN 'cheat_copied' THEN 'Códigos Copiados' WHEN 'auth_login' THEN 'Logins' WHEN 'auth_register' THEN 'Novos Cadastros' ELSE event_type END AS metric, COUNT(*) AS value FROM analytics_events WHERE event_type <> 'heartbeat' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint GROUP BY 1, 2 ORDER BY 1;"
+          "rawSql": "SELECT date_trunc('hour', to_timestamp(created_at / 1000.0)) AS time, CASE event_type WHEN 'page_view' THEN 'Acessos de Páginas' WHEN 'legacy_domain_visit' THEN 'Vindos de Domínios Antigos' WHEN 'pin_view' THEN 'Cliques em Locais' WHEN 'pin_found' THEN 'Locais Encontrados' WHEN 'search_query' THEN 'Buscas Realizadas' WHEN 'route_started' THEN 'Rotas Iniciadas' WHEN 'route_completed' THEN 'Rotas Concluídas' WHEN 'outfit_created' THEN 'Outfits Criados' WHEN 'outfit_voted' THEN 'Votos em Outfits' WHEN 'outfit_saved' THEN 'Outfits Salvos' WHEN 'vehicle_garage_toggled' THEN 'Veículos na Garagem' WHEN 'easter_egg_step_toggled' THEN 'Passos Easter Eggs' WHEN 'personal_note_saved' THEN 'Anotações Pessoais' WHEN 'cheat_copied' THEN 'Códigos Copiados' WHEN 'auth_login' THEN 'Logins' WHEN 'auth_register' THEN 'Novos Cadastros' ELSE event_type END AS metric, COUNT(*) AS value FROM analytics_events WHERE event_type <> 'heartbeat' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint GROUP BY 1, 2 ORDER BY 1;"
         }
       ]
     },
     {
-      "id": 8,
+      "id": 10,
       "type": "stat",
       "title": "Outfits Publicados",
       "description": "Total de looks da comunidade aprovados no catálogo VC Guide.",
@@ -138,7 +168,7 @@
       ]
     },
     {
-      "id": 9,
+      "id": 11,
       "type": "stat",
       "title": "Veículos na Garagem",
       "description": "Veículos marcados pelos jogadores em suas garagens pessoais.",
@@ -152,7 +182,7 @@
       ]
     },
     {
-      "id": 10,
+      "id": 12,
       "type": "stat",
       "title": "Etapas Easter Eggs Marcadas",
       "description": "Passos de segredos e mistérios concluídos pelos usuários.",
@@ -166,7 +196,7 @@
       ]
     },
     {
-      "id": 11,
+      "id": 13,
       "type": "stat",
       "title": "Anotações Pessoais Salvas",
       "description": "Notas privadas salvas por usuários em pins, outfits, veículos e easter eggs.",
@@ -180,25 +210,97 @@
       ]
     },
     {
-      "id": 12,
-      "type": "table",
-      "title": "Páginas Mais Visitadas (Últimos 7d)",
-      "description": "Rotas do VC Guide mais acessadas pelos visitantes com consentimento.",
-      "gridPos": { "x": 0, "y": 25, "w": 12, "h": 8 },
+      "id": 14,
+      "type": "stat",
+      "title": "Pessoas que Postaram",
+      "description": "Contas distintas que enviaram ao menos uma postagem (pinos, outfits, peças, veículos, easter eggs, vídeos ou dicas).",
+      "gridPos": { "x": 0, "y": 25, "w": 6, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" } } },
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT COALESCE(NULLIF(page_path, ''), '/') AS pagina, COUNT(*) AS visualizacoes, COUNT(DISTINCT COALESCE(session_hash, user_id::text)) AS sessoes FROM analytics_events WHERE event_type IN ('page_view', 'legacy_domain_visit') AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY 1 ORDER BY visualizacoes DESC LIMIT 20;"
+          "rawSql": "WITH community_posts AS (SELECT submitted_by_user_id AS author_id FROM pin_submissions UNION ALL SELECT author_user_id FROM outfits WHERE author_user_id IS NOT NULL UNION ALL SELECT submitted_by_user_id FROM store_items WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT author_user_id FROM vehicles WHERE author_user_id IS NOT NULL UNION ALL SELECT author_user_id FROM easter_egg_guides WHERE author_user_id IS NOT NULL UNION ALL SELECT submitted_by_user_id FROM pin_videos WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT user_id FROM pin_tips WHERE user_id IS NOT NULL) SELECT COUNT(DISTINCT author_id) AS \"Autores Únicos\" FROM community_posts WHERE author_id IS NOT NULL;"
         }
       ]
     },
     {
-      "id": 13,
+      "id": 15,
+      "type": "stat",
+      "title": "Taxa de Postagens Respondidas",
+      "description": "Percentual de postagens da comunidade já respondidas pela moderação (aprovadas + negadas vs total).",
+      "gridPos": { "x": 6, "y": 25, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 50 },
+              { "color": "green", "value": 80 }
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "WITH community_posts AS (SELECT status FROM pin_submissions UNION ALL SELECT status FROM outfits WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM store_items WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT status FROM vehicles WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM easter_egg_guides WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM pin_videos WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT status FROM pin_tips WHERE user_id IS NOT NULL) SELECT COALESCE(ROUND(100.0 * COUNT(*) FILTER (WHERE status IN ('approved', 'rejected')) / NULLIF(COUNT(*), 0), 1), 0) AS \"Taxa Respondida (%)\" FROM community_posts;"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Postagens em Espera",
+      "description": "Total de postagens da comunidade aguardando moderação (pending).",
+      "gridPos": { "x": 12, "y": 25, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "orange" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "WITH community_posts AS (SELECT status FROM pin_submissions UNION ALL SELECT status FROM outfits WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM store_items WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT status FROM vehicles WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM easter_egg_guides WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM pin_videos WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT status FROM pin_tips WHERE user_id IS NOT NULL) SELECT COUNT(*) FILTER (WHERE status = 'pending') AS \"Em Espera\" FROM community_posts;"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "Postagens Negadas",
+      "description": "Total de postagens da comunidade recusadas na moderação (rejected).",
+      "gridPos": { "x": 18, "y": 25, "w": 6, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "red" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "WITH community_posts AS (SELECT status FROM pin_submissions UNION ALL SELECT status FROM outfits WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM store_items WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT status FROM vehicles WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM easter_egg_guides WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM pin_videos WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT status FROM pin_tips WHERE user_id IS NOT NULL) SELECT COUNT(*) FILTER (WHERE status = 'rejected') AS \"Negadas\" FROM community_posts;"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "table",
+      "title": "Páginas Mais Visitadas (Últimos 7d)",
+      "description": "Rotas do VC Guide mais acessadas pelos visitantes com consentimento.",
+      "gridPos": { "x": 0, "y": 29, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(NULLIF(page_path, ''), '/') AS pagina, COUNT(*) AS visualizacoes, COUNT(DISTINCT COALESCE(session_key, user_id::text)) AS sessoes FROM analytics_events WHERE event_type IN ('page_view', 'legacy_domain_visit') AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY 1 ORDER BY visualizacoes DESC LIMIT 20;"
+        }
+      ]
+    },
+    {
+      "id": 19,
       "type": "table",
       "title": "Origens de Tráfego / Referrers (Últimos 7d)",
       "description": "Sites de origem, buscadores, redes sociais (X) e migração de domínios antigos.",
-      "gridPos": { "x": 12, "y": 25, "w": 12, "h": 8 },
+      "gridPos": { "x": 12, "y": 29, "w": 12, "h": 8 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "targets": [
         {

@@ -19,6 +19,7 @@ export interface AdminOverviewDto {
   counts: {
     usersCount: number;
     activeSessionsCount: number;
+    onlineSessionsCount: number;
     publishedPinsCount: number;
     pendingSubmissionsCount: number;
     openErrorsCount: number;

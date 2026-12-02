@@ -33,11 +33,13 @@ export class AdminOpsRepository implements IAdminOpsRepository {
   public async getOverviewCounts(): Promise<AdminOverviewCounts> {
     const db = this.database.getDb();
     const now = Date.now();
+    const since5m = now - 5 * 60 * 1000;
     const since24h = now - 24 * 60 * 60 * 1000;
 
     const [
       [uRow],
       [sRow],
+      [onlineRow],
       [pRow],
       [subRow],
       [errRow],
@@ -46,11 +48,17 @@ export class AdminOpsRepository implements IAdminOpsRepository {
     ] = await Promise.all([
       db.select({ c: sql<number>`COUNT(*)::int` }).from(users),
       db
-        .select({ c: sql<number>`COUNT(*)::int` })
+        .select({ c: sql<number>`COUNT(DISTINCT ${usersSessions.userId})::int` })
         .from(usersSessions)
         .where(
           sql`${usersSessions.status} = 'active' AND ${usersSessions.expiresAt} > ${now}`
         ),
+      db
+        .select({
+          c: sql<number>`COUNT(DISTINCT ${analyticsEvents.sessionKey})::int`,
+        })
+        .from(analyticsEvents)
+        .where(sql`${analyticsEvents.createdAt} >= ${since5m}`),
       db
         .select({ c: sql<number>`COUNT(*)::int` })
         .from(pins)
@@ -73,6 +81,7 @@ export class AdminOpsRepository implements IAdminOpsRepository {
     return {
       usersCount: Number(uRow?.c ?? 0),
       activeSessionsCount: Number(sRow?.c ?? 0),
+      onlineSessionsCount: Number(onlineRow?.c ?? 0),
       publishedPinsCount: Number(pRow?.c ?? 0),
       pendingSubmissionsCount: Number(subRow?.c ?? 0),
       openErrorsCount: Number(errRow?.c ?? 0),

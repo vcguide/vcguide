@@ -1,33 +1,93 @@
 {
   "uid": "gta6maps-mapa-mundial",
   "title": "2. Mapa Mundial, Acessos & Contas",
-  "description": "Localização geográfica (World Map) de onde os jogadores acessam, criam conta e fazem login.",
-  "tags": ["gta6maps", "geo", "worldmap", "usuarios"],
+  "description": "Mapas Mundi separados para usuários ONLINES (agora), usuários LOGADOS (contas autenticadas) e usuários TOTAIS, além do detalhamento por país/cidade.",
+  "tags": ["gta6maps", "vcguide", "geo", "worldmap", "usuarios"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "30s",
   "time": { "from": "now-30d", "to": "now" },
   "panels": [
     {
       "id": 1,
+      "type": "stat",
+      "title": "Sessões Onlines (5 min)",
+      "description": "Quantidade de usuários ONLINE no site neste momento.",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 3 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "green" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(DISTINCT session_key) AS \"Sessões Onlines\" FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '5 minutes') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Sessões Ativas (Logados)",
+      "description": "Quantidade de usuários LOGADOS com sessão ativa válida.",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 3 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(DISTINCT user_id) AS \"Sessões Ativas\" FROM users_sessions WHERE status = 'active' AND expires_at > (EXTRACT(EPOCH FROM NOW()) * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Usuários Logados no Mapa (30d)",
+      "description": "Contas distintas com localização GeoIP registrada nos últimos 30 dias.",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 3 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "pink" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(DISTINCT user_id) AS \"Logados GeoIP\" FROM analytics_events WHERE user_id IS NOT NULL AND geo_lat IS NOT NULL AND geo_lon IS NOT NULL AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Usuários Totais no Mapa (30d)",
+      "description": "Total de sessões únicas com localização GeoIP nos últimos 30 dias.",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 3 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "super-light-blue" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(DISTINCT session_key) AS \"Totais GeoIP\" FROM analytics_events WHERE geo_lat IS NOT NULL AND geo_lon IS NOT NULL AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 5,
       "type": "geomap",
-      "title": "Mapa Mundial — De Onde os Usuários Estão Acessando e Logando",
-      "description": "Cada ponto no mapa representa uma cidade de onde jogadores acessaram, se cadastraram ou fizeram login.",
-      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 12 },
+      "title": "Mapa Mundial — Usuários ONLINES (Últimos 5 min)",
+      "description": "Sessões ativas em tempo real no mundo nos últimos 5 minutos.",
+      "gridPos": { "x": 0, "y": 3, "w": 12, "h": 11 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "options": {
-        "view": { "id": "coords", "lat": -14.2, "lon": -51.9, "zoom": 3 },
+        "view": { "id": "coords", "lat": -14.2, "lon": -51.9, "zoom": 2 },
         "basemap": { "type": "osm-standard" },
         "layers": [
           {
             "type": "markers",
-            "name": "Acessos e Logins",
+            "name": "Usuários Onlines",
             "location": { "mode": "coords", "latitude": "lat", "longitude": "lon" },
             "config": {
-              "size": { "fixed": 9, "min": 6, "max": 22, "field": "acessos" },
-              "color": { "fixed": "#38bdf8" },
-              "fillOpacity": 0.75
+              "size": { "fixed": 10, "min": 7, "max": 22, "field": "usuarios_online" },
+              "color": { "fixed": "#22c55e" },
+              "fillOpacity": 0.85
             }
           }
         ]
@@ -35,30 +95,90 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT geo_lat AS lat, geo_lon AS lon, COALESCE(city, 'Cidade desconhecida') || ' (' || COALESCE(country_code, '?') || ')' AS local, COUNT(DISTINCT session_key) AS acessos, COUNT(DISTINCT user_id) AS usuarios_logados FROM analytics_events WHERE geo_lat IS NOT NULL AND geo_lon IS NOT NULL AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint GROUP BY geo_lat, geo_lon, city, country_code ORDER BY acessos DESC LIMIT 200;"
+          "rawSql": "SELECT geo_lat AS lat, geo_lon AS lon, COALESCE(city, 'Cidade desconhecida') || ' (' || COALESCE(country_code, '?') || ')' AS local, COUNT(DISTINCT session_key) AS usuarios_online, COUNT(DISTINCT user_id) AS logados_online FROM analytics_events WHERE geo_lat IS NOT NULL AND geo_lon IS NOT NULL AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '5 minutes') * 1000)::bigint GROUP BY geo_lat, geo_lon, city, country_code ORDER BY usuarios_online DESC LIMIT 150;"
         }
       ]
     },
     {
-      "id": 2,
+      "id": 6,
+      "type": "geomap",
+      "title": "Mapa Mundial — Usuários LOGADOS (Contas Autenticadas - 30d)",
+      "description": "Localização geográfica apenas dos usuários autenticados (com conta logada) nos últimos 30 dias.",
+      "gridPos": { "x": 12, "y": 3, "w": 12, "h": 11 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "options": {
+        "view": { "id": "coords", "lat": -14.2, "lon": -51.9, "zoom": 2 },
+        "basemap": { "type": "osm-standard" },
+        "layers": [
+          {
+            "type": "markers",
+            "name": "Usuários Logados",
+            "location": { "mode": "coords", "latitude": "lat", "longitude": "lon" },
+            "config": {
+              "size": { "fixed": 10, "min": 7, "max": 22, "field": "usuarios_logados" },
+              "color": { "fixed": "#ec4899" },
+              "fillOpacity": 0.85
+            }
+          }
+        ]
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT geo_lat AS lat, geo_lon AS lon, COALESCE(city, 'Cidade desconhecida') || ' (' || COALESCE(country_code, '?') || ')' AS local, COUNT(DISTINCT user_id) AS usuarios_logados, COUNT(DISTINCT session_key) AS sessoes FROM analytics_events WHERE user_id IS NOT NULL AND geo_lat IS NOT NULL AND geo_lon IS NOT NULL AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint GROUP BY geo_lat, geo_lon, city, country_code ORDER BY usuarios_logados DESC LIMIT 200;"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "geomap",
+      "title": "Mapa Mundial — Usuários TOTAIS (Todos os Visitantes - 30d)",
+      "description": "Distribuição global de todos os visitantes (logados + visitantes anônimos) nos últimos 30 dias.",
+      "gridPos": { "x": 0, "y": 14, "w": 24, "h": 11 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "options": {
+        "view": { "id": "coords", "lat": -14.2, "lon": -51.9, "zoom": 2 },
+        "basemap": { "type": "osm-standard" },
+        "layers": [
+          {
+            "type": "markers",
+            "name": "Usuários Totais",
+            "location": { "mode": "coords", "latitude": "lat", "longitude": "lon" },
+            "config": {
+              "size": { "fixed": 9, "min": 6, "max": 24, "field": "usuarios_totais" },
+              "color": { "fixed": "#38bdf8" },
+              "fillOpacity": 0.78
+            }
+          }
+        ]
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT geo_lat AS lat, geo_lon AS lon, COALESCE(city, 'Cidade desconhecida') || ' (' || COALESCE(country_code, '?') || ')' AS local, COUNT(DISTINCT session_key) AS usuarios_totais, COUNT(DISTINCT user_id) AS usuarios_logados, COUNT(*) AS eventos FROM analytics_events WHERE geo_lat IS NOT NULL AND geo_lon IS NOT NULL AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint GROUP BY geo_lat, geo_lon, city, country_code ORDER BY usuarios_totais DESC LIMIT 250;"
+        }
+      ]
+    },
+    {
+      "id": 8,
       "type": "table",
-      "title": "Acessos, Cadastros e Logins por País & Cidade (30 dias)",
-      "description": "Detalhamento geográfico de visitantes, contas criadas e logins.",
-      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 9 },
+      "title": "Acessos, Logados e Cadastros por País & Cidade (30 dias)",
+      "description": "Detalhamento geográfico de visitantes, usuários logados, contas criadas e logins.",
+      "gridPos": { "x": 0, "y": 25, "w": 12, "h": 9 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT COALESCE(country_code, 'Local/Privado') AS \"País\", COALESCE(city, '-') AS \"Cidade\", COUNT(DISTINCT session_key) AS \"Sessões\", COUNT(*) FILTER (WHERE event_type = 'auth_register') AS \"Cadastros\", COUNT(*) FILTER (WHERE event_type = 'auth_login') AS \"Logins\" FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint GROUP BY 1, 2 ORDER BY \"Sessões\" DESC LIMIT 30;"
+          "rawSql": "SELECT COALESCE(country_code, 'Local/Privado') AS \"País\", COALESCE(city, '-') AS \"Cidade\", COUNT(DISTINCT session_key) AS \"Usuários Totais\", COUNT(DISTINCT user_id) AS \"Usuários Logados\", COUNT(*) FILTER (WHERE event_type = 'auth_register') AS \"Cadastros\", COUNT(*) FILTER (WHERE event_type = 'auth_login') AS \"Logins\" FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint GROUP BY 1, 2 ORDER BY \"Usuários Totais\" DESC LIMIT 30;"
         }
       ]
     },
     {
-      "id": 3,
+      "id": 9,
       "type": "table",
       "title": "Jogadores Cadastrados & Progresso",
       "description": "Lista das contas criadas com progresso em Leonida, idioma preferido e último acesso.",
-      "gridPos": { "x": 12, "y": 12, "w": 12, "h": 9 },
+      "gridPos": { "x": 12, "y": 25, "w": 12, "h": 9 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "targets": [
         {

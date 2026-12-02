@@ -1,20 +1,184 @@
 {
   "uid": "gta6maps-rotas-exploracao",
-  "title": "3. Rotas GPS, Exploração & Comunidade",
-  "description": "Análise detalhada de rotas criadas vs concluídas, categorias/regiões mais procuradas, buscas e envios da comunidade.",
-  "tags": ["gta6maps", "rotas", "exploracao", "comunidade"],
+  "title": "3. Rotas GPS, Exploração, Pinos & Comunidade",
+  "description": "Análise completa de postagens da comunidade (autores, taxa de resposta, pendentes, aprovadas, negadas), pinos mais utilizados, rotas GPS, categorias e regiões.",
+  "tags": ["gta6maps", "vcguide", "rotas", "exploracao", "comunidade", "pins"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "30s",
   "time": { "from": "now-7d", "to": "now" },
   "panels": [
     {
       "id": 1,
       "type": "stat",
+      "title": "Pessoas que Postaram",
+      "description": "Usuários únicos que realizaram ao menos uma postagem (pinos, outfits, peças de loja, veículos, easter eggs, vídeos ou dicas).",
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "WITH community_posts AS (SELECT submitted_by_user_id AS author_id FROM pin_submissions UNION ALL SELECT author_user_id FROM outfits WHERE author_user_id IS NOT NULL UNION ALL SELECT submitted_by_user_id FROM store_items WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT author_user_id FROM vehicles WHERE author_user_id IS NOT NULL UNION ALL SELECT author_user_id FROM easter_egg_guides WHERE author_user_id IS NOT NULL UNION ALL SELECT submitted_by_user_id FROM pin_videos WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT user_id FROM pin_tips WHERE user_id IS NOT NULL) SELECT COUNT(DISTINCT author_id) AS \"Pessoas que Postaram\" FROM community_posts WHERE author_id IS NOT NULL;"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Total de Postagens",
+      "description": "Soma de todas as contribuições enviadas pela comunidade em todos os módulos.",
+      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "super-light-blue" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "WITH community_posts AS (SELECT id FROM pin_submissions UNION ALL SELECT id FROM outfits WHERE author_user_id IS NOT NULL UNION ALL SELECT id FROM store_items WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT id FROM vehicles WHERE author_user_id IS NOT NULL UNION ALL SELECT id FROM easter_egg_guides WHERE author_user_id IS NOT NULL UNION ALL SELECT id FROM pin_videos WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT id FROM pin_tips WHERE user_id IS NOT NULL) SELECT COUNT(*) AS \"Total de Postagens\" FROM community_posts;"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Taxa de Postagens Respondidas",
+      "description": "Percentual de postagens já revisadas pela equipe (aprovadas + negadas sobre o total).",
+      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 50 },
+              { "color": "green", "value": 80 }
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "WITH community_posts AS (SELECT status FROM pin_submissions UNION ALL SELECT status FROM outfits WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM store_items WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT status FROM vehicles WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM easter_egg_guides WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM pin_videos WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT status FROM pin_tips WHERE user_id IS NOT NULL) SELECT COALESCE(ROUND(100.0 * COUNT(*) FILTER (WHERE status IN ('approved', 'rejected')) / NULLIF(COUNT(*), 0), 1), 0) AS \"Taxa Respondida (%)\" FROM community_posts;"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Postagens em Espera",
+      "description": "Contribuições pendentes aguardando resposta da moderação.",
+      "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "orange" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "WITH community_posts AS (SELECT status FROM pin_submissions UNION ALL SELECT status FROM outfits WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM store_items WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT status FROM vehicles WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM easter_egg_guides WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM pin_videos WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT status FROM pin_tips WHERE user_id IS NOT NULL) SELECT COUNT(*) FILTER (WHERE status = 'pending') AS \"Em Espera\" FROM community_posts;"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Postagens Aprovadas",
+      "description": "Contribuições aprovadas e publicadas no VC Guide.",
+      "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "green" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "WITH community_posts AS (SELECT status FROM pin_submissions UNION ALL SELECT status FROM outfits WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM store_items WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT status FROM vehicles WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM easter_egg_guides WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM pin_videos WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT status FROM pin_tips WHERE user_id IS NOT NULL) SELECT COUNT(*) FILTER (WHERE status = 'approved') AS \"Aprovadas\" FROM community_posts;"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Postagens Negadas",
+      "description": "Contribuições recusadas pela moderação.",
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "red" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "WITH community_posts AS (SELECT status FROM pin_submissions UNION ALL SELECT status FROM outfits WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM store_items WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT status FROM vehicles WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM easter_egg_guides WHERE author_user_id IS NOT NULL UNION ALL SELECT status FROM pin_videos WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT status FROM pin_tips WHERE user_id IS NOT NULL) SELECT COUNT(*) FILTER (WHERE status = 'rejected') AS \"Negadas\" FROM community_posts;"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Postagens & Taxa de Resposta por Tipo",
+      "description": "Visão completa da fila da comunidade separada por módulo (autores únicos, total, espera, aprovadas, negadas e taxa respondida).",
+      "gridPos": { "x": 0, "y": 4, "w": 14, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "WITH community_posts AS (SELECT 'Envios de Mapa' AS tipo, submitted_by_user_id AS author_id, status FROM pin_submissions UNION ALL SELECT 'Outfits', author_user_id, status FROM outfits WHERE author_user_id IS NOT NULL UNION ALL SELECT 'Peças de Lojas', submitted_by_user_id, status FROM store_items WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT 'Veículos', author_user_id, status FROM vehicles WHERE author_user_id IS NOT NULL UNION ALL SELECT 'Easter Eggs', author_user_id, status FROM easter_egg_guides WHERE author_user_id IS NOT NULL UNION ALL SELECT 'Vídeos', submitted_by_user_id, status FROM pin_videos WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT 'Dicas', user_id, status FROM pin_tips WHERE user_id IS NOT NULL) SELECT tipo AS \"Módulo\", COUNT(DISTINCT author_id) FILTER (WHERE author_id IS NOT NULL) AS \"Autores Únicos\", COUNT(*) AS \"Total\", COUNT(*) FILTER (WHERE status = 'pending') AS \"Em Espera\", COUNT(*) FILTER (WHERE status = 'approved') AS \"Aprovadas\", COUNT(*) FILTER (WHERE status = 'rejected') AS \"Negadas\", COALESCE(ROUND(100.0 * COUNT(*) FILTER (WHERE status IN ('approved', 'rejected')) / NULLIF(COUNT(*), 0), 1), 0) AS \"Taxa Respondida (%)\" FROM community_posts GROUP BY tipo ORDER BY \"Total\" DESC;"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Top Contribuidores da Comunidade",
+      "description": "Usuários que mais enviaram conteúdo no site e status de aprovação.",
+      "gridPos": { "x": 14, "y": 4, "w": 10, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "WITH community_posts AS (SELECT submitted_by_user_id AS author_id, status FROM pin_submissions WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT author_user_id, status FROM outfits WHERE author_user_id IS NOT NULL UNION ALL SELECT submitted_by_user_id, status FROM store_items WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT author_user_id, status FROM vehicles WHERE author_user_id IS NOT NULL UNION ALL SELECT author_user_id, status FROM easter_egg_guides WHERE author_user_id IS NOT NULL UNION ALL SELECT submitted_by_user_id, status FROM pin_videos WHERE submitted_by_user_id IS NOT NULL UNION ALL SELECT user_id, status FROM pin_tips WHERE user_id IS NOT NULL) SELECT '@' || u.username AS \"Usuário\", COUNT(*) AS \"Postagens\", COUNT(*) FILTER (WHERE cp.status = 'approved') AS \"Aprovadas\", COUNT(*) FILTER (WHERE cp.status = 'pending') AS \"Em Espera\", COUNT(*) FILTER (WHERE cp.status = 'rejected') AS \"Negadas\" FROM community_posts cp JOIN users u ON u.id = cp.author_id GROUP BY u.id, u.username ORDER BY \"Postagens\" DESC, \"Aprovadas\" DESC LIMIT 25;"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Top 30 Pinos Mais Utilizados (Número de Vezes)",
+      "description": "Ranking completo de quantas vezes cada pino foi utilizado (cliques, marcações de encontrado, usos em rotas GPS e checklist salvo na nuvem).",
+      "gridPos": { "x": 0, "y": 12, "w": 14, "h": 10 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "WITH ev AS (SELECT pin_slug, COUNT(*) AS interacoes_mapa, COUNT(*) FILTER (WHERE event_type = 'pin_view') AS cliques, COUNT(*) FILTER (WHERE event_type = 'pin_found') AS marcados_evento, COUNT(*) FILTER (WHERE event_type = 'route_stop_added') AS usos_rota, COUNT(DISTINCT session_key) AS sessoes_unicas FROM analytics_events WHERE pin_slug IS NOT NULL GROUP BY pin_slug), chk AS (SELECT pin_id, COUNT(*) AS salvos_checklist FROM user_checklists GROUP BY pin_id) SELECT COALESCE(p.title_pt, ev.pin_slug) AS \"Pino\", COALESCE(c.name_pt, '-') AS \"Categoria\", COALESCE(r.name_pt, '-') AS \"Região\", (COALESCE(ev.interacoes_mapa, 0) + COALESCE(chk.salvos_checklist, 0)) AS \"Total de Usos\", COALESCE(ev.cliques, 0) AS \"Cliques\", COALESCE(ev.marcados_evento, 0) AS \"Marcados (Evento)\", COALESCE(chk.salvos_checklist, 0) AS \"Checklist (Nuvem)\", COALESCE(ev.usos_rota, 0) AS \"Em Rotas\", COALESCE(ev.sessoes_unicas, 0) AS \"Sessões Únicas\" FROM pins p LEFT JOIN ev ON ev.pin_slug = p.slug LEFT JOIN chk ON chk.pin_id = p.id LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN regions r ON r.id = p.region_id WHERE COALESCE(ev.interacoes_mapa, 0) + COALESCE(chk.salvos_checklist, 0) > 0 ORDER BY \"Total de Usos\" DESC, \"Cliques\" DESC LIMIT 30;"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "barchart",
+      "title": "Top 15 Pinos Mais Utilizados (Visualização)",
+      "description": "Comparativo visual do número total de vezes que os principais pinos foram utilizados.",
+      "gridPos": { "x": 14, "y": 12, "w": 10, "h": 10 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "xField": "Pino"
+      },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "WITH ev AS (SELECT pin_slug, COUNT(*) AS interacoes_mapa FROM analytics_events WHERE pin_slug IS NOT NULL GROUP BY pin_slug), chk AS (SELECT pin_id, COUNT(*) AS salvos_checklist FROM user_checklists GROUP BY pin_id) SELECT p.title_pt AS \"Pino\", (COALESCE(ev.interacoes_mapa, 0) + COALESCE(chk.salvos_checklist, 0)) AS \"Total de Usos\" FROM pins p LEFT JOIN ev ON ev.pin_slug = p.slug LEFT JOIN chk ON chk.pin_id = p.id WHERE COALESCE(ev.interacoes_mapa, 0) + COALESCE(chk.salvos_checklist, 0) > 0 ORDER BY \"Total de Usos\" DESC LIMIT 15;"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "stat",
       "title": "Rotas Iniciadas (7d)",
       "description": "Quantas rotas pelas ruas foram iniciadas pelos jogadores.",
-      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "gridPos": { "x": 0, "y": 22, "w": 6, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "targets": [
         {
@@ -24,11 +188,11 @@
       ]
     },
     {
-      "id": 2,
+      "id": 12,
       "type": "stat",
       "title": "Rotas Concluídas (7d)",
       "description": "Quantas rotas foram finalizadas com todas as paradas marcadas.",
-      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "gridPos": { "x": 6, "y": 22, "w": 6, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "green" } } },
       "targets": [
@@ -39,11 +203,11 @@
       ]
     },
     {
-      "id": 3,
+      "id": 13,
       "type": "stat",
       "title": "Rotas Abandonadas (7d)",
       "description": "Rotas fechadas antes de marcar todas as paradas.",
-      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "gridPos": { "x": 12, "y": 22, "w": 6, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "orange" } } },
       "targets": [
@@ -54,11 +218,11 @@
       ]
     },
     {
-      "id": 4,
+      "id": 14,
       "type": "stat",
-      "title": "Envios Pendentes de Moderação",
+      "title": "Envios de Mapa Pendentes",
       "description": "Fotos, vídeos e sugestões de novos pinos aguardando revisão em /admin.",
-      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "gridPos": { "x": 18, "y": 22, "w": 6, "h": 4 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" } } },
       "targets": [
@@ -69,11 +233,11 @@
       ]
     },
     {
-      "id": 5,
+      "id": 15,
       "type": "table",
       "title": "Categorias Mais Exploradas (7 dias)",
       "description": "Ranking das categorias com mais cliques e rotas traçadas.",
-      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 9 },
+      "gridPos": { "x": 0, "y": 26, "w": 12, "h": 9 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "targets": [
         {
@@ -83,11 +247,11 @@
       ]
     },
     {
-      "id": 6,
+      "id": 16,
       "type": "table",
       "title": "Regiões de Leonida Mais Visitadas (7 dias)",
       "description": "Quais regiões do mapa atraem mais exploração.",
-      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 9 },
+      "gridPos": { "x": 12, "y": 26, "w": 12, "h": 9 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "targets": [
         {
@@ -97,11 +261,11 @@
       ]
     },
     {
-      "id": 7,
+      "id": 17,
       "type": "table",
       "title": "Top 20 Locais Mais Clicados (7 dias)",
-      "description": "Pinos específicos mais abertos no painel de detalhes.",
-      "gridPos": { "x": 0, "y": 13, "w": 14, "h": 9 },
+      "description": "Pinos específicos mais abertos no painel de detalhes na última semana.",
+      "gridPos": { "x": 0, "y": 35, "w": 14, "h": 9 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "targets": [
         {
@@ -111,11 +275,11 @@
       ]
     },
     {
-      "id": 8,
+      "id": 18,
       "type": "table",
       "title": "Últimas Contribuições da Comunidade",
       "description": "Fotos, vídeos e novos pinos enviados pelos usuários.",
-      "gridPos": { "x": 14, "y": 13, "w": 10, "h": 9 },
+      "gridPos": { "x": 14, "y": 35, "w": 10, "h": 9 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
       "targets": [
         {
