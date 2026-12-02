@@ -22,6 +22,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import React, { useEffect, useMemo, useState } from "react";
 import { AuthModal } from "@/components/auth/AuthModal";
+import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { ChallengesTab } from "@/components/progress/ChallengesTab";
 import { Checklist100Tab } from "@/components/progress/Checklist100Tab";
@@ -411,13 +412,13 @@ export function ProgressHubClient({
   };
 
   return (
-    <div className="min-h-screen bg-[#0d0a1a] text-white">
+    <div className="flex h-[100dvh] flex-col overflow-y-auto bg-[#0d0a1a] text-white">
       <GtaTopBar
         activeTab="progress"
         onOpenAuthModal={() => setAuthModalOpen(true)}
       />
 
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:px-6 lg:py-8">
         {/* Shared Progress Banner */}
         {shareSlugParam && sharedProgress && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-400/35 bg-sky-500/15 px-4 py-3">
@@ -772,6 +773,8 @@ export function ProgressHubClient({
           />
         )}
       </main>
+
+      <GtaFooter />
 
       <AuthModal
         open={authModalOpen}

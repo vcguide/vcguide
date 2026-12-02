@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AdminEntityEditorModal,
   type AdminEditorTarget,
@@ -96,6 +96,7 @@ export function OutfitsClient({
   const [sort, setSort] = useState<"popular" | "recent">("popular");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(24);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [builderOpen, setBuilderOpen] = useState(false);
   const [adminEditTarget, setAdminEditTarget] =
@@ -353,6 +354,7 @@ export function OutfitsClient({
 
   return (
     <div
+      ref={scrollContainerRef}
       className="flex h-[100dvh] flex-col overflow-y-auto text-white"
       style={{
         backgroundImage:
@@ -822,9 +824,10 @@ export function OutfitsClient({
                 pageSizeOptions={[12, 24, 48]}
                 onPageChange={(nextPage) => {
                   setPage(nextPage);
-                  if (typeof window !== "undefined") {
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }
+                  scrollContainerRef.current?.scrollTo({
+                    top: 0,
+                    behavior: "smooth",
+                  });
                 }}
                 onPageSizeChange={(nextSize) => {
                   setPageSize(nextSize);
