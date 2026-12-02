@@ -18,6 +18,21 @@ import { parseOrThrow } from "../helpers/parseOrThrow.js";
 import { resolveRequestLang } from "../helpers/resolveRequestLang.js";
 
 const CharacterCodeSchema = z.enum(["lucia", "jason", "unisex"]);
+const CHARACTER_CODE_SET = new Set<string>(["lucia", "jason", "unisex"]);
+const STYLE_TOKEN_REGEX = /^[a-z0-9_-]{1,40}$/;
+
+function splitCommaTokens(raw?: string): string[] {
+  if (!raw) return [];
+  return Array.from(
+    new Set(
+      raw
+        .split(",")
+        .map((t) => t.trim().toLowerCase())
+        .filter(Boolean)
+    )
+  ).sort();
+}
+
 const SlotCodeSchema = z.enum([
   "head",
   "eyewear",
@@ -50,8 +65,37 @@ export const ApprovedStoreItemsQuerySchema = z.object({
 });
 
 export const OutfitsQuerySchema = z.object({
-  character: CharacterCodeSchema.optional(),
-  style: z.string().trim().max(40).optional(),
+  character: z
+    .string()
+    .trim()
+    .max(64)
+    .refine(
+      (val) => {
+        const tokens = splitCommaTokens(val);
+        return (
+          tokens.length === 0 ||
+          tokens.every((token) => CHARACTER_CODE_SET.has(token))
+        );
+      },
+      { message: "Invalid character filter value." }
+    )
+    .optional(),
+  style: z
+    .string()
+    .trim()
+    .max(240)
+    .refine(
+      (val) => {
+        const tokens = splitCommaTokens(val);
+        return (
+          tokens.length === 0 ||
+          (tokens.length <= 15 &&
+            tokens.every((token) => STYLE_TOKEN_REGEX.test(token)))
+        );
+      },
+      { message: "Invalid style filter value." }
+    )
+    .optional(),
   q: z.string().trim().max(120).optional(),
   sort: z.enum(["popular", "recent"]).optional(),
   page: z.coerce.number().int().min(1).max(1000).optional(),
@@ -271,9 +315,14 @@ export class FashionController {
       24,
       maxPageSize
     );
+    const characterCodes = splitCommaTokens(query.character) as CharacterCode[];
+    const styleTags = splitCommaTokens(query.style);
     const result = await this.fashionService.listOutfits({
-      characterCode: query.character,
-      styleTag: query.style,
+      characterCode:
+        characterCodes.length === 1 ? characterCodes[0] : undefined,
+      characterCodes: characterCodes.length > 0 ? characterCodes : undefined,
+      styleTag: styleTags.length === 1 ? styleTags[0] : undefined,
+      styleTags: styleTags.length > 0 ? styleTags : undefined,
       q: query.q,
       sort: query.sort ?? "popular",
       limit,

@@ -27,10 +27,12 @@ import {
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { PaginationBar } from "@/components/common/PaginationBar";
+import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
 import { OutfitBuilderModal } from "@/components/fashion/OutfitBuilderModal";
 import { OutfitDetailModal } from "@/components/fashion/OutfitDetailModal";
 import { StoresDirectoryPanel } from "@/components/fashion/StoresDirectoryPanel";
 import { useTranslation } from "@/context/TranslationContext";
+import { useUrlParamsHydration } from "@/hooks/useUrlParamsHydration";
 import { fashionApi } from "@/services/api/clients";
 import { ErrorMapper } from "@/services/errors/ErrorMapper";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -51,6 +53,17 @@ import {
   canAdminEditClient,
   canAutoApproveClient,
 } from "@/utils/staffPermissions";
+import {
+  parseBoolFilterParam,
+  parseMultiFilterParam,
+  parsePositiveIntParam,
+  parseSingleFilterParam,
+  serializeListParam,
+  syncUrlSearchParams,
+  toggleMultiFilterValue,
+} from "@/utils/urlFilters";
+
+const CHARACTER_CODES_SET = new Set<string>(["lucia", "jason", "unisex"]);
 
 interface OutfitsClientProps {
   initialMeta: FashionMetaDto;
@@ -59,6 +72,13 @@ interface OutfitsClientProps {
   initialTotalCount?: number;
   initialStyleTags?: string[];
   initialStoreLocations?: FashionStoreLocationDto[];
+  initialCharacters?: FashionCharacterCode[];
+  initialStyles?: string[];
+  basePath?: string;
+  seoHeading?: {
+    title: string;
+    subtitle: string;
+  };
 }
 
 export function OutfitsClient({
@@ -68,6 +88,10 @@ export function OutfitsClient({
   initialTotalCount,
   initialStyleTags = [],
   initialStoreLocations = [],
+  initialCharacters = [],
+  initialStyles = [],
+  basePath = "/outfits",
+  seoHeading,
 }: OutfitsClientProps) {
   const { language, t } = useTranslation();
   const router = useRouter();
@@ -90,13 +114,16 @@ export function OutfitsClient({
 
   const [viewMode, setViewMode] = useState<"outfits" | "stores">("outfits");
   const [query, setQuery] = useState("");
-  const [character, setCharacter] = useState<"all" | FashionCharacterCode>("all");
-  const [styleFilter, setStyleFilter] = useState<string>("all");
+  const [selectedCharacters, setSelectedCharacters] = useState<
+    FashionCharacterCode[]
+  >(initialCharacters);
+  const [selectedStyles, setSelectedStyles] = useState<string[]>(initialStyles);
   const [onlyWithNotes, setOnlyWithNotes] = useState(false);
   const [sort, setSort] = useState<"popular" | "recent">("popular");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(24);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const hasUserInteractedRef = useRef(false);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [builderOpen, setBuilderOpen] = useState(false);
   const [adminEditTarget, setAdminEditTarget] =
@@ -107,30 +134,125 @@ export function OutfitsClient({
     text: string;
   } | null>(null);
 
+  useUrlParamsHydration((params) => {
+    const outfitParam = params.get("outfit")?.trim();
+    if (outfitParam) setSelectedSlug(outfitParam);
+
+    const tabParam = parseSingleFilterParam(
+      params,
+      ["aba", "tab"],
+      new Set(["outfits", "stores"])
+    );
+    if (tabParam === "stores" || tabParam === "outfits") {
+      setViewMode(tabParam);
+    }
+
+    const charsFromUrl = parseMultiFilterParam(
+      params,
+      ["personagem", "character"],
+      CHARACTER_CODES_SET
+    ) as FashionCharacterCode[];
+    if (params.has("personagem") || params.has("character")) {
+      setSelectedCharacters(charsFromUrl);
+    }
+
+    const stylesFromUrl = parseMultiFilterParam(params, ["estilo", "style"]);
+    if (params.has("estilo") || params.has("style")) {
+      setSelectedStyles(stylesFromUrl);
+    }
+
+    const qParam = params.get("q");
+    if (qParam !== null) {
+      setQuery(qParam);
+    }
+
+    const sortParam = parseSingleFilterParam(
+      params,
+      ["ordem", "sort"],
+      new Set(["popular", "recent"])
+    );
+    if (sortParam === "recent" || sortParam === "popular") {
+      setSort(sortParam);
+    }
+
+    if (params.has("notas") || params.has("notes")) {
+      setOnlyWithNotes(parseBoolFilterParam(params, ["notas", "notes"]));
+    }
+
+    const pageParam = parsePositiveIntParam(params, ["pagina", "page"], 1);
+    if (pageParam > 1 || params.has("pagina") || params.has("page")) {
+      setPage(pageParam);
+    }
+  });
+
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const outfitParam = params.get("outfit")?.trim();
-    const tabParam = params.get("tab")?.trim();
-    if (!outfitParam && tabParam !== "stores") return;
-    const timer = window.setTimeout(() => {
-      if (outfitParam) setSelectedSlug(outfitParam);
-      if (tabParam === "stores") setViewMode("stores");
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, []);
+    if (hasUserInteractedRef.current) {
+      syncUrlSearchParams(
+        {
+          personagem: serializeListParam(selectedCharacters),
+          character: null,
+          estilo: serializeListParam(selectedStyles),
+          style: null,
+          q: query.trim() || null,
+          ordem: sort !== "popular" ? sort : null,
+          sort: null,
+          aba: viewMode !== "outfits" ? viewMode : null,
+          tab: null,
+          notas: onlyWithNotes ? "1" : null,
+          notes: null,
+          pagina: page > 1 ? String(page) : null,
+          page: null,
+        },
+        { basePathname: basePath }
+      );
+    }
+
+    const parts: string[] = [];
+    if (selectedCharacters.length > 0) {
+      parts.push(
+        selectedCharacters.map((c) => c.toUpperCase()).join(" + ")
+      );
+    }
+    if (selectedStyles.length > 0) {
+      parts.push(selectedStyles.map((s) => s.toUpperCase()).join(", "));
+    }
+    if (query.trim()) {
+      parts.push(`"${query.trim()}"`);
+    }
+    if (hasUserInteractedRef.current) {
+      document.title =
+        parts.length > 0
+          ? `Outfits ${parts.join(" • ")} — GTA 6 | VC Guide`
+          : "Outfits & Lojas de Roupas em Leonida — GTA 6 | VC Guide";
+    }
+  }, [
+    selectedCharacters,
+    selectedStyles,
+    query,
+    onlyWithNotes,
+    sort,
+    viewMode,
+    page,
+    basePath,
+  ]);
 
   const fallbackDetailMap = useMemo(
     () => new Map(initialOutfits.map((o) => [o.slug, o])),
     [initialOutfits]
   );
 
+  const initialCharsKey = initialCharacters.slice().sort().join(",");
+  const initialStylesKey = initialStyles.slice().sort().join(",");
+  const currentCharsKey = selectedCharacters.slice().sort().join(",");
+  const currentStylesKey = selectedStyles.slice().sort().join(",");
+
   const baseTotalCount = initialTotalCount ?? initialOutfits.length;
   const isDefaultFirstPage =
     page === 1 &&
     pageSize === 24 &&
-    character === "all" &&
-    styleFilter === "all" &&
+    currentCharsKey === initialCharsKey &&
+    currentStylesKey === initialStylesKey &&
     !query.trim() &&
     sort === "popular";
 
@@ -139,8 +261,8 @@ export function OutfitsClient({
       "outfits-catalog",
       page,
       pageSize,
-      character,
-      styleFilter,
+      currentCharsKey,
+      currentStylesKey,
       query,
       sort,
     ],
@@ -149,8 +271,9 @@ export function OutfitsClient({
         return await fashionApi.listOutfits({
           page,
           limit: pageSize,
-          character: character === "all" ? undefined : character,
-          style: styleFilter === "all" ? undefined : styleFilter,
+          characters:
+            selectedCharacters.length > 0 ? selectedCharacters : undefined,
+          styles: selectedStyles.length > 0 ? selectedStyles : undefined,
           q: query.trim() || undefined,
           sort,
         });
@@ -158,8 +281,18 @@ export function OutfitsClient({
         const qNorm = query.trim().toLowerCase();
         const filteredFallback = (initialOutfits as OutfitSummaryDto[]).filter(
           (o) => {
-            if (character !== "all" && o.characterCode !== character) return false;
-            if (styleFilter !== "all" && o.styleTag !== styleFilter) return false;
+            if (
+              selectedCharacters.length > 0 &&
+              !selectedCharacters.includes(o.characterCode)
+            ) {
+              return false;
+            }
+            if (
+              selectedStyles.length > 0 &&
+              !selectedStyles.includes(o.styleTag)
+            ) {
+              return false;
+            }
             if (qNorm) {
               const hay = `${o.titlePt} ${o.titleEn ?? ""} ${o.descriptionPt ?? ""} ${o.styleTag}`.toLowerCase();
               if (!hay.includes(qNorm)) return false;
@@ -288,15 +421,18 @@ export function OutfitsClient({
 
   const hasActiveFilters =
     Boolean(query.trim()) ||
-    character !== "all" ||
-    styleFilter !== "all" ||
-    onlyWithNotes;
+    selectedCharacters.length > 0 ||
+    selectedStyles.length > 0 ||
+    onlyWithNotes ||
+    sort !== "popular";
 
   const handleClearFilters = () => {
+    hasUserInteractedRef.current = true;
     setQuery("");
-    setCharacter("all");
-    setStyleFilter("all");
+    setSelectedCharacters([]);
+    setSelectedStyles([]);
     setOnlyWithNotes(false);
+    setSort("popular");
     setPage(1);
   };
 
@@ -368,13 +504,15 @@ export function OutfitsClient({
           <div>
             <h1 className="font-gta flex items-center gap-2.5 text-2xl font-extrabold tracking-wider text-white uppercase md:text-3xl">
               <Shirt className="size-7 text-pink-400" />
-              {t("ui.fashion.page_title", "Outfits & Lojas de Leonida")}
+              {seoHeading?.title ??
+                t("ui.fashion.page_title", "Outfits & Lojas de Leonida")}
             </h1>
             <p className="mt-1 text-sm text-white/70">
-              {t(
-                "ui.fashion.page_subtitle",
-                "Lookbook visual para Lucia e Jason com preços exatos, peças por loja e rotas diretas no mapa."
-              )}
+              {seoHeading?.subtitle ??
+                t(
+                  "ui.fashion.page_subtitle",
+                  "Lookbook visual para Lucia e Jason com preços exatos, peças por loja e rotas diretas no mapa."
+                )}
             </p>
           </div>
 
@@ -382,7 +520,10 @@ export function OutfitsClient({
             <div className="flex rounded-lg border border-white/15 bg-black/40 p-1">
               <button
                 type="button"
-                onClick={() => setViewMode("outfits")}
+                onClick={() => {
+                  hasUserInteractedRef.current = true;
+                  setViewMode("outfits");
+                }}
                 className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-extrabold uppercase transition ${
                   viewMode === "outfits"
                     ? "bg-white text-[#141026]"
@@ -394,7 +535,10 @@ export function OutfitsClient({
               </button>
               <button
                 type="button"
-                onClick={() => setViewMode("stores")}
+                onClick={() => {
+                  hasUserInteractedRef.current = true;
+                  setViewMode("stores");
+                }}
                 className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-extrabold uppercase transition ${
                   viewMode === "stores"
                     ? "bg-sky-400 text-[#141026]"
@@ -455,6 +599,7 @@ export function OutfitsClient({
                     type="text"
                     value={query}
                     onChange={(e) => {
+                      hasUserInteractedRef.current = true;
                       setQuery(e.target.value);
                       setPage(1);
                     }}
@@ -467,30 +612,52 @@ export function OutfitsClient({
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
-                  {(["all", "lucia", "jason", "unisex"] as const).map((code) => (
-                    <button
-                      key={code}
-                      type="button"
-                      onClick={() => {
-                        setCharacter(code);
-                        setPage(1);
-                      }}
-                      className={`cursor-pointer rounded px-3 py-1.5 text-xs font-bold uppercase transition ${
-                        character === code
-                          ? "bg-pink-500 text-white"
-                          : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
-                      }`}
-                    >
-                      {code === "all"
-                        ? t("ui.fashion.all_characters", "Todos")
-                        : code}
-                    </button>
-                  ))}
+                  <button
+                    type="button"
+                    aria-pressed={selectedCharacters.length === 0}
+                    onClick={() => {
+                      hasUserInteractedRef.current = true;
+                      setSelectedCharacters([]);
+                      setPage(1);
+                    }}
+                    className={`cursor-pointer rounded px-3 py-1.5 text-xs font-bold uppercase transition ${
+                      selectedCharacters.length === 0
+                        ? "bg-pink-500 text-white"
+                        : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
+                    }`}
+                  >
+                    {t("ui.fashion.all_characters", "Todos")}
+                  </button>
+                  {(["lucia", "jason", "unisex"] as const).map((code) => {
+                    const active = selectedCharacters.includes(code);
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          hasUserInteractedRef.current = true;
+                          setSelectedCharacters((prev) =>
+                            toggleMultiFilterValue(prev, code)
+                          );
+                          setPage(1);
+                        }}
+                        className={`cursor-pointer rounded px-3 py-1.5 text-xs font-bold uppercase transition ${
+                          active
+                            ? "bg-pink-500 text-white ring-1 ring-pink-300/60"
+                            : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
+                        }`}
+                      >
+                        {code}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <select
                   value={sort}
                   onChange={(e) => {
+                    hasUserInteractedRef.current = true;
                     setSort(e.target.value as "popular" | "recent");
                     setPage(1);
                   }}
@@ -511,42 +678,54 @@ export function OutfitsClient({
                   <>
                     <button
                       type="button"
+                      aria-pressed={selectedStyles.length === 0}
                       onClick={() => {
-                        setStyleFilter("all");
+                        hasUserInteractedRef.current = true;
+                        setSelectedStyles([]);
                         setPage(1);
                       }}
                       className={`cursor-pointer rounded px-2.5 py-0.5 text-[11px] font-semibold transition ${
-                        styleFilter === "all"
+                        selectedStyles.length === 0
                           ? "bg-white/20 text-white"
                           : "bg-white/5 text-white/60 hover:text-white"
                       }`}
                     >
                       {t("ui.fashion.all_styles", "Todos os estilos")}
                     </button>
-                    {availableStyles.map((tag) => (
-                      <button
-                        key={tag}
-                        type="button"
-                        onClick={() => {
-                          setStyleFilter(tag);
-                          setPage(1);
-                        }}
-                        className={`cursor-pointer rounded px-2.5 py-0.5 text-[11px] font-semibold uppercase transition ${
-                          styleFilter === tag
-                            ? "bg-pink-500/35 text-pink-200"
-                            : "bg-white/5 text-white/65 hover:text-white"
-                        }`}
-                      >
-                        {tag}
-                      </button>
-                    ))}
+                    {availableStyles.map((tag) => {
+                      const active = selectedStyles.includes(tag);
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => {
+                            hasUserInteractedRef.current = true;
+                            setSelectedStyles((prev) =>
+                              toggleMultiFilterValue(prev, tag)
+                            );
+                            setPage(1);
+                          }}
+                          className={`cursor-pointer rounded px-2.5 py-0.5 text-[11px] font-semibold uppercase transition ${
+                            active
+                              ? "bg-pink-500/35 text-pink-200 ring-1 ring-pink-400/50"
+                              : "bg-white/5 text-white/65 hover:text-white"
+                          }`}
+                        >
+                          {tag}
+                        </button>
+                      );
+                    })}
                   </>
                 )}
 
                 <button
                   type="button"
                   aria-pressed={onlyWithNotes}
-                  onClick={() => setOnlyWithNotes((prev) => !prev)}
+                  onClick={() => {
+                    hasUserInteractedRef.current = true;
+                    setOnlyWithNotes((prev) => !prev);
+                  }}
                   className={`inline-flex cursor-pointer items-center gap-1 rounded px-2.5 py-0.5 text-[11px] font-semibold transition ${
                     onlyWithNotes
                       ? "border border-amber-400/50 bg-amber-500/20 text-amber-200"
@@ -567,6 +746,8 @@ export function OutfitsClient({
                     {t("ui.common.clear_filters", "Limpar filtros")}
                   </button>
                 )}
+
+                <ShareFilterLinkButton className="ml-auto rounded px-2.5 py-0.5 text-[11px]" />
               </div>
             </div>
 
@@ -823,6 +1004,7 @@ export function OutfitsClient({
                 pageSize={pageSize}
                 pageSizeOptions={[12, 24, 48]}
                 onPageChange={(nextPage) => {
+                  hasUserInteractedRef.current = true;
                   setPage(nextPage);
                   scrollContainerRef.current?.scrollTo({
                     top: 0,
@@ -830,12 +1012,42 @@ export function OutfitsClient({
                   });
                 }}
                 onPageSizeChange={(nextSize) => {
+                  hasUserInteractedRef.current = true;
                   setPageSize(nextSize);
                   setPage(1);
                 }}
                 itemLabel="outfits"
               />
             </div>
+
+            <nav
+              aria-label="Explorar outfits por personagem e estilo"
+              className="mt-8 rounded-xl border border-white/10 bg-[#141026]/65 p-4"
+            >
+              <p className="font-gta mb-2.5 text-[11px] font-bold tracking-wider text-white/60 uppercase">
+                Explorar catálogos diretos por personagem &amp; estilo
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {initialMeta.characters.map((ch) => (
+                  <Link
+                    key={ch.code}
+                    href={`/outfits/personagem/${encodeURIComponent(ch.code)}`}
+                    className="rounded border border-pink-400/25 bg-pink-500/10 px-2.5 py-1 text-[11px] font-semibold text-pink-200 transition hover:border-pink-300/60 hover:bg-pink-500/20"
+                  >
+                    {ch.labelPt}
+                  </Link>
+                ))}
+                {availableStyles.map((tag) => (
+                  <Link
+                    key={tag}
+                    href={`/outfits/estilo/${encodeURIComponent(tag)}`}
+                    className="rounded border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold uppercase text-white/75 transition hover:border-white/40 hover:text-white"
+                  >
+                    {tag}
+                  </Link>
+                ))}
+              </div>
+            </nav>
           </>
         )}
       </main>

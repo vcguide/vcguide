@@ -14,10 +14,12 @@ import {
   RotateCcw,
   Search,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { PersonalNoteBox } from "@/components/common/PersonalNoteBox";
+import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
+import { useUrlParamsHydration } from "@/hooks/useUrlParamsHydration";
 import { useAuthStore } from "@/store/useAuthStore";
 import {
   buildNoteScopeKey,
@@ -25,6 +27,14 @@ import {
   usePersonalNotesStore,
 } from "@/store/usePersonalNotesStore";
 import type { CheatCodeDto } from "@/types/config";
+import {
+  parseBoolFilterParam,
+  parseMultiFilterParam,
+  parseSingleFilterParam,
+  serializeListParam,
+  syncUrlSearchParams,
+  toggleMultiFilterValue,
+} from "@/utils/urlFilters";
 
 interface CheatsClientProps {
   initialCheats: CheatCodeDto[];
@@ -119,21 +129,83 @@ function formatCopyText(raw: string, platform: PlatformTab): string {
   return `${prefix}${arrows}`;
 }
 
+const ALLOWED_CHEAT_CATEGORIES = new Set(
+  CATEGORIES.filter((c) => c.id !== "all").map((c) => c.id)
+);
+
 export function CheatsClient({ initialCheats }: CheatsClientProps) {
   const user = useAuthStore((s) => s.user);
   const notesByKey = usePersonalNotesStore((s) => s.notesByKey);
   const noteScope = getNoteScope(user?.id);
 
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [onlyWithNotes, setOnlyWithNotes] = useState(false);
   const [platform, setPlatform] = useState<PlatformTab>("ps5");
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const hasUserInteractedRef = useRef(false);
+
+  useUrlParamsHydration((params) => {
+    if (params.has("categoria") || params.has("category")) {
+      setSelectedCategories(
+        parseMultiFilterParam(
+          params,
+          ["categoria", "category"],
+          ALLOWED_CHEAT_CATEGORIES
+        )
+      );
+    }
+    const platParam = parseSingleFilterParam(
+      params,
+      ["plataforma", "platform"],
+      new Set(["ps5", "xbox"])
+    );
+    if (platParam === "ps5" || platParam === "xbox") {
+      setPlatform(platParam);
+    }
+    if (params.has("q")) {
+      setQuery(params.get("q") ?? "");
+    }
+    if (params.has("notas") || params.has("notes")) {
+      setOnlyWithNotes(parseBoolFilterParam(params, ["notas", "notes"]));
+    }
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!hasUserInteractedRef.current) return;
+
+    syncUrlSearchParams({
+      categoria: serializeListParam(selectedCategories),
+      category: null,
+      plataforma: platform !== "ps5" ? platform : null,
+      platform: null,
+      q: query.trim() || null,
+      notas: onlyWithNotes ? "1" : null,
+    });
+
+    const parts: string[] = [];
+    if (selectedCategories.length > 0) {
+      parts.push(selectedCategories.map((c) => c.toUpperCase()).join(", "));
+    }
+    if (platform !== "ps5") parts.push("Xbox");
+    if (query.trim()) parts.push(`"${query.trim()}"`);
+
+    document.title =
+      parts.length > 0
+        ? `Códigos ${parts.join(" • ")} — GTA 6 | VC Guide`
+        : "Códigos de Trapaça (Cheats) PS5 e Xbox Series X|S | VC Guide";
+  }, [selectedCategories, platform, query, onlyWithNotes]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return initialCheats.filter((item) => {
-      if (category !== "all" && item.category !== category) return false;
+      if (
+        selectedCategories.length > 0 &&
+        !selectedCategories.includes(item.category)
+      ) {
+        return false;
+      }
       if (
         onlyWithNotes &&
         !notesByKey[buildNoteScopeKey(noteScope, "cheat", item.slug)]
@@ -146,14 +218,22 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
       }
       return true;
     });
-  }, [initialCheats, category, onlyWithNotes, notesByKey, noteScope, query]);
+  }, [
+    initialCheats,
+    selectedCategories,
+    onlyWithNotes,
+    notesByKey,
+    noteScope,
+    query,
+  ]);
 
   const hasActiveFilters =
-    Boolean(query.trim()) || category !== "all" || onlyWithNotes;
+    Boolean(query.trim()) || selectedCategories.length > 0 || onlyWithNotes;
 
   const handleClearFilters = () => {
+    hasUserInteractedRef.current = true;
     setQuery("");
-    setCategory("all");
+    setSelectedCategories([]);
     setOnlyWithNotes(false);
   };
 
@@ -222,7 +302,10 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
           <div className="inline-flex rounded border border-white/15 bg-black/40 p-1">
             <button
               type="button"
-              onClick={() => setPlatform("ps5")}
+              onClick={() => {
+                hasUserInteractedRef.current = true;
+                setPlatform("ps5");
+              }}
               className={`font-gta cursor-pointer rounded px-4 py-1.5 text-xs font-extrabold tracking-wider uppercase transition ${
                 platform === "ps5"
                   ? "bg-white text-[#141026] shadow"
@@ -233,7 +316,10 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
             </button>
             <button
               type="button"
-              onClick={() => setPlatform("xbox")}
+              onClick={() => {
+                hasUserInteractedRef.current = true;
+                setPlatform("xbox");
+              }}
               className={`font-gta cursor-pointer rounded px-4 py-1.5 text-xs font-extrabold tracking-wider uppercase transition ${
                 platform === "xbox"
                   ? "bg-white text-[#141026] shadow"
@@ -249,7 +335,10 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
             <input
               type="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                hasUserInteractedRef.current = true;
+                setQuery(e.target.value);
+              }}
               placeholder="Buscar código ou efeito..."
               className="h-9 w-full rounded border border-white/15 bg-black/40 pr-3 pl-9 text-xs text-white placeholder:text-white/45 focus:border-sky-300 focus:outline-none"
             />
@@ -258,25 +347,44 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
 
         {/* Category Filter Pills */}
         <div className="mb-6 flex flex-wrap items-center gap-2">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setCategory(cat.id)}
-              className={`font-gta cursor-pointer rounded border px-3.5 py-1.5 text-xs font-bold tracking-wider uppercase transition ${
-                category === cat.id
-                  ? "border-white bg-white text-[#141026]"
-                  : "border-white/15 bg-white/5 text-white/75 hover:bg-white/10 hover:text-white"
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
+          {CATEGORIES.map((cat) => {
+            const active =
+              cat.id === "all"
+                ? selectedCategories.length === 0
+                : selectedCategories.includes(cat.id);
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  hasUserInteractedRef.current = true;
+                  if (cat.id === "all") {
+                    setSelectedCategories([]);
+                  } else {
+                    setSelectedCategories((prev) =>
+                      toggleMultiFilterValue(prev, cat.id)
+                    );
+                  }
+                }}
+                className={`font-gta cursor-pointer rounded border px-3.5 py-1.5 text-xs font-bold tracking-wider uppercase transition ${
+                  active
+                    ? "border-white bg-white text-[#141026]"
+                    : "border-white/15 bg-white/5 text-white/75 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
 
           <button
             type="button"
             aria-pressed={onlyWithNotes}
-            onClick={() => setOnlyWithNotes((prev) => !prev)}
+            onClick={() => {
+              hasUserInteractedRef.current = true;
+              setOnlyWithNotes((prev) => !prev);
+            }}
             className={`font-gta inline-flex cursor-pointer items-center gap-1.5 rounded border px-3.5 py-1.5 text-xs font-bold tracking-wider uppercase transition ${
               onlyWithNotes
                 ? "border-amber-400 bg-amber-500/20 text-amber-200"
@@ -297,6 +405,8 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
               Limpar filtros
             </button>
           )}
+
+          <ShareFilterLinkButton className="ml-auto rounded px-3 py-1.5 text-xs" />
         </div>
 
         {/* Cheats Grid with Real Directional Controller Icons */}

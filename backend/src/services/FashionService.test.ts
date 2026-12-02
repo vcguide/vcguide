@@ -200,4 +200,39 @@ describe("FashionService", () => {
       service.reviewStoreItem(999999, "rejected")
     ).rejects.toThrowError(NotFoundError);
   });
+
+  it("supports multi-character and multi-style outfit filters with stable cache keys", async () => {
+    const mapDeps = createInMemoryMapDeps();
+    const fashionRepo = createInMemoryFashionRepo(mapDeps.registry);
+    const service = new FashionService(
+      fashionRepo,
+      mapDeps.pinRepo,
+      mapDeps.registry,
+      mapDeps.cache
+    );
+
+    const multiChar = await service.listOutfits({
+      characterCodes: ["jason", "lucia"],
+      limit: 50,
+      offset: 0,
+    });
+    expect(multiChar.items.length).toBeGreaterThan(0);
+    expect(
+      multiChar.items.every(
+        (o) => o.characterCode === "jason" || o.characterCode === "lucia"
+      )
+    ).toBe(true);
+
+    const multiStyle = await service.listOutfits({
+      styleTags: ["beachwear", "luxury"],
+      limit: 50,
+      offset: 0,
+    });
+    expect(multiStyle.items.length).toBeGreaterThan(0);
+    expect(
+      multiStyle.items.every(
+        (o) => o.styleTag === "beachwear" || o.styleTag === "luxury"
+      )
+    ).toBe(true);
+  });
 });

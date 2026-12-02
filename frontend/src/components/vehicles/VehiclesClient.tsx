@@ -21,17 +21,20 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AdminEntityEditorModal,
   type AdminEditorTarget,
 } from "@/components/admin/AdminEntityEditorModal";
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
+import { PaginationBar } from "@/components/common/PaginationBar";
+import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
 import { VehicleDetailModal } from "@/components/vehicles/VehicleDetailModal";
 import { VehicleLocationsDirectoryPanel } from "@/components/vehicles/VehicleLocationsDirectoryPanel";
 import { VehicleSubmitModal } from "@/components/vehicles/VehicleSubmitModal";
 import { useTranslation } from "@/context/TranslationContext";
+import { useUrlParamsHydration } from "@/hooks/useUrlParamsHydration";
 import { telemetry } from "@/services/analytics/TelemetryClient";
 import { vehicleApi } from "@/services/api/clients";
 import { ErrorMapper } from "@/services/errors/ErrorMapper";
@@ -50,17 +53,35 @@ import {
   canAdminEditClient,
   canAutoApproveClient,
 } from "@/utils/staffPermissions";
+import {
+  parseBoolFilterParam,
+  parseMultiFilterParam,
+  parsePositiveIntParam,
+  parseSingleFilterParam,
+  serializeListParam,
+  syncUrlSearchParams,
+  toggleMultiFilterValue,
+} from "@/utils/urlFilters";
 
 interface VehiclesClientProps {
   initialMeta: VehiclesMetaDto;
   initialVehicles: VehicleDto[];
   initialMapLocations?: VehicleMapLocationDto[];
+  initialClasses?: string[];
+  basePath?: string;
+  seoHeading?: {
+    title: string;
+    subtitle: string;
+  };
 }
 
 export function VehiclesClient({
   initialMeta,
   initialVehicles,
   initialMapLocations = [],
+  initialClasses = [],
+  basePath = "/veiculos",
+  seoHeading,
 }: VehiclesClientProps) {
   const { language, t } = useTranslation();
   const router = useRouter();
@@ -83,12 +104,17 @@ export function VehiclesClient({
 
   const [viewMode, setViewMode] = useState<"vehicles" | "locations">("vehicles");
   const [query, setQuery] = useState("");
-  const [selectedClass, setSelectedClass] = useState<string>("all");
+  const [selectedClasses, setSelectedClasses] =
+    useState<string[]>(initialClasses);
   const [onlyWaink, setOnlyWaink] = useState(false);
   const [onlyKeyCloner, setOnlyKeyCloner] = useState(false);
   const [onlyOwned, setOnlyOwned] = useState(false);
   const [onlyWithNotes, setOnlyWithNotes] = useState(false);
   const [sort, setSort] = useState<"popular" | "speed" | "az">("popular");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(24);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const hasUserInteractedRef = useRef(false);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [submitOpen, setSubmitOpen] = useState(false);
@@ -100,18 +126,103 @@ export function VehiclesClient({
     text: string;
   } | null>(null);
 
+  const allowedClassSet = useMemo(
+    () => new Set(initialMeta.classes.map((c) => c.code)),
+    [initialMeta.classes]
+  );
+
+  useUrlParamsHydration((params) => {
+    const vehicleParam = params.get("vehicle")?.trim();
+    if (vehicleParam) setSelectedSlug(vehicleParam);
+
+    const tabParam = parseSingleFilterParam(
+      params,
+      ["aba", "tab"],
+      new Set(["vehicles", "locations"])
+    );
+    if (tabParam === "locations" || tabParam === "vehicles") {
+      setViewMode(tabParam);
+    }
+
+    if (params.has("classe") || params.has("class")) {
+      setSelectedClasses(
+        parseMultiFilterParam(params, ["classe", "class"], allowedClassSet)
+      );
+    }
+    if (params.has("q")) setQuery(params.get("q") ?? "");
+    if (params.has("waink")) setOnlyWaink(parseBoolFilterParam(params, ["waink"]));
+    if (params.has("cloner")) {
+      setOnlyKeyCloner(parseBoolFilterParam(params, ["cloner"]));
+    }
+    if (params.has("garagem") || params.has("garage")) {
+      setOnlyOwned(parseBoolFilterParam(params, ["garagem", "garage"]));
+    }
+    if (params.has("notas") || params.has("notes")) {
+      setOnlyWithNotes(parseBoolFilterParam(params, ["notas", "notes"]));
+    }
+
+    const sortParam = parseSingleFilterParam(
+      params,
+      ["ordem", "sort"],
+      new Set(["popular", "speed", "az"])
+    );
+    if (sortParam === "popular" || sortParam === "speed" || sortParam === "az") {
+      setSort(sortParam);
+    }
+
+    const pageParam = parsePositiveIntParam(params, ["pagina", "page"], 1);
+    if (pageParam > 1 || params.has("pagina") || params.has("page")) {
+      setPage(pageParam);
+    }
+  });
+
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const vehicleParam = params.get("vehicle")?.trim();
-    const tabParam = params.get("tab")?.trim();
-    if (!vehicleParam && tabParam !== "locations") return;
-    const timer = window.setTimeout(() => {
-      if (vehicleParam) setSelectedSlug(vehicleParam);
-      if (tabParam === "locations") setViewMode("locations");
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, []);
+    if (!hasUserInteractedRef.current) return;
+
+    syncUrlSearchParams(
+      {
+        classe: serializeListParam(selectedClasses),
+        class: null,
+        q: query.trim() || null,
+        waink: onlyWaink ? "1" : null,
+        cloner: onlyKeyCloner ? "1" : null,
+        garagem: onlyOwned ? "1" : null,
+        notas: onlyWithNotes ? "1" : null,
+        ordem: sort !== "popular" ? sort : null,
+        sort: null,
+        aba: viewMode !== "vehicles" ? viewMode : null,
+        tab: null,
+        pagina: page > 1 ? String(page) : null,
+        page: null,
+      },
+      { basePathname: basePath }
+    );
+
+    const parts: string[] = [];
+    if (selectedClasses.length > 0) {
+      parts.push(selectedClasses.map((c) => c.toUpperCase()).join(", "));
+    }
+    if (onlyWaink) parts.push("WAiNK");
+    if (onlyKeyCloner) parts.push("Key Cloner");
+    if (query.trim()) parts.push(`"${query.trim()}"`);
+
+    document.title =
+      parts.length > 0
+        ? `Veículos ${parts.join(" • ")} — GTA 6 | VC Guide`
+        : "Veículos, Spawns & Garagem em Leonida — GTA 6 | VC Guide";
+  }, [
+    selectedClasses,
+    query,
+    onlyWaink,
+    onlyKeyCloner,
+    onlyOwned,
+    onlyWithNotes,
+    sort,
+    viewMode,
+    page,
+    basePath,
+  ]);
 
   const { data: vehiclesData } = useQuery({
     queryKey: ["vehicles-catalog"],
@@ -177,7 +288,10 @@ export function VehiclesClient({
   const filteredVehicles = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = vehicles.filter((v) => {
-      if (selectedClass !== "all" && v.vehicleClass !== selectedClass) {
+      if (
+        selectedClasses.length > 0 &&
+        !selectedClasses.includes(v.vehicleClass)
+      ) {
         return false;
       }
       if (onlyWaink && !v.wainkCompatible) return false;
@@ -213,7 +327,7 @@ export function VehiclesClient({
     });
   }, [
     vehicles,
-    selectedClass,
+    selectedClasses,
     onlyWaink,
     onlyKeyCloner,
     onlyOwned,
@@ -225,21 +339,39 @@ export function VehiclesClient({
     sort,
   ]);
 
+  const totalVehiclePages = Math.max(
+    1,
+    Math.ceil(filteredVehicles.length / pageSize)
+  );
+  const safeVehiclePage = Math.min(page, totalVehiclePages);
+  const pagedVehicles = useMemo(
+    () =>
+      filteredVehicles.slice(
+        (safeVehiclePage - 1) * pageSize,
+        safeVehiclePage * pageSize
+      ),
+    [filteredVehicles, safeVehiclePage, pageSize]
+  );
+
   const hasActiveFilters =
     Boolean(query.trim()) ||
-    selectedClass !== "all" ||
+    selectedClasses.length > 0 ||
     onlyWaink ||
     onlyKeyCloner ||
     onlyOwned ||
-    onlyWithNotes;
+    onlyWithNotes ||
+    sort !== "popular";
 
   const handleClearFilters = () => {
+    hasUserInteractedRef.current = true;
     setQuery("");
-    setSelectedClass("all");
+    setSelectedClasses([]);
     setOnlyWaink(false);
     setOnlyKeyCloner(false);
     setOnlyOwned(false);
     setOnlyWithNotes(false);
+    setSort("popular");
+    setPage(1);
   };
 
   const classMeta = (code: string) =>
@@ -300,6 +432,7 @@ export function VehiclesClient({
 
   return (
     <div
+      ref={scrollContainerRef}
       className="flex h-[100dvh] flex-col overflow-y-auto text-white"
       style={{
         backgroundImage:
@@ -313,13 +446,15 @@ export function VehiclesClient({
           <div>
             <h1 className="font-gta flex items-center gap-2.5 text-2xl font-extrabold tracking-wider text-white uppercase md:text-3xl">
               <Car className="size-7 text-amber-400" />
-              {t("ui.vehicles.catalog_title", "Veículos & Garagem de Leonida")}
+              {seoHeading?.title ??
+                t("ui.vehicles.catalog_title", "Veículos & Garagem de Leonida")}
             </h1>
             <p className="mt-1 text-sm text-white/70">
-              {t(
-                "ui.vehicles.page_subtitle",
-                "Showroom visual com especificações, spawns no mapa, compatibilidade WAiNK / Key Cloner e sua garagem sincronizada."
-              )}
+              {seoHeading?.subtitle ??
+                t(
+                  "ui.vehicles.page_subtitle",
+                  "Showroom visual com especificações, spawns no mapa, compatibilidade WAiNK / Key Cloner e sua garagem sincronizada."
+                )}
             </p>
           </div>
 
@@ -327,7 +462,10 @@ export function VehiclesClient({
             <div className="flex rounded-lg border border-white/15 bg-black/40 p-1">
               <button
                 type="button"
-                onClick={() => setViewMode("vehicles")}
+                onClick={() => {
+                  hasUserInteractedRef.current = true;
+                  setViewMode("vehicles");
+                }}
                 className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-extrabold uppercase transition ${
                   viewMode === "vehicles"
                     ? "bg-white text-[#141026]"
@@ -339,7 +477,10 @@ export function VehiclesClient({
               </button>
               <button
                 type="button"
-                onClick={() => setViewMode("locations")}
+                onClick={() => {
+                  hasUserInteractedRef.current = true;
+                  setViewMode("locations");
+                }}
                 className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-extrabold uppercase transition ${
                   viewMode === "locations"
                     ? "bg-amber-400 text-[#141026]"
@@ -410,7 +551,11 @@ export function VehiclesClient({
                   <input
                     type="text"
                     value={query}
-                    onChange={(e) => setQuery(e.target.value)}
+                    onChange={(e) => {
+                      hasUserInteractedRef.current = true;
+                      setQuery(e.target.value);
+                      setPage(1);
+                    }}
                     placeholder={t(
                       "ui.vehicles.search_placeholder",
                       "Buscar fabricante, modelo ou classe..."
@@ -421,9 +566,11 @@ export function VehiclesClient({
 
                 <select
                   value={sort}
-                  onChange={(e) =>
-                    setSort(e.target.value as "popular" | "speed" | "az")
-                  }
+                  onChange={(e) => {
+                    hasUserInteractedRef.current = true;
+                    setSort(e.target.value as "popular" | "speed" | "az");
+                    setPage(1);
+                  }}
                   aria-label={t("ui.vehicles.sort_label", "Ordenar veículos")}
                   className="h-9 rounded border border-white/15 bg-black/50 px-3 text-xs text-white focus:border-amber-400 focus:outline-none"
                 >
@@ -441,7 +588,11 @@ export function VehiclesClient({
                 <button
                   type="button"
                   aria-pressed={onlyWaink}
-                  onClick={() => setOnlyWaink((v) => !v)}
+                  onClick={() => {
+                    hasUserInteractedRef.current = true;
+                    setOnlyWaink((v) => !v);
+                    setPage(1);
+                  }}
                   className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-bold transition ${
                     onlyWaink
                       ? "border-sky-400 bg-sky-500/25 text-sky-200"
@@ -455,7 +606,11 @@ export function VehiclesClient({
                 <button
                   type="button"
                   aria-pressed={onlyKeyCloner}
-                  onClick={() => setOnlyKeyCloner((v) => !v)}
+                  onClick={() => {
+                    hasUserInteractedRef.current = true;
+                    setOnlyKeyCloner((v) => !v);
+                    setPage(1);
+                  }}
                   className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-bold transition ${
                     onlyKeyCloner
                       ? "border-amber-400 bg-amber-500/25 text-amber-200"
@@ -470,7 +625,11 @@ export function VehiclesClient({
                   <button
                     type="button"
                     aria-pressed={onlyOwned}
-                    onClick={() => setOnlyOwned((v) => !v)}
+                    onClick={() => {
+                      hasUserInteractedRef.current = true;
+                      setOnlyOwned((v) => !v);
+                      setPage(1);
+                    }}
                     className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-bold transition ${
                       onlyOwned
                         ? "border-emerald-400 bg-emerald-500/25 text-emerald-200"
@@ -485,7 +644,11 @@ export function VehiclesClient({
                 <button
                   type="button"
                   aria-pressed={onlyWithNotes}
-                  onClick={() => setOnlyWithNotes((v) => !v)}
+                  onClick={() => {
+                    hasUserInteractedRef.current = true;
+                    setOnlyWithNotes((v) => !v);
+                    setPage(1);
+                  }}
                   className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-bold transition ${
                     onlyWithNotes
                       ? "border-amber-400 bg-amber-500/20 text-amber-200"
@@ -506,34 +669,51 @@ export function VehiclesClient({
                     {t("ui.common.clear_filters", "Limpar filtros")}
                   </button>
                 )}
+
+                <ShareFilterLinkButton className="ml-auto" />
               </div>
 
               <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setSelectedClass("all")}
+                  aria-pressed={selectedClasses.length === 0}
+                  onClick={() => {
+                    hasUserInteractedRef.current = true;
+                    setSelectedClasses([]);
+                    setPage(1);
+                  }}
                   className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold uppercase transition ${
-                    selectedClass === "all"
+                    selectedClasses.length === 0
                       ? "bg-amber-400 text-[#141026]"
                       : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
                   }`}
                 >
                   {t("ui.fashion.all_characters", "Todos")}
                 </button>
-                {initialMeta.classes.map((cls) => (
-                  <button
-                    key={cls.code}
-                    type="button"
-                    onClick={() => setSelectedClass(cls.code)}
-                    className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold uppercase transition ${
-                      selectedClass === cls.code
-                        ? "bg-white text-[#141026]"
-                        : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
-                    }`}
-                  >
-                    {language === "en-US" ? cls.labelEn : cls.labelPt}
-                  </button>
-                ))}
+                {initialMeta.classes.map((cls) => {
+                  const active = selectedClasses.includes(cls.code);
+                  return (
+                    <button
+                      key={cls.code}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        hasUserInteractedRef.current = true;
+                        setSelectedClasses((prev) =>
+                          toggleMultiFilterValue(prev, cls.code)
+                        );
+                        setPage(1);
+                      }}
+                      className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold uppercase transition ${
+                        active
+                          ? "bg-white text-[#141026] ring-1 ring-amber-300/60"
+                          : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
+                      }`}
+                    >
+                      {language === "en-US" ? cls.labelEn : cls.labelPt}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -559,7 +739,7 @@ export function VehiclesClient({
               </div>
             ) : (
               <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {filteredVehicles.map((vehicle) => {
+                {pagedVehicles.map((vehicle) => {
                   const fullName = `${vehicle.manufacturer} ${vehicle.modelName}`;
                   const cls = classMeta(vehicle.vehicleClass);
                   const method = methodMeta(vehicle.acquisitionMethod);
@@ -828,6 +1008,52 @@ export function VehiclesClient({
                 })}
               </div>
             )}
+
+            {filteredVehicles.length > pageSize && (
+              <div className="mt-6">
+                <PaginationBar
+                  currentPage={safeVehiclePage}
+                  totalPages={totalVehiclePages}
+                  totalItems={filteredVehicles.length}
+                  pageSize={pageSize}
+                  pageSizeOptions={[12, 24, 48]}
+                  onPageChange={(nextPage) => {
+                    hasUserInteractedRef.current = true;
+                    setPage(nextPage);
+                    scrollContainerRef.current?.scrollTo({
+                      top: 0,
+                      behavior: "smooth",
+                    });
+                  }}
+                  onPageSizeChange={(nextSize) => {
+                    hasUserInteractedRef.current = true;
+                    setPageSize(nextSize);
+                    setPage(1);
+                  }}
+                  itemLabel="veículos"
+                />
+              </div>
+            )}
+
+            <nav
+              aria-label="Explorar veículos por classe"
+              className="mt-8 rounded-xl border border-white/10 bg-[#141026]/65 p-4"
+            >
+              <p className="font-gta mb-2.5 text-[11px] font-bold tracking-wider text-white/60 uppercase">
+                Explorar garagem &amp; veículos por classe
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {initialMeta.classes.map((cls) => (
+                  <Link
+                    key={cls.code}
+                    href={`/veiculos/classe/${encodeURIComponent(cls.code)}`}
+                    className="rounded border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold uppercase text-white/75 transition hover:border-amber-300/60 hover:text-amber-200"
+                  >
+                    {language === "en-US" ? cls.labelEn : cls.labelPt}
+                  </Link>
+                ))}
+              </div>
+            </nav>
           </>
         )}
       </main>

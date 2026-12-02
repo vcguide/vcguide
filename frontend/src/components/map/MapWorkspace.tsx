@@ -38,6 +38,12 @@ import { authApi, checklistApi, mapApi } from "@/services/api/clients";
 import { ErrorMapper } from "@/services/errors/ErrorMapper";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useMapStore } from "@/store/useMapStore";
+import {
+  parseBoolFilterParam,
+  parseMultiFilterParam,
+  parseSingleFilterParam,
+  syncUrlSearchParams,
+} from "@/utils/urlFilters";
 import type {
   AppConfigDto,
   CategoryConfigItemDto,
@@ -105,7 +111,11 @@ export function MapWorkspace({
     (s) => s.setSelectedNeighborhoodSlug
   );
   const searchQuery = useMapStore((s) => s.searchQuery);
+  const setSearchQuery = useMapStore((s) => s.setSearchQuery);
   const debouncedSearchQuery = useDebouncedValue(searchQuery, 150);
+  const setPinFilterMode = useMapStore((s) => s.setPinFilterMode);
+  const setHideFound = useMapStore((s) => s.setHideFound);
+  const setOnlyVideos = useMapStore((s) => s.setOnlyVideos);
   const selectedPinSlug = useMapStore((s) => s.selectedPinSlug);
   const setSelectedPinSlug = useMapStore((s) => s.setSelectedPinSlug);
   const activeBasemap = useMapStore((s) => s.activeBasemap);
@@ -263,6 +273,11 @@ export function MapWorkspace({
     () => categories.map((c) => c.slug),
     [categories]
   );
+  const allCategorySlugSet = useMemo(
+    () => new Set(allCategorySlugs),
+    [allCategorySlugs]
+  );
+  const initialMapUrlSnapshotRef = useRef<string | null>(null);
 
   useEffect(() => {
     ensureCategoryDefaults(categories);
@@ -313,16 +328,42 @@ export function MapWorkspace({
       }, 0);
     }
 
-    const catsParam = params.get("c");
-    if (catsParam) {
-      const requested = catsParam
-        .split(".")
-        .map((s) => s.trim())
-        .filter((s) => allCategorySlugs.includes(s));
+    if (params.has("c")) {
+      const requested = parseMultiFilterParam(
+        params,
+        ["c"],
+        allCategorySlugSet,
+        { allowDotSeparator: true }
+      );
       if (requested.length > 0) {
         setAllCategoriesVisible(allCategorySlugs, false);
         setAllCategoriesVisible(requested, true);
       }
+    }
+
+    if (params.has("q")) {
+      setSearchQuery(params.get("q") ?? "");
+    }
+
+    const modoParam = parseSingleFilterParam(
+      params,
+      ["modo", "mode"],
+      new Set(["all", "trackable", "places"])
+    );
+    if (
+      modoParam === "all" ||
+      modoParam === "trackable" ||
+      modoParam === "places"
+    ) {
+      setPinFilterMode(modoParam);
+    }
+
+    if (params.has("ocultar") || params.has("hide_found")) {
+      setHideFound(parseBoolFilterParam(params, ["ocultar", "hide_found"]));
+    }
+
+    if (params.has("videos")) {
+      setOnlyVideos(parseBoolFilterParam(params, ["videos"]));
     }
 
     const routeParam = params.get("route");
@@ -350,11 +391,60 @@ export function MapWorkspace({
     initialSelectedPinSlug,
     initialNeighborhoods,
     allCategorySlugs,
+    allCategorySlugSet,
     hydrateSharedRoute,
     setAllCategoriesVisible,
+    setHideFound,
+    setOnlyVideos,
+    setPinFilterMode,
+    setSearchQuery,
     setSelectedPinSlug,
     setSelectedNeighborhoodSlug,
     setSidebarOpen,
+  ]);
+
+  /* Sync active map filters to URL without clobbering /locais/<slug> or unrelated params */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.location.pathname !== "/") return;
+
+    const visibleList = allCategorySlugs.filter(
+      (slug) => visibleCategories[slug] === true
+    );
+    const hasCustomCategories =
+      visibleList.length > 0 && visibleList.length < allCategorySlugs.length;
+
+    const snapshot = JSON.stringify({
+      c: hasCustomCategories ? visibleList : [],
+      q: debouncedSearchQuery.trim(),
+      modo: pinFilterMode,
+      ocultar: hideFound,
+      videos: onlyVideos,
+      bairro: selectedNeighborhoodSlug ?? "",
+    });
+
+    if (initialMapUrlSnapshotRef.current === null) {
+      initialMapUrlSnapshotRef.current = snapshot;
+      return;
+    }
+    if (snapshot === initialMapUrlSnapshotRef.current) return;
+
+    syncUrlSearchParams({
+      c: hasCustomCategories ? visibleList.join(",") : null,
+      q: debouncedSearchQuery.trim() || null,
+      modo: pinFilterMode !== "all" ? pinFilterMode : null,
+      ocultar: hideFound ? "1" : null,
+      videos: onlyVideos ? "1" : null,
+      bairro: selectedNeighborhoodSlug || null,
+    });
+  }, [
+    allCategorySlugs,
+    visibleCategories,
+    debouncedSearchQuery,
+    pinFilterMode,
+    hideFound,
+    onlyVideos,
+    selectedNeighborhoodSlug,
   ]);
 
   useEffect(() => {

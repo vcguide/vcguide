@@ -12,11 +12,20 @@ import {
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { PaginationBar } from "@/components/common/PaginationBar";
+import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
 import { useTranslation } from "@/context/TranslationContext";
+import { useUrlParamsHydration } from "@/hooks/useUrlParamsHydration";
 import { makeProgressEntryKey } from "@/store/useProgressStore";
 import type { ProgressEntryDto, ProgressTrackItemDto } from "@/types/config";
+import {
+  parseMultiFilterParam,
+  parsePositiveIntParam,
+  serializeListParam,
+  syncUrlSearchParams,
+  toggleMultiFilterValue,
+} from "@/utils/urlFilters";
 
 interface Checklist100TabProps {
   tracks: ProgressTrackItemDto[];
@@ -27,7 +36,13 @@ interface Checklist100TabProps {
   onRevealSpoilers: () => void;
 }
 
-type ChecklistFilter = "all" | "main_100" | "missable" | "extra" | "pending";
+type ChecklistFilter = "main_100" | "missable" | "extra" | "pending";
+const ALLOWED_CHECKLIST_FILTERS = new Set<string>([
+  "main_100",
+  "missable",
+  "extra",
+  "pending",
+]);
 
 export function Checklist100Tab({
   tracks,
@@ -38,10 +53,37 @@ export function Checklist100Tab({
   onRevealSpoilers,
 }: Checklist100TabProps) {
   const { language, t } = useTranslation();
-  const [filter, setFilter] = useState<ChecklistFilter>("all");
+  const [selectedFilters, setSelectedFilters] = useState<ChecklistFilter[]>([]);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(12);
+  const hasUserInteractedRef = useRef(false);
+
+  useUrlParamsHydration((params) => {
+    if (params.has("filtro") || params.has("filter")) {
+      setSelectedFilters(
+        parseMultiFilterParam(
+          params,
+          ["filtro", "filter"],
+          ALLOWED_CHECKLIST_FILTERS
+        ) as ChecklistFilter[]
+      );
+    }
+    if (params.has("q")) setSearch(params.get("q") ?? "");
+    const p = parsePositiveIntParam(params, ["pagina", "page"], 1);
+    if (p > 1 || params.has("pagina") || params.has("page")) setPage(p);
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !hasUserInteractedRef.current) return;
+    syncUrlSearchParams({
+      filtro: serializeListParam(selectedFilters),
+      filter: null,
+      q: search.trim() || null,
+      pagina: page > 1 ? String(page) : null,
+      page: null,
+    });
+  }, [selectedFilters, search, page]);
 
   const isCompleted = (item: ProgressTrackItemDto): boolean =>
     Boolean(entriesByKey[makeProgressEntryKey("track", item.slug)]?.completed);
@@ -62,17 +104,22 @@ export function Checklist100Tab({
 
   const filteredTracks = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const sectionFilters = selectedFilters.filter((f) => f !== "pending");
+    const requirePending = selectedFilters.includes("pending");
+
     return tracks.filter((item) => {
-      if (filter === "main_100" && item.section !== "main_100") return false;
-      if (filter === "extra" && item.section !== "extra") return false;
-      if (
-        filter === "missable" &&
-        item.section !== "missable" &&
-        !item.isMissable
-      ) {
-        return false;
+      if (sectionFilters.length > 0) {
+        const matchesSection = sectionFilters.some((f) => {
+          if (f === "main_100") return item.section === "main_100";
+          if (f === "extra") return item.section === "extra";
+          if (f === "missable") {
+            return item.section === "missable" || item.isMissable;
+          }
+          return false;
+        });
+        if (!matchesSection) return false;
       }
-      if (filter === "pending" && isCompleted(item)) return false;
+      if (requirePending && isCompleted(item)) return false;
 
       if (q) {
         const hay = `${item.titlePt} ${item.titleEn ?? ""} ${item.descriptionPt}`.toLowerCase();
@@ -81,7 +128,7 @@ export function Checklist100Tab({
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tracks, filter, search, entriesByKey]);
+  }, [tracks, selectedFilters, search, entriesByKey]);
 
   const counts = useMemo(() => {
     const main = tracks.filter((i) => i.section === "main_100");
@@ -219,13 +266,25 @@ export function Checklist100Tab({
 
       {/* Filters + Search Bar */}
       <div className="flex flex-col gap-3 rounded-xl border border-white/15 bg-[#141026]/85 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            aria-pressed={selectedFilters.length === 0}
+            onClick={() => {
+              hasUserInteractedRef.current = true;
+              setSelectedFilters([]);
+              setPage(1);
+            }}
+            className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
+              selectedFilters.length === 0
+                ? "border-white bg-white text-[#141026]"
+                : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
+            }`}
+          >
+            {`${t("ui.progress.filter_all", "Tudo")} (${tracks.length})`}
+          </button>
           {(
             [
-              {
-                key: "all",
-                label: `${t("ui.progress.filter_all", "Tudo")} (${tracks.length})`,
-              },
               {
                 key: "main_100",
                 label: `${t("ui.progress.filter_main100", "Obrigatórios 100%")} (${counts.mainDone}/${counts.mainTotal})`,
@@ -243,23 +302,32 @@ export function Checklist100Tab({
                 label: t("ui.progress.filter_pending", "Pendentes"),
               },
             ] as const
-          ).map((chip) => (
-            <button
-              key={chip.key}
-              type="button"
-              onClick={() => {
-                setFilter(chip.key);
-                setPage(1);
-              }}
-              className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
-                filter === chip.key
-                  ? "border-white bg-white text-[#141026]"
-                  : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
-              }`}
-            >
-              {chip.label}
-            </button>
-          ))}
+          ).map((chip) => {
+            const active = selectedFilters.includes(chip.key);
+            return (
+              <button
+                key={chip.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  hasUserInteractedRef.current = true;
+                  setSelectedFilters((prev) =>
+                    toggleMultiFilterValue(prev, chip.key)
+                  );
+                  setPage(1);
+                }}
+                className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
+                  active
+                    ? "border-white bg-white text-[#141026]"
+                    : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
+                }`}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+
+          <ShareFilterLinkButton />
         </div>
 
         <div className="relative w-full sm:w-64">
@@ -268,6 +336,7 @@ export function Checklist100Tab({
             type="search"
             value={search}
             onChange={(e) => {
+              hasUserInteractedRef.current = true;
               setSearch(e.target.value);
               setPage(1);
             }}
@@ -398,8 +467,12 @@ export function Checklist100Tab({
         totalItems={filteredTracks.length}
         pageSize={pageSize}
         pageSizeOptions={[12, 24, 48]}
-        onPageChange={setPage}
+        onPageChange={(next) => {
+          hasUserInteractedRef.current = true;
+          setPage(next);
+        }}
         onPageSizeChange={(next) => {
+          hasUserInteractedRef.current = true;
           setPageSize(next);
           setPage(1);
         }}

@@ -187,12 +187,30 @@ export class FashionRepository implements IFashionRepository {
   ): Promise<PaginatedResult<OutfitRecord>> {
     const db = this.database.getDb();
     const conditions = [eq(outfits.status, "approved")];
-    if (query.characterCode) {
-      conditions.push(eq(outfits.characterCode, query.characterCode));
+    const effectiveChars =
+      query.characterCodes && query.characterCodes.length > 0
+        ? query.characterCodes
+        : query.characterCode
+          ? [query.characterCode]
+          : [];
+    if (effectiveChars.length === 1) {
+      conditions.push(eq(outfits.characterCode, effectiveChars[0]!));
+    } else if (effectiveChars.length > 1) {
+      conditions.push(inArray(outfits.characterCode, effectiveChars));
     }
-    if (query.styleTag) {
-      conditions.push(eq(outfits.styleTag, query.styleTag));
+
+    const effectiveStyles =
+      query.styleTags && query.styleTags.length > 0
+        ? query.styleTags
+        : query.styleTag
+          ? [query.styleTag]
+          : [];
+    if (effectiveStyles.length === 1) {
+      conditions.push(eq(outfits.styleTag, effectiveStyles[0]!));
+    } else if (effectiveStyles.length > 1) {
+      conditions.push(inArray(outfits.styleTag, effectiveStyles));
     }
+
     if (query.q?.trim()) {
       const pattern = `%${query.q.trim()}%`;
       conditions.push(

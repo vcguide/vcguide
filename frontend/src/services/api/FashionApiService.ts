@@ -72,7 +72,9 @@ export class FashionApiService {
 
   public async listOutfits(filters?: {
     character?: FashionCharacterCode;
+    characters?: FashionCharacterCode[];
     style?: string;
+    styles?: string[];
     q?: string;
     sort?: "popular" | "recent";
     page?: number;
@@ -83,8 +85,20 @@ export class FashionApiService {
     pagination: PaginationMetaDto;
   }> {
     const params = new URLSearchParams();
-    if (filters?.character) params.set("character", filters.character);
-    if (filters?.style) params.set("style", filters.style);
+    const chars =
+      filters?.characters && filters.characters.length > 0
+        ? filters.characters
+        : filters?.character
+          ? [filters.character]
+          : [];
+    const styles =
+      filters?.styles && filters.styles.length > 0
+        ? filters.styles
+        : filters?.style
+          ? [filters.style]
+          : [];
+    if (chars.length > 0) params.set("character", chars.join(","));
+    if (styles.length > 0) params.set("style", styles.join(","));
     if (filters?.q) params.set("q", filters.q);
     if (filters?.sort) params.set("sort", filters.sort);
     if (filters?.page) params.set("page", String(filters.page));

@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AdminEntityEditorModal,
   type AdminEditorTarget,
@@ -30,8 +30,10 @@ import { CatalogMediaCarousel } from "@/components/common/CatalogMediaCarousel";
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { PersonalNoteBox } from "@/components/common/PersonalNoteBox";
+import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
 import { EasterEggSubmitModal } from "@/components/easter-eggs/EasterEggSubmitModal";
 import { useTranslation } from "@/context/TranslationContext";
+import { useUrlParamsHydration } from "@/hooks/useUrlParamsHydration";
 import { telemetry } from "@/services/analytics/TelemetryClient";
 import { easterEggApi } from "@/services/api/clients";
 import { ErrorMapper } from "@/services/errors/ErrorMapper";
@@ -50,15 +52,31 @@ import {
   canAdminEditClient,
   canAutoApproveClient,
 } from "@/utils/staffPermissions";
+import {
+  parseBoolFilterParam,
+  parseMultiFilterParam,
+  serializeListParam,
+  syncUrlSearchParams,
+  toggleMultiFilterValue,
+} from "@/utils/urlFilters";
 
 interface EasterEggsClientProps {
   initialMeta: EasterEggsMetaDto;
   initialGuides: EasterEggGuideDetailDto[];
+  initialCategories?: string[];
+  basePath?: string;
+  seoHeading?: {
+    title: string;
+    subtitle: string;
+  };
 }
 
 export function EasterEggsClient({
   initialMeta,
   initialGuides,
+  initialCategories = [],
+  basePath = "/easter-eggs",
+  seoHeading,
 }: EasterEggsClientProps) {
   const { language, t } = useTranslation();
   const router = useRouter();
@@ -84,9 +102,13 @@ export function EasterEggsClient({
   const noteScope = getNoteScope(user?.id);
 
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<string>("all");
-  const [difficulty, setDifficulty] = useState<string>("all");
+  const [selectedCategories, setSelectedCategories] =
+    useState<string[]>(initialCategories);
+  const [selectedDifficulties, setSelectedDifficulties] = useState<string[]>(
+    []
+  );
   const [onlyWithNotes, setOnlyWithNotes] = useState(false);
+  const hasUserInteractedRef = useRef(false);
   const [revealAllSpoilers, setRevealAllSpoilers] = useState(false);
   const [revealedSlugs, setRevealedSlugs] = useState<Set<string>>(
     () => new Set()
@@ -103,6 +125,79 @@ export function EasterEggsClient({
     kind: "success" | "info" | "error";
     text: string;
   } | null>(null);
+
+  const allowedCategorySet = useMemo(
+    () => new Set(initialMeta.categories.map((c) => c.code)),
+    [initialMeta.categories]
+  );
+  const allowedDifficultySet = useMemo(
+    () => new Set(initialMeta.difficulties.map((d) => d.code)),
+    [initialMeta.difficulties]
+  );
+
+  useUrlParamsHydration((params) => {
+    if (params.has("categoria") || params.has("category")) {
+      setSelectedCategories(
+        parseMultiFilterParam(
+          params,
+          ["categoria", "category"],
+          allowedCategorySet
+        )
+      );
+    }
+    if (params.has("dificuldade") || params.has("difficulty")) {
+      setSelectedDifficulties(
+        parseMultiFilterParam(
+          params,
+          ["dificuldade", "difficulty"],
+          allowedDifficultySet
+        )
+      );
+    }
+    if (params.has("q")) {
+      setQuery(params.get("q") ?? "");
+    }
+    if (params.has("notas") || params.has("notes")) {
+      setOnlyWithNotes(parseBoolFilterParam(params, ["notas", "notes"]));
+    }
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!hasUserInteractedRef.current) return;
+
+    syncUrlSearchParams(
+      {
+        categoria: serializeListParam(selectedCategories),
+        category: null,
+        dificuldade: serializeListParam(selectedDifficulties),
+        difficulty: null,
+        q: query.trim() || null,
+        notas: onlyWithNotes ? "1" : null,
+      },
+      { basePathname: basePath }
+    );
+
+    const parts: string[] = [];
+    if (selectedCategories.length > 0) {
+      parts.push(selectedCategories.map((c) => c.toUpperCase()).join(", "));
+    }
+    if (selectedDifficulties.length > 0) {
+      parts.push(selectedDifficulties.map((d) => d.toUpperCase()).join(", "));
+    }
+    if (query.trim()) parts.push(`"${query.trim()}"`);
+
+    document.title =
+      parts.length > 0
+        ? `Easter Eggs ${parts.join(" • ")} — GTA 6 | VC Guide`
+        : "Guias de Easter Eggs & Mistérios em Leonida — GTA 6 | VC Guide";
+  }, [
+    selectedCategories,
+    selectedDifficulties,
+    query,
+    onlyWithNotes,
+    basePath,
+  ]);
 
   const fallbackDetailMap = useMemo(
     () => new Map(initialGuides.map((g) => [g.slug, g])),
@@ -186,8 +281,18 @@ export function EasterEggsClient({
   const filteredGuides = useMemo(() => {
     const q = query.trim().toLowerCase();
     return guides.filter((g) => {
-      if (category !== "all" && g.categoryCode !== category) return false;
-      if (difficulty !== "all" && g.difficulty !== difficulty) return false;
+      if (
+        selectedCategories.length > 0 &&
+        !selectedCategories.includes(g.categoryCode)
+      ) {
+        return false;
+      }
+      if (
+        selectedDifficulties.length > 0 &&
+        !selectedDifficulties.includes(g.difficulty)
+      ) {
+        return false;
+      }
       if (
         onlyWithNotes &&
         !notesByKey[buildNoteScopeKey(noteScope, "easter_egg", g.slug)]
@@ -200,18 +305,27 @@ export function EasterEggsClient({
       }
       return true;
     });
-  }, [guides, category, difficulty, onlyWithNotes, notesByKey, noteScope, query]);
+  }, [
+    guides,
+    selectedCategories,
+    selectedDifficulties,
+    onlyWithNotes,
+    notesByKey,
+    noteScope,
+    query,
+  ]);
 
   const hasActiveFilters =
     Boolean(query.trim()) ||
-    category !== "all" ||
-    difficulty !== "all" ||
+    selectedCategories.length > 0 ||
+    selectedDifficulties.length > 0 ||
     onlyWithNotes;
 
   const handleClearFilters = () => {
+    hasUserInteractedRef.current = true;
     setQuery("");
-    setCategory("all");
-    setDifficulty("all");
+    setSelectedCategories([]);
+    setSelectedDifficulties([]);
     setOnlyWithNotes(false);
   };
 
@@ -301,13 +415,15 @@ export function EasterEggsClient({
           <div>
             <h1 className="font-gta flex items-center gap-2.5 text-2xl font-extrabold tracking-wider text-white uppercase md:text-3xl">
               <Sparkles className="size-7 text-purple-400" />
-              {t("ui.easter_eggs.guides_title", "Guias & Easter Eggs de Leonida")}
+              {seoHeading?.title ??
+                t("ui.easter_eggs.guides_title", "Guias & Easter Eggs de Leonida")}
             </h1>
             <p className="mt-1 text-sm text-white/70">
-              {t(
-                "ui.easter_eggs.page_subtitle",
-                "Roteiros completos para desvendar lendas, OVNIs, referências e segredos subaquáticos sem spoilers acidentais."
-              )}
+              {seoHeading?.subtitle ??
+                t(
+                  "ui.easter_eggs.page_subtitle",
+                  "Roteiros completos para desvendar lendas, OVNIs, referências e segredos subaquáticos sem spoilers acidentais."
+                )}
             </p>
           </div>
 
@@ -371,7 +487,10 @@ export function EasterEggsClient({
               <input
                 type="text"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  hasUserInteractedRef.current = true;
+                  setQuery(e.target.value);
+                }}
                 placeholder={t(
                   "ui.easter_eggs.search_placeholder",
                   "Buscar mistério, mito ou local..."
@@ -383,63 +502,92 @@ export function EasterEggsClient({
             <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
-                onClick={() => setDifficulty("all")}
+                aria-pressed={selectedDifficulties.length === 0}
+                onClick={() => {
+                  hasUserInteractedRef.current = true;
+                  setSelectedDifficulties([]);
+                }}
                 className={`cursor-pointer rounded px-2.5 py-1 text-[11px] font-bold uppercase ${
-                  difficulty === "all"
+                  selectedDifficulties.length === 0
                     ? "bg-white text-[#141026]"
                     : "border border-white/15 bg-white/5 text-white/75"
                 }`}
               >
                 {t("ui.easter_eggs.all_difficulties", "Todas dificuldades")}
               </button>
-              {initialMeta.difficulties.map((d) => (
-                <button
-                  key={d.code}
-                  type="button"
-                  onClick={() => setDifficulty(d.code)}
-                  className={`cursor-pointer rounded px-2.5 py-1 text-[11px] font-bold uppercase ${
-                    difficulty === d.code
-                      ? "bg-purple-500 text-white"
-                      : "border border-white/15 bg-white/5 text-white/75"
-                  }`}
-                >
-                  {language === "en-US" ? d.labelEn : d.labelPt}
-                </button>
-              ))}
+              {initialMeta.difficulties.map((d) => {
+                const active = selectedDifficulties.includes(d.code);
+                return (
+                  <button
+                    key={d.code}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      hasUserInteractedRef.current = true;
+                      setSelectedDifficulties((prev) =>
+                        toggleMultiFilterValue(prev, d.code)
+                      );
+                    }}
+                    className={`cursor-pointer rounded px-2.5 py-1 text-[11px] font-bold uppercase ${
+                      active
+                        ? "bg-purple-500 text-white ring-1 ring-purple-300/60"
+                        : "border border-white/15 bg-white/5 text-white/75"
+                    }`}
+                  >
+                    {language === "en-US" ? d.labelEn : d.labelPt}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setCategory("all")}
+              aria-pressed={selectedCategories.length === 0}
+              onClick={() => {
+                hasUserInteractedRef.current = true;
+                setSelectedCategories([]);
+              }}
               className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold uppercase ${
-                category === "all"
+                selectedCategories.length === 0
                   ? "bg-purple-500 text-white"
                   : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
               }`}
             >
               {t("ui.fashion.all_characters", "Todos")}
             </button>
-            {initialMeta.categories.map((cat) => (
-              <button
-                key={cat.code}
-                type="button"
-                onClick={() => setCategory(cat.code)}
-                className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold uppercase ${
-                  category === cat.code
-                    ? "bg-white text-[#141026]"
-                    : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
-                }`}
-              >
-                {language === "en-US" ? cat.labelEn : cat.labelPt}
-              </button>
-            ))}
+            {initialMeta.categories.map((cat) => {
+              const active = selectedCategories.includes(cat.code);
+              return (
+                <button
+                  key={cat.code}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    hasUserInteractedRef.current = true;
+                    setSelectedCategories((prev) =>
+                      toggleMultiFilterValue(prev, cat.code)
+                    );
+                  }}
+                  className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold uppercase ${
+                    active
+                      ? "bg-white text-[#141026] ring-1 ring-purple-300/60"
+                      : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
+                  }`}
+                >
+                  {language === "en-US" ? cat.labelEn : cat.labelPt}
+                </button>
+              );
+            })}
 
             <button
               type="button"
               aria-pressed={onlyWithNotes}
-              onClick={() => setOnlyWithNotes((prev) => !prev)}
+              onClick={() => {
+                hasUserInteractedRef.current = true;
+                setOnlyWithNotes((prev) => !prev);
+              }}
               className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-bold uppercase transition ${
                 onlyWithNotes
                   ? "border-amber-400 bg-amber-500/20 text-amber-200"
@@ -460,6 +608,8 @@ export function EasterEggsClient({
                 {t("ui.common.clear_filters", "Limpar filtros")}
               </button>
             )}
+
+            <ShareFilterLinkButton className="ml-auto rounded-full px-3 py-1" />
           </div>
         </div>
 
@@ -850,6 +1000,26 @@ export function EasterEggsClient({
           })}
         </div>
         )}
+
+        <nav
+          aria-label="Explorar Easter Eggs por categoria"
+          className="mt-8 rounded-xl border border-white/10 bg-[#141026]/65 p-4"
+        >
+          <p className="font-gta mb-2.5 text-[11px] font-bold tracking-wider text-white/60 uppercase">
+            Explorar guias de Easter Eggs por categoria
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {initialMeta.categories.map((cat) => (
+              <Link
+                key={cat.code}
+                href={`/easter-eggs/categoria/${encodeURIComponent(cat.code)}`}
+                className="rounded border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold uppercase text-white/75 transition hover:border-purple-300/60 hover:text-purple-200"
+              >
+                {language === "en-US" ? cat.labelEn : cat.labelPt}
+              </Link>
+            ))}
+          </div>
+        </nav>
       </main>
 
       {token && (

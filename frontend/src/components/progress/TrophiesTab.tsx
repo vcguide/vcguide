@@ -12,11 +12,20 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import Link from "next/link";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { PaginationBar } from "@/components/common/PaginationBar";
+import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
 import { useTranslation } from "@/context/TranslationContext";
+import { useUrlParamsHydration } from "@/hooks/useUrlParamsHydration";
 import { makeProgressEntryKey } from "@/store/useProgressStore";
 import type { ProgressEntryDto, TrophyItemDto } from "@/types/config";
+import {
+  parseMultiFilterParam,
+  parsePositiveIntParam,
+  serializeListParam,
+  syncUrlSearchParams,
+  toggleMultiFilterValue,
+} from "@/utils/urlFilters";
 
 interface TrophiesTabProps {
   trophies: TrophyItemDto[];
@@ -133,6 +142,26 @@ function PsnTrophyChaliceSvg({
   );
 }
 
+type TrophyFilterKey =
+  | "platinum"
+  | "gold"
+  | "silver"
+  | "bronze"
+  | "missable"
+  | "hidden"
+  | "pending";
+
+const TROPHY_TIERS = new Set<string>(["platinum", "gold", "silver", "bronze"]);
+const ALLOWED_TROPHY_FILTERS = new Set<string>([
+  "platinum",
+  "gold",
+  "silver",
+  "bronze",
+  "missable",
+  "hidden",
+  "pending",
+]);
+
 export function TrophiesTab({
   trophies,
   roadmap = [],
@@ -143,15 +172,40 @@ export function TrophiesTab({
   onRevealSpoilers,
 }: TrophiesTabProps) {
   const { language, t } = useTranslation();
-  const [filter, setFilter] = useState<
-    "all" | "platinum" | "gold" | "silver" | "bronze" | "missable" | "hidden" | "pending"
-  >("all");
+  const [selectedFilters, setSelectedFilters] = useState<TrophyFilterKey[]>([]);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(12);
   const [roadmapOpen, setRoadmapOpen] = useState(false);
   const [revealedSlugs, setRevealedSlugs] = useState<Record<string, boolean>>({});
   const [failedIcons, setFailedIcons] = useState<Record<string, boolean>>({});
+  const hasUserInteractedRef = useRef(false);
+
+  useUrlParamsHydration((params) => {
+    if (params.has("filtro") || params.has("filter")) {
+      setSelectedFilters(
+        parseMultiFilterParam(
+          params,
+          ["filtro", "filter"],
+          ALLOWED_TROPHY_FILTERS
+        ) as TrophyFilterKey[]
+      );
+    }
+    if (params.has("q")) setSearch(params.get("q") ?? "");
+    const p = parsePositiveIntParam(params, ["pagina", "page"], 1);
+    if (p > 1 || params.has("pagina") || params.has("page")) setPage(p);
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !hasUserInteractedRef.current) return;
+    syncUrlSearchParams({
+      filtro: serializeListParam(selectedFilters),
+      filter: null,
+      q: search.trim() || null,
+      pagina: page > 1 ? String(page) : null,
+      page: null,
+    });
+  }, [selectedFilters, search, page]);
 
   const summaryStats = useMemo(() => {
     const totals = { platinum: 0, gold: 0, silver: 0, bronze: 0 };
@@ -188,28 +242,28 @@ export function TrophiesTab({
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const tierFilters = selectedFilters.filter((f) => TROPHY_TIERS.has(f));
+    const requireMissable = selectedFilters.includes("missable");
+    const requireHidden = selectedFilters.includes("hidden");
+    const requirePending = selectedFilters.includes("pending");
+
     return trophies.filter((tr) => {
       const done = Boolean(
         entriesByKey[makeProgressEntryKey("trophy", tr.slug)]?.completed
       );
-      if (
-        filter === "platinum" ||
-        filter === "gold" ||
-        filter === "silver" ||
-        filter === "bronze"
-      ) {
-        if (tr.tier !== filter) return false;
+      if (tierFilters.length > 0 && !tierFilters.includes(tr.tier)) {
+        return false;
       }
-      if (filter === "missable" && !tr.isMissable) return false;
-      if (filter === "hidden" && !tr.isHidden) return false;
-      if (filter === "pending" && done) return false;
+      if (requireMissable && !tr.isMissable) return false;
+      if (requireHidden && !tr.isHidden) return false;
+      if (requirePending && done) return false;
       if (q) {
         const hay = `${tr.titlePt} ${tr.titleEn ?? ""} ${tr.descriptionPt} ${tr.guidePt} ${tr.chapterTag ?? ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [trophies, filter, search, entriesByKey]);
+  }, [trophies, selectedFilters, search, entriesByKey]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -224,13 +278,15 @@ export function TrophiesTab({
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
         {(["platinum", "gold", "silver", "bronze"] as const).map((tier) => {
           const meta = TIER_FRAME[tier];
-          const active = filter === tier;
+          const active = selectedFilters.includes(tier);
           return (
             <button
               key={tier}
               type="button"
+              aria-pressed={active}
               onClick={() => {
-                setFilter(active ? "all" : tier);
+                hasUserInteractedRef.current = true;
+                setSelectedFilters((prev) => toggleMultiFilterValue(prev, tier));
                 setPage(1);
               }}
               className={`group cursor-pointer rounded-xl ${meta.outerMetallic} text-left transition ${
@@ -321,30 +377,52 @@ export function TrophiesTab({
       {/* Filter & Search Toolbar */}
       <div className="flex flex-col gap-3 rounded-xl border border-white/15 bg-[#141026]/85 p-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            aria-pressed={selectedFilters.length === 0}
+            onClick={() => {
+              hasUserInteractedRef.current = true;
+              setSelectedFilters([]);
+              setPage(1);
+            }}
+            className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
+              selectedFilters.length === 0
+                ? "border-white bg-white text-[#141026]"
+                : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
+            }`}
+          >
+            {`Todos (${trophies.length})`}
+          </button>
           {(
             [
-              { key: "all", label: `Todos (${trophies.length})` },
               { key: "missable", label: "Perdíveis" },
               { key: "hidden", label: "Ocultos (PSN)" },
               { key: "pending", label: "Pendentes" },
             ] as const
-          ).map((opt) => (
-            <button
-              key={opt.key}
-              type="button"
-              onClick={() => {
-                setFilter(opt.key);
-                setPage(1);
-              }}
-              className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
-                filter === opt.key
-                  ? "border-white bg-white text-[#141026]"
-                  : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+          ).map((opt) => {
+            const active = selectedFilters.includes(opt.key);
+            return (
+              <button
+                key={opt.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  hasUserInteractedRef.current = true;
+                  setSelectedFilters((prev) =>
+                    toggleMultiFilterValue(prev, opt.key)
+                  );
+                  setPage(1);
+                }}
+                className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
+                  active
+                    ? "border-white bg-white text-[#141026]"
+                    : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
 
           {!showSpoilers && (
             <button
@@ -356,6 +434,8 @@ export function TrophiesTab({
               Mostrar todos ocultos
             </button>
           )}
+
+          <ShareFilterLinkButton />
         </div>
 
         <div className="relative w-full sm:w-64">
@@ -364,6 +444,7 @@ export function TrophiesTab({
             type="search"
             value={search}
             onChange={(e) => {
+              hasUserInteractedRef.current = true;
               setSearch(e.target.value);
               setPage(1);
             }}
@@ -572,8 +653,12 @@ export function TrophiesTab({
         totalItems={filtered.length}
         pageSize={pageSize}
         pageSizeOptions={[12, 24, 55]}
-        onPageChange={setPage}
+        onPageChange={(next) => {
+          hasUserInteractedRef.current = true;
+          setPage(next);
+        }}
         onPageSizeChange={(next) => {
+          hasUserInteractedRef.current = true;
           setPageSize(next);
           setPage(1);
         }}

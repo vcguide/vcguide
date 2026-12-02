@@ -98,11 +98,41 @@ export class FashionService implements IFashionService {
   public async listOutfits(
     query: OutfitListQuery
   ): Promise<PaginatedResult<OutfitRecord>> {
-    const cacheKey = CacheKeys.outfitsFeed(hashFilterQuery(query));
+    const normalizedChars = Array.from(
+      new Set(
+        [
+          ...(query.characterCodes ?? []),
+          ...(query.characterCode ? [query.characterCode] : []),
+        ]
+          .map((c) => c.trim().toLowerCase())
+          .filter(Boolean)
+      )
+    ).sort() as CharacterCode[];
+
+    const normalizedStyles = Array.from(
+      new Set(
+        [...(query.styleTags ?? []), ...(query.styleTag ? [query.styleTag] : [])]
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean)
+      )
+    ).sort();
+
+    const normalizedQuery: OutfitListQuery = {
+      ...query,
+      characterCode:
+        normalizedChars.length === 1 ? normalizedChars[0] : undefined,
+      characterCodes: normalizedChars.length > 0 ? normalizedChars : undefined,
+      styleTag:
+        normalizedStyles.length === 1 ? normalizedStyles[0] : undefined,
+      styleTags: normalizedStyles.length > 0 ? normalizedStyles : undefined,
+      q: query.q?.trim() || undefined,
+    };
+
+    const cacheKey = CacheKeys.outfitsFeed(hashFilterQuery(normalizedQuery));
     const cached = await this.cache.getJson<PaginatedResult<OutfitRecord>>(cacheKey);
     if (cached) return cached;
 
-    const result = await this.fashionRepo.listOutfits(query);
+    const result = await this.fashionRepo.listOutfits(normalizedQuery);
     await this.cache.setJson(cacheKey, result, 120);
     return result;
   }

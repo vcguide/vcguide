@@ -2,14 +2,23 @@
 
 import { CarFront, Check, MapPin, Minus, Plus, Search } from "lucide-react";
 import Link from "next/link";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { PaginationBar } from "@/components/common/PaginationBar";
+import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
 import { useTranslation } from "@/context/TranslationContext";
+import { useUrlParamsHydration } from "@/hooks/useUrlParamsHydration";
 import { makeProgressEntryKey } from "@/store/useProgressStore";
 import type {
   ProgressEntryDto,
   VehicleCollectionItemDto,
 } from "@/types/config";
+import {
+  parseMultiFilterParam,
+  parsePositiveIntParam,
+  serializeListParam,
+  syncUrlSearchParams,
+  toggleMultiFilterValue,
+} from "@/utils/urlFilters";
 
 interface VehicleCollectionsTabProps {
   collections: VehicleCollectionItemDto[];
@@ -22,6 +31,8 @@ interface VehicleCollectionsTabProps {
   ) => void;
 }
 
+const ALLOWED_GROUPS = new Set<string>(["classes", "standout"]);
+
 export function VehicleCollectionsTab({
   collections,
   garageCount,
@@ -30,24 +41,50 @@ export function VehicleCollectionsTab({
   onUpdateCount,
 }: VehicleCollectionsTabProps) {
   const { language, t } = useTranslation();
-  const [groupFilter, setGroupFilter] = useState<"all" | "classes" | "standout">(
-    "all"
-  );
+  const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(12);
+  const hasUserInteractedRef = useRef(false);
+
+  useUrlParamsHydration((params) => {
+    if (params.has("grupo") || params.has("group")) {
+      setSelectedGroups(
+        parseMultiFilterParam(params, ["grupo", "group"], ALLOWED_GROUPS)
+      );
+    }
+    if (params.has("q")) setSearch(params.get("q") ?? "");
+    const p = parsePositiveIntParam(params, ["pagina", "page"], 1);
+    if (p > 1 || params.has("pagina") || params.has("page")) setPage(p);
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !hasUserInteractedRef.current) return;
+    syncUrlSearchParams({
+      grupo: serializeListParam(selectedGroups),
+      group: null,
+      q: search.trim() || null,
+      pagina: page > 1 ? String(page) : null,
+      page: null,
+    });
+  }, [selectedGroups, search, page]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return collections.filter((c) => {
-      if (groupFilter !== "all" && c.groupCode !== groupFilter) return false;
+      if (
+        selectedGroups.length > 0 &&
+        !selectedGroups.includes(c.groupCode)
+      ) {
+        return false;
+      }
       if (q) {
         const hay = `${c.titlePt} ${c.titleEn ?? ""} ${c.vehicleClass} ${c.descriptionPt}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [collections, groupFilter, search]);
+  }, [collections, selectedGroups, search]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -60,12 +97,24 @@ export function VehicleCollectionsTab({
     <div className="space-y-4">
       <div className="flex flex-col gap-3 rounded-xl border border-white/15 bg-[#141026]/85 p-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            aria-pressed={selectedGroups.length === 0}
+            onClick={() => {
+              hasUserInteractedRef.current = true;
+              setSelectedGroups([]);
+              setPage(1);
+            }}
+            className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
+              selectedGroups.length === 0
+                ? "border-white bg-white text-[#141026]"
+                : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
+            }`}
+          >
+            {`${t("ui.progress.filter_all", "Tudo")} (${collections.length})`}
+          </button>
           {(
             [
-              {
-                key: "all",
-                label: `${t("ui.progress.filter_all", "Tudo")} (${collections.length})`,
-              },
               {
                 key: "classes",
                 label: t("ui.progress.veh_classes", "Classes"),
@@ -75,23 +124,30 @@ export function VehicleCollectionsTab({
                 label: t("ui.progress.veh_standout", "Destaques & Raridades"),
               },
             ] as const
-          ).map((opt) => (
-            <button
-              key={opt.key}
-              type="button"
-              onClick={() => {
-                setGroupFilter(opt.key);
-                setPage(1);
-              }}
-              className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
-                groupFilter === opt.key
-                  ? "border-white bg-white text-[#141026]"
-                  : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+          ).map((opt) => {
+            const active = selectedGroups.includes(opt.key);
+            return (
+              <button
+                key={opt.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  hasUserInteractedRef.current = true;
+                  setSelectedGroups((prev) =>
+                    toggleMultiFilterValue(prev, opt.key)
+                  );
+                  setPage(1);
+                }}
+                className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
+                  active
+                    ? "border-white bg-white text-[#141026]"
+                    : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
 
           <Link
             href="/veiculos"
@@ -102,6 +158,8 @@ export function VehicleCollectionsTab({
               {t("ui.progress.open_garage", "Garagem")} ({garageCount})
             </span>
           </Link>
+
+          <ShareFilterLinkButton />
         </div>
 
         <div className="relative w-full sm:w-64">
@@ -110,6 +168,7 @@ export function VehicleCollectionsTab({
             type="search"
             value={search}
             onChange={(e) => {
+              hasUserInteractedRef.current = true;
               setSearch(e.target.value);
               setPage(1);
             }}
@@ -228,8 +287,12 @@ export function VehicleCollectionsTab({
         totalItems={filtered.length}
         pageSize={pageSize}
         pageSizeOptions={[12, 24, 48]}
-        onPageChange={setPage}
+        onPageChange={(next) => {
+          hasUserInteractedRef.current = true;
+          setPage(next);
+        }}
         onPageSizeChange={(next) => {
+          hasUserInteractedRef.current = true;
           setPageSize(next);
           setPage(1);
         }}

@@ -2,13 +2,20 @@ import type { Metadata } from "next";
 import { CheatsClient } from "@/components/cheats/CheatsClient";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
 import type { ApiEnvelopeDto, CheatCodeDto } from "@/types/config";
+import { buildCollectionJsonLd, buildStandardMetadata } from "@/utils/seoSchema";
 
-export const metadata: Metadata = {
-  title: "Códigos de Trapaça (Cheats) PS5 e Xbox Series X|S",
+export const metadata: Metadata = buildStandardMetadata({
+  title: "Códigos de Trapaça (Cheats) PS5 e Xbox Series X|S — GTA 6",
   description:
-    "Sequências oficiais de códigos de trapaça do GTA 6 em português para PlayStation 5 e Xbox Series X|S.",
-  alternates: { canonical: "/codigos" },
-};
+    "Sequências oficiais de códigos de trapaça do GTA 6 em português para PlayStation 5 e Xbox Series X|S no Modo História.",
+  canonicalPath: "/codigos",
+  keywords: [
+    "codigos gta 6",
+    "cheats gta 6 ps5",
+    "cheats gta 6 xbox",
+    "macetes gta 6",
+  ],
+});
 
 export default async function CheatsPage() {
   const internalApi = (
@@ -40,5 +47,28 @@ export default async function CheatsPage() {
     }));
   }
 
-  return <CheatsClient initialCheats={initialCheats} />;
+  const jsonLd = buildCollectionJsonLd({
+    path: "/codigos",
+    name: "Códigos de Trapaça (Cheats) PS5 e Xbox Series X|S — GTA 6",
+    description:
+      "Lista completa de códigos de trapaça do GTA 6 para PlayStation 5 e Xbox Series X|S.",
+    breadcrumbs: [
+      { name: "Mapa", path: "/" },
+      { name: "Códigos", path: "/codigos" },
+    ],
+    items: initialCheats.map((cheat) => ({
+      name: cheat.titlePt,
+      path: `/codigos?categoria=${encodeURIComponent(cheat.category)}`,
+    })),
+  });
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <CheatsClient initialCheats={initialCheats} />
+    </>
+  );
 }

@@ -1092,7 +1092,9 @@ export interface OutfitDetailRecord extends OutfitRecord {
 
 export interface OutfitListQuery {
   characterCode?: string;
+  characterCodes?: CharacterCode[];
   styleTag?: string;
+  styleTags?: string[];
   q?: string;
   sort?: "popular" | "recent";
   limit: number;

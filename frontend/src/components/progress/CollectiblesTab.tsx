@@ -1,12 +1,21 @@
 "use client";
 
-import { Check, Gift, MapPin, Minus, Plus, Sparkles } from "lucide-react";
+import { Check, Gift, MapPin, Minus, Plus, Search, Sparkles } from "lucide-react";
 import Link from "next/link";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { PaginationBar } from "@/components/common/PaginationBar";
+import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
 import { useTranslation } from "@/context/TranslationContext";
+import { useUrlParamsHydration } from "@/hooks/useUrlParamsHydration";
 import { makeProgressEntryKey } from "@/store/useProgressStore";
 import type { CollectibleSetItemDto, ProgressEntryDto } from "@/types/config";
+import {
+  parseMultiFilterParam,
+  parsePositiveIntParam,
+  serializeListParam,
+  syncUrlSearchParams,
+  toggleMultiFilterValue,
+} from "@/utils/urlFilters";
 
 interface CollectiblesTabProps {
   sets: CollectibleSetItemDto[];
@@ -20,6 +29,13 @@ interface CollectiblesTabProps {
   ) => void;
 }
 
+type CollectibleFilterKey = "required100" | "missable" | "pending";
+const ALLOWED_COLLECTIBLE_FILTERS = new Set<string>([
+  "required100",
+  "missable",
+  "pending",
+]);
+
 export function CollectiblesTab({
   sets,
   pinIdsByCategory,
@@ -30,11 +46,43 @@ export function CollectiblesTab({
 }: CollectiblesTabProps) {
   const { language, t } = useTranslation();
   const foundSet = useMemo(() => new Set(foundPinIds), [foundPinIds]);
+  const [selectedFilters, setSelectedFilters] = useState<
+    CollectibleFilterKey[]
+  >([]);
+  const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const hasUserInteractedRef = useRef(false);
+
+  useUrlParamsHydration((params) => {
+    if (params.has("filtro") || params.has("filter")) {
+      setSelectedFilters(
+        parseMultiFilterParam(
+          params,
+          ["filtro", "filter"],
+          ALLOWED_COLLECTIBLE_FILTERS
+        ) as CollectibleFilterKey[]
+      );
+    }
+    if (params.has("q")) setSearch(params.get("q") ?? "");
+    const p = parsePositiveIntParam(params, ["pagina", "page"], 1);
+    if (p > 1 || params.has("pagina") || params.has("page")) setPage(p);
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !hasUserInteractedRef.current) return;
+    syncUrlSearchParams({
+      filtro: serializeListParam(selectedFilters),
+      filter: null,
+      q: search.trim() || null,
+      pagina: page > 1 ? String(page) : null,
+      page: null,
+    });
+  }, [selectedFilters, search, page]);
 
   const enrichedSets = useMemo(() => {
-    return sets.map((set) => {
+    const q = search.trim().toLowerCase();
+    const mapped = sets.map((set) => {
       const categoryPins = pinIdsByCategory[set.categorySlug] ?? [];
       const foundOnMap = categoryPins.filter((id) => foundSet.has(id)).length;
       const entry =
@@ -52,7 +100,24 @@ export function CollectiblesTab({
         completed,
       };
     });
-  }, [sets, pinIdsByCategory, foundSet, entriesByKey]);
+
+    return mapped.filter(({ set, completed }) => {
+      if (selectedFilters.includes("required100") && set.requiredFor100 <= 0) {
+        return false;
+      }
+      if (selectedFilters.includes("missable") && !set.isMissable) {
+        return false;
+      }
+      if (selectedFilters.includes("pending") && completed) {
+        return false;
+      }
+      if (q) {
+        const hay = `${set.titlePt} ${set.titleEn ?? ""} ${set.rewardPt} ${set.categorySlug}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [sets, pinIdsByCategory, foundSet, entriesByKey, selectedFilters, search]);
 
   const totalPages = Math.max(1, Math.ceil(enrichedSets.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -68,6 +133,74 @@ export function CollectiblesTab({
           "ui.progress.collectibles_sync_info",
           "Sincronização em tempo real: ao marcar qualquer colecionável como encontrado no Mapa Interativo, o conjunto correspondente abaixo atualiza automaticamente."
         )}
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-xl border border-white/15 bg-[#141026]/85 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            aria-pressed={selectedFilters.length === 0}
+            onClick={() => {
+              hasUserInteractedRef.current = true;
+              setSelectedFilters([]);
+              setPage(1);
+            }}
+            className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
+              selectedFilters.length === 0
+                ? "border-white bg-white text-[#141026]"
+                : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
+            }`}
+          >
+            Todos ({sets.length})
+          </button>
+          {(
+            [
+              { key: "required100", label: "Obrigatórios 100%" },
+              { key: "missable", label: "Perdíveis" },
+              { key: "pending", label: "Pendentes" },
+            ] as const
+          ).map((opt) => {
+            const active = selectedFilters.includes(opt.key);
+            return (
+              <button
+                key={opt.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  hasUserInteractedRef.current = true;
+                  setSelectedFilters((prev) =>
+                    toggleMultiFilterValue(prev, opt.key)
+                  );
+                  setPage(1);
+                }}
+                className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
+                  active
+                    ? "border-white bg-white text-[#141026]"
+                    : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+
+          <ShareFilterLinkButton />
+        </div>
+
+        <div className="relative w-full sm:w-64">
+          <Search className="pointer-events-none absolute top-2.5 left-3 size-3.5 text-white/45" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => {
+              hasUserInteractedRef.current = true;
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Buscar conjunto colecionável..."
+            className="h-9 w-full rounded-lg border border-white/15 bg-black/40 pr-3 pl-8 text-xs text-white placeholder:text-white/45 focus:border-white/50 focus:outline-none"
+          />
+        </div>
       </div>
 
       <div className="grid gap-3 md:grid-cols-2">
@@ -197,8 +330,12 @@ export function CollectiblesTab({
         totalItems={enrichedSets.length}
         pageSize={pageSize}
         pageSizeOptions={[10, 20]}
-        onPageChange={setPage}
+        onPageChange={(next) => {
+          hasUserInteractedRef.current = true;
+          setPage(next);
+        }}
         onPageSizeChange={(next) => {
+          hasUserInteractedRef.current = true;
           setPageSize(next);
           setPage(1);
         }}

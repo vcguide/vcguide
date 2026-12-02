@@ -702,6 +702,30 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       "application/problem+json"
     );
 
+    const multiFilterOutfits = await app.inject({
+      method: "GET",
+      url: "/v1/public/outfits?character=lucia,jason&style=beachwear,luxury",
+    });
+    expect(multiFilterOutfits.statusCode).toBe(200);
+    const multiOutfitsBody = multiFilterOutfits.json().data.outfits as Array<{
+      characterCode: string;
+      styleTag: string;
+    }>;
+    expect(multiOutfitsBody.length).toBeGreaterThan(0);
+    expect(
+      multiOutfitsBody.every(
+        (o) =>
+          (o.characterCode === "lucia" || o.characterCode === "jason") &&
+          (o.styleTag === "beachwear" || o.styleTag === "luxury")
+      )
+    ).toBe(true);
+
+    const invalidCharOutfits = await app.inject({
+      method: "GET",
+      url: "/v1/public/outfits?character=lucia,invalid_char",
+    });
+    expect(invalidCharOutfits.statusCode).toBe(400);
+
     const unauthGarage = await app.inject({
       method: "GET",
       url: "/v1/me/garage",

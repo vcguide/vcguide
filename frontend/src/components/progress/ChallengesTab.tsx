@@ -2,11 +2,20 @@
 
 import { Check, Gift, MapPin, Minus, Plus, Search, Target } from "lucide-react";
 import Link from "next/link";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { PaginationBar } from "@/components/common/PaginationBar";
+import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
 import { useTranslation } from "@/context/TranslationContext";
+import { useUrlParamsHydration } from "@/hooks/useUrlParamsHydration";
 import { makeProgressEntryKey } from "@/store/useProgressStore";
 import type { ChallengeItemDto, ProgressEntryDto } from "@/types/config";
+import {
+  parseMultiFilterParam,
+  parsePositiveIntParam,
+  serializeListParam,
+  syncUrlSearchParams,
+  toggleMultiFilterValue,
+} from "@/utils/urlFilters";
 
 interface ChallengesTabProps {
   challenges: ChallengeItemDto[];
@@ -22,10 +31,11 @@ export function ChallengesTab({
   onUpdateCount,
 }: ChallengesTabProps) {
   const { language, t } = useTranslation();
-  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(12);
+  const hasUserInteractedRef = useRef(false);
 
   const categories = useMemo(() => {
     const map = new Map<string, { code: string; name: string; count: number }>();
@@ -42,10 +52,44 @@ export function ChallengesTab({
     return [...map.values()];
   }, [challenges]);
 
+  const allowedCategorySet = useMemo(
+    () => new Set(categories.map((c) => c.code)),
+    [categories]
+  );
+
+  useUrlParamsHydration((params) => {
+    if (params.has("categoria") || params.has("category")) {
+      setSelectedCategories(
+        parseMultiFilterParam(
+          params,
+          ["categoria", "category"],
+          allowedCategorySet
+        )
+      );
+    }
+    if (params.has("q")) setSearch(params.get("q") ?? "");
+    const p = parsePositiveIntParam(params, ["pagina", "page"], 1);
+    if (p > 1 || params.has("pagina") || params.has("page")) setPage(p);
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !hasUserInteractedRef.current) return;
+    syncUrlSearchParams({
+      categoria: serializeListParam(selectedCategories),
+      category: null,
+      q: search.trim() || null,
+      pagina: page > 1 ? String(page) : null,
+      page: null,
+    });
+  }, [selectedCategories, search, page]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return challenges.filter((ch) => {
-      if (categoryFilter !== "all" && ch.categoryCode !== categoryFilter) {
+      if (
+        selectedCategories.length > 0 &&
+        !selectedCategories.includes(ch.categoryCode)
+      ) {
         return false;
       }
       if (q) {
@@ -54,7 +98,7 @@ export function ChallengesTab({
       }
       return true;
     });
-  }, [challenges, categoryFilter, search]);
+  }, [challenges, selectedCategories, search]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -66,38 +110,49 @@ export function ChallengesTab({
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 rounded-xl border border-white/15 bg-[#141026]/85 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
+            aria-pressed={selectedCategories.length === 0}
             onClick={() => {
-              setCategoryFilter("all");
+              hasUserInteractedRef.current = true;
+              setSelectedCategories([]);
               setPage(1);
             }}
             className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
-              categoryFilter === "all"
+              selectedCategories.length === 0
                 ? "border-white bg-white text-[#141026]"
                 : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
             }`}
           >
             Todos ({challenges.length})
           </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.code}
-              type="button"
-              onClick={() => {
-                setCategoryFilter(cat.code);
-                setPage(1);
-              }}
-              className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
-                categoryFilter === cat.code
-                  ? "border-white bg-white text-[#141026]"
-                  : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
-              }`}
-            >
-              {cat.name} ({cat.count})
-            </button>
-          ))}
+          {categories.map((cat) => {
+            const active = selectedCategories.includes(cat.code);
+            return (
+              <button
+                key={cat.code}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  hasUserInteractedRef.current = true;
+                  setSelectedCategories((prev) =>
+                    toggleMultiFilterValue(prev, cat.code)
+                  );
+                  setPage(1);
+                }}
+                className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
+                  active
+                    ? "border-white bg-white text-[#141026]"
+                    : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
+                }`}
+              >
+                {cat.name} ({cat.count})
+              </button>
+            );
+          })}
+
+          <ShareFilterLinkButton />
         </div>
 
         <div className="relative w-full sm:w-64">
@@ -106,6 +161,7 @@ export function ChallengesTab({
             type="search"
             value={search}
             onChange={(e) => {
+              hasUserInteractedRef.current = true;
               setSearch(e.target.value);
               setPage(1);
             }}
@@ -231,8 +287,12 @@ export function ChallengesTab({
         totalItems={filtered.length}
         pageSize={pageSize}
         pageSizeOptions={[12, 24, 48]}
-        onPageChange={setPage}
+        onPageChange={(next) => {
+          hasUserInteractedRef.current = true;
+          setPage(next);
+        }}
         onPageSizeChange={(next) => {
+          hasUserInteractedRef.current = true;
           setPageSize(next);
           setPage(1);
         }}

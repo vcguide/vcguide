@@ -1,50 +1,48 @@
 import type { Metadata } from "next";
 import { EasterEggsClient } from "@/components/easter-eggs/EasterEggsClient";
-import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
-import type { EasterEggGuideDetailDto } from "@/types/catalog";
-import type { ApiEnvelopeDto } from "@/types/config";
+import { loadEasterEggsPageData } from "@/services/seo/CatalogPageData";
+import { buildCollectionJsonLd, buildStandardMetadata } from "@/utils/seoSchema";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildStandardMetadata({
   title: "Guias de Easter Eggs & Mistérios em Leonida — GTA 6",
   description:
     "Passos verificados, horários, clima, itens necessários e modo anti-spoiler para todos os Easter Eggs e mistérios do GTA 6.",
-  alternates: { canonical: "/easter-eggs" },
-};
+  canonicalPath: "/easter-eggs",
+  keywords: [
+    "easter eggs gta 6",
+    "misterios leonida gta 6",
+    "ovnis segredos vice city",
+  ],
+});
 
 export default async function EasterEggsPage() {
-  const fallback = LocalConfigLoader.buildFallbackEasterEggsCatalog();
-
-  const internalApi = (
-    process.env.INTERNAL_API_URL ??
-    process.env.NEXT_PUBLIC_API_URL ??
-    "http://localhost:3401"
-  ).replace(/\/+$/, "");
-
-  let liveGuides: EasterEggGuideDetailDto[] | null = null;
-  try {
-    const res = await fetch(`${internalApi}/v1/public/easter-eggs?limit=100`, {
-      next: { revalidate: 300 },
-    });
-    if (res.ok) {
-      const json = (await res.json()) as ApiEnvelopeDto<{
-        guides: EasterEggGuideDetailDto[];
-      }>;
-      if (Array.isArray(json.data?.guides) && json.data.guides.length > 0) {
-        const bySlug = new Map(fallback.guides.map((g) => [g.slug, g]));
-        liveGuides = json.data.guides.map((g) => ({
-          ...g,
-          steps: g.steps ?? bySlug.get(g.slug)?.steps ?? [],
-        }));
-      }
-    }
-  } catch {
-    /* Fallback to local JSON easter eggs catalog */
-  }
+  const data = await loadEasterEggsPageData();
+  const jsonLd = buildCollectionJsonLd({
+    path: "/easter-eggs",
+    name: "Guias de Easter Eggs & Mistérios em Leonida — GTA 6",
+    description:
+      "Roteiros passo a passo com modo anti-spoiler para todos os mistérios, lendas e segredos de GTA 6.",
+    breadcrumbs: [
+      { name: "Mapa", path: "/" },
+      { name: "Easter Eggs", path: "/easter-eggs" },
+    ],
+    items: data.guides.map((g) => ({
+      name: g.titlePt,
+      path: `/easter-eggs?categoria=${encodeURIComponent(g.categoryCode)}`,
+      image: g.coverImageUrl,
+    })),
+  });
 
   return (
-    <EasterEggsClient
-      initialMeta={fallback.meta}
-      initialGuides={liveGuides ?? fallback.guides}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <EasterEggsClient
+        initialMeta={data.meta}
+        initialGuides={data.guides}
+      />
+    </>
   );
 }

@@ -1598,12 +1598,32 @@ export function createInMemoryFashionRepo(
       return created;
     },
     listOutfits: async (query) => {
+      const effectiveChars =
+        query.characterCodes && query.characterCodes.length > 0
+          ? query.characterCodes
+          : query.characterCode
+            ? [query.characterCode]
+            : [];
+      const effectiveStyles =
+        query.styleTags && query.styleTags.length > 0
+          ? query.styleTags
+          : query.styleTag
+            ? [query.styleTag]
+            : [];
       const filtered = outfitsList.filter((o) => {
         if (o.status !== "approved") return false;
-        if (query.characterCode && o.characterCode !== query.characterCode) {
+        if (
+          effectiveChars.length > 0 &&
+          !effectiveChars.includes(o.characterCode)
+        ) {
           return false;
         }
-        if (query.styleTag && o.styleTag !== query.styleTag) return false;
+        if (
+          effectiveStyles.length > 0 &&
+          !effectiveStyles.includes(o.styleTag)
+        ) {
+          return false;
+        }
         if (query.q?.trim()) {
           const needle = query.q.trim().toLowerCase();
           const hay = `${o.titlePt} ${o.titleEn ?? ""} ${o.descriptionPt ?? ""} ${o.styleTag}`.toLowerCase();

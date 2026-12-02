@@ -1,16 +1,18 @@
 import type { MetadataRoute } from "next";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
+import { getDistinctOutfitStyleTags } from "@/services/seo/CatalogPageData";
+import { resolveCanonicalBaseUrl } from "@/utils/seoSchema";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL ??
-    LocalConfigLoader.getAppConfig().operationalUrls?.canonicalUrl ??
-    "https://vcguide.com.br"
-  ).replace(/\/+$/, "");
+  const baseUrl = resolveCanonicalBaseUrl();
 
   const now = new Date();
   const categories = LocalConfigLoader.getCategoriesConfig().categories;
   const pins = LocalConfigLoader.getPinsSeedConfig().pins;
+  const fashionCharacters = LocalConfigLoader.buildFallbackFashionCatalog().meta.characters;
+  const fashionStyles = getDistinctOutfitStyleTags();
+  const vehicleClasses = LocalConfigLoader.buildFallbackVehiclesCatalog().meta.classes;
+  const easterEggCategories = LocalConfigLoader.buildFallbackEasterEggsCatalog().meta.categories;
 
   return [
     {
@@ -79,6 +81,30 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.9,
     },
+    ...fashionCharacters.map((ch) => ({
+      url: `${baseUrl}/outfits/personagem/${encodeURIComponent(ch.code)}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.85,
+    })),
+    ...fashionStyles.map((style) => ({
+      url: `${baseUrl}/outfits/estilo/${encodeURIComponent(style)}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.85,
+    })),
+    ...vehicleClasses.map((cls) => ({
+      url: `${baseUrl}/veiculos/classe/${encodeURIComponent(cls.code)}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.85,
+    })),
+    ...easterEggCategories.map((cat) => ({
+      url: `${baseUrl}/easter-eggs/categoria/${encodeURIComponent(cat.code)}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.85,
+    })),
     {
       url: `${baseUrl}/sobre`,
       lastModified: now,

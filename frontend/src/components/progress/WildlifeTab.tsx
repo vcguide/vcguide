@@ -2,11 +2,20 @@
 
 import { Check, Fish, MapPin, PawPrint, Search } from "lucide-react";
 import Link from "next/link";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { PaginationBar } from "@/components/common/PaginationBar";
+import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
 import { useTranslation } from "@/context/TranslationContext";
+import { useUrlParamsHydration } from "@/hooks/useUrlParamsHydration";
 import { makeProgressEntryKey } from "@/store/useProgressStore";
 import type { ProgressEntryDto, WildlifeSpeciesItemDto } from "@/types/config";
+import {
+  parseMultiFilterParam,
+  parsePositiveIntParam,
+  serializeListParam,
+  syncUrlSearchParams,
+  toggleMultiFilterValue,
+} from "@/utils/urlFilters";
 
 interface WildlifeTabProps {
   species: WildlifeSpeciesItemDto[];
@@ -15,10 +24,16 @@ interface WildlifeTabProps {
   onToggleSpecies: (item: WildlifeSpeciesItemDto) => void;
 }
 
-type WildlifeModeFilter = "all" | "sightings" | "hunt" | "fish" | "compendium100";
+type WildlifeModeFilter = "sightings" | "hunt" | "fish" | "compendium100";
+
+const ALLOWED_MODES = new Set<string>([
+  "sightings",
+  "hunt",
+  "fish",
+  "compendium100",
+]);
 
 const TAXON_LABELS: Record<string, string> = {
-  all: "Todos os grupos",
   mammal: "Mamíferos",
   bird: "Aves",
   reptile: "Répteis",
@@ -28,6 +43,8 @@ const TAXON_LABELS: Record<string, string> = {
   domestic: "Domésticos",
 };
 
+const ALLOWED_TAXONS = new Set<string>(Object.keys(TAXON_LABELS));
+
 export function WildlifeTab({
   species,
   entriesByKey,
@@ -35,29 +52,72 @@ export function WildlifeTab({
   onToggleSpecies,
 }: WildlifeTabProps) {
   const { language, t } = useTranslation();
-  const [mode, setMode] = useState<WildlifeModeFilter>("all");
-  const [taxon, setTaxon] = useState<string>("all");
+  const [selectedModes, setSelectedModes] = useState<WildlifeModeFilter[]>([]);
+  const [selectedTaxons, setSelectedTaxons] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(24);
+  const hasUserInteractedRef = useRef(false);
+
+  useUrlParamsHydration((params) => {
+    if (params.has("modo") || params.has("mode")) {
+      setSelectedModes(
+        parseMultiFilterParam(
+          params,
+          ["modo", "mode"],
+          ALLOWED_MODES
+        ) as WildlifeModeFilter[]
+      );
+    }
+    if (params.has("grupo") || params.has("taxon")) {
+      setSelectedTaxons(
+        parseMultiFilterParam(params, ["grupo", "taxon"], ALLOWED_TAXONS)
+      );
+    }
+    if (params.has("q")) setSearch(params.get("q") ?? "");
+    const p = parsePositiveIntParam(params, ["pagina", "page"], 1);
+    if (p > 1 || params.has("pagina") || params.has("page")) setPage(p);
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !hasUserInteractedRef.current) return;
+    syncUrlSearchParams({
+      modo: serializeListParam(selectedModes),
+      mode: null,
+      grupo: serializeListParam(selectedTaxons),
+      taxon: null,
+      q: search.trim() || null,
+      pagina: page > 1 ? String(page) : null,
+      page: null,
+    });
+  }, [selectedModes, selectedTaxons, search, page]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return species.filter((item) => {
-      if (mode === "hunt" && !item.huntable) return false;
-      if (mode === "fish" && !item.fishable) return false;
-      if (mode === "compendium100" && !item.requiredFor100) return false;
-      if (mode === "sightings" && (item.huntable || item.fishable)) {
-        // sightable encompasses everything, keep rare sightings distinct when desired
+      if (selectedModes.length > 0) {
+        const matchesMode = selectedModes.some((m) => {
+          if (m === "hunt") return item.huntable;
+          if (m === "fish") return item.fishable;
+          if (m === "compendium100") return item.requiredFor100;
+          if (m === "sightings") return true;
+          return false;
+        });
+        if (!matchesMode) return false;
       }
-      if (taxon !== "all" && item.taxonGroup !== taxon) return false;
+      if (
+        selectedTaxons.length > 0 &&
+        !selectedTaxons.includes(item.taxonGroup)
+      ) {
+        return false;
+      }
       if (q) {
         const hay = `${item.namePt} ${item.nameEn ?? ""} ${item.habitatPt} ${item.regionSlugs.join(" ")}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [species, mode, taxon, search]);
+  }, [species, selectedModes, selectedTaxons, search]);
 
   const fishCount = useMemo(
     () => species.filter((s) => s.fishable).length,
@@ -76,56 +136,64 @@ export function WildlifeTab({
       <div className="flex flex-col gap-3 rounded-xl border border-white/15 bg-[#141026]/85 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              aria-pressed={selectedModes.length === 0}
+              onClick={() => {
+                hasUserInteractedRef.current = true;
+                setSelectedModes([]);
+                setPage(1);
+              }}
+              className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
+                selectedModes.length === 0
+                  ? "border-white bg-white text-[#141026]"
+                  : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
+              }`}
+            >
+              {`Todas (${species.length})`}
+            </button>
             {(
               [
-                { key: "all", label: `Todas (${species.length})` },
                 { key: "sightings", label: "Avistamentos" },
                 { key: "hunt", label: "Caça" },
                 { key: "fish", label: `Pesca (${fishCount})` },
                 { key: "compendium100", label: "Compêndio 100%" },
               ] as const
-            ).map((opt) => (
-              <button
-                key={opt.key}
-                type="button"
-                onClick={() => {
-                  setMode(opt.key);
-                  setPage(1);
-                }}
-                className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
-                  mode === opt.key
-                    ? "border-white bg-white text-[#141026]"
-                    : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
+            ).map((opt) => {
+              const active = selectedModes.includes(opt.key);
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    hasUserInteractedRef.current = true;
+                    setSelectedModes((prev) =>
+                      toggleMultiFilterValue(prev, opt.key)
+                    );
+                    setPage(1);
+                  }}
+                  className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
+                    active
+                      ? "border-white bg-white text-[#141026]"
+                      : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={taxon}
-              onChange={(e) => {
-                setTaxon(e.target.value);
-                setPage(1);
-              }}
-              aria-label="Filtrar grupo taxonômico"
-              className="h-9 rounded-lg border border-white/15 bg-black/45 px-2.5 text-xs font-semibold text-white focus:border-white/50 focus:outline-none"
-            >
-              {Object.entries(TAXON_LABELS).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </select>
-
+            <ShareFilterLinkButton />
             <div className="relative w-full sm:w-56">
               <Search className="pointer-events-none absolute top-2.5 left-3 size-3.5 text-white/45" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => {
+                  hasUserInteractedRef.current = true;
                   setSearch(e.target.value);
                   setPage(1);
                 }}
@@ -134,6 +202,47 @@ export function WildlifeTab({
               />
             </div>
           </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2.5">
+          <button
+            type="button"
+            aria-pressed={selectedTaxons.length === 0}
+            onClick={() => {
+              hasUserInteractedRef.current = true;
+              setSelectedTaxons([]);
+              setPage(1);
+            }}
+            className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+              selectedTaxons.length === 0
+                ? "bg-emerald-400 text-[#141026]"
+                : "border border-white/15 bg-white/[0.04] text-white/70 hover:text-white"
+            }`}
+          >
+            Todos os grupos
+          </button>
+          {Object.entries(TAXON_LABELS).map(([k, label]) => {
+            const active = selectedTaxons.includes(k);
+            return (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  hasUserInteractedRef.current = true;
+                  setSelectedTaxons((prev) => toggleMultiFilterValue(prev, k));
+                  setPage(1);
+                }}
+                className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                  active
+                    ? "bg-emerald-400 text-[#141026]"
+                    : "border border-white/15 bg-white/[0.04] text-white/70 hover:text-white"
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -219,8 +328,12 @@ export function WildlifeTab({
         totalItems={filtered.length}
         pageSize={pageSize}
         pageSizeOptions={[24, 48, 96]}
-        onPageChange={setPage}
+        onPageChange={(next) => {
+          hasUserInteractedRef.current = true;
+          setPage(next);
+        }}
         onPageSizeChange={(next) => {
+          hasUserInteractedRef.current = true;
           setPageSize(next);
           setPage(1);
         }}
