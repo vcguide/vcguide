@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { CatalogMediaCarousel } from "@/components/common/CatalogMediaCarousel";
 import { PersonalNoteBox } from "@/components/common/PersonalNoteBox";
+import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
 import { useTranslation } from "@/context/TranslationContext";
 import type { VehicleDto, VehiclesMetaDto } from "@/types/catalog";
 
@@ -233,6 +234,17 @@ export function VehicleDetailModal({
                 {t("ui.vehicles.route_to_mod_shop", "Rota Spawn → Oficina")}
               </Link>
             )}
+
+            <ShareFilterLinkButton
+              label={t("ui.common.copy_link", "Copiar link")}
+              copiedLabel={t("ui.common.link_copied", "Link copiado!")}
+              onBuildUrl={() => {
+                if (typeof window === "undefined") return "";
+                const url = new URL(window.location.href);
+                url.searchParams.set("vehicle", vehicle.slug);
+                return url.toString();
+              }}
+            />
 
             {canAdminEdit && (
               <button

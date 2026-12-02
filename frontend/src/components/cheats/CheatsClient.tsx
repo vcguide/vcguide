@@ -143,9 +143,17 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
   const [onlyWithNotes, setOnlyWithNotes] = useState(false);
   const [platform, setPlatform] = useState<PlatformTab>("ps5");
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [highlightedCheatSlug, setHighlightedCheatSlug] = useState<string | null>(
+    null
+  );
   const hasUserInteractedRef = useRef(false);
+  const hasCheatSelectionInteractedRef = useRef(false);
 
   useUrlParamsHydration((params) => {
+    const cheatParam = (params.get("codigo") ?? params.get("cheat"))?.trim();
+    if (cheatParam) {
+      setHighlightedCheatSlug(cheatParam);
+    }
     if (params.has("categoria") || params.has("category")) {
       setSelectedCategories(
         parseMultiFilterParam(
@@ -196,6 +204,25 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
         ? `Códigos ${parts.join(" • ")} — GTA 6 | VC Guide`
         : "Códigos de Trapaça (Cheats) PS5 e Xbox Series X|S | VC Guide";
   }, [selectedCategories, platform, query, onlyWithNotes]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (hasCheatSelectionInteractedRef.current) {
+      syncUrlSearchParams({
+        codigo: highlightedCheatSlug || null,
+        cheat: null,
+      });
+    }
+    if (!highlightedCheatSlug) return;
+    const match = initialCheats.find((c) => c.slug === highlightedCheatSlug);
+    if (match) {
+      document.title = `${match.titlePt} — Códigos GTA 6 | VC Guide`;
+    }
+    const el = document.getElementById(`cheat-${highlightedCheatSlug}`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [highlightedCheatSlug, initialCheats]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -437,22 +464,48 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
               .filter(Boolean);
             const isCopied = copiedSlug === cheat.slug;
 
+            const isHighlighted = highlightedCheatSlug === cheat.slug;
+
             return (
               <article
                 key={cheat.slug}
-                className="flex flex-col justify-between gap-3.5 rounded border border-white/15 bg-[#141026]/85 p-4 transition hover:border-sky-300/45"
+                id={`cheat-${cheat.slug}`}
+                onClick={() => {
+                  hasCheatSelectionInteractedRef.current = true;
+                  setHighlightedCheatSlug(cheat.slug);
+                }}
+                className={`flex scroll-mt-24 flex-col justify-between gap-3.5 rounded border bg-[#141026]/85 p-4 transition ${
+                  isHighlighted
+                    ? "border-sky-400/75 ring-1 ring-sky-400/45"
+                    : "border-white/15 hover:border-sky-300/45"
+                }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="text-base font-bold text-white">
                       {cheat.titlePt}
                     </h2>
-                    {cheat.verified && (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                        <BadgeCheck className="size-3" />
-                        Verificado
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      <ShareFilterLinkButton
+                        label="Link"
+                        copiedLabel="Copiado!"
+                        className="px-2 py-0.5 text-[10px]"
+                        onBuildUrl={() => {
+                          hasCheatSelectionInteractedRef.current = true;
+                          setHighlightedCheatSlug(cheat.slug);
+                          if (typeof window === "undefined") return "";
+                          const url = new URL(window.location.href);
+                          url.searchParams.set("codigo", cheat.slug);
+                          return url.toString();
+                        }}
+                      />
+                      {cheat.verified && (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                          <BadgeCheck className="size-3" />
+                          Verificado
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-zinc-400">
                     {cheat.effectPt}

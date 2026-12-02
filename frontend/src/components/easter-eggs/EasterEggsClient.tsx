@@ -108,7 +108,9 @@ export function EasterEggsClient({
     []
   );
   const [onlyWithNotes, setOnlyWithNotes] = useState(false);
+  const [activeGuideSlug, setActiveGuideSlug] = useState<string | null>(null);
   const hasUserInteractedRef = useRef(false);
+  const hasGuideSelectionInteractedRef = useRef(false);
   const [revealAllSpoilers, setRevealAllSpoilers] = useState(false);
   const [revealedSlugs, setRevealedSlugs] = useState<Set<string>>(
     () => new Set()
@@ -136,6 +138,16 @@ export function EasterEggsClient({
   );
 
   useUrlParamsHydration((params) => {
+    const guideParam = (params.get("guia") ?? params.get("guide"))?.trim();
+    if (guideParam) {
+      setActiveGuideSlug(guideParam);
+      setRevealedSlugs((prev) => {
+        if (prev.has(guideParam)) return prev;
+        const next = new Set(prev);
+        next.add(guideParam);
+        return next;
+      });
+    }
     if (params.has("categoria") || params.has("category")) {
       setSelectedCategories(
         parseMultiFilterParam(
@@ -203,6 +215,23 @@ export function EasterEggsClient({
     () => new Map(initialGuides.map((g) => [g.slug, g])),
     [initialGuides]
   );
+
+  const { data: activeGuideDetail } = useQuery({
+    queryKey: ["easter-egg-detail", activeGuideSlug],
+    queryFn: async () => {
+      if (!activeGuideSlug) return null;
+      try {
+        return await easterEggApi.getGuideBySlug(activeGuideSlug);
+      } catch {
+        return fallbackDetailMap.get(activeGuideSlug) ?? null;
+      }
+    },
+    enabled: Boolean(
+      activeGuideSlug &&
+        !extraDetailsMap[activeGuideSlug] &&
+        !fallbackDetailMap.get(activeGuideSlug)?.steps?.length
+    ),
+  });
 
   const { data: guidesData } = useQuery({
     queryKey: ["easter-eggs-catalog"],
@@ -278,6 +307,28 @@ export function EasterEggsClient({
 
   const guides = guidesData?.guides ?? initialGuides;
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (hasGuideSelectionInteractedRef.current) {
+      syncUrlSearchParams(
+        {
+          guia: activeGuideSlug || null,
+          guide: null,
+        },
+        { basePathname: basePath }
+      );
+    }
+    if (!activeGuideSlug) return;
+    const match = guides.find((g) => g.slug === activeGuideSlug);
+    if (match) {
+      document.title = `${match.titlePt} — Easter Eggs GTA 6 | VC Guide`;
+    }
+    const el = document.getElementById(`guide-${activeGuideSlug}`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [activeGuideSlug, guides, basePath]);
+
   const filteredGuides = useMemo(() => {
     const q = query.trim().toLowerCase();
     return guides.filter((g) => {
@@ -335,6 +386,9 @@ export function EasterEggsClient({
     initialMeta.difficulties.find((d) => d.code === code);
 
   const handleToggleSpoiler = (slug: string, guideId: number) => {
+    hasGuideSelectionInteractedRef.current = true;
+    const isCurrentlyRevealed = revealedSlugs.has(slug);
+    setActiveGuideSlug(isCurrentlyRevealed ? null : slug);
     setRevealedSlugs((prev) => {
       const next = new Set(prev);
       if (next.has(slug)) {
@@ -351,6 +405,8 @@ export function EasterEggsClient({
   };
 
   const handleLoadGuideSteps = async (slug: string) => {
+    hasGuideSelectionInteractedRef.current = true;
+    setActiveGuideSlug(slug);
     setLoadingSlug(slug);
     try {
       const detail = await easterEggApi.getGuideBySlug(slug);
@@ -634,8 +690,11 @@ export function EasterEggsClient({
         <div className="flex flex-col gap-5">
           {filteredGuides.map((summary) => {
             const detail =
-              extraDetailsMap[summary.slug] ?? fallbackDetailMap.get(summary.slug);
+              extraDetailsMap[summary.slug] ??
+              (summary.slug === activeGuideSlug ? activeGuideDetail : undefined) ??
+              fallbackDetailMap.get(summary.slug);
             const steps = detail?.steps ?? [];
+            const isHighlighted = activeGuideSlug === summary.slug;
             const cat = catMeta(summary.categoryCode);
             const diff = diffMeta(summary.difficulty);
             const isHidden =
@@ -669,7 +728,12 @@ export function EasterEggsClient({
             return (
               <section
                 key={summary.slug}
-                className="rounded-xl border border-white/15 bg-[#141026]/85 p-5 shadow-xl backdrop-blur-md"
+                id={`guide-${summary.slug}`}
+                className={`scroll-mt-24 rounded-xl border bg-[#141026]/85 p-5 shadow-xl backdrop-blur-md transition ${
+                  isHighlighted
+                    ? "border-purple-400/70 ring-1 ring-purple-400/40"
+                    : "border-white/15"
+                }`}
               >
                 <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -750,6 +814,20 @@ export function EasterEggsClient({
                       />
                       {summary.votesCount ?? 0}
                     </button>
+
+                    <ShareFilterLinkButton
+                      label={t("ui.common.copy_link", "Copiar link")}
+                      copiedLabel={t("ui.common.link_copied", "Link copiado!")}
+                      className="rounded px-2.5 py-1.5"
+                      onBuildUrl={() => {
+                        hasGuideSelectionInteractedRef.current = true;
+                        setActiveGuideSlug(summary.slug);
+                        if (typeof window === "undefined") return "";
+                        const url = new URL(window.location.href);
+                        url.searchParams.set("guia", summary.slug);
+                        return url.toString();
+                      }}
+                    />
 
                     {canAdminEdit && (
                       <button

@@ -124,7 +124,13 @@ export function OutfitsClient({
   const [pageSize, setPageSize] = useState(24);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const hasUserInteractedRef = useRef(false);
+  const hasSelectionInteractedRef = useRef(false);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+
+  const handleSelectOutfit = (slug: string | null) => {
+    hasSelectionInteractedRef.current = true;
+    setSelectedSlug(slug);
+  };
   const [builderOpen, setBuilderOpen] = useState(false);
   const [adminEditTarget, setAdminEditTarget] =
     useState<AdminEditorTarget | null>(null);
@@ -396,11 +402,26 @@ export function OutfitsClient({
     () =>
       selectedSlug
         ? (outfits.find((o) => o.slug === selectedSlug) ??
+          selectedDetail ??
           fallbackDetailMap.get(selectedSlug) ??
           null)
         : null,
-    [selectedSlug, outfits, fallbackDetailMap]
+    [selectedSlug, outfits, selectedDetail, fallbackDetailMap]
   );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (hasSelectionInteractedRef.current) {
+      syncUrlSearchParams({
+        outfit: selectedSlug || null,
+      });
+    }
+    if (selectedOutfitSummary) {
+      document.title = `${selectedOutfitSummary.titlePt} — Outfits GTA 6 | VC Guide`;
+    } else if (hasSelectionInteractedRef.current && !hasUserInteractedRef.current) {
+      document.title = "Outfits & Lojas de Roupas em Leonida — GTA 6 | VC Guide";
+    }
+  }, [selectedSlug, selectedOutfitSummary]);
 
   const availableStyles = useMemo(
     () =>
@@ -796,7 +817,7 @@ export function OutfitsClient({
                   return (
                     <article
                       key={outfit.slug}
-                      onClick={() => setSelectedSlug(outfit.slug)}
+                      onClick={() => handleSelectOutfit(outfit.slug)}
                       className="group flex cursor-pointer flex-col overflow-hidden rounded-xl border border-white/15 bg-[#141026]/90 shadow-xl backdrop-blur-md transition hover:-translate-y-0.5 hover:border-pink-400/55"
                     >
                       {/* Portrait 4:5 Cover (object-top keeps character heads crisp) */}
@@ -969,7 +990,7 @@ export function OutfitsClient({
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setSelectedSlug(outfit.slug);
+                              handleSelectOutfit(outfit.slug);
                             }}
                             className="flex-1 cursor-pointer rounded-md border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-bold text-white/85 transition hover:bg-white/15"
                           >
@@ -1061,7 +1082,7 @@ export function OutfitsClient({
         canAdminEdit={canAdminEdit}
         characterColor={characterColor}
         slotLabel={slotLabel}
-        onClose={() => setSelectedSlug(null)}
+        onClose={() => handleSelectOutfit(null)}
         onToggleVote={(slug) => void handleToggleVote(slug)}
         onToggleSave={(slug) => void handleToggleSave(slug)}
         onAdminEdit={(targetOutfit) =>
@@ -1079,7 +1100,7 @@ export function OutfitsClient({
           onClose={() => setBuilderOpen(false)}
           onCreated={(created) => {
             if (created.status === "approved") {
-              setSelectedSlug(created.slug);
+              handleSelectOutfit(created.slug);
             }
             void Promise.all([
               queryClient.invalidateQueries({ queryKey: ["outfits-catalog"] }),

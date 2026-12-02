@@ -150,7 +150,13 @@ export function VehiclesClient({
   const [pageSize, setPageSize] = useState(24);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const hasUserInteractedRef = useRef(false);
+  const hasSelectionInteractedRef = useRef(false);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+
+  const handleSelectVehicle = (slug: string | null) => {
+    hasSelectionInteractedRef.current = true;
+    setSelectedSlug(slug);
+  };
   const [busyId, setBusyId] = useState<number | null>(null);
   const [submitOpen, setSubmitOpen] = useState(false);
   const [adminEditTarget, setAdminEditTarget] =
@@ -336,10 +342,27 @@ export function VehiclesClient({
   const selectedVehicle = useMemo(
     () =>
       selectedSlug
-        ? (vehicles.find((v) => v.slug === selectedSlug) ?? null)
+        ? (vehicles.find((v) => v.slug === selectedSlug) ??
+          initialVehicles.find((v) => v.slug === selectedSlug) ??
+          null)
         : null,
-    [selectedSlug, vehicles]
+    [selectedSlug, vehicles, initialVehicles]
   );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (hasSelectionInteractedRef.current) {
+      syncUrlSearchParams({
+        vehicle: selectedSlug || null,
+      });
+    }
+    if (selectedVehicle) {
+      document.title = `${selectedVehicle.manufacturer} ${selectedVehicle.modelName} — Veículos GTA 6 | VC Guide`;
+    } else if (hasSelectionInteractedRef.current && !hasUserInteractedRef.current) {
+      document.title =
+        "Garagem, Builds, Comparador & Carros Grátis — GTA 6 | VC Guide";
+    }
+  }, [selectedSlug, selectedVehicle]);
 
   const filteredVehicles = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -623,15 +646,16 @@ export function VehiclesClient({
             mapLocations={initialMapLocations}
             vehicles={vehicles}
             onOpenVehicle={(slug) => {
+              hasUserInteractedRef.current = true;
               setViewMode("vehicles");
-              setSelectedSlug(slug);
+              handleSelectVehicle(slug);
             }}
           />
         ) : viewMode === "builds" ? (
           <VehicleBuildsPanel
             builds={initialMeta.builds ?? []}
             vehicles={vehicles}
-            onOpenVehicle={(slug) => setSelectedSlug(slug)}
+            onOpenVehicle={(slug) => handleSelectVehicle(slug)}
           />
         ) : viewMode === "compare" ? (
           <VehicleComparePanel
@@ -642,7 +666,7 @@ export function VehiclesClient({
               hasUserInteractedRef.current = true;
               setCompareSlugs(nextSlugs);
             }}
-            onOpenVehicle={(slug) => setSelectedSlug(slug)}
+            onOpenVehicle={(slug) => handleSelectVehicle(slug)}
           />
         ) : viewMode === "best" ? (
           <BestCarForPanel
@@ -653,13 +677,13 @@ export function VehiclesClient({
               setCompareSlugs(slugs.slice(0, 3));
               setViewMode("compare");
             }}
-            onOpenVehicle={(slug) => setSelectedSlug(slug)}
+            onOpenVehicle={(slug) => handleSelectVehicle(slug)}
           />
         ) : viewMode === "free" ? (
           <FreeCarsPanel
             vehicles={vehicles}
             meta={initialMeta}
-            onOpenVehicle={(slug) => setSelectedSlug(slug)}
+            onOpenVehicle={(slug) => handleSelectVehicle(slug)}
           />
         ) : (
           <>
@@ -882,7 +906,7 @@ export function VehiclesClient({
                   return (
                     <article
                       key={vehicle.slug}
-                      onClick={() => setSelectedSlug(vehicle.slug)}
+                      onClick={() => handleSelectVehicle(vehicle.slug)}
                       className="group flex cursor-pointer flex-col overflow-hidden rounded-xl border border-white/15 bg-[#141026]/90 shadow-xl backdrop-blur-md transition hover:-translate-y-0.5 hover:border-amber-400/55"
                     >
                       {/* 4:3 Showroom Cover */}
@@ -1089,7 +1113,7 @@ export function VehiclesClient({
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setSelectedSlug(vehicle.slug);
+                              handleSelectVehicle(vehicle.slug);
                             }}
                             className="flex-1 cursor-pointer rounded-md border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-bold text-white/85 transition hover:bg-white/15"
                           >
@@ -1234,7 +1258,7 @@ export function VehiclesClient({
         )}
         busyGarage={Boolean(selectedVehicle && busyId === selectedVehicle.id)}
         canAdminEdit={canAdminEdit}
-        onClose={() => setSelectedSlug(null)}
+        onClose={() => handleSelectVehicle(null)}
         onToggleGarage={(v) => void handleToggleGarage(v)}
         onToggleVote={(slug) => void handleToggleVote(slug)}
         onAdminEdit={(v) => setAdminEditTarget({ kind: "vehicle", data: v })}

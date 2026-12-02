@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useEffect, useMemo } from "react";
 import { CatalogMediaCarousel } from "@/components/common/CatalogMediaCarousel";
 import { PersonalNoteBox } from "@/components/common/PersonalNoteBox";
+import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
 import { useTranslation } from "@/context/TranslationContext";
 import type {
   FashionCharacterCode,
@@ -255,6 +256,17 @@ export function OutfitDetailModal({
               <Route className="size-3.5" />
               {t("ui.fashion.plot_shopping_route", "Traçar rota de compras")}
             </Link>
+
+            <ShareFilterLinkButton
+              label={t("ui.common.copy_link", "Copiar link")}
+              copiedLabel={t("ui.common.link_copied", "Link copiado!")}
+              onBuildUrl={() => {
+                if (typeof window === "undefined") return "";
+                const url = new URL(window.location.href);
+                url.searchParams.set("outfit", activeOutfit.slug);
+                return url.toString();
+              }}
+            />
 
             {canAdminEdit && (
               <button

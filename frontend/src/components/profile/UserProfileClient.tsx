@@ -77,13 +77,13 @@ function getNoteHref(targetType: PersonalNoteTargetType, targetSlug: string): st
     case "pin":
       return `/?pin=${encodeURIComponent(targetSlug)}`;
     case "outfit":
-      return "/outfits";
+      return `/outfits?outfit=${encodeURIComponent(targetSlug)}`;
     case "vehicle":
-      return "/veiculos";
+      return `/veiculos?vehicle=${encodeURIComponent(targetSlug)}`;
     case "easter_egg":
-      return "/easter-eggs";
+      return `/easter-eggs?guia=${encodeURIComponent(targetSlug)}`;
     case "cheat":
-      return "/codigos";
+      return `/codigos?codigo=${encodeURIComponent(targetSlug)}`;
   }
 }
 
@@ -984,7 +984,7 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                                 )}
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   <Link
-                                    href="/easter-eggs"
+                                    href={`/easter-eggs?guia=${encodeURIComponent(guide.slug)}`}
                                     className="flex-1 rounded border border-white/15 bg-white/5 px-2.5 py-1 text-center text-[11px] font-bold text-white/85 hover:bg-white/15"
                                   >
                                     Abrir Guia

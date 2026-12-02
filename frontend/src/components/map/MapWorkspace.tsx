@@ -421,7 +421,12 @@ export function MapWorkspace({
   /* Sync active map filters to URL without clobbering /locais/<slug> or unrelated params */
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (window.location.pathname !== "/") return;
+    if (
+      window.location.pathname !== "/" &&
+      !window.location.pathname.startsWith("/mapa/")
+    ) {
+      return;
+    }
 
     const visibleList = allCategorySlugs.filter(
       (slug) => visibleCategories[slug] === true
@@ -715,12 +720,27 @@ export function MapWorkspace({
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (selectedFeature) {
-      const nextUrl = buildPinCanonicalPath(selectedFeature);
-      if (window.location.pathname !== nextUrl) {
-        window.history.replaceState(null, "", nextUrl);
+      const nextPath = buildPinCanonicalPath(selectedFeature);
+      const url = new URL(window.location.href);
+      url.searchParams.delete("pin");
+      const qs = url.searchParams.toString();
+      const targetRelative = qs ? `${nextPath}?${qs}` : nextPath;
+      const currentRelative = `${window.location.pathname}${window.location.search}`;
+      if (currentRelative !== targetRelative) {
+        window.history.replaceState(null, "", targetRelative);
       }
-    } else if (!selectedPinSlug && window.location.pathname.startsWith("/mapa/")) {
-      window.history.replaceState(null, "", "/");
+      document.title = `${selectedFeature.properties.titlePt} — Mapa Interativo GTA 6 | VC Guide`;
+    } else if (!selectedPinSlug) {
+      const url = new URL(window.location.href);
+      const hadPinQuery = url.searchParams.has("pin");
+      if (hadPinQuery) {
+        url.searchParams.delete("pin");
+      }
+      if (window.location.pathname.startsWith("/mapa/") || hadPinQuery) {
+        const qs = url.searchParams.toString();
+        window.history.replaceState(null, "", qs ? `/?${qs}` : "/");
+        document.title = "VC Guide — Mapa Interativo de Leonida (GTA 6)";
+      }
     }
   }, [selectedFeature, selectedPinSlug]);
 

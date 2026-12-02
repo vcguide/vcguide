@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { AssetIcon } from "@/components/assets/AssetIcon";
+import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/context/TranslationContext";
 import type {
@@ -137,15 +138,29 @@ export function NeighborhoodDrawer({
             </h2>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            title="ESC"
-            aria-label={t("ui.map.close_neighborhood", "Fechar bairro")}
-            className="cursor-pointer rounded-full border border-white/15 bg-white/5 p-1.5 text-zinc-300 transition hover:bg-white/15 hover:text-white"
-          >
-            <X className="size-4" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <ShareFilterLinkButton
+              label={t("ui.common.copy_link", "Copiar link")}
+              copiedLabel={t("ui.common.link_copied", "Link copiado!")}
+              onBuildUrl={() => {
+                if (typeof window === "undefined") return "";
+                const url = new URL(window.location.href);
+                url.pathname = "/";
+                url.searchParams.delete("pin");
+                url.searchParams.set("bairro", props.slug);
+                return url.toString();
+              }}
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              title="ESC"
+              aria-label={t("ui.map.close_neighborhood", "Fechar bairro")}
+              className="cursor-pointer rounded-full border border-white/15 bg-white/5 p-1.5 text-zinc-300 transition hover:bg-white/15 hover:text-white"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
         </div>
 
         <div className="mt-2.5 flex items-center justify-between text-xs text-white/80">
