@@ -384,18 +384,26 @@ export function VehicleSubmitModal({
             onChange={setRecommendedModShopPinSlug}
             allowEmpty
             emptyLabel="Nenhuma / Opcional"
-            preferredCategories={["mod-shop", "pay-n-spray", "car-wash"]}
+            preferredCategories={["mod-shops", "pay-n-spray", "garages", "car-washes"]}
             label={t("ui.vehicles.mod_shop_label", "Oficina recomendada")}
             placeholder="Filtrar oficina ou garagem..."
           />
 
-          <SocialMediaGalleryField
-            imageUrls={imageUrls}
-            onChangeImages={setImageUrls}
-            videoUrl={videoUrl}
-            onChangeVideoUrl={setVideoUrl}
-            disabled={isSubmitting}
-          />
+          <div className="rounded-lg border border-amber-400/25 bg-amber-500/5 p-3">
+            <div className="mb-2 text-[11px] font-bold tracking-wider text-amber-200 uppercase">
+              {t(
+                "ui.vehicles.photo_callout",
+                "Fotos do Veículo (recomendado para destacar no Showroom)"
+              )}
+            </div>
+            <SocialMediaGalleryField
+              imageUrls={imageUrls}
+              onChangeImages={setImageUrls}
+              videoUrl={videoUrl}
+              onChangeVideoUrl={setVideoUrl}
+              disabled={isSubmitting}
+            />
+          </div>
 
           <div>
             <label className="mb-1 block text-[11px] font-bold text-white/70 uppercase">

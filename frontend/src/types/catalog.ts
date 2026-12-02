@@ -173,6 +173,25 @@ export interface VehicleLocationDto {
   conditionEn: string | null;
 }
 
+export interface VehicleMapLocationDto {
+  slug: string;
+  titlePt: string;
+  titleEn: string | null;
+  categorySlug:
+    | "unique-vehicles"
+    | "mod-shops"
+    | "pay-n-spray"
+    | "garages"
+    | "vehicle-rentals"
+    | "car-washes";
+  regionSlug: string | null;
+  regionNamePt: string | null;
+  x: number;
+  y: number;
+  descriptionPt: string | null;
+  gamePhotoUrl: string | null;
+}
+
 export interface VehicleDto {
   id: number;
   slug: string;
