@@ -559,10 +559,14 @@ export interface PinSummaryRecord {
   colorHex: string;
   regionSlug: string | null;
   regionNamePt: string | null;
+  neighborhoodSlug: string | null;
+  neighborhoodNamePt: string | null;
   x: number;
   y: number;
   elevationHint: string;
   verified: boolean;
+  isTrackable: boolean;
+  isMissable: boolean;
   hasVideo: boolean;
   videoCount: number;
 }
@@ -677,6 +681,10 @@ export interface IPinRepository {
   findExistingPinIds(pinIds: number[]): Promise<number[]>;
   listCategoryCounts(): Promise<CategoryCountRecord[]>;
   listRegionCounts(): Promise<RegionCountRecord[]>;
+  getPinRarityStats(): Promise<{
+    totalUsersWithChecklist: number;
+    countsByPinId: Record<number, number>;
+  }>;
   updatePinMedia(input: UpdatePinMediaInput): Promise<PinDetailRecord | null>;
   listAdminPins(filter?: AdminPinListFilter): Promise<PaginatedResult<AdminPinRecord>>;
   createPin(input: CreateAdminPinInput): Promise<PinDetailRecord>;
@@ -1589,4 +1597,79 @@ export interface IEasterEggRepository {
     guideId: number,
     stepId: number
   ): Promise<boolean>;
+}
+
+export type ProgressDomainType =
+  | "track"
+  | "collectible_set"
+  | "vehicle_collection"
+  | "wildlife"
+  | "trophy"
+  | "challenge";
+
+export interface SaveSlotRecord {
+  id: number;
+  userId: number;
+  name: string;
+  isDefault: boolean;
+  shareSlug: string;
+  isPublic: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface UserProgressEntryRecord {
+  id: number;
+  userId: number;
+  saveSlotId: number;
+  domainType: ProgressDomainType;
+  itemSlug: string;
+  completedCount: number;
+  completed: boolean;
+  metadata: Record<string, unknown>;
+  updatedAt: number;
+}
+
+export interface IProgressRepository {
+  ensureDefaultSaveSlot(userId: number): Promise<SaveSlotRecord>;
+  listSaveSlots(userId: number): Promise<SaveSlotRecord[]>;
+  findSaveSlotById(userId: number, slotId: number): Promise<SaveSlotRecord | null>;
+  findSaveSlotByShareSlug(shareSlug: string): Promise<{
+    slot: SaveSlotRecord;
+    ownerUsername: string;
+    ownerDisplayName: string | null;
+  } | null>;
+  createSaveSlot(input: {
+    userId: number;
+    name: string;
+    shareSlug: string;
+    isPublic?: boolean;
+  }): Promise<SaveSlotRecord>;
+  updateSaveSlot(
+    userId: number,
+    slotId: number,
+    input: { name?: string; isDefault?: boolean; isPublic?: boolean }
+  ): Promise<SaveSlotRecord | null>;
+  deleteSaveSlot(userId: number, slotId: number): Promise<boolean>;
+  listEntries(saveSlotId: number): Promise<UserProgressEntryRecord[]>;
+  upsertEntry(input: {
+    userId: number;
+    saveSlotId: number;
+    domainType: ProgressDomainType;
+    itemSlug: string;
+    completedCount: number;
+    completed: boolean;
+    metadata?: Record<string, unknown>;
+  }): Promise<UserProgressEntryRecord>;
+  bulkMergeEntries(
+    userId: number,
+    saveSlotId: number,
+    entries: Array<{
+      domainType: ProgressDomainType;
+      itemSlug: string;
+      completedCount: number;
+      completed: boolean;
+      metadata?: Record<string, unknown>;
+    }>
+  ): Promise<UserProgressEntryRecord[]>;
 }

@@ -15,9 +15,11 @@ import type {
 } from "../domain/interfaces/index.js";
 import {
   categories,
+  neighborhoods,
   pins,
   pinVideos,
   regions,
+  userChecklists,
   users,
 } from "../infrastructure/database/schema.js";
 
@@ -62,15 +64,20 @@ export class PinRepository implements IPinRepository {
         colorHex: categories.colorHex,
         regionSlug: regions.slug,
         regionNamePt: regions.namePt,
+        neighborhoodSlug: neighborhoods.slug,
+        neighborhoodNamePt: neighborhoods.namePt,
         x: pins.x,
         y: pins.y,
         elevationHint: pins.elevationHint,
         verified: pins.verified,
+        isTrackable: pins.isTrackable,
+        isMissable: pins.isMissable,
         videoCount: sql<number>`COALESCE(${approvedVideoCounts.videoCount}, 0)`,
       })
       .from(pins)
       .innerJoin(categories, eq(pins.categoryId, categories.id))
       .leftJoin(regions, eq(pins.regionId, regions.id))
+      .leftJoin(neighborhoods, eq(pins.neighborhoodId, neighborhoods.id))
       .leftJoin(approvedVideoCounts, eq(approvedVideoCounts.pinId, pins.id))
       .where(eq(pins.status, "published"))
       .orderBy(pins.id);
@@ -115,16 +122,21 @@ export class PinRepository implements IPinRepository {
         colorHex: categories.colorHex,
         regionSlug: regions.slug,
         regionNamePt: regions.namePt,
+        neighborhoodSlug: neighborhoods.slug,
+        neighborhoodNamePt: neighborhoods.namePt,
         x: pins.x,
         y: pins.y,
         elevationHint: pins.elevationHint,
         verified: pins.verified,
+        isTrackable: pins.isTrackable,
+        isMissable: pins.isMissable,
         createdAt: pins.createdAt,
         updatedAt: pins.updatedAt,
       })
       .from(pins)
       .innerJoin(categories, eq(pins.categoryId, categories.id))
       .leftJoin(regions, eq(pins.regionId, regions.id))
+      .leftJoin(neighborhoods, eq(pins.neighborhoodId, neighborhoods.id))
       .where(whereExpr)
       .limit(1);
 
@@ -236,6 +248,34 @@ export class PinRepository implements IPinRepository {
     return rows.map((r) => ({ slug: r.slug, count: Number(r.count) }));
   }
 
+  public async getPinRarityStats(): Promise<{
+    totalUsersWithChecklist: number;
+    countsByPinId: Record<number, number>;
+  }> {
+    const db = this.database.getDb();
+    const [[totalRow], pinRows] = await Promise.all([
+      db
+        .select({ c: sql<number>`COUNT(DISTINCT ${userChecklists.userId})::int` })
+        .from(userChecklists),
+      db
+        .select({
+          pinId: userChecklists.pinId,
+          c: sql<number>`COUNT(*)::int`,
+        })
+        .from(userChecklists)
+        .groupBy(userChecklists.pinId),
+    ]);
+
+    const countsByPinId: Record<number, number> = {};
+    for (const row of pinRows) {
+      countsByPinId[row.pinId] = Number(row.c);
+    }
+    return {
+      totalUsersWithChecklist: Number(totalRow?.c ?? 0),
+      countsByPinId,
+    };
+  }
+
   public async updatePinMedia(
     input: UpdatePinMediaInput
   ): Promise<PinDetailRecord | null> {
@@ -319,10 +359,14 @@ export class PinRepository implements IPinRepository {
           colorHex: categories.colorHex,
           regionSlug: regions.slug,
           regionNamePt: regions.namePt,
+          neighborhoodSlug: neighborhoods.slug,
+          neighborhoodNamePt: neighborhoods.namePt,
           x: pins.x,
           y: pins.y,
           elevationHint: pins.elevationHint,
           verified: pins.verified,
+          isTrackable: pins.isTrackable,
+          isMissable: pins.isMissable,
           status: pins.status,
           createdAt: pins.createdAt,
           updatedAt: pins.updatedAt,
@@ -331,6 +375,7 @@ export class PinRepository implements IPinRepository {
         .from(pins)
         .innerJoin(categories, eq(pins.categoryId, categories.id))
         .leftJoin(regions, eq(pins.regionId, regions.id))
+        .leftJoin(neighborhoods, eq(pins.neighborhoodId, neighborhoods.id))
         .leftJoin(approvedVideoCounts, eq(approvedVideoCounts.pinId, pins.id))
         .where(whereClause)
         .orderBy(desc(pins.id))

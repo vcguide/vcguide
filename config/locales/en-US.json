@@ -554,5 +554,16 @@
   "ui.auth.passwords_match": "Passwords match",
   "ui.auth.passwords_mismatch": "Passwords do not match",
   "auth.error.bot_detected": "Request blocked by anti-bot protection. Please retry from a valid browser.",
-  "auth.error.turnstile_required": "Please complete the anti-bot check before continuing."
+  "auth.error.turnstile_required": "Please complete the anti-bot check before continuing.",
+  "map.neighborhoods.loaded": "Leonida neighborhoods and counties loaded successfully.",
+  "map.rarity.loaded": "Community pin rarity statistics loaded.",
+  "progress.catalog.loaded": "100% progress, wildlife, trophies, and challenges catalog loaded.",
+  "progress.loaded": "Progress loaded successfully.",
+  "progress.saved": "Progress saved to cloud.",
+  "progress.synced": "Progress synchronized with your cloud account.",
+  "progress.saves.loaded": "Save slots loaded successfully.",
+  "progress.save.created": "New save slot created successfully.",
+  "progress.save.updated": "Save slot updated successfully.",
+  "progress.save.deleted": "Save slot deleted.",
+  "progress.save.not_found": "Save slot not found."
 }

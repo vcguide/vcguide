@@ -705,5 +705,96 @@
     "width": 56,
     "height": 56,
     "pixelRatio": 2
+  },
+  "pin-yellow-loot-boxes": {
+    "x": 280,
+    "y": 448,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-scoop-containers": {
+    "x": 336,
+    "y": 448,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-hidden-packages": {
+    "x": 392,
+    "y": 448,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-waink-scans": {
+    "x": 448,
+    "y": 448,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-street-art": {
+    "x": 504,
+    "y": 448,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-towable-atms": {
+    "x": 560,
+    "y": 448,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-luxury-watches": {
+    "x": 616,
+    "y": 448,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-treasures": {
+    "x": 0,
+    "y": 504,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-weapon-pickups": {
+    "x": 56,
+    "y": 504,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-helipads": {
+    "x": 112,
+    "y": 504,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-book-swaps": {
+    "x": 168,
+    "y": 504,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-bottles": {
+    "x": 224,
+    "y": 504,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
+  },
+  "pin-wildlife-sightings": {
+    "x": 280,
+    "y": 504,
+    "width": 56,
+    "height": 56,
+    "pixelRatio": 2
   }
 }

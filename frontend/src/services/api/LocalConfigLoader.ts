@@ -24,9 +24,13 @@ import type {
   EasterEggsMetaSnapshotDto,
   FashionMetaSnapshotDto,
   MapConfigDto,
+  NeighborhoodGeoJsonCollectionDto,
+  NeighborhoodGeoJsonFeatureDto,
+  NeighborhoodsConfigDto,
   PinFeatureCollectionDto,
   PinFeatureDto,
   PinsSeedConfigDto,
+  ProgressCatalogDto,
   RegionsConfigDto,
   ThemeConfigDto,
   VehiclesMetaSnapshotDto,
@@ -105,6 +109,112 @@ export class LocalConfigLoader {
     return LocalConfigLoader.readJson<CheatsSeedConfigDto>("cheats.seed.json");
   }
 
+  public static getNeighborhoodsConfig(): NeighborhoodsConfigDto {
+    return LocalConfigLoader.readJson<NeighborhoodsConfigDto>(
+      "neighborhoods.config.json"
+    );
+  }
+
+  public static getProgressCatalog(): ProgressCatalogDto {
+    return LocalConfigLoader.readJson<ProgressCatalogDto>(
+      "progress.config.json"
+    );
+  }
+
+  public static getCollectiblePinIdsByCategory(): Record<string, number[]> {
+    const catalog = LocalConfigLoader.getProgressCatalog();
+    const targetCategories = new Set(
+      catalog.collectibleSets.map((s) => s.categorySlug)
+    );
+    const pins = LocalConfigLoader.getPinsSeedConfig().pins;
+    const grouped: Record<string, number[]> = {};
+    for (const cat of targetCategories) {
+      grouped[cat] = [];
+    }
+    pins.forEach((pin, idx) => {
+      if (targetCategories.has(pin.categorySlug)) {
+        grouped[pin.categorySlug]!.push(idx + 1);
+      }
+    });
+    return grouped;
+  }
+
+  public static buildFallbackNeighborhoodsGeoJson(): NeighborhoodGeoJsonCollectionDto {
+    const mapConfig = LocalConfigLoader.getMapConfig();
+    const neighborhoods = LocalConfigLoader.getNeighborhoodsConfig().neighborhoods;
+    const pinsSeed = LocalConfigLoader.getPinsSeedConfig().pins;
+    const categories = LocalConfigLoader.getCategoriesConfig().categories;
+    const trackableCategoryMap = new Map(
+      categories.map((c) => [c.slug, c.isTrackable ?? true])
+    );
+
+    const counts = new Map<string, { totalPins: number; trackablePins: number }>();
+    for (const pin of pinsSeed) {
+      const nSlug = pin.neighborhoodSlug;
+      if (!nSlug) continue;
+      const prev = counts.get(nSlug) ?? { totalPins: 0, trackablePins: 0 };
+      prev.totalPins += 1;
+      const isTrackable =
+        pin.isTrackable ?? trackableCategoryMap.get(pin.categorySlug) ?? true;
+      if (isTrackable) {
+        prev.trackablePins += 1;
+      }
+      counts.set(nSlug, prev);
+    }
+
+    const features: NeighborhoodGeoJsonFeatureDto[] = neighborhoods.map(
+      (n, index) => {
+        const id = index + 1;
+        const center = projectPointToPlanarIdentity(
+          n.centerX,
+          n.centerY,
+          mapConfig.bounds,
+          mapConfig.planarExtent
+        );
+        const coordinates = n.rings.map((ring) => [
+          ring.map(([rx, ry]) =>
+            projectPointToPlanarIdentity(
+              rx,
+              ry,
+              mapConfig.bounds,
+              mapConfig.planarExtent
+            )
+          ),
+        ]);
+        const c = counts.get(n.slug) ?? { totalPins: 0, trackablePins: 0 };
+
+        return {
+          type: "Feature",
+          id,
+          geometry: {
+            type: "MultiPolygon",
+            coordinates,
+          },
+          properties: {
+            id,
+            slug: n.slug,
+            regionSlug: n.regionSlug,
+            countyCode: n.countyCode,
+            countyNamePt: n.countyNamePt,
+            namePt: n.namePt,
+            nameEn: n.nameEn,
+            isCounty: Boolean(n.isCounty),
+            centerCoordinates: center,
+            areaScore: n.areaScore,
+            totalPins: c.totalPins,
+            trackablePins: c.trackablePins,
+          },
+        };
+      }
+    );
+
+    return {
+      type: "FeatureCollection",
+      totalCount: features.length,
+      features,
+    };
+  }
+
   public static getFashionMeta(): FashionMetaSnapshotDto {
     const raw = LocalConfigLoader.readJson<FashionMetaSnapshotDto>("fashion.config.json");
     return {
@@ -141,10 +251,19 @@ export class LocalConfigLoader {
 
     const categoryMap = new Map(categories.map((c) => [c.slug, c]));
     const regionMap = new Map(regions.map((r) => [r.slug, r]));
+    const neighborhoodMap = new Map(
+      LocalConfigLoader.getNeighborhoodsConfig().neighborhoods.map((n) => [
+        n.slug,
+        n,
+      ])
+    );
 
     const features: PinFeatureDto[] = seed.pins.map((item, idx) => {
       const cat = categoryMap.get(item.categorySlug);
       const reg = regionMap.get(item.regionSlug);
+      const nbh = item.neighborhoodSlug
+        ? neighborhoodMap.get(item.neighborhoodSlug)
+        : undefined;
       const coordinates = projectPointToPlanarIdentity(
         item.x,
         item.y,
@@ -153,6 +272,7 @@ export class LocalConfigLoader {
       );
       const id = idx + 1;
       const videoCount = item.videos?.length ?? 0;
+      const isTrackable = item.isTrackable ?? cat?.isTrackable ?? true;
 
       return {
         type: "Feature",
@@ -173,10 +293,14 @@ export class LocalConfigLoader {
           colorHex: cat?.colorHex ?? "#ec4899",
           regionSlug: item.regionSlug,
           regionNamePt: reg?.namePt ?? item.regionSlug,
+          neighborhoodSlug: item.neighborhoodSlug ?? null,
+          neighborhoodNamePt: nbh?.namePt ?? null,
           x: item.x,
           y: item.y,
           elevationHint: item.elevationHint ?? "ground",
           verified: item.verified,
+          isTrackable,
+          isMissable: Boolean(item.isMissable),
           hasVideo: videoCount > 0,
           videoCount,
         },

@@ -276,6 +276,41 @@ export const regions = pgTable(
   (table) => [index("idx_regions_sort_order").on(table.sortOrder)]
 );
 
+export const neighborhoods = pgTable(
+  "neighborhoods",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    slug: varchar("slug", { length: 140 }).notNull().unique(),
+    regionId: bigint("region_id", { mode: "number" }).references(() => regions.id, {
+      onDelete: "set null",
+    }),
+    countyCode: varchar("county_code", { length: 64 }).notNull(),
+    countyNamePt: varchar("county_name_pt", { length: 140 }).notNull(),
+    namePt: varchar("name_pt", { length: 160 }).notNull(),
+    nameEn: varchar("name_en", { length: 160 }),
+    isCounty: boolean("is_county").notNull().default(false),
+    polygonGeoJson: jsonb("polygon_geojson")
+      .$type<Array<Array<[number, number]>>>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    bboxMinX: doublePrecision("bbox_min_x").notNull().default(0),
+    bboxMaxX: doublePrecision("bbox_max_x").notNull().default(0),
+    bboxMinY: doublePrecision("bbox_min_y").notNull().default(0),
+    bboxMaxY: doublePrecision("bbox_max_y").notNull().default(0),
+    centerX: doublePrecision("center_x").notNull().default(0),
+    centerY: doublePrecision("center_y").notNull().default(0),
+    areaScore: bigint("area_score", { mode: "number" }).notNull().default(1000000),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: bigint("created_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+    updatedAt: bigint("updated_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [index("idx_neighborhoods_region").on(table.regionId, table.sortOrder)]
+);
+
 export const categories = pgTable(
   "categories",
   {
@@ -288,6 +323,7 @@ export const categories = pgTable(
     iconKey: varchar("icon_key", { length: 80 }).notNull(),
     colorHex: varchar("color_hex", { length: 16 }).notNull().default("#ff4d8d"),
     defaultVisible: boolean("default_visible").notNull().default(true),
+    isTrackable: boolean("is_trackable").notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: bigint("created_at", { mode: "number" })
       .notNull()
@@ -315,11 +351,19 @@ export const pins = pgTable(
     regionId: bigint("region_id", { mode: "number" }).references(() => regions.id, {
       onDelete: "set null",
     }),
+    neighborhoodId: bigint("neighborhood_id", { mode: "number" }).references(
+      () => neighborhoods.id,
+      { onDelete: "set null" }
+    ),
     x: doublePrecision("x").notNull(),
     y: doublePrecision("y").notNull(),
     elevationHint: varchar("elevation_hint", { length: 40 }).notNull().default("ground"),
     status: varchar("status", { length: 24 }).notNull().default("published"),
     verified: boolean("verified").notNull().default(false),
+    isTrackable: boolean("is_trackable").notNull().default(true),
+    isMissable: boolean("is_missable").notNull().default(false),
+    chapterTag: varchar("chapter_tag", { length: 40 }),
+    sourceExternalId: varchar("source_external_id", { length: 120 }),
     screenshotUrl: text("screenshot_url"),
     gamePhotoUrl: text("game_photo_url"),
     realPhotoUrl: text("real_photo_url"),
@@ -353,6 +397,7 @@ export const pins = pgTable(
       table.categoryId,
       table.regionId
     ),
+    index("idx_pins_neighborhood_id").on(table.neighborhoodId),
     index("idx_pins_coords").on(table.x, table.y),
     index("idx_pins_title_trgm").using("gin", sql`${table.titlePt} gin_trgm_ops`),
     index("idx_pins_game_photo_author").on(table.gamePhotoAuthorId),
@@ -1131,6 +1176,74 @@ export const userPersonalNotes = pgTable(
     index("idx_user_personal_notes_user_updated").on(
       table.userId,
       table.updatedAt.desc()
+    ),
+  ]
+);
+
+export const userSaveSlots = pgTable(
+  "user_save_slots",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 60 }).notNull().default("Main Save"),
+    isDefault: boolean("is_default").notNull().default(false),
+    shareSlug: varchar("share_slug", { length: 48 }).notNull().unique(),
+    isPublic: boolean("is_public").notNull().default(true),
+    createdAt: bigint("created_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+    updatedAt: bigint("updated_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    index("idx_user_save_slots_user_id").on(
+      table.userId,
+      table.isDefault.desc(),
+      table.createdAt
+    ),
+  ]
+);
+
+export const userProgressEntries = pgTable(
+  "user_progress_entries",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    saveSlotId: bigint("save_slot_id", { mode: "number" })
+      .notNull()
+      .references(() => userSaveSlots.id, { onDelete: "cascade" }),
+    domainType: varchar("domain_type", { length: 32 }).notNull(),
+    itemSlug: varchar("item_slug", { length: 160 }).notNull(),
+    completedCount: integer("completed_count").notNull().default(0),
+    completed: boolean("completed").notNull().default(false),
+    metadata: jsonb("metadata")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    updatedAt: bigint("updated_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    check(
+      "chk_user_progress_domain_type",
+      sql`${table.domainType} IN ('track', 'collectible_set', 'vehicle_collection', 'wildlife', 'trophy', 'challenge')`
+    ),
+    check("chk_user_progress_completed_count", sql`${table.completedCount} >= 0`),
+    unique("uq_user_progress_slot_domain_slug").on(
+      table.saveSlotId,
+      table.domainType,
+      table.itemSlug
+    ),
+    index("idx_user_progress_entries_user_slot").on(
+      table.userId,
+      table.saveSlotId,
+      table.domainType
     ),
   ]
 );

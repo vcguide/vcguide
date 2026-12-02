@@ -10,7 +10,9 @@ import {
   EnumsConfigSchema,
   FashionConfigSchema,
   MapConfigSchema,
+  NeighborhoodsConfigSchema,
   PinsSeedConfigSchema,
+  ProgressConfigSchema,
   RegionsConfigSchema,
   RoadNetworkConfigSchema,
   RolesConfigSchema,
@@ -25,7 +27,9 @@ import {
   type EnumsConfig,
   type FashionConfig,
   type MapConfig,
+  type NeighborhoodsConfig,
   type PinsSeedConfig,
+  type ProgressConfig,
   type PublicConfigSnapshot,
   type RegionsConfig,
   type RoadNetworkConfig,
@@ -57,6 +61,8 @@ export class ConfigRegistry implements IConfigProvider {
   private fashionConfig!: FashionConfig;
   private vehiclesConfig!: VehiclesConfig;
   private easterEggsConfig!: EasterEggsConfig;
+  private neighborhoodsConfig!: NeighborhoodsConfig;
+  private progressConfig!: ProgressConfig;
 
   constructor(configDir: string) {
     this.configDir = path.resolve(configDir);
@@ -104,6 +110,14 @@ export class ConfigRegistry implements IConfigProvider {
       "easter-eggs.config.json",
       EasterEggsConfigSchema
     );
+    this.neighborhoodsConfig = this.loadJson(
+      "neighborhoods.config.json",
+      NeighborhoodsConfigSchema
+    );
+    this.progressConfig = this.loadJson(
+      "progress.config.json",
+      ProgressConfigSchema
+    );
   }
 
   public getSnapshot(): PublicConfigSnapshot {
@@ -143,6 +157,14 @@ export class ConfigRegistry implements IConfigProvider {
 
   public getEasterEggsConfig(): EasterEggsConfig {
     return this.easterEggsConfig;
+  }
+
+  public getNeighborhoodsConfig(): NeighborhoodsConfig {
+    return this.neighborhoodsConfig;
+  }
+
+  public getProgressConfig(): ProgressConfig {
+    return this.progressConfig;
   }
 
   public getAppConfig(): AppConfig {

@@ -36,12 +36,17 @@ import {
   TipPinSlugParamSchema,
 } from "../controllers/PinTipController.js";
 import {
+  NeighborhoodSlugParamSchema,
   OptimizeRouteBodySchema,
   PinSlugParamSchema,
   PinsQuerySchema,
   PlanStreetRouteBodySchema,
   type PublicMapController,
 } from "../controllers/PublicMapController.js";
+import {
+  type ProgressController,
+  ShareSlugParamSchema,
+} from "../controllers/ProgressController.js";
 import {
   PublicProfileController,
   PublicUsernameParamSchema,
@@ -73,6 +78,7 @@ export interface PublicRouteControllers {
   pinTipController: PinTipController;
   publicProfileController: PublicProfileController;
   telemetryController: TelemetryController;
+  progressController?: ProgressController;
   rateLimits?: AppConfig["rateLimits"];
 }
 
@@ -92,6 +98,7 @@ export function registerPublicRoutes(
     pinTipController,
     publicProfileController,
     telemetryController,
+    progressController,
     rateLimits,
   } = controllers;
 
@@ -301,6 +308,48 @@ export function registerPublicRoutes(
       },
     },
     mapController.getCatalogSummary
+  );
+
+  app.get(
+    "/v1/public/neighborhoods",
+    {
+      schema: {
+        tags: ["Mapa Público"],
+        summary:
+          "Retorna polígonos GeoJSON de bairros e condados com total de marcadores",
+        response: { 200: apiEnvelopeSchema("Coleção GeoJSON de bairros") },
+      },
+    },
+    mapController.listNeighborhoods
+  );
+
+  app.get<{ Params: { slug: string } }>(
+    "/v1/public/neighborhoods/:slug/pins",
+    {
+      schema: {
+        tags: ["Mapa Público"],
+        summary: "Lista todos os pinos publicados dentro de um bairro específico",
+        params: zodToOpenApi(NeighborhoodSlugParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Pinos do bairro"),
+          ...errorResponses(400),
+        },
+      },
+    },
+    mapController.listNeighborhoodPins
+  );
+
+  app.get(
+    "/v1/public/pins/rarity",
+    {
+      schema: {
+        tags: ["Mapa Público"],
+        summary:
+          "Retorna percentual comunitário de jogadores que encontraram cada pino",
+        response: { 200: apiEnvelopeSchema("Raridade comunitária de pinos") },
+      },
+    },
+    mapController.getPinRarityMap
   );
 
   app.post(
@@ -625,4 +674,35 @@ export function registerPublicRoutes(
     },
     easterEggController.getGuideBySlug
   );
+
+  if (progressController) {
+    app.get(
+      "/v1/public/progress/catalog",
+      {
+        schema: {
+          tags: ["Progresso 100% & Guias"],
+          summary:
+            "Catálogo de 100%, missões perdíveis, 20 sets colecionáveis, 43 coleções de veículos, 255 animais, 55 troféus e 80 desafios",
+          response: { 200: apiEnvelopeSchema("Catálogo de Progresso 100%") },
+        },
+      },
+      progressController.getCatalog
+    );
+
+    app.get<{ Params: { shareSlug: string } }>(
+      "/v1/public/saves/shared/:shareSlug",
+      {
+        schema: {
+          tags: ["Progresso 100% & Guias"],
+          summary: "Consulta progresso público compartilhado de um jogador",
+          params: zodToOpenApi(ShareSlugParamSchema),
+          response: {
+            200: apiEnvelopeSchema("Progresso compartilhado"),
+            ...errorResponses(400, 404),
+          },
+        },
+      },
+      progressController.getSharedProgress
+    );
+  }
 }

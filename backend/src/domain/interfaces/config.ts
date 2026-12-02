@@ -7,7 +7,9 @@ import type {
   EnumsConfig,
   FashionConfig,
   MapConfig,
+  NeighborhoodsConfig,
   PinsSeedConfig,
+  ProgressConfig,
   PublicConfigSnapshot,
   RegionsConfig,
   RoadNetworkConfig,
@@ -37,6 +39,8 @@ export interface IConfigProvider {
   getFashionConfig(): FashionConfig;
   getVehiclesConfig(): VehiclesConfig;
   getEasterEggsConfig(): EasterEggsConfig;
+  getNeighborhoodsConfig(): NeighborhoodsConfig;
+  getProgressConfig(): ProgressConfig;
   reload(): void;
 }
 

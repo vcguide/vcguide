@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "categories": [
     {
       "slug": "bars",
@@ -15,7 +15,8 @@
         "labelPt": "24h • Pico à noite",
         "labelEn": "24/7 • Night peak",
         "badgeType": "night"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "street-food",
@@ -31,7 +32,8 @@
         "labelPt": "Dia e noite",
         "labelEn": "Day & night",
         "badgeType": "day"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "cafes",
@@ -47,7 +49,8 @@
         "labelPt": "Aberto 24h",
         "labelEn": "Open 24/7",
         "badgeType": "commercial"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "fast-food",
@@ -63,7 +66,8 @@
         "labelPt": "Aberto 24h",
         "labelEn": "Open 24/7",
         "badgeType": "commercial"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "liquor-stores",
@@ -79,7 +83,8 @@
         "labelPt": "Aberto 24h",
         "labelEn": "Open 24/7",
         "badgeType": "commercial"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "convenience-stores",
@@ -95,7 +100,8 @@
         "labelPt": "Aberto 24h",
         "labelEn": "Open 24/7",
         "badgeType": "24h"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "clothing",
@@ -111,7 +117,8 @@
         "labelPt": "Aberto 24h",
         "labelEn": "Open 24/7",
         "badgeType": "commercial"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "footwear",
@@ -127,7 +134,8 @@
         "labelPt": "Aberto 24h",
         "labelEn": "Open 24/7",
         "badgeType": "commercial"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "electronics",
@@ -143,7 +151,8 @@
         "labelPt": "Aberto 24h",
         "labelEn": "Open 24/7",
         "badgeType": "commercial"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "salons",
@@ -159,7 +168,8 @@
         "labelPt": "Aberto 24h",
         "labelEn": "Open 24/7",
         "badgeType": "commercial"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "tattoos",
@@ -175,7 +185,8 @@
         "labelPt": "Aberto 24h",
         "labelEn": "Open 24/7",
         "badgeType": "commercial"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "ammu-nation",
@@ -191,7 +202,8 @@
         "labelPt": "Aberto 24h",
         "labelEn": "Open 24/7",
         "badgeType": "commercial"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "gas-stations",
@@ -207,7 +219,8 @@
         "labelPt": "Aberto 24h",
         "labelEn": "Open 24/7",
         "badgeType": "24h"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "pay-n-spray",
@@ -223,7 +236,8 @@
         "labelPt": "Aberto 24h",
         "labelEn": "Open 24/7",
         "badgeType": "24h"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "mod-shops",
@@ -239,7 +253,8 @@
         "labelPt": "Aberto 24h",
         "labelEn": "Open 24/7",
         "badgeType": "commercial"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "car-washes",
@@ -255,7 +270,8 @@
         "labelPt": "Aberto 24h",
         "labelEn": "Open 24/7",
         "badgeType": "24h"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "ev-chargers",
@@ -271,7 +287,8 @@
         "labelPt": "24h",
         "labelEn": "24/7",
         "badgeType": "24h"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "garages",
@@ -282,7 +299,8 @@
       "iconKey": "garages",
       "colorHex": "#3b82f6",
       "defaultVisible": true,
-      "sortOrder": 180
+      "sortOrder": 180,
+      "isTrackable": false
     },
     {
       "slug": "vehicle-rentals",
@@ -298,7 +316,8 @@
         "labelPt": "Aberto 24h",
         "labelEn": "Open 24/7",
         "badgeType": "24h"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "atms",
@@ -314,7 +333,8 @@
         "labelPt": "24h",
         "labelEn": "24/7",
         "badgeType": "24h"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "train-stations",
@@ -325,7 +345,8 @@
       "iconKey": "train-stations",
       "colorHex": "#0284c7",
       "defaultVisible": true,
-      "sortOrder": 210
+      "sortOrder": 210,
+      "isTrackable": false
     },
     {
       "slug": "bus-stops",
@@ -336,7 +357,8 @@
       "iconKey": "bus-stops",
       "colorHex": "#0ea5e9",
       "defaultVisible": true,
-      "sortOrder": 220
+      "sortOrder": 220,
+      "isTrackable": false
     },
     {
       "slug": "ferry-terminals",
@@ -347,7 +369,8 @@
       "iconKey": "ferry-terminals",
       "colorHex": "#0369a1",
       "defaultVisible": true,
-      "sortOrder": 230
+      "sortOrder": 230,
+      "isTrackable": false
     },
     {
       "slug": "smash-n-grabs",
@@ -358,7 +381,8 @@
       "iconKey": "smash-n-grabs",
       "colorHex": "#16a34a",
       "defaultVisible": true,
-      "sortOrder": 240
+      "sortOrder": 240,
+      "isTrackable": true
     },
     {
       "slug": "gang-operations",
@@ -369,7 +393,8 @@
       "iconKey": "gang-operations",
       "colorHex": "#dc2626",
       "defaultVisible": true,
-      "sortOrder": 250
+      "sortOrder": 250,
+      "isTrackable": true
     },
     {
       "slug": "bank-jobs",
@@ -385,7 +410,8 @@
         "labelPt": "Aberto 24h",
         "labelEn": "Open 24/7",
         "badgeType": "commercial"
-      }
+      },
+      "isTrackable": true
     },
     {
       "slug": "payday-loans",
@@ -401,7 +427,8 @@
         "labelPt": "Aberto 24h",
         "labelEn": "Open 24/7",
         "badgeType": "commercial"
-      }
+      },
+      "isTrackable": true
     },
     {
       "slug": "kitty-litter-labs",
@@ -412,7 +439,8 @@
       "iconKey": "kitty-litter-labs",
       "colorHex": "#84cc16",
       "defaultVisible": true,
-      "sortOrder": 280
+      "sortOrder": 280,
+      "isTrackable": true
     },
     {
       "slug": "vehicle-thefts",
@@ -423,7 +451,8 @@
       "iconKey": "vehicle-thefts",
       "colorHex": "#65a30d",
       "defaultVisible": true,
-      "sortOrder": 290
+      "sortOrder": 290,
+      "isTrackable": true
     },
     {
       "slug": "safes",
@@ -434,7 +463,8 @@
       "iconKey": "safes",
       "colorHex": "#059669",
       "defaultVisible": true,
-      "sortOrder": 300
+      "sortOrder": 300,
+      "isTrackable": true
     },
     {
       "slug": "delivery-points",
@@ -445,7 +475,8 @@
       "iconKey": "delivery-points",
       "colorHex": "#10b981",
       "defaultVisible": true,
-      "sortOrder": 310
+      "sortOrder": 310,
+      "isTrackable": false
     },
     {
       "slug": "randys-wish-list",
@@ -456,7 +487,8 @@
       "iconKey": "randys-wish-list",
       "colorHex": "#34d399",
       "defaultVisible": true,
-      "sortOrder": 320
+      "sortOrder": 320,
+      "isTrackable": true
     },
     {
       "slug": "robbery-tips",
@@ -467,7 +499,8 @@
       "iconKey": "robbery-tips",
       "colorHex": "#4ade80",
       "defaultVisible": true,
-      "sortOrder": 330
+      "sortOrder": 330,
+      "isTrackable": true
     },
     {
       "slug": "main-missions",
@@ -478,7 +511,8 @@
       "iconKey": "main-missions",
       "colorHex": "#eab308",
       "defaultVisible": true,
-      "sortOrder": 340
+      "sortOrder": 340,
+      "isTrackable": true
     },
     {
       "slug": "optional-missions",
@@ -489,7 +523,8 @@
       "iconKey": "optional-missions",
       "colorHex": "#f59e0b",
       "defaultVisible": true,
-      "sortOrder": 350
+      "sortOrder": 350,
+      "isTrackable": true
     },
     {
       "slug": "side-missions",
@@ -500,7 +535,8 @@
       "iconKey": "side-missions",
       "colorHex": "#fbbf24",
       "defaultVisible": true,
-      "sortOrder": 360
+      "sortOrder": 360,
+      "isTrackable": true
     },
     {
       "slug": "random-events",
@@ -511,7 +547,8 @@
       "iconKey": "random-events",
       "colorHex": "#c084fc",
       "defaultVisible": true,
-      "sortOrder": 370
+      "sortOrder": 370,
+      "isTrackable": true
     },
     {
       "slug": "safehouses",
@@ -527,7 +564,8 @@
         "labelPt": "Acesso 24h",
         "labelEn": "24/7 Access",
         "badgeType": "24h"
-      }
+      },
+      "isTrackable": false
     },
     {
       "slug": "races",
@@ -538,7 +576,8 @@
       "iconKey": "races",
       "colorHex": "#f43f5e",
       "defaultVisible": true,
-      "sortOrder": 390
+      "sortOrder": 390,
+      "isTrackable": true
     },
     {
       "slug": "stunt-jumps",
@@ -549,7 +588,8 @@
       "iconKey": "stunt-jumps",
       "colorHex": "#e11d48",
       "defaultVisible": true,
-      "sortOrder": 400
+      "sortOrder": 400,
+      "isTrackable": true
     },
     {
       "slug": "aerial-stunts",
@@ -560,7 +600,8 @@
       "iconKey": "aerial-stunts",
       "colorHex": "#06b6d4",
       "defaultVisible": true,
-      "sortOrder": 410
+      "sortOrder": 410,
+      "isTrackable": true
     },
     {
       "slug": "base-jumps",
@@ -571,7 +612,8 @@
       "iconKey": "base-jumps",
       "colorHex": "#14b8a6",
       "defaultVisible": true,
-      "sortOrder": 420
+      "sortOrder": 420,
+      "isTrackable": true
     },
     {
       "slug": "shooting-ranges",
@@ -587,7 +629,8 @@
         "labelPt": "Aberto 24h",
         "labelEn": "Open 24/7",
         "badgeType": "commercial"
-      }
+      },
+      "isTrackable": true
     },
     {
       "slug": "drone-trials",
@@ -598,7 +641,8 @@
       "iconKey": "drone-trials",
       "colorHex": "#0ea5e9",
       "defaultVisible": true,
-      "sortOrder": 440
+      "sortOrder": 440,
+      "isTrackable": true
     },
     {
       "slug": "gyms",
@@ -614,7 +658,8 @@
         "labelPt": "Aberto 24h",
         "labelEn": "Open 24/7",
         "badgeType": "commercial"
-      }
+      },
+      "isTrackable": true
     },
     {
       "slug": "golf",
@@ -630,7 +675,8 @@
         "labelPt": "Dia (06h–19h)",
         "labelEn": "Daytime (06:00–19:00)",
         "badgeType": "day"
-      }
+      },
+      "isTrackable": true
     },
     {
       "slug": "hunting",
@@ -641,7 +687,8 @@
       "iconKey": "hunting",
       "colorHex": "#65a30d",
       "defaultVisible": true,
-      "sortOrder": 470
+      "sortOrder": 470,
+      "isTrackable": true
     },
     {
       "slug": "fishing",
@@ -652,7 +699,8 @@
       "iconKey": "fishing",
       "colorHex": "#0284c7",
       "defaultVisible": true,
-      "sortOrder": 480
+      "sortOrder": 480,
+      "isTrackable": true
     },
     {
       "slug": "strip-clubs",
@@ -668,7 +716,8 @@
         "labelPt": "24h • Pico à noite",
         "labelEn": "24/7 • Night peak",
         "badgeType": "night"
-      }
+      },
+      "isTrackable": true
     },
     {
       "slug": "arcade-games",
@@ -679,7 +728,8 @@
       "iconKey": "arcade-games",
       "colorHex": "#8b5cf6",
       "defaultVisible": true,
-      "sortOrder": 500
+      "sortOrder": 500,
+      "isTrackable": true
     },
     {
       "slug": "pool-tables",
@@ -690,7 +740,8 @@
       "iconKey": "pool-tables",
       "colorHex": "#059669",
       "defaultVisible": true,
-      "sortOrder": 510
+      "sortOrder": 510,
+      "isTrackable": true
     },
     {
       "slug": "basketball-hoops",
@@ -701,7 +752,8 @@
       "iconKey": "basketball-hoops",
       "colorHex": "#f97316",
       "defaultVisible": true,
-      "sortOrder": 520
+      "sortOrder": 520,
+      "isTrackable": true
     },
     {
       "slug": "meditation-spots",
@@ -712,7 +764,8 @@
       "iconKey": "meditation-spots",
       "colorHex": "#2dd4bf",
       "defaultVisible": true,
-      "sortOrder": 530
+      "sortOrder": 530,
+      "isTrackable": true
     },
     {
       "slug": "collectible-cards",
@@ -723,7 +776,8 @@
       "iconKey": "collectible-cards",
       "colorHex": "#ec4899",
       "defaultVisible": true,
-      "sortOrder": 540
+      "sortOrder": 540,
+      "isTrackable": true
     },
     {
       "slug": "style-unlocks",
@@ -734,7 +788,8 @@
       "iconKey": "style-unlocks",
       "colorHex": "#f472b6",
       "defaultVisible": true,
-      "sortOrder": 550
+      "sortOrder": 550,
+      "isTrackable": true
     },
     {
       "slug": "unique-vehicles",
@@ -745,7 +800,8 @@
       "iconKey": "unique-vehicles",
       "colorHex": "#38bdf8",
       "defaultVisible": true,
-      "sortOrder": 560
+      "sortOrder": 560,
+      "isTrackable": true
     },
     {
       "slug": "weapon-variants",
@@ -756,7 +812,8 @@
       "iconKey": "weapon-variants",
       "colorHex": "#f43f5e",
       "defaultVisible": true,
-      "sortOrder": 570
+      "sortOrder": 570,
+      "isTrackable": true
     },
     {
       "slug": "kenton-sets",
@@ -767,7 +824,8 @@
       "iconKey": "kenton-sets",
       "colorHex": "#d946ef",
       "defaultVisible": true,
-      "sortOrder": 580
+      "sortOrder": 580,
+      "isTrackable": true
     },
     {
       "slug": "oddities",
@@ -778,7 +836,8 @@
       "iconKey": "oddities",
       "colorHex": "#a855f7",
       "defaultVisible": true,
-      "sortOrder": 590
+      "sortOrder": 590,
+      "isTrackable": true
     },
     {
       "slug": "landmarks",
@@ -789,7 +848,8 @@
       "iconKey": "landmarks",
       "colorHex": "#fb7185",
       "defaultVisible": true,
-      "sortOrder": 600
+      "sortOrder": 600,
+      "isTrackable": false
     },
     {
       "slug": "magazines",
@@ -800,7 +860,8 @@
       "iconKey": "magazines",
       "colorHex": "#f472b6",
       "defaultVisible": true,
-      "sortOrder": 610
+      "sortOrder": 610,
+      "isTrackable": true
     },
     {
       "slug": "sculptures",
@@ -811,7 +872,8 @@
       "iconKey": "sculptures",
       "colorHex": "#e879f9",
       "defaultVisible": true,
-      "sortOrder": 620
+      "sortOrder": 620,
+      "isTrackable": true
     },
     {
       "slug": "books",
@@ -822,7 +884,8 @@
       "iconKey": "books",
       "colorHex": "#c084fc",
       "defaultVisible": true,
-      "sortOrder": 630
+      "sortOrder": 630,
+      "isTrackable": true
     },
     {
       "slug": "playlists",
@@ -833,7 +896,8 @@
       "iconKey": "playlists",
       "colorHex": "#818cf8",
       "defaultVisible": true,
-      "sortOrder": 640
+      "sortOrder": 640,
+      "isTrackable": true
     },
     {
       "slug": "murals",
@@ -844,7 +908,8 @@
       "iconKey": "murals",
       "colorHex": "#fb923c",
       "defaultVisible": true,
-      "sortOrder": 650
+      "sortOrder": 650,
+      "isTrackable": true
     },
     {
       "slug": "missing-tourists",
@@ -855,7 +920,8 @@
       "iconKey": "missing-tourists",
       "colorHex": "#fbbf24",
       "defaultVisible": true,
-      "sortOrder": 660
+      "sortOrder": 660,
+      "isTrackable": true
     },
     {
       "slug": "meteorites",
@@ -866,7 +932,8 @@
       "iconKey": "meteorites",
       "colorHex": "#f97316",
       "defaultVisible": true,
-      "sortOrder": 670
+      "sortOrder": 670,
+      "isTrackable": true
     },
     {
       "slug": "flamingos",
@@ -877,7 +944,8 @@
       "iconKey": "flamingos",
       "colorHex": "#f43f5e",
       "defaultVisible": true,
-      "sortOrder": 680
+      "sortOrder": 680,
+      "isTrackable": true
     },
     {
       "slug": "underwater-discoveries",
@@ -888,7 +956,8 @@
       "iconKey": "underwater-discoveries",
       "colorHex": "#06b6d4",
       "defaultVisible": true,
-      "sortOrder": 690
+      "sortOrder": 690,
+      "isTrackable": true
     },
     {
       "slug": "easter-eggs",
@@ -899,7 +968,8 @@
       "iconKey": "easter-eggs",
       "colorHex": "#eab308",
       "defaultVisible": true,
-      "sortOrder": 700
+      "sortOrder": 700,
+      "isTrackable": true
     },
     {
       "slug": "real-world-references",
@@ -910,7 +980,8 @@
       "iconKey": "real-world-references",
       "colorHex": "#64748b",
       "defaultVisible": true,
-      "sortOrder": 710
+      "sortOrder": 710,
+      "isTrackable": false
     },
     {
       "slug": "map-notes",
@@ -921,7 +992,8 @@
       "iconKey": "map-notes",
       "colorHex": "#475569",
       "defaultVisible": true,
-      "sortOrder": 720
+      "sortOrder": 720,
+      "isTrackable": false
     },
     {
       "slug": "misc-map-pins",
@@ -932,7 +1004,8 @@
       "iconKey": "misc-map-pins",
       "colorHex": "#94a3b8",
       "defaultVisible": true,
-      "sortOrder": 730
+      "sortOrder": 730,
+      "isTrackable": false
     },
     {
       "slug": "shopping-malls",
@@ -943,7 +1016,8 @@
       "iconKey": "shopping-mall",
       "colorHex": "#7c3aed",
       "defaultVisible": true,
-      "sortOrder": 165
+      "sortOrder": 165,
+      "isTrackable": false
     },
     {
       "slug": "qr-codes",
@@ -954,7 +1028,8 @@
       "iconKey": "qr-code",
       "colorHex": "#0284c7",
       "defaultVisible": true,
-      "sortOrder": 705
+      "sortOrder": 705,
+      "isTrackable": true
     },
     {
       "slug": "parking-lots",
@@ -965,7 +1040,164 @@
       "iconKey": "parking",
       "colorHex": "#2563eb",
       "defaultVisible": true,
-      "sortOrder": 345
+      "sortOrder": 345,
+      "isTrackable": false
+    },
+    {
+      "slug": "yellow-loot-boxes",
+      "groupKey": "cars_money",
+      "groupLabelPt": "Carros e Dinheiro",
+      "namePt": "Caixas de Saque Amarelas",
+      "nameEn": "Yellow Loot Boxes",
+      "iconKey": "yellow-loot-boxes",
+      "colorHex": "#eab308",
+      "defaultVisible": true,
+      "isTrackable": true,
+      "sortOrder": 205
+    },
+    {
+      "slug": "scoop-containers",
+      "groupKey": "collectibles",
+      "groupLabelPt": "Colecionáveis",
+      "namePt": "Contêineres SCOOP",
+      "nameEn": "SCOOP Containers",
+      "iconKey": "scoop-containers",
+      "colorHex": "#14b8a6",
+      "defaultVisible": true,
+      "isTrackable": true,
+      "sortOrder": 525
+    },
+    {
+      "slug": "hidden-packages",
+      "groupKey": "collectibles",
+      "groupLabelPt": "Colecionáveis",
+      "namePt": "Pacotes Ocultos",
+      "nameEn": "Hidden Packages",
+      "iconKey": "hidden-packages",
+      "colorHex": "#f59e0b",
+      "defaultVisible": true,
+      "isTrackable": true,
+      "sortOrder": 530
+    },
+    {
+      "slug": "waink-scans",
+      "groupKey": "collectibles",
+      "groupLabelPt": "Colecionáveis",
+      "namePt": "Scans WAiNK",
+      "nameEn": "WAiNK Scans",
+      "iconKey": "waink-scans",
+      "colorHex": "#22c55e",
+      "defaultVisible": true,
+      "isTrackable": true,
+      "sortOrder": 535
+    },
+    {
+      "slug": "street-art",
+      "groupKey": "collectibles",
+      "groupLabelPt": "Colecionáveis",
+      "namePt": "Arte de Rua (Ahol)",
+      "nameEn": "Ahol Street Art",
+      "iconKey": "street-art",
+      "colorHex": "#a855f7",
+      "defaultVisible": true,
+      "isTrackable": true,
+      "sortOrder": 540
+    },
+    {
+      "slug": "towable-atms",
+      "groupKey": "crime_jobs",
+      "groupLabelPt": "Crimes e Trabalhos",
+      "namePt": "Caixas Rebocáveis",
+      "nameEn": "Towable ATMs",
+      "iconKey": "towable-atms",
+      "colorHex": "#10b981",
+      "defaultVisible": true,
+      "isTrackable": true,
+      "sortOrder": 305
+    },
+    {
+      "slug": "luxury-watches",
+      "groupKey": "collectibles",
+      "groupLabelPt": "Colecionáveis",
+      "namePt": "Relógios de Luxo",
+      "nameEn": "Luxury Watches",
+      "iconKey": "luxury-watches",
+      "colorHex": "#facc15",
+      "defaultVisible": true,
+      "isTrackable": true,
+      "sortOrder": 545
+    },
+    {
+      "slug": "treasures",
+      "groupKey": "collectibles",
+      "groupLabelPt": "Colecionáveis",
+      "namePt": "Tesouros & Recompensas",
+      "nameEn": "Treasures",
+      "iconKey": "treasures",
+      "colorHex": "#d97706",
+      "defaultVisible": true,
+      "isTrackable": true,
+      "sortOrder": 550
+    },
+    {
+      "slug": "weapon-pickups",
+      "groupKey": "crime_jobs",
+      "groupLabelPt": "Crimes e Trabalhos",
+      "namePt": "Armas no Mapa",
+      "nameEn": "Weapon Pickups",
+      "iconKey": "weapon-pickups",
+      "colorHex": "#ef4444",
+      "defaultVisible": true,
+      "isTrackable": true,
+      "sortOrder": 315
+    },
+    {
+      "slug": "helipads",
+      "groupKey": "transport",
+      "groupLabelPt": "Transporte",
+      "namePt": "Helipontos",
+      "nameEn": "Helipads",
+      "iconKey": "helipads",
+      "colorHex": "#38bdf8",
+      "defaultVisible": true,
+      "isTrackable": false,
+      "sortOrder": 245
+    },
+    {
+      "slug": "book-swaps",
+      "groupKey": "collectibles",
+      "groupLabelPt": "Colecionáveis",
+      "namePt": "Trocas de Livros",
+      "nameEn": "Book Swaps",
+      "iconKey": "book-swaps",
+      "colorHex": "#8b5cf6",
+      "defaultVisible": true,
+      "isTrackable": true,
+      "sortOrder": 625
+    },
+    {
+      "slug": "bottles",
+      "groupKey": "collectibles",
+      "groupLabelPt": "Colecionáveis",
+      "namePt": "Mensagens na Garrafa",
+      "nameEn": "Messages in a Bottle",
+      "iconKey": "bottles",
+      "colorHex": "#06b6d4",
+      "defaultVisible": true,
+      "isTrackable": true,
+      "sortOrder": 635
+    },
+    {
+      "slug": "wildlife-sightings",
+      "groupKey": "activities",
+      "groupLabelPt": "Atividades e Missões",
+      "namePt": "Avistamentos de Fauna",
+      "nameEn": "Wildlife Sightings",
+      "iconKey": "wildlife-sightings",
+      "colorHex": "#84cc16",
+      "defaultVisible": true,
+      "isTrackable": true,
+      "sortOrder": 485
     }
   ]
 }

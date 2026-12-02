@@ -164,6 +164,29 @@ CREATE TABLE IF NOT EXISTS regions (
 );
 CREATE INDEX IF NOT EXISTS idx_regions_sort_order ON regions(sort_order);
 
+CREATE TABLE IF NOT EXISTS neighborhoods (
+    id BIGSERIAL PRIMARY KEY,
+    slug VARCHAR(140) NOT NULL UNIQUE,
+    region_id BIGINT REFERENCES regions(id) ON DELETE SET NULL,
+    county_code VARCHAR(64) NOT NULL,
+    county_name_pt VARCHAR(140) NOT NULL,
+    name_pt VARCHAR(160) NOT NULL,
+    name_en VARCHAR(160),
+    is_county BOOLEAN NOT NULL DEFAULT false,
+    polygon_geojson JSONB NOT NULL DEFAULT '[]'::jsonb,
+    bbox_min_x DOUBLE PRECISION NOT NULL DEFAULT 0,
+    bbox_max_x DOUBLE PRECISION NOT NULL DEFAULT 0,
+    bbox_min_y DOUBLE PRECISION NOT NULL DEFAULT 0,
+    bbox_max_y DOUBLE PRECISION NOT NULL DEFAULT 0,
+    center_x DOUBLE PRECISION NOT NULL DEFAULT 0,
+    center_y DOUBLE PRECISION NOT NULL DEFAULT 0,
+    area_score BIGINT NOT NULL DEFAULT 1000000,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_neighborhoods_region ON neighborhoods(region_id, sort_order);
+
 CREATE TABLE IF NOT EXISTS categories (
     id BIGSERIAL PRIMARY KEY,
     slug VARCHAR(120) NOT NULL UNIQUE,
@@ -174,10 +197,12 @@ CREATE TABLE IF NOT EXISTS categories (
     icon_key VARCHAR(80) NOT NULL,
     color_hex VARCHAR(16) NOT NULL DEFAULT '#ff4d8d',
     default_visible BOOLEAN NOT NULL DEFAULT true,
+    is_trackable BOOLEAN NOT NULL DEFAULT true,
     sort_order INTEGER NOT NULL DEFAULT 0,
     created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
     updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
 );
+ALTER TABLE categories ADD COLUMN IF NOT EXISTS is_trackable BOOLEAN NOT NULL DEFAULT true;
 CREATE INDEX IF NOT EXISTS idx_categories_group_sort ON categories(group_key, sort_order);
 
 CREATE TABLE IF NOT EXISTS pins (
@@ -190,12 +215,17 @@ CREATE TABLE IF NOT EXISTS pins (
     florida_ref_pt TEXT,
     category_id BIGINT NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
     region_id BIGINT REFERENCES regions(id) ON DELETE SET NULL,
+    neighborhood_id BIGINT REFERENCES neighborhoods(id) ON DELETE SET NULL,
     x DOUBLE PRECISION NOT NULL,
     y DOUBLE PRECISION NOT NULL,
     elevation_hint VARCHAR(40) NOT NULL DEFAULT 'ground',
     status VARCHAR(24) NOT NULL DEFAULT 'published'
         CHECK (status IN ('published', 'pending', 'archived')),
     verified BOOLEAN NOT NULL DEFAULT false,
+    is_trackable BOOLEAN NOT NULL DEFAULT true,
+    is_missable BOOLEAN NOT NULL DEFAULT false,
+    chapter_tag VARCHAR(40),
+    source_external_id VARCHAR(120),
     screenshot_url TEXT,
     game_photo_url TEXT,
     real_photo_url TEXT,
@@ -210,7 +240,13 @@ ALTER TABLE pins ADD COLUMN IF NOT EXISTS game_photo_url TEXT;
 ALTER TABLE pins ADD COLUMN IF NOT EXISTS real_photo_url TEXT;
 ALTER TABLE pins ADD COLUMN IF NOT EXISTS game_photo_author_id BIGINT REFERENCES users(id) ON DELETE SET NULL;
 ALTER TABLE pins ADD COLUMN IF NOT EXISTS real_photo_author_id BIGINT REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE pins ADD COLUMN IF NOT EXISTS neighborhood_id BIGINT REFERENCES neighborhoods(id) ON DELETE SET NULL;
+ALTER TABLE pins ADD COLUMN IF NOT EXISTS is_trackable BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE pins ADD COLUMN IF NOT EXISTS is_missable BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE pins ADD COLUMN IF NOT EXISTS chapter_tag VARCHAR(40);
+ALTER TABLE pins ADD COLUMN IF NOT EXISTS source_external_id VARCHAR(120);
 CREATE INDEX IF NOT EXISTS idx_pins_status_category_region ON pins(status, category_id, region_id);
+CREATE INDEX IF NOT EXISTS idx_pins_neighborhood_id ON pins(neighborhood_id);
 CREATE INDEX IF NOT EXISTS idx_pins_coords ON pins(x, y);
 CREATE INDEX IF NOT EXISTS idx_pins_title_trgm ON pins USING gin (title_pt gin_trgm_ops);
 
@@ -642,3 +678,38 @@ CREATE TABLE IF NOT EXISTS user_personal_notes (
     CONSTRAINT uq_user_personal_notes_target UNIQUE (user_id, target_type, target_slug)
 );
 CREATE INDEX IF NOT EXISTS idx_user_personal_notes_user_updated ON user_personal_notes(user_id, updated_at DESC);
+
+-- 18. USER_SAVE_SLOTS & USER_PROGRESS_ENTRIES (Hub 100%, Fauna, Trofeus, Desafios & Multi-Save)
+CREATE TABLE IF NOT EXISTS user_save_slots (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name VARCHAR(60) NOT NULL DEFAULT 'Main Save',
+    is_default BOOLEAN NOT NULL DEFAULT false,
+    share_slug VARCHAR(48) NOT NULL UNIQUE,
+    is_public BOOLEAN NOT NULL DEFAULT true,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_user_save_slots_user_id ON user_save_slots(user_id, is_default DESC, created_at ASC);
+
+CREATE TABLE IF NOT EXISTS user_progress_entries (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    save_slot_id BIGINT NOT NULL REFERENCES user_save_slots(id) ON DELETE CASCADE,
+    domain_type VARCHAR(32) NOT NULL
+        CHECK (domain_type IN ('track', 'collectible_set', 'vehicle_collection', 'wildlife', 'trophy', 'challenge')),
+    item_slug VARCHAR(160) NOT NULL,
+    completed_count INTEGER NOT NULL DEFAULT 0 CHECK (completed_count >= 0),
+    completed BOOLEAN NOT NULL DEFAULT false,
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    CONSTRAINT uq_user_progress_slot_domain_slug UNIQUE (save_slot_id, domain_type, item_slug)
+);
+CREATE INDEX IF NOT EXISTS idx_user_progress_entries_user_slot ON user_progress_entries(user_id, save_slot_id, domain_type);
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'gta6maps_grafana_ro') THEN
+    GRANT SELECT ON neighborhoods, user_save_slots, user_progress_entries TO gta6maps_grafana_ro;
+  END IF;
+END $$;

@@ -27,6 +27,7 @@ import type {
   IPasswordHasher,
   IPersonalNoteRepository,
   IPinRepository,
+  IProgressRepository,
   IRedisInspector,
   IRoleRepository,
   ISessionRepository,
@@ -55,6 +56,7 @@ import { PersonalNoteController } from "./presentation/http/controllers/Personal
 import { PinMediaController } from "./presentation/http/controllers/PinMediaController.js";
 import { PinTipController } from "./presentation/http/controllers/PinTipController.js";
 import { PrivateSystemController } from "./presentation/http/controllers/PrivateSystemController.js";
+import { ProgressController } from "./presentation/http/controllers/ProgressController.js";
 import { PublicMapController } from "./presentation/http/controllers/PublicMapController.js";
 import { PublicProfileController } from "./presentation/http/controllers/PublicProfileController.js";
 import { PublicSystemController } from "./presentation/http/controllers/PublicSystemController.js";
@@ -76,6 +78,7 @@ import { FashionRepository } from "./repositories/FashionRepository.js";
 import { HealthRepository } from "./repositories/HealthRepository.js";
 import { PersonalNoteRepository } from "./repositories/PersonalNoteRepository.js";
 import { PinRepository } from "./repositories/PinRepository.js";
+import { ProgressRepository } from "./repositories/ProgressRepository.js";
 import { RoleRepository } from "./repositories/RoleRepository.js";
 import { SessionRepository } from "./repositories/SessionRepository.js";
 import { TelemetryRepository } from "./repositories/TelemetryRepository.js";
@@ -94,6 +97,7 @@ import { PersonalNoteService } from "./services/PersonalNoteService.js";
 import { PinMediaService } from "./services/PinMediaService.js";
 import { PinService } from "./services/PinService.js";
 import { PinTipService } from "./services/PinTipService.js";
+import { ProgressService } from "./services/ProgressService.js";
 import { PublicCatalogService } from "./services/PublicCatalogService.js";
 import { PublicProfileService } from "./services/PublicProfileService.js";
 import { RoleService } from "./services/RoleService.js";
@@ -145,6 +149,7 @@ export interface AppBuilderDependencies {
   vehicleRepo?: IVehicleRepository;
   easterEggRepo?: IEasterEggRepository;
   personalNoteRepo?: IPersonalNoteRepository;
+  progressRepo?: IProgressRepository;
   telemetryRepo?: ITelemetryRepository;
   tokenVerifier?: ITokenVerifier;
 }
@@ -287,6 +292,50 @@ export class FastifyAppBuilder {
               updatedAt: Date.now(),
             }),
             deleteNote: async () => false,
+          });
+    const progressRepo: IProgressRepository =
+      this.deps.progressRepo ??
+      (appDb
+        ? new ProgressRepository(appDb)
+        : {
+            ensureDefaultSaveSlot: async (userId) => ({
+              id: 1,
+              userId,
+              name: "Main Save",
+              isDefault: true,
+              shareSlug: `vcg-${userId}-default`,
+              isPublic: true,
+              createdAt: Date.now(),
+              updatedAt: Date.now(),
+            }),
+            listSaveSlots: async () => [],
+            findSaveSlotById: async () => null,
+            findSaveSlotByShareSlug: async () => null,
+            createSaveSlot: async (input) => ({
+              id: 2,
+              userId: input.userId,
+              name: input.name,
+              isDefault: false,
+              shareSlug: input.shareSlug,
+              isPublic: input.isPublic ?? true,
+              createdAt: Date.now(),
+              updatedAt: Date.now(),
+            }),
+            updateSaveSlot: async () => null,
+            deleteSaveSlot: async () => false,
+            listEntries: async () => [],
+            upsertEntry: async (input) => ({
+              id: 1,
+              userId: input.userId,
+              saveSlotId: input.saveSlotId,
+              domainType: input.domainType,
+              itemSlug: input.itemSlug,
+              completedCount: input.completedCount,
+              completed: input.completed,
+              metadata: input.metadata ?? {},
+              updatedAt: Date.now(),
+            }),
+            bulkMergeEntries: async () => [],
           });
     const telemetryRepo =
       this.deps.telemetryRepo ?? new TelemetryRepository(appDb!);
@@ -468,6 +517,13 @@ export class FastifyAppBuilder {
       cache
     );
     const personalNoteService = new PersonalNoteService(personalNoteRepo, cache);
+    const progressService = new ProgressService(
+      progressRepo,
+      checklistRepo,
+      vehicleRepo,
+      configProvider,
+      cache
+    );
     const moderationService = new ModerationService(
       communityRepo,
       configProvider,
@@ -608,6 +664,11 @@ export class FastifyAppBuilder {
       translator,
       messageBuilder
     );
+    const progressController = new ProgressController(
+      progressService,
+      translator,
+      messageBuilder
+    );
 
     app.addHook("onClose", async () => {
       await telemetryService.flushApiRequestLogs();
@@ -625,6 +686,7 @@ export class FastifyAppBuilder {
       pinTipController,
       publicProfileController,
       telemetryController,
+      progressController,
       rateLimits: appConfig.rateLimits,
     });
     registerPrivateRoutes(app, {
@@ -644,6 +706,7 @@ export class FastifyAppBuilder {
       vehicleController,
       easterEggController,
       personalNoteController,
+      progressController,
     });
 
     const initializeDatabase = async () => {

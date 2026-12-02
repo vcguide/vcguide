@@ -3,6 +3,7 @@ import type {
   EasterEggsMetaSnapshot,
   EnumsConfig,
   FashionMetaSnapshot,
+  ProgressConfig,
   PublicConfigSnapshot,
   VehiclesMetaSnapshot,
 } from "../../config/ConfigSchemas.js";
@@ -291,12 +292,50 @@ export interface GeoJsonPinPropertiesDto {
   colorHex: string;
   regionSlug: string | null;
   regionNamePt: string | null;
+  neighborhoodSlug: string | null;
+  neighborhoodNamePt: string | null;
   x: number;
   y: number;
   elevationHint: string;
   verified: boolean;
+  isTrackable: boolean;
+  isMissable: boolean;
   hasVideo: boolean;
   videoCount: number;
+}
+
+export interface NeighborhoodGeoJsonFeatureDto {
+  type: "Feature";
+  id: number;
+  geometry: {
+    type: "MultiPolygon";
+    coordinates: Array<Array<Array<[number, number]>>>;
+  };
+  properties: {
+    id: number;
+    slug: string;
+    regionSlug: string;
+    countyCode: string;
+    countyNamePt: string;
+    namePt: string;
+    nameEn: string;
+    isCounty: boolean;
+    centerCoordinates: [number, number];
+    areaScore: number;
+    totalPins: number;
+    trackablePins: number;
+  };
+}
+
+export interface NeighborhoodGeoJsonCollectionDto {
+  type: "FeatureCollection";
+  totalCount: number;
+  features: NeighborhoodGeoJsonFeatureDto[];
+}
+
+export interface PinRarityMapDto {
+  totalPlayers: number;
+  rarityByPinId: Record<number, number>;
 }
 
 export interface GeoJsonPinFeatureDto {
@@ -319,6 +358,8 @@ export interface GeoJsonPinCollectionDto {
 export interface PinQueryFilterDto {
   category?: string;
   region?: string;
+  neighborhood?: string;
+  trackable?: boolean;
   q?: string;
   bbox?: MapBounds;
 }
@@ -385,6 +426,8 @@ export interface IPinService {
     totalPins: number;
     pinsHash: string;
   }>;
+  getNeighborhoodsGeoJson(): Promise<NeighborhoodGeoJsonCollectionDto>;
+  getPinRarityMap(): Promise<PinRarityMapDto>;
   listAdminPins(filter?: AdminPinListFilter): Promise<PaginatedResult<AdminPinRecord>>;
   createAdminPin(
     input: CreateAdminPinInput
@@ -1060,4 +1103,87 @@ export interface IPersonalNoteService {
     targetType: "pin" | "outfit" | "vehicle" | "easter_egg" | "cheat",
     targetSlug: string
   ): Promise<void>;
+}
+
+export interface ProgressEntryInputDto {
+  domainType:
+    | "track"
+    | "collectible_set"
+    | "vehicle_collection"
+    | "wildlife"
+    | "trophy"
+    | "challenge";
+  itemSlug: string;
+  completedCount: number;
+  completed: boolean;
+  metadata?: Record<string, unknown>;
+}
+
+export interface UserProgressBundleDto {
+  activeSaveSlot: {
+    id: number;
+    name: string;
+    isDefault: boolean;
+    shareSlug: string;
+    isPublic: boolean;
+    createdAt: number;
+    updatedAt: number;
+  };
+  saveSlots: Array<{
+    id: number;
+    name: string;
+    isDefault: boolean;
+    shareSlug: string;
+    isPublic: boolean;
+    createdAt: number;
+    updatedAt: number;
+  }>;
+  entries: Array<{
+    domainType:
+      | "track"
+      | "collectible_set"
+      | "vehicle_collection"
+      | "wildlife"
+      | "trophy"
+      | "challenge";
+    itemSlug: string;
+    completedCount: number;
+    completed: boolean;
+    metadata: Record<string, unknown>;
+    updatedAt: number;
+  }>;
+  checklistCount: number;
+  garageVehicleIds: number[];
+}
+
+export interface IProgressService {
+  getCatalog(): Promise<ProgressConfig>;
+  listSaveSlots(userId: number): Promise<UserProgressBundleDto["saveSlots"]>;
+  createSaveSlot(
+    userId: number,
+    input: { name: string; isPublic?: boolean }
+  ): Promise<UserProgressBundleDto["activeSaveSlot"]>;
+  updateSaveSlot(
+    userId: number,
+    slotId: number,
+    input: { name?: string; isDefault?: boolean; isPublic?: boolean }
+  ): Promise<UserProgressBundleDto["activeSaveSlot"]>;
+  deleteSaveSlot(userId: number, slotId: number): Promise<void>;
+  getUserProgress(userId: number, saveSlotId?: number): Promise<UserProgressBundleDto>;
+  upsertEntry(
+    userId: number,
+    saveSlotId: number | undefined,
+    entry: ProgressEntryInputDto
+  ): Promise<UserProgressBundleDto>;
+  syncProgress(
+    userId: number,
+    saveSlotId: number | undefined,
+    entries: ProgressEntryInputDto[]
+  ): Promise<UserProgressBundleDto>;
+  getSharedProgress(shareSlug: string): Promise<{
+    ownerUsername: string;
+    ownerDisplayName: string | null;
+    saveSlot: UserProgressBundleDto["activeSaveSlot"];
+    entries: UserProgressBundleDto["entries"];
+  }>;
 }

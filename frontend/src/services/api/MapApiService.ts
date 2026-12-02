@@ -1,10 +1,12 @@
 import type {
   ApiEnvelopeDto,
   CheatCodeDto,
+  NeighborhoodGeoJsonCollectionDto,
   OptimizedRouteResponseDto,
   PaginationMetaDto,
   PinDetailDto,
   PinFeatureCollectionDto,
+  PinRarityMapDto,
   PinSubmissionDto,
   PinTipDto,
   PinVideoDto,
@@ -48,6 +50,8 @@ export class MapApiService {
   public async getPins(filters?: {
     category?: string;
     region?: string;
+    neighborhood?: string;
+    trackable?: boolean;
     q?: string;
     bbox?: string;
     page?: number;
@@ -56,6 +60,10 @@ export class MapApiService {
     const params = new URLSearchParams();
     if (filters?.category) params.set("category", filters.category);
     if (filters?.region) params.set("region", filters.region);
+    if (filters?.neighborhood) params.set("neighborhood", filters.neighborhood);
+    if (filters?.trackable !== undefined) {
+      params.set("trackable", String(filters.trackable));
+    }
     if (filters?.q) params.set("q", filters.q);
     if (filters?.bbox) params.set("bbox", filters.bbox);
     if (filters?.page) params.set("page", String(filters.page));
@@ -452,6 +460,29 @@ export class MapApiService {
     const response = await this.httpClient.delete<
       ApiEnvelopeDto<{ tipId: number; votesCount: number }>
     >(`/v1/tips/${tipId}/vote`, { bearerToken: token });
+    return response.data;
+  }
+
+  public async getNeighborhoods(): Promise<NeighborhoodGeoJsonCollectionDto> {
+    const response = await this.httpClient.get<
+      ApiEnvelopeDto<NeighborhoodGeoJsonCollectionDto>
+    >("/v1/public/neighborhoods");
+    return response.data;
+  }
+
+  public async getNeighborhoodPins(
+    slug: string
+  ): Promise<PinFeatureCollectionDto> {
+    const response = await this.httpClient.get<
+      ApiEnvelopeDto<PinFeatureCollectionDto>
+    >(`/v1/public/neighborhoods/${encodeURIComponent(slug)}/pins`);
+    return response.data;
+  }
+
+  public async getPinRarityMap(): Promise<PinRarityMapDto> {
+    const response = await this.httpClient.get<
+      ApiEnvelopeDto<PinRarityMapDto>
+    >("/v1/public/pins/rarity");
     return response.data;
   }
 }

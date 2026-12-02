@@ -106,6 +106,15 @@ import {
   UpdateRoleSchema,
 } from "../controllers/RoleController.js";
 import {
+  CreateSaveSlotBodySchema,
+  type ProgressController,
+  ProgressQuerySchema,
+  SaveSlotIdParamSchema,
+  SyncProgressBodySchema,
+  UpdateSaveSlotBodySchema,
+  UpsertProgressEntryBodySchema,
+} from "../controllers/ProgressController.js";
+import {
   SubmitVideoBodySchema,
   UpdateVideoBodySchema,
   type VideoGuideController,
@@ -136,6 +145,7 @@ export interface PrivateRouteControllers {
   vehicleController: VehicleController;
   easterEggController: EasterEggController;
   personalNoteController: PersonalNoteController;
+  progressController?: ProgressController;
 }
 
 const idempotencyHeaderDoc = {
@@ -171,6 +181,7 @@ export function registerPrivateRoutes(
     vehicleController,
     easterEggController,
     personalNoteController,
+    progressController,
   } = controllers;
 
   app.get(
@@ -2032,4 +2043,132 @@ export function registerPrivateRoutes(
     },
     easterEggController.deleteAdminGuide
   );
+
+  if (progressController) {
+    app.get(
+      "/v1/saves",
+      {
+        preHandler: [authGuard.requireAuth],
+        schema: {
+          tags: ["Progresso 100% & Nuvem"],
+          summary: "Lista os slots de save do usuário autenticado",
+          security: [{ bearerAuth: [] }],
+          response: {
+            200: apiEnvelopeSchema("Slots de save"),
+            ...errorResponses(401),
+          },
+        },
+      },
+      progressController.listSaveSlots
+    );
+
+    app.post(
+      "/v1/saves",
+      {
+        preHandler: [authGuard.requireAuth],
+        schema: {
+          tags: ["Progresso 100% & Nuvem"],
+          summary: "Cria um novo slot de save para acompanhar outro playthrough",
+          security: [{ bearerAuth: [] }],
+          body: zodToOpenApi(CreateSaveSlotBodySchema),
+          response: {
+            201: apiEnvelopeSchema("Save slot criado"),
+            ...errorResponses(400, 401),
+          },
+        },
+      },
+      progressController.createSaveSlot
+    );
+
+    app.patch<{ Params: { id: string } }>(
+      "/v1/saves/:id",
+      {
+        preHandler: [authGuard.requireAuth],
+        schema: {
+          tags: ["Progresso 100% & Nuvem"],
+          summary: "Atualiza nome, visibilidade pública ou save padrão",
+          security: [{ bearerAuth: [] }],
+          params: zodToOpenApi(SaveSlotIdParamSchema),
+          body: zodToOpenApi(UpdateSaveSlotBodySchema),
+          response: {
+            200: apiEnvelopeSchema("Save slot atualizado"),
+            ...errorResponses(400, 401, 404),
+          },
+        },
+      },
+      progressController.updateSaveSlot
+    );
+
+    app.delete<{ Params: { id: string } }>(
+      "/v1/saves/:id",
+      {
+        preHandler: [authGuard.requireAuth],
+        schema: {
+          tags: ["Progresso 100% & Nuvem"],
+          summary: "Remove um slot de save secundário",
+          security: [{ bearerAuth: [] }],
+          params: zodToOpenApi(SaveSlotIdParamSchema),
+          response: {
+            200: apiEnvelopeSchema("Save slot removido"),
+            ...errorResponses(400, 401, 404),
+          },
+        },
+      },
+      progressController.deleteSaveSlot
+    );
+
+    app.get(
+      "/v1/progress/me",
+      {
+        preHandler: [authGuard.requireAuth],
+        schema: {
+          tags: ["Progresso 100% & Nuvem"],
+          summary: "Carrega todo o progresso 100%, fauna, troféus e desafios do save ativo",
+          security: [{ bearerAuth: [] }],
+          querystring: zodToOpenApi(ProgressQuerySchema),
+          response: {
+            200: apiEnvelopeSchema("Progresso do jogador"),
+            ...errorResponses(400, 401, 404),
+          },
+        },
+      },
+      progressController.getUserProgress
+    );
+
+    app.put(
+      "/v1/progress/entry",
+      {
+        preHandler: [authGuard.requireAuth],
+        schema: {
+          tags: ["Progresso 100% & Nuvem"],
+          summary: "Marca ou atualiza um item de progresso 100%, fauna, troféu ou desafio",
+          security: [{ bearerAuth: [] }],
+          body: zodToOpenApi(UpsertProgressEntryBodySchema),
+          response: {
+            200: apiEnvelopeSchema("Progresso atualizado"),
+            ...errorResponses(400, 401, 404),
+          },
+        },
+      },
+      progressController.upsertEntry
+    );
+
+    app.post(
+      "/v1/progress/sync",
+      {
+        preHandler: [authGuard.requireAuth],
+        schema: {
+          tags: ["Progresso 100% & Nuvem"],
+          summary: "Sincroniza em lote o progresso local com a nuvem de forma idempotente",
+          security: [{ bearerAuth: [] }],
+          body: zodToOpenApi(SyncProgressBodySchema),
+          response: {
+            200: apiEnvelopeSchema("Progresso sincronizado"),
+            ...errorResponses(400, 401, 404),
+          },
+        },
+      },
+      progressController.syncProgress
+    );
+  }
 }

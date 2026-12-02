@@ -241,6 +241,7 @@ export const CategoriesConfigSchema = z.object({
       iconKey: z.string(),
       colorHex: z.string(),
       defaultVisible: z.boolean(),
+      isTrackable: z.boolean().default(true),
       sortOrder: z.number().int(),
       openingHours: z
         .object({
@@ -321,10 +322,15 @@ export const PinSeedItemSchema = z.object({
   floridaRefPt: z.string().optional(),
   categorySlug: z.string(),
   regionSlug: z.string(),
+  neighborhoodSlug: z.string().nullable().optional(),
   x: z.number(),
   y: z.number(),
   elevationHint: z.string().default("ground"),
   verified: z.boolean().default(false),
+  isTrackable: z.boolean().default(true),
+  isMissable: z.boolean().default(false),
+  chapterTag: z.string().nullable().optional(),
+  sourceExternalId: z.string().nullable().optional(),
   screenshotUrl: z.string().nullable().optional(),
   gamePhotoUrl: z.string().nullable().optional(),
   realPhotoUrl: z.string().nullable().optional(),
@@ -620,6 +626,142 @@ export const EasterEggsConfigSchema = z.object({
   guides: z.array(EasterEggGuideSeedSchema),
 });
 
+export const NeighborhoodItemSchema = z.object({
+  slug: z.string(),
+  regionSlug: z.string(),
+  countyCode: z.string(),
+  countyNamePt: z.string(),
+  namePt: z.string(),
+  nameEn: z.string(),
+  isCounty: z.boolean().default(false),
+  rings: z.array(z.array(z.tuple([z.number(), z.number()]))).min(1),
+  bbox: z.object({
+    minX: z.number(),
+    maxX: z.number(),
+    minY: z.number(),
+    maxY: z.number(),
+  }),
+  centerX: z.number(),
+  centerY: z.number(),
+  areaScore: z.number().default(1_000_000),
+  sortOrder: z.number().int().default(0),
+});
+
+export const NeighborhoodsConfigSchema = z.object({
+  version: z.string(),
+  neighborhoods: z.array(NeighborhoodItemSchema),
+});
+
+export const ProgressTrackItemSchema = z.object({
+  slug: z.string(),
+  section: z.enum(["main_100", "extra", "missable"]),
+  titlePt: z.string(),
+  titleEn: z.string().optional(),
+  descriptionPt: z.string(),
+  chapterNumber: z.number().int().nullable().optional(),
+  isMissable: z.boolean().default(false),
+  isTimed: z.boolean().default(false),
+  spoilerWarning: z.boolean().default(false),
+  estimatedHours: z.number().min(0).default(0),
+  targetCount: z.number().int().min(1).default(1),
+  linkedCategorySlug: z.string().nullable().optional(),
+  linkedPinSlug: z.string().nullable().optional(),
+  sortOrder: z.number().int().default(0),
+});
+
+export const CollectibleSetConfigItemSchema = z.object({
+  slug: z.string(),
+  titlePt: z.string(),
+  titleEn: z.string().optional(),
+  categorySlug: z.string(),
+  totalItems: z.number().int().min(1),
+  requiredFor100: z.number().int().min(0),
+  isMissable: z.boolean().default(false),
+  rewardPt: z.string(),
+  sortOrder: z.number().int().default(0),
+});
+
+export const VehicleCollectionConfigItemSchema = z.object({
+  slug: z.string(),
+  groupCode: z.enum(["classes", "standout"]),
+  titlePt: z.string(),
+  titleEn: z.string().optional(),
+  descriptionPt: z.string(),
+  vehicleClass: z.string(),
+  targetCount: z.number().int().min(1),
+  rewardPt: z.string(),
+  linkedCategorySlug: z.string().nullable().optional(),
+  sortOrder: z.number().int().default(0),
+});
+
+export const WildlifeSpeciesConfigItemSchema = z.object({
+  slug: z.string(),
+  taxonGroup: z.enum([
+    "mammal",
+    "bird",
+    "reptile",
+    "fish",
+    "marine",
+    "amphibian",
+    "domestic",
+  ]),
+  namePt: z.string(),
+  nameEn: z.string().optional(),
+  habitatPt: z.string(),
+  regionSlugs: z.array(z.string()),
+  activeTime: z.string(),
+  huntable: z.boolean().default(false),
+  fishable: z.boolean().default(false),
+  requiredFor100: z.boolean().default(false),
+  linkedCategorySlug: z.string().nullable().optional(),
+});
+
+export const TrophyConfigItemSchema = z.object({
+  slug: z.string(),
+  tier: z.enum(["platinum", "gold", "silver", "bronze"]),
+  titlePt: z.string(),
+  titleEn: z.string().optional(),
+  descriptionPt: z.string(),
+  guidePt: z.string(),
+  isHidden: z.boolean().default(false),
+  isMissable: z.boolean().default(false),
+  chapterTag: z.string().nullable().optional(),
+  linkedCategorySlug: z.string().nullable().optional(),
+  linkedPinSlug: z.string().nullable().optional(),
+  sortOrder: z.number().int().default(0),
+});
+
+export const ChallengeConfigItemSchema = z.object({
+  slug: z.string(),
+  categoryCode: z.string(),
+  categoryNamePt: z.string(),
+  titlePt: z.string(),
+  titleEn: z.string().optional(),
+  descriptionPt: z.string(),
+  targetCount: z.number().int().min(1),
+  rewardPt: z.string(),
+  linkedCategorySlug: z.string().nullable().optional(),
+  linkedPinSlug: z.string().nullable().optional(),
+});
+
+export const ProgressConfigSchema = z.object({
+  version: z.string(),
+  summary: z.object({
+    totalRequiredFor100: z.number().int().positive(),
+    totalExtras: z.number().int().nonnegative(),
+    totalMissables: z.number().int().nonnegative(),
+    estimatedHours100: z.number().positive(),
+    storyHoursLabel: z.string(),
+    storyPlusSideHoursLabel: z.string(),
+  }),
+  tracks: z.array(ProgressTrackItemSchema),
+  collectibleSets: z.array(CollectibleSetConfigItemSchema),
+  vehicleCollections: z.array(VehicleCollectionConfigItemSchema),
+  wildlife: z.array(WildlifeSpeciesConfigItemSchema),
+  trophies: z.array(TrophyConfigItemSchema),
+  challenges: z.array(ChallengeConfigItemSchema),
+});
+
 export type AppConfig = z.infer<typeof AppConfigSchema>;
 export type MapConfig = z.infer<typeof MapConfigSchema>;
 export type AssetsConfig = z.infer<typeof AssetsConfigSchema>;
@@ -650,6 +792,15 @@ export type EasterEggCategoryMeta = z.infer<typeof EasterEggCategoryMetaSchema>;
 export type EasterEggDifficultyMeta = z.infer<typeof EasterEggDifficultyMetaSchema>;
 export type EasterEggGuideSeed = z.infer<typeof EasterEggGuideSeedSchema>;
 export type EasterEggsConfig = z.infer<typeof EasterEggsConfigSchema>;
+export type NeighborhoodConfigItem = z.infer<typeof NeighborhoodItemSchema>;
+export type NeighborhoodsConfig = z.infer<typeof NeighborhoodsConfigSchema>;
+export type ProgressTrackConfigItem = z.infer<typeof ProgressTrackItemSchema>;
+export type CollectibleSetConfigItem = z.infer<typeof CollectibleSetConfigItemSchema>;
+export type VehicleCollectionConfigItem = z.infer<typeof VehicleCollectionConfigItemSchema>;
+export type WildlifeSpeciesConfigItem = z.infer<typeof WildlifeSpeciesConfigItemSchema>;
+export type TrophyConfigItem = z.infer<typeof TrophyConfigItemSchema>;
+export type ChallengeConfigItem = z.infer<typeof ChallengeConfigItemSchema>;
+export type ProgressConfig = z.infer<typeof ProgressConfigSchema>;
 
 export interface FashionMetaSnapshot {
   version: string;

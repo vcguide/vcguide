@@ -30,9 +30,12 @@ import type {
   IPinService,
   IRoadRouter,
   NearbyPinDuplicateDto,
+  NeighborhoodGeoJsonCollectionDto,
+  NeighborhoodGeoJsonFeatureDto,
   PaginatedResult,
   PinDetailRecord,
   PinQueryFilterDto,
+  PinRarityMapDto,
   RegionCountRecord,
   RoadNetworkConfig,
   StreetRouteResultDto,
@@ -99,7 +102,12 @@ export class PinService implements IPinService {
     const baseCollection = await this.getCachedPublishedGeoJson();
 
     const hasFilters = Boolean(
-      filters?.category || filters?.region || filters?.q || filters?.bbox
+      filters?.category ||
+        filters?.region ||
+        filters?.neighborhood ||
+        filters?.trackable !== undefined ||
+        filters?.q ||
+        filters?.bbox
     );
     if (!hasFilters) {
       return baseCollection;
@@ -122,6 +130,12 @@ export class PinService implements IPinService {
         continue;
       }
       if (filters?.region && p.regionSlug !== filters.region) {
+        continue;
+      }
+      if (filters?.neighborhood && p.neighborhoodSlug !== filters.neighborhood) {
+        continue;
+      }
+      if (filters?.trackable !== undefined && p.isTrackable !== filters.trackable) {
         continue;
       }
       if (
@@ -261,6 +275,109 @@ export class PinService implements IPinService {
       pinsHash: base.contentHash ?? String(base.totalCount),
     };
     await this.cache.setJson(cacheKey, result, PINS_CACHE_TTL_SECONDS);
+    return result;
+  }
+
+  public async getNeighborhoodsGeoJson(): Promise<NeighborhoodGeoJsonCollectionDto> {
+    const cacheKey = CacheKeys.neighborhoodsGeoJson();
+    const cached =
+      await this.cache.getJson<NeighborhoodGeoJsonCollectionDto>(cacheKey);
+    if (cached) return cached;
+
+    const base = await this.getCachedPublishedGeoJson();
+    const countsByNeighborhood = new Map<
+      string,
+      { totalPins: number; trackablePins: number }
+    >();
+    for (const feat of base.features) {
+      const nSlug = feat.properties.neighborhoodSlug;
+      if (!nSlug) continue;
+      const prev = countsByNeighborhood.get(nSlug) ?? {
+        totalPins: 0,
+        trackablePins: 0,
+      };
+      prev.totalPins += 1;
+      if (feat.properties.isTrackable) {
+        prev.trackablePins += 1;
+      }
+      countsByNeighborhood.set(nSlug, prev);
+    }
+
+    const mapCfg = this.configProvider.getMapConfig();
+    const nCfg = this.configProvider.getNeighborhoodsConfig().neighborhoods;
+
+    const features: NeighborhoodGeoJsonFeatureDto[] = nCfg.map((n, index) => {
+      const id = index + 1;
+      const counts = countsByNeighborhood.get(n.slug) ?? {
+        totalPins: 0,
+        trackablePins: 0,
+      };
+      const center = CoordinateUtils.toPlanarIdentity(
+        { x: n.centerX, y: n.centerY },
+        mapCfg.bounds,
+        mapCfg.planarExtent
+      );
+      const coordinates = n.rings.map((ring) => [
+        ring.map(([rx, ry]) => {
+          const p = CoordinateUtils.toPlanarIdentity(
+            { x: rx, y: ry },
+            mapCfg.bounds,
+            mapCfg.planarExtent
+          );
+          return [p.lon, p.lat] as [number, number];
+        }),
+      ]);
+
+      return {
+        type: "Feature",
+        id,
+        geometry: {
+          type: "MultiPolygon",
+          coordinates,
+        },
+        properties: {
+          id,
+          slug: n.slug,
+          regionSlug: n.regionSlug,
+          countyCode: n.countyCode,
+          countyNamePt: n.countyNamePt,
+          namePt: n.namePt,
+          nameEn: n.nameEn,
+          isCounty: Boolean(n.isCounty),
+          centerCoordinates: [center.lon, center.lat],
+          areaScore: n.areaScore,
+          totalPins: counts.totalPins,
+          trackablePins: counts.trackablePins,
+        },
+      };
+    });
+
+    const collection: NeighborhoodGeoJsonCollectionDto = {
+      type: "FeatureCollection",
+      totalCount: features.length,
+      features,
+    };
+    await this.cache.setJson(cacheKey, collection, 3600);
+    return collection;
+  }
+
+  public async getPinRarityMap(): Promise<PinRarityMapDto> {
+    const cacheKey = CacheKeys.pinsRarity();
+    const cached = await this.cache.getJson<PinRarityMapDto>(cacheKey);
+    if (cached) return cached;
+
+    const stats = await this.pinRepo.getPinRarityStats();
+    const totalPlayers = stats.totalUsersWithChecklist;
+    const rarityByPinId: Record<number, number> = {};
+    if (totalPlayers > 0) {
+      for (const [pinIdStr, count] of Object.entries(stats.countsByPinId)) {
+        const pinId = Number(pinIdStr);
+        const pct = Math.min(100, Math.round((count / totalPlayers) * 1000) / 10);
+        rarityByPinId[pinId] = pct;
+      }
+    }
+    const result: PinRarityMapDto = { totalPlayers, rarityByPinId };
+    await this.cache.setJson(cacheKey, result, 900);
     return result;
   }
 
@@ -581,6 +698,7 @@ export class PinService implements IPinService {
       ...(slug ? [this.cache.del(CacheKeys.pinDetail(slug))] : []),
       this.cache.del(CacheKeys.pinsPublished()),
       this.cache.del(CacheKeys.catalogSummary()),
+      this.cache.del(CacheKeys.neighborhoodsGeoJson()),
     ]);
   }
 
@@ -665,10 +783,14 @@ export class PinService implements IPinService {
           colorHex: row.colorHex,
           regionSlug: row.regionSlug,
           regionNamePt: row.regionNamePt,
+          neighborhoodSlug: row.neighborhoodSlug ?? null,
+          neighborhoodNamePt: row.neighborhoodNamePt ?? null,
           x: row.x,
           y: row.y,
           elevationHint: row.elevationHint,
           verified: row.verified,
+          isTrackable: row.isTrackable ?? true,
+          isMissable: row.isMissable ?? false,
           hasVideo: row.hasVideo,
           videoCount: row.videoCount,
         },

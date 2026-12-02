@@ -29,6 +29,7 @@ import type {
   IPasswordHasher,
   IPersonalNoteRepository,
   IPinRepository,
+  IProgressRepository,
   IRoleRepository,
   ISessionRepository,
   ITelemetryRepository,
@@ -43,6 +44,8 @@ import type {
   PinDetailRecord,
   PinSubmissionRecord,
   PinSummaryRecord,
+  SaveSlotRecord,
+  UserProgressEntryRecord,
   PinTipRecord,
   PinVideoRecord,
   RegionCountRecord,
@@ -819,10 +822,14 @@ export function createInMemoryMapDeps(configDir?: string) {
         colorHex: cat?.colorHex ?? "#ec4899",
         regionSlug: item.regionSlug,
         regionNamePt: reg?.namePt ?? item.regionSlug,
+        neighborhoodSlug: item.neighborhoodSlug ?? null,
+        neighborhoodNamePt: item.neighborhoodSlug ?? null,
         x: item.x,
         y: item.y,
         elevationHint: item.elevationHint,
         verified: item.verified,
+        isTrackable: item.isTrackable ?? true,
+        isMissable: item.isMissable ?? false,
         status: "published",
         hasVideo: videos.length > 0,
         videoCount: videos.length,
@@ -848,10 +855,14 @@ export function createInMemoryMapDeps(configDir?: string) {
     colorHex: item.colorHex,
     regionSlug: item.regionSlug,
     regionNamePt: item.regionNamePt,
+    neighborhoodSlug: item.neighborhoodSlug,
+    neighborhoodNamePt: item.neighborhoodNamePt,
     x: item.x,
     y: item.y,
     elevationHint: item.elevationHint,
     verified: item.verified,
+    isTrackable: item.isTrackable,
+    isMissable: item.isMissable,
     hasVideo: item.hasVideo,
     videoCount: item.videoCount,
   });
@@ -897,6 +908,18 @@ export function createInMemoryMapDeps(configDir?: string) {
         slug: reg.slug,
         count: counts.get(reg.slug) ?? 0,
       }));
+    },
+    getPinRarityStats: async () => {
+      const countsByPinId: Record<number, number> = {};
+      for (const pinIds of userChecklistsMap.values()) {
+        for (const pinId of pinIds) {
+          countsByPinId[pinId] = (countsByPinId[pinId] ?? 0) + 1;
+        }
+      }
+      return {
+        totalUsersWithChecklist: userChecklistsMap.size,
+        countsByPinId,
+      };
     },
     updatePinMedia: async (input) => {
       const target = detailRecords.find((item) => item.slug === input.slug);
@@ -955,10 +978,14 @@ export function createInMemoryMapDeps(configDir?: string) {
         colorHex: cat?.colorHex ?? "#ec4899",
         regionSlug: input.regionSlug ?? null,
         regionNamePt: reg?.namePt ?? null,
+        neighborhoodSlug: null,
+        neighborhoodNamePt: null,
         x: input.x,
         y: input.y,
         elevationHint: input.elevationHint ?? "ground",
         verified: input.verified ?? false,
+        isTrackable: true,
+        isMissable: false,
         status: input.status ?? "published",
         hasVideo: false,
         videoCount: 0,
@@ -2530,6 +2557,161 @@ export function createInMemoryPersonalNoteRepo(): IPersonalNoteRepository {
       if (idx === -1) return false;
       notes.splice(idx, 1);
       return true;
+    },
+  };
+}
+
+export function createInMemoryProgressRepo(): IProgressRepository {
+  const slots: SaveSlotRecord[] = [];
+  const entries: UserProgressEntryRecord[] = [];
+  let nextSlotId = 1;
+  let nextEntryId = 1;
+
+  const ensureDefault = async (userId: number): Promise<SaveSlotRecord> => {
+    const existing = slots.find((s) => s.userId === userId && s.isDefault) ??
+      slots.find((s) => s.userId === userId);
+    if (existing) return existing;
+    const now = Date.now();
+    const created: SaveSlotRecord = {
+      id: nextSlotId++,
+      userId,
+      name: "Main Save",
+      isDefault: true,
+      shareSlug: `vcg-${userId}-${randomUUID().slice(0, 8)}`,
+      isPublic: true,
+      createdAt: now,
+      updatedAt: now,
+    };
+    slots.push(created);
+    return created;
+  };
+
+  return {
+    ensureDefaultSaveSlot: ensureDefault,
+    listSaveSlots: async (userId) =>
+      slots
+        .filter((s) => s.userId === userId)
+        .sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.id - b.id),
+    findSaveSlotById: async (userId, slotId) =>
+      slots.find((s) => s.userId === userId && s.id === slotId) ?? null,
+    findSaveSlotByShareSlug: async (shareSlug) => {
+      const slot = slots.find((s) => s.shareSlug === shareSlug && s.isPublic);
+      if (!slot) return null;
+      return {
+        slot,
+        ownerUsername: `player${slot.userId}`,
+        ownerDisplayName: `Player ${slot.userId}`,
+      };
+    },
+    createSaveSlot: async (input) => {
+      const hasAny = slots.some((s) => s.userId === input.userId);
+      const now = Date.now();
+      const created: SaveSlotRecord = {
+        id: nextSlotId++,
+        userId: input.userId,
+        name: input.name,
+        isDefault: !hasAny,
+        shareSlug: input.shareSlug,
+        isPublic: input.isPublic ?? true,
+        createdAt: now,
+        updatedAt: now,
+      };
+      slots.push(created);
+      return created;
+    },
+    updateSaveSlot: async (userId, slotId, input) => {
+      const target = slots.find((s) => s.userId === userId && s.id === slotId);
+      if (!target) return null;
+      const now = Date.now();
+      if (input.isDefault === true) {
+        for (const s of slots) {
+          if (s.userId === userId) s.isDefault = false;
+        }
+        target.isDefault = true;
+      } else if (input.isDefault === false) {
+        target.isDefault = false;
+      }
+      if (input.name !== undefined) target.name = input.name;
+      if (input.isPublic !== undefined) target.isPublic = input.isPublic;
+      target.updatedAt = now;
+      return target;
+    },
+    deleteSaveSlot: async (userId, slotId) => {
+      const userSlots = slots.filter((s) => s.userId === userId);
+      if (userSlots.length <= 1) return false;
+      const idx = slots.findIndex((s) => s.userId === userId && s.id === slotId);
+      if (idx === -1) return false;
+      const wasDefault = slots[idx]!.isDefault;
+      slots.splice(idx, 1);
+      if (wasDefault) {
+        const next = slots.find((s) => s.userId === userId);
+        if (next) next.isDefault = true;
+      }
+      return true;
+    },
+    listEntries: async (saveSlotId) =>
+      entries.filter((e) => e.saveSlotId === saveSlotId),
+    upsertEntry: async (input) => {
+      const now = Date.now();
+      const existing = entries.find(
+        (e) =>
+          e.saveSlotId === input.saveSlotId &&
+          e.domainType === input.domainType &&
+          e.itemSlug === input.itemSlug
+      );
+      if (existing) {
+        existing.completedCount = input.completedCount;
+        existing.completed = input.completed;
+        existing.metadata = input.metadata ?? {};
+        existing.updatedAt = now;
+        return existing;
+      }
+      const created: UserProgressEntryRecord = {
+        id: nextEntryId++,
+        userId: input.userId,
+        saveSlotId: input.saveSlotId,
+        domainType: input.domainType,
+        itemSlug: input.itemSlug,
+        completedCount: input.completedCount,
+        completed: input.completed,
+        metadata: input.metadata ?? {},
+        updatedAt: now,
+      };
+      entries.push(created);
+      return created;
+    },
+    bulkMergeEntries: async (userId, saveSlotId, incoming) => {
+      const now = Date.now();
+      for (const item of incoming) {
+        const existing = entries.find(
+          (e) =>
+            e.saveSlotId === saveSlotId &&
+            e.domainType === item.domainType &&
+            e.itemSlug === item.itemSlug
+        );
+        if (existing) {
+          existing.completedCount = Math.max(
+            existing.completedCount,
+            item.completedCount
+          );
+          existing.completed = existing.completed || item.completed;
+          existing.metadata = { ...existing.metadata, ...(item.metadata ?? {}) };
+          existing.updatedAt = now;
+        } else {
+          entries.push({
+            id: nextEntryId++,
+            userId,
+            saveSlotId,
+            domainType: item.domainType,
+            itemSlug: item.itemSlug,
+            completedCount: item.completedCount,
+            completed: item.completed,
+            metadata: item.metadata ?? {},
+            updatedAt: now,
+          });
+        }
+      }
+      return entries.filter((e) => e.saveSlotId === saveSlotId);
     },
   };
 }

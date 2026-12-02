@@ -12,6 +12,7 @@ import {
   createInMemoryFashionRepo,
   createInMemoryMapDeps,
   createInMemoryPersonalNoteRepo,
+  createInMemoryProgressRepo,
   createInMemoryTelemetryRepo,
   createInMemoryVehicleRepo,
 } from "./test-utils/inMemoryRepos.js";
@@ -43,6 +44,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       vehicleRepo: createInMemoryVehicleRepo(mapDeps.registry),
       easterEggRepo: createInMemoryEasterEggRepo(mapDeps.registry),
       personalNoteRepo: createInMemoryPersonalNoteRepo(),
+      progressRepo: createInMemoryProgressRepo(),
       telemetryRepo: createInMemoryTelemetryRepo(),
       adminOpsRepo: createInMemoryAdminOpsRepo(),
     }).build();
@@ -181,7 +183,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
 
     const pinsRes = await app.inject({ method: "GET", url: "/v1/public/pins" });
     expect(pinsRes.statusCode).toBe(200);
-    expect(pinsRes.json().data.totalCount).toBe(2837);
+    expect(pinsRes.json().data.totalCount).toBe(7956);
 
     const detailRes = await app.inject({
       method: "GET",
@@ -473,6 +475,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       vehicleRepo: createInMemoryVehicleRepo(mapDeps.registry),
       easterEggRepo: createInMemoryEasterEggRepo(mapDeps.registry),
       personalNoteRepo: createInMemoryPersonalNoteRepo(),
+      progressRepo: createInMemoryProgressRepo(),
       telemetryRepo: createInMemoryTelemetryRepo(),
       adminOpsRepo: createInMemoryAdminOpsRepo(),
     }).build();
@@ -637,6 +640,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       vehicleRepo: createInMemoryVehicleRepo(mapDeps.registry),
       easterEggRepo: createInMemoryEasterEggRepo(mapDeps.registry),
       personalNoteRepo: createInMemoryPersonalNoteRepo(),
+      progressRepo: createInMemoryProgressRepo(),
       telemetryRepo: createInMemoryTelemetryRepo(),
       adminOpsRepo: createInMemoryAdminOpsRepo(),
     }).build();
@@ -1059,6 +1063,61 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       },
     });
     expect(botTrapRes.statusCode).toBe(403);
+
+    await app.close();
+  });
+
+  it("serves neighborhoods GeoJSON, pin rarity, and authenticated multi-save 100% progress routes", async () => {
+    const { app } = await buildTestApp(true);
+
+    const nbhRes = await app.inject({ method: "GET", url: "/v1/public/neighborhoods" });
+    expect(nbhRes.statusCode).toBe(200);
+    expect(nbhRes.json().data.totalCount).toBe(49);
+
+    const catalogRes = await app.inject({ method: "GET", url: "/v1/public/progress/catalog" });
+    expect(catalogRes.statusCode).toBe(200);
+    expect(catalogRes.json().data.summary.totalRequiredFor100).toBe(35);
+
+    const regRes = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/register",
+      payload: {
+        username: "progress_tester",
+        email: "progress_tester@example.com",
+        password: "StrongPassword123!",
+      },
+    });
+    expect(regRes.statusCode).toBe(201);
+
+    const loginRes = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/login",
+      payload: {
+        login: "progress_tester",
+        password: "StrongPassword123!",
+      },
+    });
+    expect(loginRes.statusCode).toBe(200);
+    const token = loginRes.json().data.token as string;
+    const headers = { authorization: `Bearer ${token}` };
+
+    const meRes = await app.inject({ method: "GET", url: "/v1/progress/me", headers });
+    expect(meRes.statusCode).toBe(200);
+    expect(meRes.json().data.activeSaveSlot.name).toBe("Main Save");
+
+    const entryRes = await app.inject({
+      method: "PUT",
+      url: "/v1/progress/entry",
+      headers,
+      payload: {
+        domainType: "trophy",
+        itemSlug: "vice-got-a-price",
+        completedCount: 1,
+        completed: true,
+      },
+    });
+    expect(entryRes.statusCode).toBe(200);
+    expect(entryRes.json().data.entries).toHaveLength(1);
 
     await app.close();
   });

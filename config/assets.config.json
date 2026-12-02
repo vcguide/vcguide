@@ -511,18 +511,83 @@
     },
     "shopping-mall": {
       "path": "/assets/icons/shopping-mall.svg",
-      "colorHex": "#7c3aed",
+      "colorHex": "#ec4899",
       "labelPt": "Shopping"
     },
     "qr-code": {
       "path": "/assets/icons/qr-code.svg",
-      "colorHex": "#0284c7",
+      "colorHex": "#0ea5e9",
       "labelPt": "Código QR"
     },
     "parking": {
       "path": "/assets/icons/parking.svg",
-      "colorHex": "#2563eb",
+      "colorHex": "#64748b",
       "labelPt": "Estacionamento"
+    },
+    "yellow-loot-boxes": {
+      "path": "/assets/icons/yellow-loot-boxes.svg",
+      "colorHex": "#eab308",
+      "labelPt": "Caixas de Saque Amarelas"
+    },
+    "scoop-containers": {
+      "path": "/assets/icons/scoop-containers.svg",
+      "colorHex": "#14b8a6",
+      "labelPt": "Contêineres SCOOP"
+    },
+    "hidden-packages": {
+      "path": "/assets/icons/hidden-packages.svg",
+      "colorHex": "#f59e0b",
+      "labelPt": "Pacotes Ocultos"
+    },
+    "waink-scans": {
+      "path": "/assets/icons/waink-scans.svg",
+      "colorHex": "#22c55e",
+      "labelPt": "Scans WAiNK"
+    },
+    "street-art": {
+      "path": "/assets/icons/street-art.svg",
+      "colorHex": "#a855f7",
+      "labelPt": "Arte de Rua (Ahol)"
+    },
+    "towable-atms": {
+      "path": "/assets/icons/towable-atms.svg",
+      "colorHex": "#10b981",
+      "labelPt": "Caixas Rebocáveis"
+    },
+    "luxury-watches": {
+      "path": "/assets/icons/luxury-watches.svg",
+      "colorHex": "#facc15",
+      "labelPt": "Relógios de Luxo"
+    },
+    "treasures": {
+      "path": "/assets/icons/treasures.svg",
+      "colorHex": "#d97706",
+      "labelPt": "Tesouros & Recompensas"
+    },
+    "weapon-pickups": {
+      "path": "/assets/icons/weapon-pickups.svg",
+      "colorHex": "#ef4444",
+      "labelPt": "Armas no Mapa"
+    },
+    "helipads": {
+      "path": "/assets/icons/helipads.svg",
+      "colorHex": "#38bdf8",
+      "labelPt": "Helipontos"
+    },
+    "book-swaps": {
+      "path": "/assets/icons/book-swaps.svg",
+      "colorHex": "#8b5cf6",
+      "labelPt": "Trocas de Livros"
+    },
+    "bottles": {
+      "path": "/assets/icons/bottles.svg",
+      "colorHex": "#06b6d4",
+      "labelPt": "Mensagens na Garrafa"
+    },
+    "wildlife-sightings": {
+      "path": "/assets/icons/wildlife-sightings.svg",
+      "colorHex": "#84cc16",
+      "labelPt": "Avistamentos de Fauna"
     }
   }
 }

@@ -7,7 +7,7 @@ const assetsConfigPath = path.join(repoDir, "config", "assets.config.json");
 const iconsDir = path.join(rootDir, "public", "assets", "icons");
 const officialDir = path.join(iconsDir, "official");
 
-const CUSTOM_RADAR_KEYS = new Set(["parking", "shopping-mall", "qr-code"]);
+const CUSTOM_RADAR_KEYS = new Set();
 
 const assetsConfig = JSON.parse(fs.readFileSync(assetsConfigPath, "utf-8"));
 

@@ -12,6 +12,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 
 export type GtaTopBarTab =
   | "map"
+  | "progress"
   | "outfits"
   | "vehicles"
   | "easter-eggs"
@@ -109,6 +110,17 @@ export function GtaTopBar({
           }`}
       >
         {t("ui.nav.map_short", "Mapa")}
+      </Link>
+
+      <Link
+        href="/progresso"
+        onClick={() => setMobileOpen(false)}
+        className={`font-gta text-xs tracking-wider uppercase transition sm:text-[13px] ${activeTab === "progress"
+          ? "border-b-2 border-emerald-400 pb-0.5 font-extrabold text-emerald-300"
+          : "font-bold text-white/65 hover:text-emerald-200"
+          }`}
+      >
+        {t("ui.nav.progress", "Progresso")}
       </Link>
 
       <Link

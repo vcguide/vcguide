@@ -16,6 +16,8 @@ import { useAuthStore } from "@/store/useAuthStore";
 
 interface MapControlsProps {
   visiblePinsCount: number;
+  foundTrackableCount?: number;
+  totalTrackableCount?: number;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onResetView: () => void;
@@ -26,6 +28,8 @@ interface MapControlsProps {
 
 export function MapControls({
   visiblePinsCount,
+  foundTrackableCount = 0,
+  totalTrackableCount = 0,
   onZoomIn,
   onZoomOut,
   onResetView,
@@ -40,8 +44,25 @@ export function MapControls({
 
   return (
     <>
-      {/* Top-Right: Visible Pin Count + New Marker + Sleek GTA 6 Account HUD */}
+      {/* Top-Right: Found Progress Pill + Visible Pin Count + New Marker + Account HUD */}
       <div className="fixed top-3 right-3 z-20 flex items-center gap-2">
+        {totalTrackableCount > 0 && (
+          <Link
+            href="/progresso"
+            className="font-gta hidden items-center gap-1.5 rounded border border-emerald-400/35 bg-[#141026]/90 px-3 py-1.5 text-xs font-bold tracking-wider text-emerald-300 uppercase shadow-lg backdrop-blur-xl transition hover:border-emerald-300 hover:bg-emerald-500/20 md:inline-flex"
+            title={t("ui.progress.open_hub", "Abrir Hub de Progresso 100%")}
+          >
+            <span className="size-1.5 rounded-full bg-emerald-400" />
+            <span>
+              {foundTrackableCount.toLocaleString("pt-BR")} /{" "}
+              {totalTrackableCount.toLocaleString("pt-BR")}
+            </span>
+            <span className="text-white/70">
+              {t("ui.map.found_short", "encontrados")}
+            </span>
+          </Link>
+        )}
+
         <div className="font-gta hidden rounded border border-white/15 bg-[#141026]/85 px-3 py-1.5 text-xs font-semibold tracking-wider text-white/75 uppercase shadow-lg backdrop-blur-xl lg:block">
           <span className="font-bold text-white">{visiblePinsCount}</span>{" "}
           {t("ui.map.visible_pins", "no mapa")}

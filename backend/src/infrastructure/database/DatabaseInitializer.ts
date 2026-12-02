@@ -7,6 +7,7 @@ import {
   cheatCodes,
   easterEggGuides,
   easterEggSteps,
+  neighborhoods,
   outfitItems,
   outfits,
   pins,
@@ -20,6 +21,7 @@ import {
   vehicleLocations,
   vehicles,
 } from "./schema.js";
+import { PolygonUtils } from "../../domain/algorithms/PolygonUtils.js";
 
 export interface DatabaseInitOptions {
   ownerUsernames?: string[];
@@ -154,6 +156,7 @@ export class DatabaseInitializer {
             iconKey: cat.iconKey,
             colorHex: cat.colorHex,
             defaultVisible: cat.defaultVisible,
+            isTrackable: cat.isTrackable ?? true,
             sortOrder: cat.sortOrder,
             createdAt: now,
             updatedAt: now,
@@ -168,6 +171,7 @@ export class DatabaseInitializer {
               iconKey: cat.iconKey,
               colorHex: cat.colorHex,
               defaultVisible: cat.defaultVisible,
+              isTrackable: cat.isTrackable ?? true,
               sortOrder: cat.sortOrder,
               updatedAt: now,
             },
@@ -183,6 +187,60 @@ export class DatabaseInitializer {
 
       const categoryIdBySlug = new Map(categoryRows.map((c) => [c.slug, c.id]));
       const regionIdBySlug = new Map(regionRows.map((r) => [r.slug, r.id]));
+
+      const neighborhoodsCfg = this.configProvider.getNeighborhoodsConfig().neighborhoods;
+      for (const n of neighborhoodsCfg) {
+        await tx
+          .insert(neighborhoods)
+          .values({
+            slug: n.slug,
+            regionId: regionIdBySlug.get(n.regionSlug) ?? null,
+            countyCode: n.countyCode,
+            countyNamePt: n.countyNamePt,
+            namePt: n.namePt,
+            nameEn: n.nameEn,
+            isCounty: n.isCounty ?? false,
+            polygonGeoJson: n.rings,
+            bboxMinX: n.bbox.minX,
+            bboxMaxX: n.bbox.maxX,
+            bboxMinY: n.bbox.minY,
+            bboxMaxY: n.bbox.maxY,
+            centerX: n.centerX,
+            centerY: n.centerY,
+            areaScore: n.areaScore,
+            sortOrder: n.sortOrder,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .onConflictDoUpdate({
+            target: neighborhoods.slug,
+            set: {
+              regionId: regionIdBySlug.get(n.regionSlug) ?? null,
+              countyCode: n.countyCode,
+              countyNamePt: n.countyNamePt,
+              namePt: n.namePt,
+              nameEn: n.nameEn,
+              isCounty: n.isCounty ?? false,
+              polygonGeoJson: n.rings,
+              bboxMinX: n.bbox.minX,
+              bboxMaxX: n.bbox.maxX,
+              bboxMinY: n.bbox.minY,
+              bboxMaxY: n.bbox.maxY,
+              centerX: n.centerX,
+              centerY: n.centerY,
+              areaScore: n.areaScore,
+              sortOrder: n.sortOrder,
+              updatedAt: now,
+            },
+          });
+      }
+
+      const neighborhoodRows = await tx
+        .select({ id: neighborhoods.id, slug: neighborhoods.slug })
+        .from(neighborhoods);
+      const neighborhoodIdBySlug = new Map(
+        neighborhoodRows.map((n) => [n.slug, n.id])
+      );
 
       const pinsSeed = this.configProvider.getPinsSeedConfig().pins;
       if (this.pruneRemovedSeeds && pinsSeed.length > 0 && pinsSeed[0]?.slug.startsWith("gps-")) {
@@ -203,6 +261,14 @@ export class DatabaseInitializer {
         const categoryId = categoryIdBySlug.get(item.categorySlug);
         if (!categoryId) continue;
 
+        const resolvedNeighborhoodSlug =
+          item.neighborhoodSlug ??
+          PolygonUtils.findContainingNeighborhood(
+            { x: item.x, y: item.y },
+            neighborhoodsCfg
+          )?.slug ??
+          null;
+
         valuesToInsert.push({
           slug: item.slug,
           titlePt: item.titlePt,
@@ -212,11 +278,18 @@ export class DatabaseInitializer {
           floridaRefPt: item.floridaRefPt ?? null,
           categoryId,
           regionId: regionIdBySlug.get(item.regionSlug) ?? null,
+          neighborhoodId: resolvedNeighborhoodSlug
+            ? (neighborhoodIdBySlug.get(resolvedNeighborhoodSlug) ?? null)
+            : null,
           x: item.x,
           y: item.y,
           elevationHint: item.elevationHint ?? "ground",
           status: "published",
           verified: item.verified ?? false,
+          isTrackable: item.isTrackable ?? true,
+          isMissable: item.isMissable ?? false,
+          chapterTag: item.chapterTag ?? null,
+          sourceExternalId: item.sourceExternalId ?? null,
           screenshotUrl: item.screenshotUrl ?? null,
           gamePhotoUrl: item.gamePhotoUrl ?? null,
           realPhotoUrl: item.realPhotoUrl ?? null,
@@ -241,10 +314,15 @@ export class DatabaseInitializer {
               floridaRefPt: sql`EXCLUDED.florida_ref_pt`,
               categoryId: sql`EXCLUDED.category_id`,
               regionId: sql`EXCLUDED.region_id`,
+              neighborhoodId: sql`COALESCE(pins.neighborhood_id, EXCLUDED.neighborhood_id)`,
               x: sql`EXCLUDED.x`,
               y: sql`EXCLUDED.y`,
               elevationHint: sql`EXCLUDED.elevation_hint`,
               verified: sql`EXCLUDED.verified`,
+              isTrackable: sql`EXCLUDED.is_trackable`,
+              isMissable: sql`EXCLUDED.is_missable`,
+              chapterTag: sql`EXCLUDED.chapter_tag`,
+              sourceExternalId: sql`COALESCE(pins.source_external_id, EXCLUDED.source_external_id)`,
               screenshotUrl: sql`EXCLUDED.screenshot_url`,
               gamePhotoUrl: sql`COALESCE(pins.game_photo_url, EXCLUDED.game_photo_url)`,
               realPhotoUrl: sql`COALESCE(pins.real_photo_url, EXCLUDED.real_photo_url)`,
@@ -258,10 +336,15 @@ export class DatabaseInitializer {
               pins.florida_ref_pt,
               pins.category_id,
               pins.region_id,
+              pins.neighborhood_id,
               pins.x,
               pins.y,
               pins.elevation_hint,
               pins.verified,
+              pins.is_trackable,
+              pins.is_missable,
+              pins.chapter_tag,
+              pins.source_external_id,
               pins.screenshot_url,
               pins.game_photo_url,
               pins.real_photo_url
@@ -273,10 +356,15 @@ export class DatabaseInitializer {
               EXCLUDED.florida_ref_pt,
               EXCLUDED.category_id,
               EXCLUDED.region_id,
+              COALESCE(pins.neighborhood_id, EXCLUDED.neighborhood_id),
               EXCLUDED.x,
               EXCLUDED.y,
               EXCLUDED.elevation_hint,
               EXCLUDED.verified,
+              EXCLUDED.is_trackable,
+              EXCLUDED.is_missable,
+              EXCLUDED.chapter_tag,
+              COALESCE(pins.source_external_id, EXCLUDED.source_external_id),
               EXCLUDED.screenshot_url,
               COALESCE(pins.game_photo_url, EXCLUDED.game_photo_url),
               COALESCE(pins.real_photo_url, EXCLUDED.real_photo_url)

@@ -81,6 +81,10 @@ export function MapSidebar({
   const setHideFound = useMapStore((s) => s.setHideFound);
   const onlyVideos = useMapStore((s) => s.onlyVideos);
   const setOnlyVideos = useMapStore((s) => s.setOnlyVideos);
+  const pinFilterMode = useMapStore((s) => s.pinFilterMode);
+  const setPinFilterMode = useMapStore((s) => s.setPinFilterMode);
+  const clusterPins = useMapStore((s) => s.clusterPins);
+  const setClusterPins = useMapStore((s) => s.setClusterPins);
   const mapHydrated = useMapStore((s) => s.hasHydrated);
 
   const token = useAuthStore((s) => s.token);
@@ -400,10 +404,44 @@ export function MapSidebar({
               visibleCount === collectibleSlugs.length &&
               collectibleSlugs.every((s) => visibleCategories[s] ?? false);
             const hasActiveFilter =
-              !allVisible || hideFound || onlyVideos || Boolean(searchQuery);
+              !allVisible ||
+              hideFound ||
+              onlyVideos ||
+              pinFilterMode !== "all" ||
+              Boolean(searchQuery);
 
             return (
               <div className="flex flex-col gap-2 border-b border-white/15 bg-[#141026] px-3 py-2.5">
+                {/* Row 0: 3-Way Mode Pills (Tudo / Para encontrar / Locais) */}
+                <div className="grid h-8 grid-cols-3 rounded border border-white/15 bg-black/30 p-0.5">
+                  {(
+                    [
+                      { key: "all", label: t("ui.map.mode_all", "Tudo") },
+                      {
+                        key: "trackable",
+                        label: t("ui.map.mode_trackable", "Para encontrar"),
+                      },
+                      { key: "places", label: t("ui.map.mode_places", "Locais") },
+                    ] as const
+                  ).map((modeOpt) => {
+                    const active = pinFilterMode === modeOpt.key;
+                    return (
+                      <button
+                        key={modeOpt.key}
+                        type="button"
+                        onClick={() => setPinFilterMode(modeOpt.key)}
+                        className={`font-gta cursor-pointer truncate rounded-sm px-1.5 text-[10px] font-bold tracking-wider uppercase transition ${
+                          active
+                            ? "bg-white text-[#141026]"
+                            : "text-white/65 hover:text-white"
+                        }`}
+                      >
+                        {modeOpt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
                 {/* Row 1: Segmented All / None + Collectibles Preset */}
                 <div className="grid grid-cols-[1fr_auto] items-center gap-1.5">
                   <div className="grid h-8 grid-cols-2 rounded border border-white/15 bg-black/30 p-0.5">
@@ -455,35 +493,50 @@ export function MapSidebar({
                   </button>
                 </div>
 
-                {/* Row 2: Fixed 2-Column Toggle Chips */}
-                <div className="grid grid-cols-2 gap-1.5">
+                {/* Row 2: Fixed 3-Column Toggle Chips */}
+                <div className="grid grid-cols-3 gap-1.5">
                   <button
                     type="button"
                     onClick={() => setHideFound(!hideFound)}
-                    className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded border px-2 text-[11px] font-semibold whitespace-nowrap transition ${
+                    className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded border px-1.5 text-[10px] font-semibold whitespace-nowrap transition ${
                       hideFound
                         ? "border-white bg-white text-[#141026]"
                         : "border-white/15 bg-white/[0.03] text-white/75 hover:bg-white/10 hover:text-white"
                     }`}
                   >
-                    <CheckSquare className="size-3.5 shrink-0" />
+                    <CheckSquare className="size-3 shrink-0" />
                     <span className="truncate">
-                      {t("ui.map.hide_found", "Ocultar concluídos")}
+                      {t("ui.map.hide_found", "Ocultar")}
                     </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setOnlyVideos(!onlyVideos)}
-                    className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded border px-2 text-[11px] font-semibold whitespace-nowrap transition ${
+                    className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded border px-1.5 text-[10px] font-semibold whitespace-nowrap transition ${
                       onlyVideos
                         ? "border-white bg-white text-[#141026]"
                         : "border-white/15 bg-white/[0.03] text-white/75 hover:bg-white/10 hover:text-white"
                     }`}
                   >
-                    <Video className="size-3.5 shrink-0" />
+                    <Video className="size-3 shrink-0" />
                     <span className="truncate">
                       {t("ui.map.only_videos", "Com vídeo")}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setClusterPins(!clusterPins)}
+                    className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded border px-1.5 text-[10px] font-semibold whitespace-nowrap transition ${
+                      clusterPins
+                        ? "border-white bg-white text-[#141026]"
+                        : "border-white/15 bg-white/[0.03] text-white/75 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    <Sparkles className="size-3 shrink-0" />
+                    <span className="truncate">
+                      {t("ui.map.group_pins", "Agrupar")}
                     </span>
                   </button>
                 </div>
@@ -495,6 +548,7 @@ export function MapSidebar({
                       setAllCategoriesVisible(allCategorySlugs, true);
                       setHideFound(false);
                       setOnlyVideos(false);
+                      setPinFilterMode("all");
                       setSearchQuery("");
                     }}
                     className="inline-flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded border border-white/15 bg-white/[0.05] text-[11px] font-semibold text-white/80 transition hover:bg-white hover:text-[#141026]"

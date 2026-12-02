@@ -6,6 +6,7 @@ import { FashionApiService } from "./FashionApiService";
 import { HttpClient } from "./HttpClient";
 import { MapApiService } from "./MapApiService";
 import { PersonalNoteApiService } from "./PersonalNoteApiService";
+import { ProgressApiService } from "./ProgressApiService";
 import { PublicApiService } from "./PublicApiService";
 import { VehicleApiService } from "./VehicleApiService";
 
@@ -19,3 +20,4 @@ export const fashionApi = new FashionApiService(httpClient);
 export const vehicleApi = new VehicleApiService(httpClient);
 export const easterEggApi = new EasterEggApiService(httpClient);
 export const personalNoteApi = new PersonalNoteApiService(httpClient);
+export const progressApi = new ProgressApiService(httpClient);

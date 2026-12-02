@@ -1,0 +1,159 @@
+{
+  "uid": "vcguide-progresso-bairros",
+  "title": "7. Progresso 100%, Bairros & Colecionáveis",
+  "description": "Telemetria de uso do Hub /progresso (checklist 100%, colecionáveis, fauna, troféus e desafios), slots de saves multi-campanha, exploração por bairros/condados e latência p50/p95.",
+  "tags": ["gta6maps", "vcguide", "progresso", "bairros", "colecionaveis"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-7d", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Slots de Save Ativos",
+      "description": "Quantidade total de slots de progresso criados pelos jogadores.",
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "super-light-blue" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Slots de Save Ativos\" FROM user_save_slots;"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Saves Compartilhados (Públicos)",
+      "description": "Slots de save com link público habilitado para compartilhamento.",
+      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) FILTER (WHERE is_public) AS \"Saves Públicos\" FROM user_save_slots;"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Registros de Progresso 100%",
+      "description": "Total de marcações concluídas em checklist 100%, colecionáveis, fauna, troféus e desafios.",
+      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "green" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) FILTER (WHERE completed) AS \"Concluídos\" FROM user_progress_entries;"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Total de Pinos no Catálogo",
+      "description": "Quantidade total de pinos publicados disponíveis no mapa.",
+      "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "light-blue" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) FILTER (WHERE status = 'published') AS \"Pinos Publicados\" FROM pins;"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Bairros & Condados Mapeados",
+      "description": "Polígonos interativos de bairros e condados disponíveis em Leonida.",
+      "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "pink" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Bairros & Condados\" FROM neighborhoods;"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Aberturas de Bairros (7d)",
+      "description": "Cliques em polígonos de bairros no mapa nos últimos 7 dias.",
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "orange" } } },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Bairros Abertos (7d)\" FROM analytics_events WHERE event_type = 'neighborhood_opened' AND created_at >= (extract(epoch from now() - interval '7 days') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Top Bairros por Densidade de Pinos & Exploração",
+      "description": "Ranking dos bairros e condados com mais marcadores publicados e marcações de jogadores.",
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT n.name_pt AS \"Bairro / Condado\", n.county_name_pt AS \"Condado\", COUNT(DISTINCT p.id) AS \"Pinos Publicados\", COUNT(DISTINCT p.id) FILTER (WHERE p.is_trackable) AS \"Rastreáveis\", COUNT(uc.id) AS \"Marcações Checklist\" FROM neighborhoods n LEFT JOIN pins p ON p.neighborhood_id = n.id AND p.status = 'published' LEFT JOIN user_checklists uc ON uc.pin_id = p.id GROUP BY n.id, n.name_pt, n.county_name_pt ORDER BY COUNT(uc.id) DESC, COUNT(DISTINCT p.id) DESC LIMIT 25;"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Progresso por Domínio (/progresso)",
+      "description": "Distribuição de entradas salvas e concluídas por sub-aba de progresso.",
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT domain_type AS \"Domínio\", COUNT(*) AS \"Registros Totais\", COUNT(*) FILTER (WHERE completed) AS \"Concluídos\", COALESCE(SUM(completed_count), 0) AS \"Contagem Somada\" FROM user_progress_entries GROUP BY domain_type ORDER BY COUNT(*) DESC;"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Eventos do Hub Progresso & Bairros (7d)",
+      "description": "Interações registradas nos eventos de bairros, rotas de bairro, abas 100%, saves e compartilhamento.",
+      "gridPos": { "x": 0, "y": 13, "w": 12, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT event_type AS \"Evento\", COUNT(*) AS \"Total (7d)\", COUNT(DISTINCT session_key) AS \"Sessões Únicas\" FROM analytics_events WHERE event_type IN ('neighborhood_opened', 'neighborhood_route_started', 'progress_tab_viewed', 'progress_item_toggled', 'save_slot_created', 'progress_shared') AND created_at >= (extract(epoch from now() - interval '7 days') * 1000)::bigint GROUP BY event_type ORDER BY COUNT(*) DESC;"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Latência p50 / p95 dos Endpoints de Mapa & Progresso (24h)",
+      "description": "Desempenho das rotas REST críticas de pinos, bairros, progresso 100% e slots de save.",
+      "gridPos": { "x": 12, "y": 13, "w": 12, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT route AS \"Rota\", COUNT(*) AS \"Requisições (24h)\", ROUND(PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY latency_ms)::numeric, 1) AS \"p50 (ms)\", ROUND(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY latency_ms)::numeric, 1) AS \"p95 (ms)\", COUNT(*) FILTER (WHERE status_code >= 500) AS \"Erros 5xx\" FROM api_request_logs WHERE created_at >= (extract(epoch from now() - interval '24 hours') * 1000)::bigint AND (route LIKE '/v1/public/pins%' OR route LIKE '/v1/public/neighborhoods%' OR route LIKE '/v1/public/progress%' OR route LIKE '/v1/progress%' OR route LIKE '/v1/saves%') GROUP BY route ORDER BY COUNT(*) DESC;"
+        }
+      ]
+    }
+  ]
+}

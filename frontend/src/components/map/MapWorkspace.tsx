@@ -10,6 +10,7 @@ import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { CommandPalette } from "@/components/map/CommandPalette";
 import { MapControls } from "@/components/map/MapControls";
 import { MapSidebar } from "@/components/map/MapSidebar";
+import { NeighborhoodDrawer } from "@/components/map/NeighborhoodDrawer";
 import { NewMarkerDrawer } from "@/components/map/NewMarkerDrawer";
 import {
   buildPinCanonicalPath,
@@ -19,6 +20,7 @@ import { RoutePlannerDrawer } from "@/components/map/RoutePlannerDrawer";
 import { MapShellSkeleton } from "@/components/skeletons/MapShellSkeleton";
 import { useTranslation } from "@/context/TranslationContext";
 import { BASEMAP_PALETTES } from "@/data/leonidaStyle";
+import { unprojectPlanarIdentityToPoint } from "@/data/planarProjection";
 import {
   loadBehaviorProfile,
   matchesPinSearchQuery,
@@ -41,7 +43,9 @@ import type {
   CategoryConfigItemDto,
   LoginResponseDto,
   MapConfigDto,
+  NeighborhoodGeoJsonCollectionDto,
   PinFeatureCollectionDto,
+  PinRarityMapDto,
   RegionConfigItemDto,
   ThemeConfigDto,
   VideoProvidersConfigDto,
@@ -62,6 +66,7 @@ interface MapWorkspaceProps {
   categories: CategoryConfigItemDto[];
   videoProviders: VideoProvidersConfigDto;
   initialPins: PinFeatureCollectionDto;
+  initialNeighborhoods?: NeighborhoodGeoJsonCollectionDto;
   initialSelectedPinSlug?: string | null;
 }
 
@@ -73,6 +78,7 @@ export function MapWorkspace({
   categories,
   videoProviders,
   initialPins,
+  initialNeighborhoods,
   initialSelectedPinSlug = null,
 }: MapWorkspaceProps) {
   const { setLanguage, t } = useTranslation();
@@ -90,6 +96,14 @@ export function MapWorkspace({
   const removeCustomNote = useMapStore((s) => s.removeCustomNote);
   const hideFound = useMapStore((s) => s.hideFound);
   const onlyVideos = useMapStore((s) => s.onlyVideos);
+  const pinFilterMode = useMapStore((s) => s.pinFilterMode);
+  const clusterPins = useMapStore((s) => s.clusterPins);
+  const selectedNeighborhoodSlug = useMapStore(
+    (s) => s.selectedNeighborhoodSlug
+  );
+  const setSelectedNeighborhoodSlug = useMapStore(
+    (s) => s.setSelectedNeighborhoodSlug
+  );
   const searchQuery = useMapStore((s) => s.searchQuery);
   const debouncedSearchQuery = useDebouncedValue(searchQuery, 150);
   const selectedPinSlug = useMapStore((s) => s.selectedPinSlug);
@@ -178,7 +192,8 @@ export function MapWorkspace({
       }
     }
     if (typeof window !== "undefined") {
-      const atParam = new URLSearchParams(window.location.search).get("at");
+      const searchParams = new URLSearchParams(window.location.search);
+      const atParam = searchParams.get("at");
       if (atParam) {
         const parts = atParam.split("_").map(Number);
         if (parts.length === 3 && parts.every((n) => Number.isFinite(n))) {
@@ -188,6 +203,23 @@ export function MapWorkspace({
             zoom: Math.min(Math.max(parts[2]!, 2), 8.5),
             nonce: 1,
           };
+        }
+      }
+      const bairroParam =
+        searchParams.get("bairro") ?? searchParams.get("neighborhood");
+      if (bairroParam && initialNeighborhoods) {
+        const matchNbh = initialNeighborhoods.features.find(
+          (n) => n.properties.slug === bairroParam
+        );
+        if (matchNbh) {
+          const [lon, lat] = matchNbh.properties.centerCoordinates;
+          const worldPt = unprojectPlanarIdentityToPoint(
+            lon,
+            lat,
+            mapConfig.bounds,
+            mapConfig.planarExtent
+          );
+          return { x: worldPt.x, y: worldPt.y, zoom: 4.5, nonce: 1 };
         }
       }
     }
@@ -299,6 +331,16 @@ export function MapWorkspace({
       hydrateSharedRoute(routeParam, routeLabelParam);
     }
 
+    const bairroParam = params.get("bairro") ?? params.get("neighborhood");
+    if (bairroParam && initialNeighborhoods) {
+      const matchNbh = initialNeighborhoods.features.find(
+        (n) => n.properties.slug === bairroParam
+      );
+      if (matchNbh) {
+        setSelectedNeighborhoodSlug(matchNbh.properties.slug);
+      }
+    }
+
     return () => {
       if (authTimer !== undefined) {
         window.clearTimeout(authTimer);
@@ -306,10 +348,12 @@ export function MapWorkspace({
     };
   }, [
     initialSelectedPinSlug,
+    initialNeighborhoods,
     allCategorySlugs,
     hydrateSharedRoute,
     setAllCategoriesVisible,
     setSelectedPinSlug,
+    setSelectedNeighborhoodSlug,
     setSidebarOpen,
   ]);
 
@@ -354,6 +398,7 @@ export function MapWorkspace({
     syncDialogOpen,
     authModalOpen,
     selectedPinSlug,
+    selectedNeighborhoodSlug,
     hasActiveRoute: Boolean(activeRoute),
     sidebarOpen,
     onDismissWelcome: dismissWelcomeModal,
@@ -363,6 +408,7 @@ export function MapWorkspace({
     onCloseSyncDialog: () => setSyncDialogOpen(false),
     onCloseAuthModal: () => setAuthModalOpen(false),
     onClearSelectedPin: clearSelectedPin,
+    onClearSelectedNeighborhood: () => setSelectedNeighborhoodSlug(null),
     onClearActiveRoute: clearRoute,
     onCloseSidebar: () => setSidebarOpen(false),
   });
@@ -378,6 +424,24 @@ export function MapWorkspace({
       refetchOnWindowFocus: false,
       retry: 1,
     });
+
+  const { data: neighborhoodsCollection } =
+    useQuery<NeighborhoodGeoJsonCollectionDto>({
+      queryKey: ["public-neighborhoods"],
+      queryFn: () => mapApi.getNeighborhoods(),
+      initialData: initialNeighborhoods,
+      staleTime: 10 * 60 * 1000,
+      refetchOnWindowFocus: false,
+      retry: 1,
+    });
+
+  const { data: pinRarityData } = useQuery<PinRarityMapDto>({
+    queryKey: ["public-pins-rarity"],
+    queryFn: () => mapApi.getPinRarityMap(),
+    staleTime: 15 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: 1,
+  });
 
   const { data: catalogSummary } = useQuery({
     queryKey: ["catalog-summary"],
@@ -469,6 +533,8 @@ export function MapWorkspace({
         true;
 
       if (!isCategoryEnabled) return false;
+      if (pinFilterMode === "trackable" && p.isTrackable === false) return false;
+      if (pinFilterMode === "places" && p.isTrackable !== false) return false;
       if (hideFound && foundSet.has(feature.id)) return false;
       if (onlyVideos && !p.hasVideo) return false;
 
@@ -484,12 +550,35 @@ export function MapWorkspace({
     allPins,
     categories,
     activeFoundIdsForFilter,
+    pinFilterMode,
     hideFound,
     onlyVideos,
     debouncedSearchQuery,
     selectedPinSlug,
     visibleCategories,
   ]);
+
+  const { totalTrackableCount, foundTrackableCount } = useMemo(() => {
+    const foundSet = new Set(foundPinIds);
+    let total = 0;
+    let found = 0;
+    for (const pin of allPins) {
+      if (pin.properties.isTrackable !== false) {
+        total += 1;
+        if (foundSet.has(pin.id)) found += 1;
+      }
+    }
+    return { totalTrackableCount: total, foundTrackableCount: found };
+  }, [allPins, foundPinIds]);
+
+  const selectedNeighborhoodFeature = useMemo(() => {
+    if (!selectedNeighborhoodSlug || !neighborhoodsCollection) return null;
+    return (
+      neighborhoodsCollection.features.find(
+        (n) => n.properties.slug === selectedNeighborhoodSlug
+      ) ?? null
+    );
+  }, [selectedNeighborhoodSlug, neighborhoodsCollection]);
 
   const selectedFeature = useMemo(() => {
     if (!selectedPinSlug) return null;
@@ -692,10 +781,13 @@ export function MapWorkspace({
         themeConfig={themeConfig}
         regions={regions}
         categories={categories}
+        neighborhoods={neighborhoodsCollection}
         filteredPins={filteredPins}
         foundPinIds={foundPinIds}
         selectedPinSlug={selectedPinSlug}
+        selectedNeighborhoodSlug={selectedNeighborhoodSlug}
         activeBasemap={activeBasemap}
+        clusterPins={clusterPins}
         routeLineCoordinates={activeRoute?.data.lineCoordinates ?? []}
         routeStops={activeRoute?.data.stops ?? []}
         customNotes={customNotes}
@@ -709,6 +801,16 @@ export function MapWorkspace({
               pinSlug: slug,
               categorySlug: hit.properties.categorySlug,
               regionSlug: hit.properties.regionSlug,
+            });
+          }
+        }}
+        onSelectNeighborhood={(slug) => {
+          setSelectedNeighborhoodSlug(slug);
+          if (slug) {
+            clearSelectedPin();
+            telemetry.track({
+              eventType: "neighborhood_opened",
+              metadata: { neighborhoodSlug: slug },
             });
           }
         }}
@@ -751,6 +853,8 @@ export function MapWorkspace({
 
       <MapControls
         visiblePinsCount={filteredPins.length}
+        foundTrackableCount={foundTrackableCount}
+        totalTrackableCount={totalTrackableCount}
         onZoomIn={() =>
           setZoomCommand((prev) => ({
             delta: 1,
@@ -862,6 +966,30 @@ export function MapWorkspace({
         />
       )}
 
+      {selectedNeighborhoodFeature && !selectedFeature && !activeRoute && (
+        <NeighborhoodDrawer
+          neighborhood={selectedNeighborhoodFeature}
+          pins={allPins}
+          foundPinIds={foundPinIds}
+          onClose={() => setSelectedNeighborhoodSlug(null)}
+          onSelectPin={(pin) => {
+            setSelectedPinSlug(pin.properties.slug);
+            focusCoords(pin.properties.x, pin.properties.y, 5.4);
+          }}
+          onToggleFound={handleTogglePinFound}
+          onTraceNeighborhoodRoute={(pinIds, label) => {
+            telemetry.track({
+              eventType: "neighborhood_route_started",
+              metadata: {
+                neighborhoodSlug: selectedNeighborhoodFeature.properties.slug,
+                stopsCount: pinIds.length,
+              },
+            });
+            void handleTraceRouteForPins(pinIds, label, true);
+          }}
+        />
+      )}
+
       <PinDetailDrawer
         key={selectedFeature?.properties.slug ?? "none"}
         selectedFeature={selectedFeature}
@@ -869,11 +997,21 @@ export function MapWorkspace({
         categories={categories}
         foundPinIds={foundPinIds}
         providersConfig={videoProviders}
+        pinRarityPercent={
+          selectedFeature && pinRarityData
+            ? (pinRarityData.rarityByPinId[selectedFeature.id] ?? 0)
+            : null
+        }
+        totalRarityPlayers={pinRarityData?.totalPlayers ?? 0}
         onClose={clearSelectedPin}
         onToggleFound={handleTogglePinFound}
         onSelectPin={(pin) => {
           setSelectedPinSlug(pin.properties.slug);
           focusCoords(pin.properties.x, pin.properties.y, 5.2);
+        }}
+        onSelectNeighborhood={(nbhSlug) => {
+          clearSelectedPin();
+          setSelectedNeighborhoodSlug(nbhSlug);
         }}
         onAddToRoute={(pinId) => void handleAddStopToRoute(pinId)}
         onTracePinsRoute={(pinIds, label) =>

@@ -554,5 +554,16 @@
   "ui.auth.passwords_match": "As senhas coincidem",
   "ui.auth.passwords_mismatch": "As senhas não coincidem",
   "auth.error.bot_detected": "Solicitação bloqueada pela proteção anti-bot. Tente novamente em um navegador válido.",
-  "auth.error.turnstile_required": "Complete a verificação anti-bot antes de continuar."
+  "auth.error.turnstile_required": "Complete a verificação anti-bot antes de continuar.",
+  "map.neighborhoods.loaded": "Bairros e condados de Leonida carregados com sucesso.",
+  "map.rarity.loaded": "Estatísticas de raridade comunitária carregadas.",
+  "progress.catalog.loaded": "Catálogo de progresso 100%, fauna, troféus e desafios carregado.",
+  "progress.loaded": "Progresso carregado com sucesso.",
+  "progress.saved": "Progresso salvo na nuvem.",
+  "progress.synced": "Progresso sincronizado com sua conta na nuvem.",
+  "progress.saves.loaded": "Slots de save carregados com sucesso.",
+  "progress.save.created": "Novo slot de save criado com sucesso.",
+  "progress.save.updated": "Slot de save atualizado com sucesso.",
+  "progress.save.deleted": "Slot de save removido.",
+  "progress.save.not_found": "Slot de save não encontrado."
 }

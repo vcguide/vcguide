@@ -47,10 +47,11 @@ export default function CreditsPage() {
         </p>
         <p className="text-white/75">
           <strong>Alterações realizadas:</strong> normalização de coordenadas para
-          projeção planar WebGL2 customizada, tradução e adaptação editorial para
-          português brasileiro (PT-BR), categorização ampliada e verificação contínua
-          com envios da comunidade lusófona. O uso desta base não implica endosso
-          dos autores originais ao {brandName}.
+          projeção planar WebGL2 customizada, polígonos de bairros e condados,
+          tradução e adaptação editorial para português brasileiro (PT-BR),
+          categorização ampliada e verificação contínua com envios da comunidade
+          lusófona. O uso desta base não implica endosso dos autores originais ao{" "}
+          {brandName}.
         </p>
       </section>
 

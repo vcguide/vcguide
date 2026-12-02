@@ -8,13 +8,14 @@ import {
   setWorkerUrl,
   type GeoJSONSource,
 } from "maplibre-gl";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAssets } from "@/context/AssetContext";
 import { useTranslation } from "@/context/TranslationContext";
 import { buildRegionLabelsGeoJson } from "@/data/leonidaRegionLabels";
 import {
   BASEMAP_PALETTES,
   buildLeonidaMapStyle,
+  buildPinLayers,
 } from "@/data/leonidaStyle";
 import {
   buildSafeMaxBounds,
@@ -25,6 +26,7 @@ import type { BasemapMode, CustomMapNote } from "@/store/useMapStore";
 import type {
   CategoryConfigItemDto,
   MapConfigDto,
+  NeighborhoodGeoJsonCollectionDto,
   PinFeatureDto,
   RegionConfigItemDto,
   ThemeConfigDto,
@@ -35,10 +37,13 @@ interface LeonidaMapProps {
   themeConfig?: ThemeConfigDto;
   regions: RegionConfigItemDto[];
   categories?: CategoryConfigItemDto[];
+  neighborhoods?: NeighborhoodGeoJsonCollectionDto;
   filteredPins: PinFeatureDto[];
   foundPinIds: number[];
   selectedPinSlug: string | null;
+  selectedNeighborhoodSlug?: string | null;
   activeBasemap: BasemapMode;
+  clusterPins?: boolean;
   routeLineCoordinates?: Array<[number, number]>;
   routeStops?: Array<{
     order: number;
@@ -50,6 +55,7 @@ interface LeonidaMapProps {
   flyTarget: { x: number; y: number; zoom: number; nonce: number } | null;
   zoomCommand: { delta: number; nonce: number } | null;
   onSelectPin: (slug: string) => void;
+  onSelectNeighborhood?: (slug: string | null) => void;
   onAddPersonalNoteAt?: (coords: { x: number; y: number }) => void;
   onRemovePersonalNote?: (id: string) => void;
   draftPinCoords?: { x: number; y: number } | null;
@@ -113,16 +119,20 @@ export default function LeonidaMap({
   themeConfig,
   regions,
   categories = [],
+  neighborhoods,
   filteredPins,
   foundPinIds,
   selectedPinSlug,
+  selectedNeighborhoodSlug = null,
   activeBasemap,
+  clusterPins = false,
   routeLineCoordinates = [],
   routeStops = [],
   customNotes = [],
   flyTarget,
   zoomCommand,
   onSelectPin,
+  onSelectNeighborhood,
   onAddPersonalNoteAt,
   onRemovePersonalNote,
   draftPinCoords = null,
@@ -133,15 +143,33 @@ export default function LeonidaMap({
   const mapReadyRef = useRef(false);
   const prevFoundRef = useRef<Set<number>>(new Set());
   const prevSelectedIdRef = useRef<number | null>(null);
+  const prevHoveredNeighborhoodIdRef = useRef<number | null>(null);
+  const prevSelectedNeighborhoodIdRef = useRef<number | null>(null);
+  const prevClusterPinsRef = useRef<boolean>(clusterPins);
   const onSelectPinRef = useRef(onSelectPin);
+  const onSelectNeighborhoodRef = useRef(onSelectNeighborhood);
   const onAddNoteRef = useRef(onAddPersonalNoteAt);
   const onRemoveNoteRef = useRef(onRemovePersonalNote);
+  const draftActiveRef = useRef(Boolean(draftPinCoords));
+  const [hoveredNeighborhood, setHoveredNeighborhood] = useState<{
+    name: string;
+    county: string;
+    totalPins: number;
+  } | null>(null);
 
   useEffect(() => {
     onSelectPinRef.current = onSelectPin;
+    onSelectNeighborhoodRef.current = onSelectNeighborhood;
     onAddNoteRef.current = onAddPersonalNoteAt;
     onRemoveNoteRef.current = onRemovePersonalNote;
-  }, [onSelectPin, onAddPersonalNoteAt, onRemovePersonalNote]);
+    draftActiveRef.current = Boolean(draftPinCoords);
+  }, [
+    onSelectPin,
+    onSelectNeighborhood,
+    onAddPersonalNoteAt,
+    onRemovePersonalNote,
+    draftPinCoords,
+  ]);
 
   const assets = useAssets();
   const { language, t } = useTranslation();
@@ -179,7 +207,18 @@ export default function LeonidaMap({
     [filteredPins]
   );
 
+  const neighborhoodsFeatureCollection = useMemo<GeoJSON.FeatureCollection>(
+    () => ({
+      type: "FeatureCollection",
+      features: (neighborhoods?.features ?? []) as unknown as GeoJSON.Feature[],
+    }),
+    [neighborhoods]
+  );
+
   const latestPinsRef = useRef(pinsFeatureCollection);
+  const latestNeighborhoodsRef = useRef(neighborhoodsFeatureCollection);
+  const latestNeighborhoodsDtoRef = useRef(neighborhoods);
+  const latestSelectedNeighborhoodSlugRef = useRef(selectedNeighborhoodSlug);
   const latestFoundRef = useRef(foundPinIds);
   const latestSelectedSlugRef = useRef(selectedPinSlug);
   const latestFilteredPinsRef = useRef(filteredPins);
@@ -190,6 +229,9 @@ export default function LeonidaMap({
 
   useEffect(() => {
     latestPinsRef.current = pinsFeatureCollection;
+    latestNeighborhoodsRef.current = neighborhoodsFeatureCollection;
+    latestNeighborhoodsDtoRef.current = neighborhoods;
+    latestSelectedNeighborhoodSlugRef.current = selectedNeighborhoodSlug;
     latestFoundRef.current = foundPinIds;
     latestSelectedSlugRef.current = selectedPinSlug;
     latestFilteredPinsRef.current = filteredPins;
@@ -199,6 +241,9 @@ export default function LeonidaMap({
     latestMapConfigRef.current = mapConfig;
   }, [
     pinsFeatureCollection,
+    neighborhoodsFeatureCollection,
+    neighborhoods,
+    selectedNeighborhoodSlug,
     foundPinIds,
     selectedPinSlug,
     filteredPins,
@@ -236,7 +281,9 @@ export default function LeonidaMap({
       themeConfig,
       spriteUrl,
       regionLabels: { type: "FeatureCollection", features: [] },
+      neighborhoods: { type: "FeatureCollection", features: [] },
       pins: { type: "FeatureCollection", features: [] },
+      clusterPins,
     });
 
     const map = new MapLibreMap({
@@ -302,6 +349,24 @@ export default function LeonidaMap({
       const regionSrc = map.getSource("regionLabels") as GeoJSONSource | undefined;
       if (regionSrc) {
         regionSrc.setData(regionLabelsCollection);
+      }
+
+      const nbhSrc = map.getSource("neighborhoods") as GeoJSONSource | undefined;
+      if (nbhSrc) {
+        nbhSrc.setData(latestNeighborhoodsRef.current);
+      }
+
+      if (latestSelectedNeighborhoodSlugRef.current && latestNeighborhoodsDtoRef.current) {
+        const matchNbh = latestNeighborhoodsDtoRef.current.features.find(
+          (f) => f.properties.slug === latestSelectedNeighborhoodSlugRef.current
+        );
+        if (matchNbh) {
+          map.setFeatureState(
+            { source: "neighborhoods", id: matchNbh.id },
+            { selected: true }
+          );
+          prevSelectedNeighborhoodIdRef.current = matchNbh.id;
+        }
       }
 
       const source = map.getSource("pins") as GeoJSONSource | undefined;
@@ -717,6 +782,86 @@ export default function LeonidaMap({
       map.getCanvas().style.cursor = "";
     });
 
+    const pickSmallestNeighborhood = (features: GeoJSON.Feature[]) => {
+      let best: GeoJSON.Feature | null = null;
+      let bestArea = Infinity;
+      for (const f of features) {
+        const area = Number(f.properties?.areaScore ?? Infinity);
+        if (!best || area < bestArea) {
+          best = f;
+          bestArea = area;
+        }
+      }
+      return best;
+    };
+
+    map.on("mousemove", "neighborhoods-fill", (e) => {
+      if (draftActiveRef.current) return;
+      const features = e.features ?? [];
+      const best = pickSmallestNeighborhood(features);
+      if (!best) return;
+      const nId = Number(best.id ?? best.properties?.id);
+      if (
+        prevHoveredNeighborhoodIdRef.current !== null &&
+        prevHoveredNeighborhoodIdRef.current !== nId
+      ) {
+        map.setFeatureState(
+          { source: "neighborhoods", id: prevHoveredNeighborhoodIdRef.current },
+          { hovered: false }
+        );
+      }
+      if (Number.isFinite(nId)) {
+        map.setFeatureState(
+          { source: "neighborhoods", id: nId },
+          { hovered: true }
+        );
+        prevHoveredNeighborhoodIdRef.current = nId;
+      }
+
+      const props = best.properties ?? {};
+      const name = String(
+        languageRef.current === "en-US" && props.nameEn
+          ? props.nameEn
+          : props.namePt ?? ""
+      );
+      const county = String(props.countyNamePt ?? "");
+      const totalPins = Number(props.totalPins ?? 0);
+      setHoveredNeighborhood((prev) =>
+        prev?.name === name && prev?.totalPins === totalPins
+          ? prev
+          : { name, county, totalPins }
+      );
+    });
+
+    map.on("mouseleave", "neighborhoods-fill", () => {
+      if (prevHoveredNeighborhoodIdRef.current !== null) {
+        map.setFeatureState(
+          { source: "neighborhoods", id: prevHoveredNeighborhoodIdRef.current },
+          { hovered: false }
+        );
+        prevHoveredNeighborhoodIdRef.current = null;
+      }
+      setHoveredNeighborhood(null);
+    });
+
+    map.on("click", (e) => {
+      if (draftActiveRef.current) return;
+      const hitOverlay = map.queryRenderedFeatures(e.point, {
+        layers: ["pins-symbol", "pins-cluster-core", "custom-notes-circle"],
+      });
+      if (hitOverlay.length > 0) return;
+
+      const hitNeighborhoods = map.queryRenderedFeatures(e.point, {
+        layers: ["neighborhoods-fill"],
+      });
+      if (hitNeighborhoods.length === 0) return;
+      const best = pickSmallestNeighborhood(hitNeighborhoods);
+      const slug = best?.properties?.slug as string | undefined;
+      if (slug) {
+        onSelectNeighborhoodRef.current?.(slug);
+      }
+    });
+
     mapRef.current = map;
 
     return () => {
@@ -811,6 +956,94 @@ export default function LeonidaMap({
     syncRegionLabelImages(map, regions, language);
     map.triggerRepaint();
   }, [language, regions]);
+
+  /* 5b. Sync neighborhoods polygons & active selected highlight */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReadyRef.current) return;
+    const src = map.getSource("neighborhoods") as GeoJSONSource | undefined;
+    if (!src) return;
+    src.setData(neighborhoodsFeatureCollection);
+  }, [neighborhoodsFeatureCollection]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReadyRef.current) return;
+
+    if (prevSelectedNeighborhoodIdRef.current !== null) {
+      map.setFeatureState(
+        { source: "neighborhoods", id: prevSelectedNeighborhoodIdRef.current },
+        { selected: false }
+      );
+      prevSelectedNeighborhoodIdRef.current = null;
+    }
+
+    if (selectedNeighborhoodSlug && neighborhoods) {
+      const match = neighborhoods.features.find(
+        (f) => f.properties.slug === selectedNeighborhoodSlug
+      );
+      if (match) {
+        map.setFeatureState(
+          { source: "neighborhoods", id: match.id },
+          { selected: true }
+        );
+        prevSelectedNeighborhoodIdRef.current = match.id;
+      }
+    }
+  }, [selectedNeighborhoodSlug, neighborhoods]);
+
+  /* 5c. Dynamically toggle clusterPins without reloading raster tiles/sprites */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReadyRef.current) return;
+    if (prevClusterPinsRef.current === clusterPins) return;
+    prevClusterPinsRef.current = clusterPins;
+
+    const pinLayerIds = [
+      "pins-symbol",
+      "pins-selected-ring",
+      "pins-cluster-core",
+      "pins-cluster-halo",
+    ];
+    for (const lid of pinLayerIds) {
+      if (map.getLayer(lid)) {
+        map.removeLayer(lid);
+      }
+    }
+    if (map.getSource("pins")) {
+      map.removeSource("pins");
+    }
+
+    map.addSource("pins", {
+      type: "geojson",
+      data: latestPinsRef.current,
+      cluster: clusterPins,
+      ...(clusterPins
+        ? {
+            clusterMaxZoom: mapConfig.clustering.maxClusterZoom,
+            clusterRadius: mapConfig.clustering.radiusPx,
+          }
+        : {}),
+    });
+
+    const foundOpacity = themeConfig?.semantics.foundPinOpacity ?? 0.32;
+    for (const layerSpec of buildPinLayers(foundOpacity)) {
+      map.addLayer(layerSpec);
+    }
+
+    for (const id of latestFoundRef.current) {
+      map.setFeatureState({ source: "pins", id }, { found: true });
+    }
+    if (latestSelectedSlugRef.current) {
+      const found = latestFilteredPinsRef.current.find(
+        (f) => f.properties.slug === latestSelectedSlugRef.current
+      );
+      if (found) {
+        map.setFeatureState({ source: "pins", id: found.id }, { selected: true });
+        prevSelectedIdRef.current = found.id;
+      }
+    }
+  }, [clusterPins, mapConfig, themeConfig]);
 
   /* 6. Imperative Region Jump / Reset camera */
   useEffect(() => {
@@ -1016,15 +1249,32 @@ export default function LeonidaMap({
   }, []);
 
   return (
-    <div
-      ref={containerRef}
-      className="h-full w-full outline-none"
-      style={{
-        backgroundColor:
-          themeConfig?.gradients.oceanWater ??
-          BASEMAP_PALETTES[activeBasemap].ocean,
-      }}
-      aria-label={t("ui.map.aria_label", "Mapa interativo de Leonida e Vice City")}
-    />
+    <div className="relative h-full w-full">
+      <div
+        ref={containerRef}
+        className="h-full w-full outline-none"
+        style={{
+          backgroundColor:
+            themeConfig?.gradients.oceanWater ??
+            BASEMAP_PALETTES[activeBasemap].ocean,
+        }}
+        aria-label={t("ui.map.aria_label", "Mapa interativo de Leonida e Vice City")}
+      />
+
+      {hoveredNeighborhood && (
+        <div className="pointer-events-none fixed bottom-5 left-1/2 z-20 hidden -translate-x-1/2 items-center gap-2 rounded-full border border-white/20 bg-[#141026]/90 px-3.5 py-1.5 text-xs text-white shadow-2xl backdrop-blur-md md:flex">
+          <span className="size-2 rounded-full bg-pink-400" />
+          <span className="font-gta font-bold tracking-wider uppercase">
+            {hoveredNeighborhood.name}
+          </span>
+          <span className="text-white/55">•</span>
+          <span className="text-sky-300">{hoveredNeighborhood.county}</span>
+          <span className="text-white/55">•</span>
+          <span className="text-white/80">
+            {hoveredNeighborhood.totalPins} {t("ui.map.pins_unit", "locais")}
+          </span>
+        </div>
+      )}
+    </div>
   );
 }

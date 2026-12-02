@@ -12,6 +12,117 @@ export const BASEMAP_PALETTES: Record<BasemapMode, BasemapPalette> = {
   },
 };
 
+export function buildPinLayers(
+  foundOpacity: number
+): StyleSpecification["layers"] {
+  return [
+    {
+      id: "pins-cluster-halo",
+      type: "circle",
+      source: "pins",
+      filter: ["has", "point_count"],
+      paint: {
+        "circle-color": "#ec4899",
+        "circle-opacity": 0.25,
+        "circle-radius": [
+          "step",
+          ["get", "point_count"],
+          24,
+          10,
+          30,
+          25,
+          36,
+        ],
+      },
+    },
+    {
+      id: "pins-cluster-core",
+      type: "circle",
+      source: "pins",
+      filter: ["has", "point_count"],
+      paint: {
+        "circle-color": [
+          "step",
+          ["get", "point_count"],
+          "#c026d3",
+          10,
+          "#f43f5e",
+          25,
+          "#f97316",
+        ],
+        "circle-radius": [
+          "step",
+          ["get", "point_count"],
+          15,
+          10,
+          19,
+          25,
+          23,
+        ],
+        "circle-stroke-width": 2.5,
+        "circle-stroke-color": "#ffffff",
+      },
+    },
+    {
+      id: "pins-selected-ring",
+      type: "circle",
+      source: "pins",
+      filter: ["!", ["has", "point_count"]],
+      paint: {
+        "circle-radius": 20,
+        "circle-color": "#ffffff",
+        "circle-opacity": [
+          "case",
+          ["boolean", ["feature-state", "selected"], false],
+          0.42,
+          0,
+        ],
+        "circle-stroke-width": [
+          "case",
+          ["boolean", ["feature-state", "selected"], false],
+          3.2,
+          0,
+        ],
+        "circle-stroke-color": "#38bdf8",
+      },
+    },
+    {
+      id: "pins-symbol",
+      type: "symbol",
+      source: "pins",
+      filter: ["!", ["has", "point_count"]],
+      layout: {
+        "icon-image": ["concat", "pin-", ["get", "iconKey"]],
+        "icon-size": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          2.0,
+          0.34,
+          3.0,
+          0.46,
+          4.2,
+          0.66,
+          5.5,
+          0.86,
+          7.0,
+          1.0,
+        ],
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+      },
+      paint: {
+        "icon-opacity": [
+          "case",
+          ["boolean", ["feature-state", "found"], false],
+          foundOpacity,
+          1,
+        ],
+      },
+    },
+  ];
+}
+
 /**
  * Builds a MapLibre StyleSpecification rendering the default GTA VI Leonida
  * raster tile layer (`satellite`) in `identity` projection (`z_maplibre = z_gtadb + 2`),
@@ -23,7 +134,9 @@ export function buildLeonidaMapStyle(options: {
   themeConfig?: ThemeConfigDto;
   spriteUrl?: string;
   regionLabels: GeoJSON.FeatureCollection;
+  neighborhoods?: GeoJSON.FeatureCollection;
   pins: GeoJSON.FeatureCollection;
+  clusterPins?: boolean;
 }): StyleSpecification {
   const oceanColor =
     options.themeConfig?.gradients.oceanWater ??
@@ -31,6 +144,8 @@ export function buildLeonidaMapStyle(options: {
     BASEMAP_PALETTES.satellite.ocean;
   const foundOpacity =
     options.themeConfig?.semantics.foundPinOpacity ?? 0.32;
+  const clusteringEnabled =
+    options.clusterPins ?? options.mapConfig.clustering.enabled;
   const activeLayer =
     options.mapConfig.tileLayers.find(
       (layer) => layer.enabled && layer.id === options.mode
@@ -54,6 +169,14 @@ export function buildLeonidaMapStyle(options: {
         tileSize,
         minzoom: minZoom,
         maxzoom: maxZoom,
+      },
+      neighborhoods: {
+        type: "geojson",
+        data: options.neighborhoods ?? {
+          type: "FeatureCollection",
+          features: [],
+        },
+        promoteId: "id",
       },
       regionLabels: {
         type: "geojson",
@@ -83,8 +206,8 @@ export function buildLeonidaMapStyle(options: {
       pins: {
         type: "geojson",
         data: options.pins,
-        cluster: options.mapConfig.clustering.enabled,
-        ...(options.mapConfig.clustering.enabled
+        cluster: clusteringEnabled,
+        ...(clusteringEnabled
           ? {
               clusterMaxZoom: options.mapConfig.clustering.maxClusterZoom,
               clusterRadius: options.mapConfig.clustering.radiusPx,
@@ -108,6 +231,60 @@ export function buildLeonidaMapStyle(options: {
         paint: {
           "raster-fade-duration": 120,
           "raster-resampling": "linear",
+        },
+      },
+      {
+        id: "neighborhoods-fill",
+        type: "fill",
+        source: "neighborhoods",
+        paint: {
+          "fill-color": [
+            "case",
+            ["boolean", ["feature-state", "selected"], false],
+            "#ec4899",
+            ["boolean", ["feature-state", "hovered"], false],
+            "#a855f7",
+            "#38bdf8",
+          ],
+          "fill-opacity": [
+            "case",
+            ["boolean", ["feature-state", "selected"], false],
+            0.22,
+            ["boolean", ["feature-state", "hovered"], false],
+            0.14,
+            0,
+          ],
+        },
+      },
+      {
+        id: "neighborhoods-outline",
+        type: "line",
+        source: "neighborhoods",
+        paint: {
+          "line-color": [
+            "case",
+            ["boolean", ["feature-state", "selected"], false],
+            "#f472b6",
+            ["boolean", ["feature-state", "hovered"], false],
+            "#c084fc",
+            "rgba(255,255,255,0.22)",
+          ],
+          "line-width": [
+            "case",
+            ["boolean", ["feature-state", "selected"], false],
+            2.5,
+            ["boolean", ["feature-state", "hovered"], false],
+            1.8,
+            0.7,
+          ],
+          "line-opacity": [
+            "case",
+            ["boolean", ["feature-state", "selected"], false],
+            0.95,
+            ["boolean", ["feature-state", "hovered"], false],
+            0.85,
+            0.26,
+          ],
         },
       },
       {
@@ -174,110 +351,7 @@ export function buildLeonidaMapStyle(options: {
           "circle-stroke-color": "#ffffff",
         },
       },
-      {
-        id: "pins-cluster-halo",
-        type: "circle",
-        source: "pins",
-        filter: ["has", "point_count"],
-        paint: {
-          "circle-color": "#ec4899",
-          "circle-opacity": 0.25,
-          "circle-radius": [
-            "step",
-            ["get", "point_count"],
-            24,
-            10,
-            30,
-            25,
-            36,
-          ],
-        },
-      },
-      {
-        id: "pins-cluster-core",
-        type: "circle",
-        source: "pins",
-        filter: ["has", "point_count"],
-        paint: {
-          "circle-color": [
-            "step",
-            ["get", "point_count"],
-            "#c026d3",
-            10,
-            "#f43f5e",
-            25,
-            "#f97316",
-          ],
-          "circle-radius": [
-            "step",
-            ["get", "point_count"],
-            15,
-            10,
-            19,
-            25,
-            23,
-          ],
-          "circle-stroke-width": 2.5,
-          "circle-stroke-color": "#ffffff",
-        },
-      },
-      {
-        id: "pins-selected-ring",
-        type: "circle",
-        source: "pins",
-        filter: ["!", ["has", "point_count"]],
-        paint: {
-          "circle-radius": 20,
-          "circle-color": "#ffffff",
-          "circle-opacity": [
-            "case",
-            ["boolean", ["feature-state", "selected"], false],
-            0.42,
-            0,
-          ],
-          "circle-stroke-width": [
-            "case",
-            ["boolean", ["feature-state", "selected"], false],
-            3.2,
-            0,
-          ],
-          "circle-stroke-color": "#38bdf8",
-        },
-      },
-      {
-        id: "pins-symbol",
-        type: "symbol",
-        source: "pins",
-        filter: ["!", ["has", "point_count"]],
-        layout: {
-          "icon-image": ["concat", "pin-", ["get", "iconKey"]],
-          "icon-size": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            2.0,
-            0.34,
-            3.0,
-            0.46,
-            4.2,
-            0.66,
-            5.5,
-            0.86,
-            7.0,
-            1.0,
-          ],
-          "icon-allow-overlap": true,
-          "icon-ignore-placement": true,
-        },
-        paint: {
-          "icon-opacity": [
-            "case",
-            ["boolean", ["feature-state", "found"], false],
-            foundOpacity,
-            1,
-          ],
-        },
-      },
+      ...buildPinLayers(foundOpacity),
     ],
   };
 }

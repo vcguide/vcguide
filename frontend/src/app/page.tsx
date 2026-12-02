@@ -16,6 +16,8 @@ export default function HomePage() {
   const categoriesConfig = LocalConfigLoader.getCategoriesConfig();
   const videoProvidersConfig = LocalConfigLoader.getVideoProvidersConfig();
   const initialPins = LocalConfigLoader.buildFallbackPinCollection();
+  const initialNeighborhoods =
+    LocalConfigLoader.buildFallbackNeighborhoodsGeoJson();
 
   return (
     <Suspense fallback={<MapShellSkeleton />}>
@@ -27,6 +29,7 @@ export default function HomePage() {
         categories={categoriesConfig.categories}
         videoProviders={videoProvidersConfig}
         initialPins={initialPins}
+        initialNeighborhoods={initialNeighborhoods}
       />
     </Suspense>
   );

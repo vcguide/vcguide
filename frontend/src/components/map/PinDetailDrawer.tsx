@@ -56,9 +56,12 @@ interface PinDetailDrawerProps {
   categories?: CategoryConfigItemDto[];
   foundPinIds: number[];
   providersConfig: VideoProvidersConfigDto;
+  pinRarityPercent?: number | null;
+  totalRarityPlayers?: number;
   onClose: () => void;
   onToggleFound: (pinId: number) => void;
   onSelectPin?: (pin: PinFeatureDto) => void;
+  onSelectNeighborhood?: (slug: string) => void;
   onAddToRoute?: (pinId: number) => void;
   onTracePinsRoute?: (pinIds: number[], label: string) => void;
   onOpenAuthModal?: () => void;
@@ -78,9 +81,12 @@ export function PinDetailDrawer({
   categories = [],
   foundPinIds,
   providersConfig,
+  pinRarityPercent = null,
+  totalRarityPlayers = 0,
   onClose,
   onToggleFound,
   onSelectPin,
+  onSelectNeighborhood,
   onAddToRoute,
   onTracePinsRoute,
   onOpenAuthModal,
@@ -465,11 +471,23 @@ export function PinDetailDrawer({
             <span className="font-gta block truncate text-xs font-bold tracking-wider text-white/90 uppercase">
               {props.categoryNamePt}
             </span>
-            {props.regionNamePt && (
-              <span className="flex items-center gap-1 text-[11px] text-white/60">
-                <MapPin className="size-3 text-sky-300" />
-                {props.regionNamePt}
-              </span>
+            {(props.regionNamePt || props.neighborhoodNamePt) && (
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/60">
+                <MapPin className="size-3 shrink-0 text-sky-300" />
+                {props.regionNamePt && <span>{props.regionNamePt}</span>}
+                {props.neighborhoodSlug && props.neighborhoodNamePt && (
+                  <>
+                    <span className="text-white/35">•</span>
+                    <button
+                      type="button"
+                      onClick={() => onSelectNeighborhood?.(props.neighborhoodSlug!)}
+                      className="cursor-pointer font-semibold text-pink-300 underline decoration-pink-400/40 underline-offset-2 transition hover:text-pink-200"
+                    >
+                      {props.neighborhoodNamePt}
+                    </button>
+                  </>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -553,6 +571,22 @@ export function PinDetailDrawer({
                     {language === "en-US"
                       ? openingHours.labelEn
                       : openingHours.labelPt}
+                  </span>
+                </div>
+              )}
+              {totalRarityPlayers > 0 && pinRarityPercent !== null && (
+                <div className="mt-1.5 ml-1.5 inline-flex items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-200">
+                  <span>
+                    {pinRarityPercent < 2
+                      ? t(
+                          "ui.pin.rarity_ultra_rare",
+                          "Menos de 2% dos jogadores encontraram isto"
+                        )
+                      : t(
+                          "ui.pin.rarity_pct",
+                          `${pinRarityPercent}% dos jogadores encontraram`,
+                          { percent: pinRarityPercent }
+                        )}
                   </span>
                 </div>
               )}

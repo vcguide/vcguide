@@ -186,6 +186,7 @@ export interface CategoryConfigItemDto {
   iconKey: string;
   colorHex: string;
   defaultVisible: boolean;
+  isTrackable?: boolean;
   sortOrder: number;
   openingHours?: CategoryOpeningHoursDto;
 }
@@ -233,10 +234,15 @@ export interface PinSeedItemDto {
   floridaRefPt?: string;
   categorySlug: string;
   regionSlug: string;
+  neighborhoodSlug?: string | null;
   x: number;
   y: number;
   elevationHint: string;
   verified: boolean;
+  isTrackable?: boolean;
+  isMissable?: boolean;
+  chapterTag?: string | null;
+  sourceExternalId?: string | null;
   screenshotUrl?: string | null;
   gamePhotoUrl?: string | null;
   realPhotoUrl?: string | null;
@@ -260,10 +266,14 @@ export interface PinFeaturePropertiesDto {
   colorHex: string;
   regionSlug: string | null;
   regionNamePt: string | null;
+  neighborhoodSlug?: string | null;
+  neighborhoodNamePt?: string | null;
   x: number;
   y: number;
   elevationHint: string;
   verified: boolean;
+  isTrackable?: boolean;
+  isMissable?: boolean;
   hasVideo: boolean;
   videoCount: number;
 }
@@ -650,4 +660,225 @@ export interface PublicUserProfileDto {
     label: string;
     createdAt: number;
   }>;
+}
+
+export interface NeighborhoodConfigItemDto {
+  slug: string;
+  regionSlug: string;
+  countyCode: string;
+  countyNamePt: string;
+  namePt: string;
+  nameEn: string;
+  isCounty?: boolean;
+  rings: Array<Array<[number, number]>>;
+  bbox: {
+    minX: number;
+    maxX: number;
+    minY: number;
+    maxY: number;
+  };
+  centerX: number;
+  centerY: number;
+  areaScore: number;
+  sortOrder: number;
+}
+
+export interface NeighborhoodsConfigDto {
+  version: string;
+  neighborhoods: NeighborhoodConfigItemDto[];
+}
+
+export interface NeighborhoodGeoJsonFeaturePropertiesDto {
+  id: number;
+  slug: string;
+  regionSlug: string;
+  countyCode: string;
+  countyNamePt: string;
+  namePt: string;
+  nameEn: string;
+  isCounty: boolean;
+  centerCoordinates: [number, number];
+  areaScore: number;
+  totalPins: number;
+  trackablePins: number;
+}
+
+export interface NeighborhoodGeoJsonFeatureDto {
+  type: "Feature";
+  id: number;
+  geometry: {
+    type: "MultiPolygon";
+    coordinates: Array<Array<Array<[number, number]>>>;
+  };
+  properties: NeighborhoodGeoJsonFeaturePropertiesDto;
+}
+
+export interface NeighborhoodGeoJsonCollectionDto {
+  type: "FeatureCollection";
+  totalCount: number;
+  features: NeighborhoodGeoJsonFeatureDto[];
+}
+
+export interface PinRarityMapDto {
+  totalPlayers: number;
+  rarityByPinId: Record<number, number>;
+}
+
+export type ProgressDomainType =
+  | "track"
+  | "collectible_set"
+  | "vehicle_collection"
+  | "wildlife"
+  | "trophy"
+  | "challenge";
+
+export interface ProgressTrackItemDto {
+  slug: string;
+  section: "main_100" | "extra" | "missable";
+  titlePt: string;
+  titleEn?: string;
+  descriptionPt: string;
+  chapterNumber?: number | null;
+  isMissable?: boolean;
+  isTimed?: boolean;
+  spoilerWarning?: boolean;
+  estimatedHours?: number;
+  targetCount: number;
+  linkedCategorySlug?: string | null;
+  linkedPinSlug?: string | null;
+  sortOrder?: number;
+}
+
+export interface CollectibleSetItemDto {
+  slug: string;
+  titlePt: string;
+  titleEn?: string;
+  categorySlug: string;
+  totalItems: number;
+  requiredFor100: number;
+  isMissable?: boolean;
+  rewardPt: string;
+  sortOrder?: number;
+}
+
+export interface VehicleCollectionItemDto {
+  slug: string;
+  groupCode: "classes" | "standout";
+  titlePt: string;
+  titleEn?: string;
+  descriptionPt: string;
+  vehicleClass: string;
+  targetCount: number;
+  rewardPt: string;
+  linkedCategorySlug?: string | null;
+  sortOrder?: number;
+}
+
+export interface WildlifeSpeciesItemDto {
+  slug: string;
+  taxonGroup:
+    | "mammal"
+    | "bird"
+    | "reptile"
+    | "fish"
+    | "marine"
+    | "amphibian"
+    | "domestic";
+  namePt: string;
+  nameEn?: string;
+  habitatPt: string;
+  regionSlugs: string[];
+  activeTime: string;
+  huntable?: boolean;
+  fishable?: boolean;
+  requiredFor100?: boolean;
+  linkedCategorySlug?: string | null;
+}
+
+export interface TrophyItemDto {
+  slug: string;
+  tier: "platinum" | "gold" | "silver" | "bronze";
+  titlePt: string;
+  titleEn?: string;
+  descriptionPt: string;
+  guidePt: string;
+  isHidden?: boolean;
+  isMissable?: boolean;
+  chapterTag?: string | null;
+  linkedCategorySlug?: string | null;
+  linkedPinSlug?: string | null;
+  sortOrder?: number;
+}
+
+export interface ChallengeItemDto {
+  slug: string;
+  categoryCode: string;
+  categoryNamePt: string;
+  titlePt: string;
+  titleEn?: string;
+  descriptionPt: string;
+  targetCount: number;
+  rewardPt: string;
+  linkedCategorySlug?: string | null;
+  linkedPinSlug?: string | null;
+}
+
+export interface ProgressCatalogDto {
+  version: string;
+  summary: {
+    totalRequiredFor100: number;
+    totalExtras: number;
+    totalMissables: number;
+    estimatedHours100: number;
+    storyHoursLabel: string;
+    storyPlusSideHoursLabel: string;
+  };
+  tracks: ProgressTrackItemDto[];
+  collectibleSets: CollectibleSetItemDto[];
+  vehicleCollections: VehicleCollectionItemDto[];
+  wildlife: WildlifeSpeciesItemDto[];
+  trophies: TrophyItemDto[];
+  challenges: ChallengeItemDto[];
+}
+
+export interface SaveSlotDto {
+  id: number;
+  name: string;
+  isDefault: boolean;
+  shareSlug: string;
+  isPublic: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ProgressEntryInputDto {
+  domainType: ProgressDomainType;
+  itemSlug: string;
+  completedCount: number;
+  completed: boolean;
+  metadata?: Record<string, unknown>;
+}
+
+export interface ProgressEntryDto {
+  domainType: ProgressDomainType;
+  itemSlug: string;
+  completedCount: number;
+  completed: boolean;
+  metadata: Record<string, unknown>;
+  updatedAt: number;
+}
+
+export interface UserProgressBundleDto {
+  activeSaveSlot: SaveSlotDto;
+  saveSlots: SaveSlotDto[];
+  entries: ProgressEntryDto[];
+  checklistCount: number;
+  garageVehicleIds: number[];
+}
+
+export interface SharedProgressDto {
+  ownerUsername: string;
+  ownerDisplayName: string | null;
+  saveSlot: SaveSlotDto;
+  entries: ProgressEntryDto[];
 }

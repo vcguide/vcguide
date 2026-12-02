@@ -5,6 +5,7 @@ import { persist } from "zustand/middleware";
 import { getSafeJsonStorage } from "./safeStorage";
 
 export type BasemapMode = "satellite";
+export type PinFilterMode = "all" | "trackable" | "places";
 
 export interface CustomPinPhotoOverride {
   gamePhotoUrl?: string | null;
@@ -36,6 +37,9 @@ interface MapStoreState {
   customNotes: CustomMapNote[];
   hideFound: boolean;
   onlyVideos: boolean;
+  pinFilterMode: PinFilterMode;
+  clusterPins: boolean;
+  selectedNeighborhoodSlug: string | null;
   searchQuery: string;
   selectedPinSlug: string | null;
   activeBasemap: BasemapMode;
@@ -66,6 +70,9 @@ interface MapStoreState {
   setAllCategoriesVisible: (slugs: string[], visible: boolean) => void;
   setHideFound: (value: boolean) => void;
   setOnlyVideos: (value: boolean) => void;
+  setPinFilterMode: (mode: PinFilterMode) => void;
+  setClusterPins: (value: boolean) => void;
+  setSelectedNeighborhoodSlug: (slug: string | null) => void;
   setSearchQuery: (query: string) => void;
   setSelectedPinSlug: (slug: string | null) => void;
   setActiveBasemap: (mode: BasemapMode) => void;
@@ -81,6 +88,9 @@ export const useMapStore = create<MapStoreState>()(
       customNotes: [],
       hideFound: false,
       onlyVideos: false,
+      pinFilterMode: "all",
+      clusterPins: false,
+      selectedNeighborhoodSlug: null,
       searchQuery: "",
       selectedPinSlug: null,
       activeBasemap: "satellite",
@@ -213,6 +223,10 @@ export const useMapStore = create<MapStoreState>()(
 
       setHideFound: (value) => set({ hideFound: value }),
       setOnlyVideos: (value) => set({ onlyVideos: value }),
+      setPinFilterMode: (mode) => set({ pinFilterMode: mode }),
+      setClusterPins: (value) => set({ clusterPins: value }),
+      setSelectedNeighborhoodSlug: (slug) =>
+        set({ selectedNeighborhoodSlug: slug }),
       setSearchQuery: (query) => set({ searchQuery: query }),
       setSelectedPinSlug: (slug) => set({ selectedPinSlug: slug }),
       setActiveBasemap: (mode) => set({ activeBasemap: mode }),
@@ -227,6 +241,8 @@ export const useMapStore = create<MapStoreState>()(
         customPinPhotos: state.customPinPhotos,
         customNotes: state.customNotes,
         hideFound: state.hideFound,
+        pinFilterMode: state.pinFilterMode,
+        clusterPins: state.clusterPins,
       }),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);

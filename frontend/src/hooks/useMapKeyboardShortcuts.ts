@@ -9,6 +9,7 @@ interface UseMapKeyboardShortcutsOptions {
   syncDialogOpen: boolean;
   authModalOpen: boolean;
   selectedPinSlug: string | null;
+  selectedNeighborhoodSlug?: string | null;
   hasActiveRoute: boolean;
   sidebarOpen: boolean;
   onDismissWelcome: () => void;
@@ -18,6 +19,7 @@ interface UseMapKeyboardShortcutsOptions {
   onCloseSyncDialog: () => void;
   onCloseAuthModal: () => void;
   onClearSelectedPin: () => void;
+  onClearSelectedNeighborhood?: () => void;
   onClearActiveRoute: () => void;
   onCloseSidebar: () => void;
 }
@@ -33,6 +35,7 @@ export function useMapKeyboardShortcuts(opts: UseMapKeyboardShortcutsOptions): v
     syncDialogOpen,
     authModalOpen,
     selectedPinSlug,
+    selectedNeighborhoodSlug,
     hasActiveRoute,
     sidebarOpen,
     onDismissWelcome,
@@ -42,6 +45,7 @@ export function useMapKeyboardShortcuts(opts: UseMapKeyboardShortcutsOptions): v
     onCloseSyncDialog,
     onCloseAuthModal,
     onClearSelectedPin,
+    onClearSelectedNeighborhood,
     onClearActiveRoute,
     onCloseSidebar,
   } = opts;
@@ -79,6 +83,10 @@ export function useMapKeyboardShortcuts(opts: UseMapKeyboardShortcutsOptions): v
         onClearSelectedPin();
         return;
       }
+      if (selectedNeighborhoodSlug && onClearSelectedNeighborhood) {
+        onClearSelectedNeighborhood();
+        return;
+      }
       if (hasActiveRoute) {
         onClearActiveRoute();
         return;
@@ -97,6 +105,7 @@ export function useMapKeyboardShortcuts(opts: UseMapKeyboardShortcutsOptions): v
     syncDialogOpen,
     authModalOpen,
     selectedPinSlug,
+    selectedNeighborhoodSlug,
     hasActiveRoute,
     sidebarOpen,
     onDismissWelcome,
@@ -106,6 +115,7 @@ export function useMapKeyboardShortcuts(opts: UseMapKeyboardShortcutsOptions): v
     onCloseSyncDialog,
     onCloseAuthModal,
     onClearSelectedPin,
+    onClearSelectedNeighborhood,
     onClearActiveRoute,
     onCloseSidebar,
   ]);

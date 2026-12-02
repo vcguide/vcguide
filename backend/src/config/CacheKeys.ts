@@ -1,5 +1,7 @@
 export const CACHE_NAMESPACE = "gta6maps";
-export const PINS_CACHE_KEY_VERSION = "v5";
+export const PINS_CACHE_KEY_VERSION = "v6";
+export const NEIGHBORHOODS_CACHE_KEY_VERSION = "v1";
+export const PROGRESS_CACHE_KEY_VERSION = "v1";
 export const CHEATS_CACHE_KEY_VERSION = "v2";
 export const FASHION_CACHE_KEY_VERSION = "v1";
 export const OUTFITS_CACHE_KEY_VERSION = "v2";
@@ -12,6 +14,8 @@ export const CacheKeys = {
     session: `${CACHE_NAMESPACE}:session:`,
     pins: `${CACHE_NAMESPACE}:pins:`,
     pin: `${CACHE_NAMESPACE}:pin:`,
+    neighborhoods: `${CACHE_NAMESPACE}:neighborhoods:`,
+    progress: `${CACHE_NAMESPACE}:progress:`,
     catalog: `${CACHE_NAMESPACE}:catalog:`,
     public: `${CACHE_NAMESPACE}:public:`,
     cheats: `${CACHE_NAMESPACE}:cheats:`,
@@ -29,11 +33,23 @@ export const CacheKeys = {
   userChecklist(userId: number): string {
     return `${CACHE_NAMESPACE}:user:${userId}:checklist`;
   },
+  userProgress(userId: number, saveSlotId: number | string = "default"): string {
+    return `${CACHE_NAMESPACE}:user:${userId}:save:${saveSlotId}:progress`;
+  },
   userPersonalNotes(userId: number): string {
     return `${CACHE_NAMESPACE}:user:${userId}:notes`;
   },
   pinsPublished(): string {
     return `${CACHE_NAMESPACE}:pins:published:${PINS_CACHE_KEY_VERSION}`;
+  },
+  pinsRarity(): string {
+    return `${CACHE_NAMESPACE}:pin:rarity:${NEIGHBORHOODS_CACHE_KEY_VERSION}`;
+  },
+  neighborhoodsGeoJson(): string {
+    return `${CACHE_NAMESPACE}:neighborhoods:geojson:${NEIGHBORHOODS_CACHE_KEY_VERSION}`;
+  },
+  progressCatalog(): string {
+    return `${CACHE_NAMESPACE}:progress:catalog:${PROGRESS_CACHE_KEY_VERSION}`;
   },
   pinDetail(slug: string): string {
     return `${CACHE_NAMESPACE}:pin:${slug}`;

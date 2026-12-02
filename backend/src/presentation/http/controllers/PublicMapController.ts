@@ -19,6 +19,11 @@ import { resolveRequestLang } from "../helpers/resolveRequestLang.js";
 export const PinsQuerySchema = z.object({
   category: z.string().trim().max(120).optional(),
   region: z.string().trim().max(120).optional(),
+  neighborhood: z.string().trim().max(140).optional(),
+  trackable: z
+    .enum(["true", "false", "1", "0"])
+    .transform((v) => v === "true" || v === "1")
+    .optional(),
   q: z.string().trim().max(160).optional(),
   bbox: z
     .string()
@@ -31,6 +36,10 @@ export const PinsQuerySchema = z.object({
 
 export const PinSlugParamSchema = z.object({
   slug: z.string().trim().min(1).max(180),
+});
+
+export const NeighborhoodSlugParamSchema = z.object({
+  slug: z.string().trim().min(1).max(140),
 });
 
 export const OptimizeRouteBodySchema = z.object({
@@ -101,6 +110,8 @@ export class PublicMapController {
     const collection = await this.pinService.getPublishedPinsGeoJson({
       category: query.category,
       region: query.region,
+      neighborhood: query.neighborhood,
+      trackable: query.trackable,
       q: query.q,
       bbox: bboxParsed,
     });
@@ -136,7 +147,7 @@ export class PublicMapController {
       `${collection.totalCount}:${collection.features.length}:${collection.features[0]?.id ?? 0}:${collection.features[collection.features.length - 1]?.id ?? 0}`;
     const etagHash = createHash("sha1")
       .update(
-        `${contentDigest}:${lang}:${query.category ?? ""}:${query.region ?? ""}:${query.q ?? ""}:${query.bbox ?? ""}:${query.page ?? ""}:${query.limit ?? ""}`
+        `${contentDigest}:${lang}:${query.category ?? ""}:${query.region ?? ""}:${query.neighborhood ?? ""}:${query.trackable ?? ""}:${query.q ?? ""}:${query.bbox ?? ""}:${query.page ?? ""}:${query.limit ?? ""}`
       )
       .digest("hex")
       .slice(0, 16);
@@ -197,6 +208,67 @@ export class PublicMapController {
         data: summary,
       })
     );
+  };
+
+  public listNeighborhoods = async (
+    request: FastifyRequest,
+    reply: FastifyReply
+  ) => {
+    const data = await this.pinService.getNeighborhoodsGeoJson();
+    return reply
+      .header("Cache-Control", "public, max-age=300, stale-while-revalidate=600")
+      .code(200)
+      .send(
+        this.messages.build({
+          code: "MAP_NEIGHBORHOODS_LIST",
+          messageKey: "map.neighborhoods.loaded",
+          lang: resolveRequestLang(request, this.translator),
+          data,
+        })
+      );
+  };
+
+  public listNeighborhoodPins = async (
+    request: FastifyRequest<{ Params: { slug: string } }>,
+    reply: FastifyReply
+  ) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const params = parseOrThrow(
+      NeighborhoodSlugParamSchema,
+      request.params,
+      this.translator,
+      lang,
+      "params"
+    );
+    const data = await this.pinService.getPublishedPinsGeoJson({
+      neighborhood: params.slug,
+    });
+    return reply.code(200).send(
+      this.messages.build({
+        code: "MAP_NEIGHBORHOOD_PINS",
+        messageKey: "map.pins.loaded",
+        lang,
+        data,
+      })
+    );
+  };
+
+  public getPinRarityMap = async (
+    request: FastifyRequest,
+    reply: FastifyReply
+  ) => {
+    const data = await this.pinService.getPinRarityMap();
+    return reply
+      .header("Cache-Control", "public, max-age=120, stale-while-revalidate=300")
+      .code(200)
+      .send(
+        this.messages.build({
+          code: "MAP_PIN_RARITY",
+          messageKey: "map.rarity.loaded",
+          lang: resolveRequestLang(request, this.translator),
+          data,
+        })
+      );
   };
 
   public optimizeRoute = async (
