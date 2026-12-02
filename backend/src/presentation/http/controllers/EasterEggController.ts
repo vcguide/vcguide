@@ -235,9 +235,11 @@ export class EasterEggController {
     reply: FastifyReply
   ) => {
     const lang = resolveRequestLang(request, this.translator);
-    const entries = await this.easterEggService.listUserProgress(
-      request.authUser!.id
-    );
+    const userId = request.authUser!.id;
+    const [entries, likedGuides] = await Promise.all([
+      this.easterEggService.listUserProgress(userId),
+      this.easterEggService.listUserLikedGuides(userId),
+    ]);
     return reply.code(200).send(
       this.messages.build({
         code: "EASTER_EGG_PROGRESS_LIST",
@@ -247,7 +249,36 @@ export class EasterEggController {
           entries,
           completedStepIds: entries.map((e) => e.stepId),
           totalCount: entries.length,
+          likedGuides,
+          likedGuideIds: likedGuides.map((g) => g.id),
+          likedGuideSlugs: likedGuides.map((g) => g.slug),
         },
+      })
+    );
+  };
+
+  public toggleVote = async (
+    request: FastifyRequest<{ Params: { slug: string } }>,
+    reply: FastifyReply
+  ) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const params = parseOrThrow(
+      EasterEggSlugParamSchema,
+      request.params,
+      this.translator,
+      lang,
+      "params"
+    );
+    const result = await this.easterEggService.toggleVote(
+      params.slug,
+      request.authUser!.id
+    );
+    return reply.code(200).send(
+      this.messages.build({
+        code: "EASTER_EGG_VOTED",
+        messageKey: "easter_egg.voted",
+        lang,
+        data: result,
       })
     );
   };

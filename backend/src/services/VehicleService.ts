@@ -316,6 +316,31 @@ export class VehicleService implements IVehicleService {
     return this.vehicleRepo.listUserGarage(userId);
   }
 
+  public async listUserGarageVehicles(userId: number): Promise<VehicleRecord[]> {
+    return this.vehicleRepo.listUserGarageVehicles(userId);
+  }
+
+  public async listUserLikedVehicles(userId: number): Promise<VehicleRecord[]> {
+    return this.vehicleRepo.listUserLikedVehicles(userId);
+  }
+
+  public async toggleVote(
+    slug: string,
+    actorId: number
+  ): Promise<{
+    vehicleId: number;
+    slug: string;
+    voted: boolean;
+    votesCount: number;
+  }> {
+    const result = await this.vehicleRepo.toggleVehicleVote(slug, actorId);
+    if (!result) {
+      throw new NotFoundError("vehicle.error.not_found");
+    }
+    await this.cache.deleteByPrefix(CacheKeys.prefixes.vehicles);
+    return result;
+  }
+
   public async addToGarage(
     userId: number,
     vehicleId: number,

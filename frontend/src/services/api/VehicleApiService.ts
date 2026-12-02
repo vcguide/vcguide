@@ -83,14 +83,44 @@ export class VehicleApiService {
     entries: GarageEntryDto[];
     vehicleIds: number[];
     totalCount: number;
+    garageVehicles?: VehicleDto[];
+    likedVehicles?: VehicleDto[];
+    likedVehicleIds?: number[];
+    likedVehicleSlugs?: string[];
   }> {
     const response = await this.httpClient.get<
       ApiEnvelopeDto<{
         entries: GarageEntryDto[];
         vehicleIds: number[];
         totalCount: number;
+        garageVehicles?: VehicleDto[];
+        likedVehicles?: VehicleDto[];
+        likedVehicleIds?: number[];
+        likedVehicleSlugs?: string[];
       }>
     >("/v1/me/garage", { bearerToken: token });
+    return response.data;
+  }
+
+  public async toggleVote(
+    slug: string,
+    token: string
+  ): Promise<{
+    vehicleId: number;
+    slug: string;
+    voted: boolean;
+    votesCount: number;
+  }> {
+    const response = await this.httpClient.post<
+      ApiEnvelopeDto<{
+        vehicleId: number;
+        slug: string;
+        voted: boolean;
+        votesCount: number;
+      }>
+    >(`/v1/vehicles/${encodeURIComponent(slug)}/vote`, undefined, {
+      bearerToken: token,
+    });
     return response.data;
   }
 

@@ -315,6 +315,83 @@
           "pinSlug": "gps-gamersky-917004"
         }
       ]
+    },
+    {
+      "slug": "faca-tallaloko-70k",
+      "pinSlug": "vcg-tallaloko-evergreen-cabin",
+      "categoryCode": "secret_event",
+      "difficulty": "medium",
+      "titlePt": "Cabana Evergreen — Faca Tallaloko & ~$70k (Código 7304)",
+      "titleEn": "Evergreen Cabin — Tallaloko Knife & ~$70k (Code 7304)",
+      "summaryPt": "Tutorial completo para destravar a sala secreta em Lake Tallaloko (Lummox County) e pegar a Faca Lendária de Tallaloko mais joias/cofre de $67.200 a $70.000.",
+      "summaryEn": "Complete walkthrough to unlock the secret Evergreen Cabin room at Lake Tallaloko for the Tallaloko Knife and ~$67.2k–$70k loot stash.",
+      "triggerTimeWindow": "Qualquer horário",
+      "triggerWeather": "Qualquer clima",
+      "chapterRequirementPt": "Após concluir o Capítulo 2",
+      "chapterRequirementEn": "Complete Chapter 2 first",
+      "rewardDescriptionPt": "Faca Lendária de Tallaloko (cabo dourado com runas) + Joias/Cofre no valor de $67.200 a $70.000 + carta colecionável no térreo.",
+      "rewardDescriptionEn": "Tallaloko Knife melee weapon + $67,200–$70,000 jewelry stash + collectible card downstairs.",
+      "videoUrl": "https://x.com/n1Yousf/status/2127810282634281422/video/6",
+      "spoilerWarning": false,
+      "verified": true,
+      "status": "approved",
+      "steps": [
+        {
+          "stepOrder": 1,
+          "titlePt": "Concluir Capítulo 2 e fotografar e-mail da BURG",
+          "titleEn": "Finish Chapter 2 & photograph the BURG email",
+          "instructionPt": "Após o Capítulo 2, vá à loja de mergulho Kenton nos Keys, mergulhe até a instalação subaquática da BURG e tire uma foto com o celular do e-mail no computador (não basta apenas ler).",
+          "instructionEn": "After Chapter 2, use scuba gear from Kenton's Dive Shop in the Keys to reach the underwater BURG facility and snap a phone photo of the email on the terminal.",
+          "actionVerb": "photograph",
+          "requiredItemPt": "Equipamento de Mergulho + Celular",
+          "requiredItemEn": "Scuba Gear + Phone Camera",
+          "pinSlug": "gps-gamersky-916244"
+        },
+        {
+          "stepOrder": 2,
+          "titlePt": "Fotografar e-mail de Marcus Fielding na Poppers",
+          "titleEn": "Photograph Marcus Fielding's email at Poppers",
+          "instructionPt": "Vá até a Poppers Convenience Store em Watson Bay, entre nos fundos e tire uma foto do e-mail de Marcus Fielding no computador do escritório.",
+          "instructionEn": "Head to Poppers Convenience Store in Watson Bay, slip into the backroom office, and photograph Marcus Fielding's email.",
+          "actionVerb": "photograph",
+          "requiredItemPt": "Celular",
+          "requiredItemEn": "Phone Camera",
+          "pinSlug": "gps-convenience-stores-13"
+        },
+        {
+          "stepOrder": 3,
+          "titlePt": "Invadir as Evergreen Cabins em Lake Tallaloko",
+          "titleEn": "Infiltrate Evergreen Cabins at Lake Tallaloko",
+          "instructionPt": "Siga para a margem oeste do Lake Tallaloko em Lummox County (acima de Millport). O condomínio é vigiado: contorne pelos fundos sem alertar os seguranças e suba ao segundo andar.",
+          "instructionEn": "Travel to the western shore of Lake Tallaloko in Lummox County (north of Millport), flank behind the security guards, enter the Evergreen Cabin, and head upstairs.",
+          "actionVerb": "visit",
+          "requiredItemPt": "Furtividade recomendada",
+          "requiredItemEn": "Stealth recommended",
+          "pinSlug": "vcg-tallaloko-evergreen-cabin"
+        },
+        {
+          "stepOrder": 4,
+          "titlePt": "Digitar o código 7304 no teclado numérico",
+          "titleEn": "Enter keypad code 7304 upstairs",
+          "instructionPt": "Na porta trancada do andar superior, insira o código 7304 (descoberto originalmente escaneando os 4 monumentos dos Cavaleiros no app WAiNK) para abrir a sala secreta.",
+          "instructionEn": "At the upstairs locked ritual door, enter code 7304 to unlock the secret room immediately.",
+          "actionVerb": "interact",
+          "requiredItemPt": "Código 7304",
+          "requiredItemEn": "Keypad Code 7304",
+          "pinSlug": "vcg-tallaloko-evergreen-cabin"
+        },
+        {
+          "stepOrder": 5,
+          "titlePt": "Coletar a Faca Tallaloko e os ~$70k em joias",
+          "titleEn": "Grab the Tallaloko Knife & ~$70k loot",
+          "instructionPt": "Dentro da sala, pegue a Faca de Tallaloko e abra o cofre/aparador para faturar $67.200–$70.000 em joias. No térreo perto da TV também há uma carta colecionável.",
+          "instructionEn": "Pick up the Tallaloko Knife, loot the $67,200–$70,000 jewelry lockbox, and grab the collectible card downstairs near the TV.",
+          "actionVerb": "collect",
+          "requiredItemPt": null,
+          "requiredItemEn": null,
+          "pinSlug": "vcg-tallaloko-evergreen-cabin"
+        }
+      ]
     }
   ]
 }

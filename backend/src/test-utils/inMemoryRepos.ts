@@ -1245,7 +1245,7 @@ export function createInMemoryCommunityRepo(): ICommunityRepository {
       },
       stats: {
         foundPinsCount: 3,
-        totalPinsCount: 2836,
+        totalPinsCount: 2837,
         completionPercent: 0.1,
         approvedPhotosCount: 1,
         approvedVideosCount: 1,
@@ -1827,7 +1827,13 @@ export function createInMemoryFashionRepo(
       const saved = outfitsList
         .filter((o) => savesByOutfitSlug.get(o.slug)?.has(userId))
         .map(toSummary);
-      return { created, saved };
+      const liked = outfitsList
+        .filter(
+          (o) =>
+            o.status === "approved" && votesByOutfitSlug.get(o.slug)?.has(userId)
+        )
+        .map(toSummary);
+      return { created, saved, liked };
     },
   };
 }
@@ -1888,6 +1894,7 @@ export function createInMemoryVehicleRepo(
       videoUrl: null,
       descriptionPt: v.descriptionPt,
       descriptionEn: v.descriptionEn ?? null,
+      votesCount: 0,
       authorUserId: null,
       authorUsername: null,
       verified: v.verified,
@@ -1899,6 +1906,7 @@ export function createInMemoryVehicleRepo(
   }
 
   const garageByUser = new Map<number, Map<number, GarageEntryRecord>>();
+  const votesByVehicleSlug = new Map<string, Set<number>>();
 
   return {
     listVehicles: async (query) => {
@@ -2003,6 +2011,7 @@ export function createInMemoryVehicleRepo(
         videoUrl: input.videoUrl ?? null,
         descriptionPt: input.descriptionPt,
         descriptionEn: input.descriptionEn ?? null,
+        votesCount: 0,
         authorUserId: input.authorUserId,
         authorUsername: null,
         verified: input.verified,
@@ -2068,6 +2077,40 @@ export function createInMemoryVehicleRepo(
     },
     listUserGarage: async (userId) =>
       Array.from(garageByUser.get(userId)?.values() ?? []),
+    listUserGarageVehicles: async (userId) => {
+      const ids = Array.from(garageByUser.get(userId)?.keys() ?? []);
+      return vehiclesList.filter(
+        (v) => v.status === "approved" && ids.includes(v.id)
+      );
+    },
+    listUserLikedVehicles: async (userId) =>
+      vehiclesList.filter(
+        (v) =>
+          v.status === "approved" && votesByVehicleSlug.get(v.slug)?.has(userId)
+      ),
+    toggleVehicleVote: async (slug, userId) => {
+      const vehicle = vehiclesList.find(
+        (v) => v.slug === slug && v.status === "approved"
+      );
+      if (!vehicle) return null;
+      const voters = votesByVehicleSlug.get(slug) ?? new Set<number>();
+      let voted: boolean;
+      if (voters.has(userId)) {
+        voters.delete(userId);
+        voted = false;
+      } else {
+        voters.add(userId);
+        voted = true;
+      }
+      votesByVehicleSlug.set(slug, voters);
+      vehicle.votesCount = voters.size;
+      return {
+        vehicleId: vehicle.id,
+        slug: vehicle.slug,
+        voted,
+        votesCount: vehicle.votesCount,
+      };
+    },
     addToGarage: async (userId, vehicleId, nickname) => {
       const entries =
         garageByUser.get(userId) ?? new Map<number, GarageEntryRecord>();
@@ -2141,9 +2184,10 @@ export function createInMemoryEasterEggRepo(
       chapterRequirementEn: g.chapterRequirementEn ?? null,
       rewardDescriptionPt: g.rewardDescriptionPt ?? null,
       rewardDescriptionEn: g.rewardDescriptionEn ?? null,
-      coverImageUrl: null,
-      imageUrls: [],
-      videoUrl: null,
+      coverImageUrl: g.coverImageUrl ?? null,
+      imageUrls: g.coverImageUrl ? [g.coverImageUrl] : [],
+      videoUrl: g.videoUrl ?? null,
+      votesCount: 0,
       authorUserId: null,
       authorUsername: null,
       spoilerWarning: g.spoilerWarning,
@@ -2160,6 +2204,7 @@ export function createInMemoryEasterEggRepo(
     number,
     Map<number, UserEasterEggStepProgressRecord>
   >();
+  const votesByGuideSlug = new Map<string, Set<number>>();
 
   const toSummary = (
     detail: EasterEggGuideDetailRecord
@@ -2250,6 +2295,7 @@ export function createInMemoryEasterEggRepo(
               ? [input.coverImageUrl]
               : [],
         videoUrl: input.videoUrl ?? null,
+        votesCount: 0,
         authorUserId: input.authorUserId,
         authorUsername: null,
         spoilerWarning: input.spoilerWarning,
@@ -2372,6 +2418,36 @@ export function createInMemoryEasterEggRepo(
     },
     listUserProgress: async (userId) =>
       Array.from(progressByUser.get(userId)?.values() ?? []),
+    listUserLikedGuides: async (userId) =>
+      guidesList
+        .filter(
+          (g) =>
+            g.status === "approved" && votesByGuideSlug.get(g.slug)?.has(userId)
+        )
+        .map(toSummary),
+    toggleGuideVote: async (slug, userId) => {
+      const guide = guidesList.find(
+        (g) => g.slug === slug && g.status === "approved"
+      );
+      if (!guide) return null;
+      const voters = votesByGuideSlug.get(slug) ?? new Set<number>();
+      let voted: boolean;
+      if (voters.has(userId)) {
+        voters.delete(userId);
+        voted = false;
+      } else {
+        voters.add(userId);
+        voted = true;
+      }
+      votesByGuideSlug.set(slug, voters);
+      guide.votesCount = voters.size;
+      return {
+        guideId: guide.id,
+        slug: guide.slug,
+        voted,
+        votesCount: guide.votesCount,
+      };
+    },
     markStepCompleted: async (userId, guideId, stepId) => {
       const map =
         progressByUser.get(userId) ??

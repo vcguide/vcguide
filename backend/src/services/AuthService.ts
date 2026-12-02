@@ -26,7 +26,11 @@ import { BcryptPasswordHasher } from "../infrastructure/security/BcryptPasswordH
 
 export type { CachedSessionPayload, IJwtSigner, RequestClientMeta, SafeUserDto };
 
-export function toSafeUserDto(user: UserRecord, role: RoleRecord | null): SafeUserDto {
+export function toSafeUserDto(
+  user: UserRecord,
+  role: RoleRecord | null,
+  effectivePermissions?: string[]
+): SafeUserDto {
   return {
     id: user.id,
     username: user.username,
@@ -43,6 +47,7 @@ export function toSafeUserDto(user: UserRecord, role: RoleRecord | null): SafeUs
           prefix: role.prefix,
           colorHex: role.colorHex,
           weight: role.weight,
+          permissions: effectivePermissions ?? role.permissions,
         }
       : null,
     firstLogin: user.firstLogin,
@@ -292,7 +297,7 @@ export class AuthService implements IAuthService {
       token,
       expiresInSeconds: ttlSeconds,
       expiresAt,
-      user: toSafeUserDto(updatedUser, primaryRole),
+      user: toSafeUserDto(updatedUser, primaryRole, effective.permissions),
       role: primaryRole
         ? {
             id: primaryRole.id,

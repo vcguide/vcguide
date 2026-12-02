@@ -471,6 +471,7 @@ export class LocalConfigLoader {
         videoUrl: null,
         descriptionPt: v.descriptionPt,
         descriptionEn: v.descriptionEn ?? null,
+        votesCount: 0,
         authorUserId: null,
         authorUsername: null,
         verified: v.verified,
@@ -511,6 +512,8 @@ export class LocalConfigLoader {
         chapterRequirementEn?: string | null;
         rewardDescriptionPt?: string | null;
         rewardDescriptionEn?: string | null;
+        coverImageUrl?: string | null;
+        videoUrl?: string | null;
         spoilerWarning: boolean;
         verified: boolean;
         status: string;
@@ -577,9 +580,10 @@ export class LocalConfigLoader {
         chapterRequirementEn: g.chapterRequirementEn ?? null,
         rewardDescriptionPt: g.rewardDescriptionPt ?? null,
         rewardDescriptionEn: g.rewardDescriptionEn ?? null,
-        coverImageUrl: null,
-        imageUrls: [],
-        videoUrl: null,
+        coverImageUrl: g.coverImageUrl ?? null,
+        imageUrls: g.coverImageUrl ? [g.coverImageUrl] : [],
+        videoUrl: g.videoUrl ?? null,
+        votesCount: 0,
         authorUserId: null,
         authorUsername: null,
         spoilerWarning: g.spoilerWarning,

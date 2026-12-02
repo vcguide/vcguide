@@ -49,10 +49,24 @@ export const useAuthStore = create<AuthStoreState>()(
         }),
 
       setUser: (user) =>
-        set((state) => ({
-          user,
-          role: user.role ?? state.role,
-        })),
+        set((state) => {
+          const nextRole = user.role ?? state.role;
+          const preservedPermissions =
+            nextRole?.permissions && nextRole.permissions.length > 0
+              ? nextRole.permissions
+              : state.role?.permissions;
+          return {
+            user,
+            role: nextRole
+              ? {
+                  ...nextRole,
+                  ...(preservedPermissions
+                    ? { permissions: preservedPermissions }
+                    : {}),
+                }
+              : null,
+          };
+        }),
 
       setSyncMode: (mode, syncedAt = Date.now()) =>
         set({

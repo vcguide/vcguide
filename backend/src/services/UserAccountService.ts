@@ -116,7 +116,7 @@ export class UserAccountService implements IUserAccountService {
     }
 
     return {
-      user: toSafeUserDto(user, effective.primaryRole),
+      user: toSafeUserDto(user, effective.primaryRole, effective.permissions),
       roles: effective.roles,
       permissions: effective.permissions,
       preferences,

@@ -292,9 +292,12 @@ export class VehicleController {
 
   public listGarage = async (request: FastifyRequest, reply: FastifyReply) => {
     const lang = resolveRequestLang(request, this.translator);
-    const entries = await this.vehicleService.listUserGarage(
-      request.authUser!.id
-    );
+    const userId = request.authUser!.id;
+    const [entries, garageVehicles, likedVehicles] = await Promise.all([
+      this.vehicleService.listUserGarage(userId),
+      this.vehicleService.listUserGarageVehicles(userId),
+      this.vehicleService.listUserLikedVehicles(userId),
+    ]);
     return reply.code(200).send(
       this.messages.build({
         code: "GARAGE_LIST",
@@ -304,7 +307,37 @@ export class VehicleController {
           entries,
           vehicleIds: entries.map((e) => e.vehicleId),
           totalCount: entries.length,
+          garageVehicles,
+          likedVehicles,
+          likedVehicleIds: likedVehicles.map((v) => v.id),
+          likedVehicleSlugs: likedVehicles.map((v) => v.slug),
         },
+      })
+    );
+  };
+
+  public toggleVote = async (
+    request: FastifyRequest<{ Params: { slug: string } }>,
+    reply: FastifyReply
+  ) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const params = parseOrThrow(
+      VehicleSlugParamSchema,
+      request.params,
+      this.translator,
+      lang,
+      "params"
+    );
+    const result = await this.vehicleService.toggleVote(
+      params.slug,
+      request.authUser!.id
+    );
+    return reply.code(200).send(
+      this.messages.build({
+        code: "VEHICLE_VOTED",
+        messageKey: "vehicle.voted",
+        lang,
+        data: result,
       })
     );
   };

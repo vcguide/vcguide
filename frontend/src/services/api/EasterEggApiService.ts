@@ -75,14 +75,42 @@ export class EasterEggApiService {
     entries: UserEasterEggStepProgressDto[];
     completedStepIds: number[];
     totalCount: number;
+    likedGuides?: EasterEggGuideSummaryDto[];
+    likedGuideIds?: number[];
+    likedGuideSlugs?: string[];
   }> {
     const response = await this.httpClient.get<
       ApiEnvelopeDto<{
         entries: UserEasterEggStepProgressDto[];
         completedStepIds: number[];
         totalCount: number;
+        likedGuides?: EasterEggGuideSummaryDto[];
+        likedGuideIds?: number[];
+        likedGuideSlugs?: string[];
       }>
     >("/v1/me/easter-eggs", { bearerToken: token });
+    return response.data;
+  }
+
+  public async toggleVote(
+    slug: string,
+    token: string
+  ): Promise<{
+    guideId: number;
+    slug: string;
+    voted: boolean;
+    votesCount: number;
+  }> {
+    const response = await this.httpClient.post<
+      ApiEnvelopeDto<{
+        guideId: number;
+        slug: string;
+        voted: boolean;
+        votesCount: number;
+      }>
+    >(`/v1/easter-eggs/${encodeURIComponent(slug)}/vote`, undefined, {
+      bearerToken: token,
+    });
     return response.data;
   }
 

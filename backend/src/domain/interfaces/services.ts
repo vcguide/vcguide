@@ -89,6 +89,7 @@ export interface SafeUserDto {
     prefix: string;
     colorHex: string;
     weight: number;
+    permissions?: string[];
   } | null;
   firstLogin: number | null;
   lastLogin: number | null;
@@ -758,6 +759,7 @@ export interface IFashionService {
   listUserOutfits(userId: number): Promise<{
     created: OutfitRecord[];
     saved: OutfitRecord[];
+    liked: OutfitRecord[];
   }>;
   submitStoreItem(input: {
     storePinSlug: string;
@@ -882,6 +884,17 @@ export interface IVehicleService {
   ): Promise<VehicleRecord>;
   deleteAdminVehicle(id: number): Promise<void>;
   listUserGarage(userId: number): Promise<GarageEntryRecord[]>;
+  listUserGarageVehicles(userId: number): Promise<VehicleRecord[]>;
+  listUserLikedVehicles(userId: number): Promise<VehicleRecord[]>;
+  toggleVote(
+    slug: string,
+    actorId: number
+  ): Promise<{
+    vehicleId: number;
+    slug: string;
+    voted: boolean;
+    votesCount: number;
+  }>;
   addToGarage(
     userId: number,
     vehicleId: number,
@@ -935,6 +948,16 @@ export interface IEasterEggService {
     decision: "approved" | "rejected"
   ): Promise<EasterEggGuideSummaryRecord>;
   listUserProgress(userId: number): Promise<UserEasterEggStepProgressRecord[]>;
+  listUserLikedGuides(userId: number): Promise<EasterEggGuideSummaryRecord[]>;
+  toggleVote(
+    slug: string,
+    actorId: number
+  ): Promise<{
+    guideId: number;
+    slug: string;
+    voted: boolean;
+    votesCount: number;
+  }>;
   markStepCompleted(
     userId: number,
     guideId: number,

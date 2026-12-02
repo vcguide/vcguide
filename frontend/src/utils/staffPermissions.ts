@@ -1,3 +1,9 @@
+interface RoleCapabilityHint {
+  code?: string | null;
+  weight?: number | null;
+  permissions?: readonly string[] | null;
+}
+
 /**
  * Mirrors backend `canAutoApproveCatalogSubmission` so UI modals can badge
  * staff/partner/creator/moderator/admin users who publish immediately without
@@ -5,15 +11,27 @@
  */
 export function canAutoApproveClient(
   permissions: readonly string[] | undefined,
-  moduleModeratePerm: string
+  moduleModeratePerm: string,
+  roleHint?: RoleCapabilityHint | null
 ): boolean {
-  if (!permissions || permissions.length === 0) return false;
+  const effectivePerms =
+    permissions && permissions.length > 0
+      ? permissions
+      : (roleHint?.permissions ?? undefined);
+  if (effectivePerms && effectivePerms.length > 0) {
+    return (
+      effectivePerms.includes("*") ||
+      effectivePerms.includes(moduleModeratePerm) ||
+      effectivePerms.includes("moderation:review") ||
+      effectivePerms.includes("admin:ops") ||
+      effectivePerms.includes("submissions:auto_approve")
+    );
+  }
+  const weight = roleHint?.weight ?? 0;
+  const code = (roleHint?.code ?? "").toLowerCase();
   return (
-    permissions.includes("*") ||
-    permissions.includes(moduleModeratePerm) ||
-    permissions.includes("moderation:review") ||
-    permissions.includes("admin:ops") ||
-    permissions.includes("submissions:auto_approve")
+    weight >= 30 ||
+    ["owner", "admin", "moderator", "cartographer", "creator"].includes(code)
   );
 }
 
@@ -22,13 +40,24 @@ export function canAutoApproveClient(
  */
 export function canAdminEditClient(
   permissions: readonly string[] | undefined,
-  moduleModeratePerm?: string
+  moduleModeratePerm?: string,
+  roleHint?: RoleCapabilityHint | null
 ): boolean {
-  if (!permissions || permissions.length === 0) return false;
+  const effectivePerms =
+    permissions && permissions.length > 0
+      ? permissions
+      : (roleHint?.permissions ?? undefined);
+  if (effectivePerms && effectivePerms.length > 0) {
+    return (
+      effectivePerms.includes("*") ||
+      (moduleModeratePerm ? effectivePerms.includes(moduleModeratePerm) : false) ||
+      effectivePerms.includes("moderation:review") ||
+      effectivePerms.includes("admin:ops")
+    );
+  }
+  const weight = roleHint?.weight ?? 0;
+  const code = (roleHint?.code ?? "").toLowerCase();
   return (
-    permissions.includes("*") ||
-    (moduleModeratePerm ? permissions.includes(moduleModeratePerm) : false) ||
-    permissions.includes("moderation:review") ||
-    permissions.includes("admin:ops")
+    weight >= 60 || ["owner", "admin", "moderator"].includes(code)
   );
 }

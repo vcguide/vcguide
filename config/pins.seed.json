@@ -47002,6 +47002,22 @@
       "screenshotUrl": null,
       "gamePhotoUrl": null,
       "realPhotoUrl": null
+    },
+    {
+      "slug": "vcg-tallaloko-evergreen-cabin",
+      "titlePt": "Cabana Evergreen — Lake Tallaloko (Faca Tallaloko & $70k)",
+      "titleEn": "Evergreen Cabin — Lake Tallaloko (Tallaloko Knife & $70k)",
+      "descriptionPt": "Sala secreta de ritual no andar superior da cabana nas margens oeste de Lake Tallaloko (Lummox County). Código do teclado: 7304. Recompensa a Faca Lendária de Tallaloko e joias/cofre entre $67.200 e $70.000.",
+      "howToReachPt": "Siga para a margem oeste do Lake Tallaloko em Lummox County (acima de Millport), na península das Evergreen Cabins. Entre discretamente pelos fundos para evitar seguranças, suba a escada e digite 7304 no teclado numérico (requer Capítulo 2 + fotos dos e-mails na BURG e Poppers em Watson Bay). Tutorial em vídeo por @n1Yousf.",
+      "categorySlug": "easter-eggs",
+      "regionSlug": "mount-kalaga",
+      "x": -2450,
+      "y": 7250,
+      "elevationHint": "indoor",
+      "verified": true,
+      "screenshotUrl": null,
+      "gamePhotoUrl": null,
+      "realPhotoUrl": null
     }
   ]
 }

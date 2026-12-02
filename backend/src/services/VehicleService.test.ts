@@ -167,5 +167,11 @@ describe("VehicleService", () => {
     expect(instant.verified).toBe(true);
     const instantVisible = await service.getVehicleBySlug(instant.slug);
     expect(instantVisible.id).toBe(instant.id);
+
+    const liked = await service.toggleVote(instant.slug, memberActor.id);
+    expect(liked.voted).toBe(true);
+    expect(liked.votesCount).toBe(1);
+    const likedList = await service.listUserLikedVehicles(memberActor.id);
+    expect(likedList.some((v) => v.slug === instant.slug)).toBe(true);
   });
 });

@@ -29,6 +29,7 @@ import {
   type EasterEggController,
   EasterEggGuideIdParamSchema,
   EasterEggModerationIdParamSchema,
+  EasterEggSlugParamSchema,
   EasterEggStepParamsSchema,
   ModerationEasterEggQuerySchema,
   ReviewEasterEggGuideBodySchema,
@@ -56,6 +57,7 @@ import {
   UpdateAdminVehicleBodySchema,
   type VehicleController,
   VehicleModerationIdParamSchema,
+  VehicleSlugParamSchema,
 } from "../controllers/VehicleController.js";
 import {
   type ChecklistController,
@@ -1773,6 +1775,24 @@ export function registerPrivateRoutes(
     },
     vehicleController.deleteAdminVehicle
   );
+  app.post<{ Params: { slug: string } }>(
+    "/v1/vehicles/:slug/vote",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Veículos & Garagem"],
+        summary: "Alterna curtida (Gostei) em um veículo do catálogo",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(VehicleSlugParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Curtida atualizada"),
+          ...errorResponses(400, 401, 404),
+        },
+      },
+    },
+    vehicleController.toggleVote
+  );
+
   app.get(
     "/v1/me/garage",
     {
@@ -1829,6 +1849,24 @@ export function registerPrivateRoutes(
   );
 
   /* --- Easter Eggs & Progress (Privado) --- */
+  app.post<{ Params: { slug: string } }>(
+    "/v1/easter-eggs/:slug/vote",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Easter Eggs & Guias"],
+        summary: "Alterna curtida (Gostei) em um guia de Easter Egg",
+        security: [{ bearerAuth: [] }],
+        params: zodToOpenApi(EasterEggSlugParamSchema),
+        response: {
+          200: apiEnvelopeSchema("Curtida atualizada"),
+          ...errorResponses(400, 401, 404),
+        },
+      },
+    },
+    easterEggController.toggleVote
+  );
+
   app.get(
     "/v1/me/easter-eggs",
     {

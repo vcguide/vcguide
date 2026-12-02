@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { IAppDatabase, IConfigProvider } from "../../domain/interfaces/index.js";
 import {
   categories,
@@ -591,6 +591,8 @@ export class DatabaseInitializer {
             chapterRequirementEn: guide.chapterRequirementEn ?? null,
             rewardDescriptionPt: guide.rewardDescriptionPt ?? null,
             rewardDescriptionEn: guide.rewardDescriptionEn ?? null,
+            coverImageUrl: guide.coverImageUrl ?? null,
+            videoUrl: guide.videoUrl ?? null,
             spoilerWarning: guide.spoilerWarning,
             verified: guide.verified,
             status: guide.status,
@@ -613,6 +615,8 @@ export class DatabaseInitializer {
               chapterRequirementEn: guide.chapterRequirementEn ?? null,
               rewardDescriptionPt: guide.rewardDescriptionPt ?? null,
               rewardDescriptionEn: guide.rewardDescriptionEn ?? null,
+              ...(guide.coverImageUrl ? { coverImageUrl: guide.coverImageUrl } : {}),
+              ...(guide.videoUrl ? { videoUrl: guide.videoUrl } : {}),
               spoilerWarning: guide.spoilerWarning,
               verified: guide.verified,
               updatedAt: now,
@@ -621,6 +625,37 @@ export class DatabaseInitializer {
           .returning({ id: easterEggGuides.id });
 
         if (!upsertedGuide) continue;
+
+        if (guide.videoUrl && guide.videoUrl.includes("x.com/n1Yousf/status/2127810282634281422")) {
+          const [existingPinVideo] = await tx
+            .select({ id: pinVideos.id })
+            .from(pinVideos)
+            .where(
+              and(
+                eq(pinVideos.pinId, guidePinId),
+                eq(pinVideos.videoId, "2127810282634281422")
+              )
+            )
+            .limit(1);
+
+          if (!existingPinVideo) {
+            await tx.insert(pinVideos).values({
+              pinId: guidePinId,
+              provider: "x_twitter",
+              videoId: "2127810282634281422",
+              originalUrl: guide.videoUrl,
+              startSeconds: 0,
+              titlePt: "Tutorial: Faca Tallaloko + ~$70k (Código 7304)",
+              creatorName: "@n1Yousf",
+              creatorChannelUrl: "https://x.com/n1Yousf",
+              thumbnailUrl: null,
+              status: "approved",
+              votesCount: 1,
+              submittedByUserId: null,
+              createdAt: now,
+            });
+          }
+        }
 
         for (const step of guide.steps) {
           const stepPinId = step.pinSlug

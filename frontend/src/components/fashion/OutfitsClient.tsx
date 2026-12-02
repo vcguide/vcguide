@@ -4,10 +4,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BadgeCheck,
   Bookmark,
-  ChevronDown,
-  ChevronUp,
+  Camera,
+  Film,
   Heart,
-  MapPin,
   NotebookPen,
   Pencil,
   Plus,
@@ -15,20 +14,21 @@ import {
   Route,
   Search,
   Shirt,
+  ShoppingBag,
   Store,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   AdminEntityEditorModal,
   type AdminEditorTarget,
 } from "@/components/admin/AdminEntityEditorModal";
-import { CatalogMediaCarousel } from "@/components/common/CatalogMediaCarousel";
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
-import { PersonalNoteBox } from "@/components/common/PersonalNoteBox";
 import { OutfitBuilderModal } from "@/components/fashion/OutfitBuilderModal";
+import { OutfitDetailModal } from "@/components/fashion/OutfitDetailModal";
+import { StoresDirectoryPanel } from "@/components/fashion/StoresDirectoryPanel";
 import { useTranslation } from "@/context/TranslationContext";
 import { fashionApi } from "@/services/api/clients";
 import { ErrorMapper } from "@/services/errors/ErrorMapper";
@@ -38,28 +38,31 @@ import {
   getNoteScope,
   usePersonalNotesStore,
 } from "@/store/usePersonalNotesStore";
-import {
-  canAdminEditClient,
-  canAutoApproveClient,
-} from "@/utils/staffPermissions";
 import type {
   FashionCharacterCode,
   FashionMetaDto,
+  FashionStoreLocationDto,
   OutfitDetailDto,
   OutfitSummaryDto,
   StoreItemDto,
 } from "@/types/catalog";
+import {
+  canAdminEditClient,
+  canAutoApproveClient,
+} from "@/utils/staffPermissions";
 
 interface OutfitsClientProps {
   initialMeta: FashionMetaDto;
   initialItems: StoreItemDto[];
   initialOutfits: OutfitDetailDto[];
+  initialStoreLocations?: FashionStoreLocationDto[];
 }
 
 export function OutfitsClient({
   initialMeta,
   initialItems,
   initialOutfits,
+  initialStoreLocations = [],
 }: OutfitsClientProps) {
   const { language, t } = useTranslation();
   const router = useRouter();
@@ -67,32 +70,47 @@ export function OutfitsClient({
   const token = useAuthStore((s) => s.token);
   const role = useAuthStore((s) => s.role);
   const user = useAuthStore((s) => s.user);
-  const effectivePermissions = (role ?? user?.role)?.permissions;
+  const effectiveRole = role ?? user?.role ?? null;
+  const effectivePermissions = effectiveRole?.permissions;
   const isStaffAutoApprove = canAutoApproveClient(
     effectivePermissions,
-    "outfits:moderate"
+    "outfits:moderate",
+    effectiveRole
   );
   const canAdminEdit =
     Boolean(token) &&
-    canAdminEditClient(effectivePermissions, "outfits:moderate");
+    canAdminEditClient(effectivePermissions, "outfits:moderate", effectiveRole);
   const notesByKey = usePersonalNotesStore((s) => s.notesByKey);
   const noteScope = getNoteScope(user?.id);
 
+  const [viewMode, setViewMode] = useState<"outfits" | "stores">("outfits");
   const [query, setQuery] = useState("");
   const [character, setCharacter] = useState<"all" | FashionCharacterCode>("all");
   const [styleFilter, setStyleFilter] = useState<string>("all");
   const [onlyWithNotes, setOnlyWithNotes] = useState(false);
   const [sort, setSort] = useState<"popular" | "recent">("popular");
-  const [expandedSlug, setExpandedSlug] = useState<string | null>(
-    initialOutfits[0]?.slug ?? null
-  );
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [builderOpen, setBuilderOpen] = useState(false);
   const [adminEditTarget, setAdminEditTarget] =
     useState<AdminEditorTarget | null>(null);
+  const [failedCovers, setFailedCovers] = useState<Record<string, boolean>>({});
   const [feedback, setFeedback] = useState<{
     kind: "success" | "info" | "error";
     text: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const outfitParam = params.get("outfit")?.trim();
+    const tabParam = params.get("tab")?.trim();
+    if (!outfitParam && tabParam !== "stores") return;
+    const timer = window.setTimeout(() => {
+      if (outfitParam) setSelectedSlug(outfitParam);
+      if (tabParam === "stores") setViewMode("stores");
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const fallbackDetailMap = useMemo(
     () => new Map(initialOutfits.map((o) => [o.slug, o])),
@@ -152,19 +170,19 @@ export function OutfitsClient({
     retry: false,
   });
 
-  const { data: expandedDetail } = useQuery({
-    queryKey: ["outfit-detail", expandedSlug],
+  const { data: selectedDetail, isFetching: loadingSelectedDetail } = useQuery({
+    queryKey: ["outfit-detail", selectedSlug],
     queryFn: async () => {
-      if (!expandedSlug) return null;
+      if (!selectedSlug) return null;
       try {
-        return await fashionApi.getOutfitBySlug(expandedSlug);
+        return await fashionApi.getOutfitBySlug(selectedSlug);
       } catch {
-        return fallbackDetailMap.get(expandedSlug) ?? null;
+        return fallbackDetailMap.get(selectedSlug) ?? null;
       }
     },
-    enabled: Boolean(expandedSlug),
-    initialData: expandedSlug
-      ? (fallbackDetailMap.get(expandedSlug) ?? undefined)
+    enabled: Boolean(selectedSlug),
+    initialData: selectedSlug
+      ? (fallbackDetailMap.get(selectedSlug) ?? undefined)
       : undefined,
   });
 
@@ -173,12 +191,30 @@ export function OutfitsClient({
     [myOutfits]
   );
 
+  const likedSlugSet = useMemo(
+    () =>
+      new Set(
+        myOutfits?.likedSlugs ?? (myOutfits?.liked ?? []).map((o) => o.slug)
+      ),
+    [myOutfits]
+  );
+
   const outfits = outfitsResponse?.outfits ?? initialOutfits;
 
-  const availableStyles = useMemo(() => {
-    const tags = Array.from(new Set(outfits.map((o) => o.styleTag)));
-    return tags;
-  }, [outfits]);
+  const selectedOutfitSummary = useMemo(
+    () =>
+      selectedSlug
+        ? (outfits.find((o) => o.slug === selectedSlug) ??
+          fallbackDetailMap.get(selectedSlug) ??
+          null)
+        : null,
+    [selectedSlug, outfits, fallbackDetailMap]
+  );
+
+  const availableStyles = useMemo(
+    () => Array.from(new Set(outfits.map((o) => o.styleTag))),
+    [outfits]
+  );
 
   const filteredOutfits = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -192,7 +228,7 @@ export function OutfitsClient({
         return false;
       }
       if (q) {
-        const hay = `${o.titlePt} ${o.titleEn ?? ""} ${o.descriptionPt ?? ""} ${o.styleTag}`.toLowerCase();
+        const hay = `${o.titlePt} ${o.titleEn ?? ""} ${o.descriptionPt ?? ""} ${o.styleTag} ${o.authorUsername ?? ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -202,10 +238,19 @@ export function OutfitsClient({
       sort === "recent"
         ? b.createdAt - a.createdAt || b.id - a.id
         : Number(b.featured) - Number(a.featured) ||
-        b.votesCount - a.votesCount ||
-        b.createdAt - a.createdAt
+          b.votesCount - a.votesCount ||
+          b.createdAt - a.createdAt
     );
-  }, [outfits, character, styleFilter, onlyWithNotes, notesByKey, noteScope, query, sort]);
+  }, [
+    outfits,
+    character,
+    styleFilter,
+    onlyWithNotes,
+    notesByKey,
+    noteScope,
+    query,
+    sort,
+  ]);
 
   const hasActiveFilters =
     Boolean(query.trim()) ||
@@ -227,7 +272,11 @@ export function OutfitsClient({
     }
     try {
       await fashionApi.toggleVote(slug, token);
-      await queryClient.invalidateQueries({ queryKey: ["outfits-catalog"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["outfits-catalog"] }),
+        queryClient.invalidateQueries({ queryKey: ["my-outfits", token] }),
+        queryClient.invalidateQueries({ queryKey: ["outfit-detail", slug] }),
+      ]);
     } catch (err) {
       setFeedback({
         kind: "error",
@@ -279,7 +328,7 @@ export function OutfitsClient({
       <GtaTopBar activeTab="outfits" />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-white/15 pb-4">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-white/15 pb-4">
           <div>
             <h1 className="font-gta flex items-center gap-2.5 text-2xl font-extrabold tracking-wider text-white uppercase md:text-3xl">
               <Shirt className="size-7 text-pink-400" />
@@ -288,379 +337,452 @@ export function OutfitsClient({
             <p className="mt-1 text-sm text-white/70">
               {t(
                 "ui.fashion.page_subtitle",
-                "Explore visuais completos para Lucia e Jason, veja o custo em cada loja e trace sua rota de compras no mapa."
+                "Lookbook visual para Lucia e Jason com preços exatos, peças por loja e rotas diretas no mapa."
               )}
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              if (!token) {
-                router.push("/?auth=login");
-                return;
-              }
-              setBuilderOpen(true);
-            }}
-            className="font-gta inline-flex cursor-pointer items-center gap-1.5 rounded bg-pink-500 px-4 py-2.5 text-xs font-extrabold tracking-wider text-white uppercase shadow-lg transition hover:bg-pink-400"
-          >
-            <Plus className="size-4" />
-            {t("ui.fashion.create_outfit", "Criar Outfit")}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex rounded-lg border border-white/15 bg-black/40 p-1">
+              <button
+                type="button"
+                onClick={() => setViewMode("outfits")}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-extrabold uppercase transition ${
+                  viewMode === "outfits"
+                    ? "bg-white text-[#141026]"
+                    : "text-white/70 hover:text-white"
+                }`}
+              >
+                <Shirt className="size-3.5" />
+                {t("ui.fashion.tab_lookbook", "Outfits")} ({outfits.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("stores")}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-extrabold uppercase transition ${
+                  viewMode === "stores"
+                    ? "bg-sky-400 text-[#141026]"
+                    : "text-white/70 hover:text-white"
+                }`}
+              >
+                <Store className="size-3.5" />
+                {t("ui.fashion.tab_stores", "Lojas no Mapa")} (
+                {initialStoreLocations.length})
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (!token) {
+                  router.push("/?auth=login");
+                  return;
+                }
+                setBuilderOpen(true);
+              }}
+              className="font-gta inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-pink-500 px-4 py-2 text-xs font-extrabold tracking-wider text-white uppercase shadow-lg transition hover:bg-pink-400"
+            >
+              <Plus className="size-4" />
+              {t("ui.fashion.create_outfit", "Criar Outfit")}
+            </button>
+          </div>
         </div>
 
         {feedback && (
           <div
-            className={`mb-4 rounded border px-4 py-2.5 text-xs font-semibold ${feedback.kind === "error"
+            className={`mb-4 rounded-lg border px-4 py-2.5 text-xs font-medium ${
+              feedback.kind === "error"
                 ? "border-red-400/40 bg-red-500/15 text-red-200"
-                : "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
-              }`}
+                : feedback.kind === "info"
+                  ? "border-amber-400/40 bg-amber-500/15 text-amber-200"
+                  : "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
+            }`}
           >
             {feedback.text}
           </div>
         )}
 
-        {/* Filter Bar */}
-        <div className="mb-6 flex flex-col gap-3 rounded-lg border border-white/15 bg-[#141026]/80 p-4 backdrop-blur-md">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative min-w-[220px] flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/45" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t(
-                  "ui.fashion.search_outfits_placeholder",
-                  "Buscar outfit, estilo ou descrição..."
-                )}
-                className="h-9 w-full rounded border border-white/15 bg-black/40 pr-3 pl-9 text-xs text-white placeholder:text-white/45 focus:border-pink-400 focus:outline-none"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(["all", "lucia", "jason", "unisex"] as const).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  aria-pressed={character === code}
-                  onClick={() => setCharacter(code)}
-                  className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold uppercase transition ${character === code
-                      ? "bg-pink-500 text-white shadow"
-                      : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
-                    }`}
-                >
-                  {code === "all"
-                    ? t("ui.fashion.all_characters", "Todos")
-                    : code}
-                </button>
-              ))}
-            </div>
-
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value as "popular" | "recent")}
-              aria-label={t("ui.fashion.sort_label", "Ordenar outfits")}
-              className="h-9 rounded border border-white/15 bg-black/50 px-3 text-xs text-white focus:border-pink-400 focus:outline-none"
-            >
-              <option value="popular">
-                {t("ui.fashion.sort_popular", "Mais curtidos")}
-              </option>
-              <option value="recent">
-                {t("ui.fashion.sort_recent", "Mais recentes")}
-              </option>
-            </select>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            {availableStyles.length > 0 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setStyleFilter("all")}
-                  className={`cursor-pointer rounded px-2.5 py-0.5 text-[11px] font-semibold transition ${styleFilter === "all"
-                      ? "bg-white/20 text-white"
-                      : "bg-white/5 text-white/60 hover:text-white"
-                    }`}
-                >
-                  {t("ui.fashion.all_styles", "Todos os estilos")}
-                </button>
-                {availableStyles.map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => setStyleFilter(tag)}
-                    className={`cursor-pointer rounded px-2.5 py-0.5 text-[11px] font-semibold uppercase transition ${styleFilter === tag
-                        ? "bg-pink-500/35 text-pink-200"
-                        : "bg-white/5 text-white/65 hover:text-white"
-                      }`}
-                  >
-                    {tag}
-                  </button>
-                ))}
-              </>
-            )}
-
-            <button
-              type="button"
-              aria-pressed={onlyWithNotes}
-              onClick={() => setOnlyWithNotes((prev) => !prev)}
-              className={`inline-flex cursor-pointer items-center gap-1 rounded px-2.5 py-0.5 text-[11px] font-semibold transition ${
-                onlyWithNotes
-                  ? "border border-amber-400/50 bg-amber-500/20 text-amber-200"
-                  : "border border-white/15 bg-white/5 text-white/70 hover:text-white"
-              }`}
-            >
-              <NotebookPen className="size-3" />
-              {t("ui.notes.filter_only_notes", "Com Anotação")}
-            </button>
-
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={handleClearFilters}
-                className="inline-flex cursor-pointer items-center gap-1 rounded border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] font-semibold text-white/75 hover:bg-white/15"
-              >
-                <RotateCcw className="size-3" />
-                {t("ui.common.clear_filters", "Limpar filtros")}
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Outfits Grid */}
-        {filteredOutfits.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/15 bg-[#141026]/65 p-8 text-center">
-            <p className="text-sm text-white/70">
-              {t("ui.fashion.empty_filtered", "Nenhum outfit encontrado com os filtros atuais.")}
-            </p>
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={handleClearFilters}
-                className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
-              >
-                <RotateCcw className="size-3.5" />
-                {t("ui.common.clear_filters", "Limpar filtros")}
-              </button>
-            )}
-          </div>
+        {viewMode === "stores" ? (
+          <StoresDirectoryPanel
+            storeLocations={initialStoreLocations}
+            approvedItems={approvedItems}
+            storeMetas={initialMeta.stores}
+          />
         ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {filteredOutfits.map((outfit) => {
-            const isExpanded = expandedSlug === outfit.slug;
-            const detail =
-              isExpanded && expandedDetail?.slug === outfit.slug
-                ? expandedDetail
-                : fallbackDetailMap.get(outfit.slug);
-            const title =
-              language === "en-US" && outfit.titleEn
-                ? outfit.titleEn
-                : outfit.titlePt;
-            const desc =
-              language === "en-US" && outfit.descriptionEn
-                ? outfit.descriptionEn
-                : outfit.descriptionPt;
-            const isSaved = savedSlugSet.has(outfit.slug);
-            const routeHref =
-              outfit.storePinSlugs.length > 0
-                ? `/?routeSlugs=${encodeURIComponent(
-                  outfit.storePinSlugs.join(",")
-                )}&routeLabel=${encodeURIComponent(title)}`
-                : "/";
-
-            return (
-              <article
-                key={outfit.slug}
-                className="flex flex-col justify-between rounded-xl border border-white/15 bg-[#141026]/85 p-5 shadow-xl backdrop-blur-md transition hover:border-pink-400/40"
-              >
-                <div>
-                  {(outfit.coverImageUrl ||
-                    (outfit.imageUrls && outfit.imageUrls.length > 0) ||
-                    outfit.videoUrl) && (
-                    <div className="mb-3 overflow-hidden rounded-lg border border-white/10">
-                      <CatalogMediaCarousel
-                        title={title}
-                        primaryImageUrl={outfit.coverImageUrl}
-                        imageUrls={outfit.imageUrls}
-                        videoUrl={outfit.videoUrl}
-                        aspectClass="h-44"
-                      />
-                    </div>
-                  )}
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-[#141026] uppercase"
-                        style={{
-                          backgroundColor: characterColor(outfit.characterCode),
-                        }}
-                      >
-                        {outfit.characterCode}
-                      </span>
-                      <span className="rounded border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-white/80 uppercase">
-                        {outfit.styleTag}
-                      </span>
-                      {outfit.verified && (
-                        <BadgeCheck className="size-4 text-emerald-400" />
-                      )}
-                    </div>
-
-                    <span className="rounded border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-300">
-                      ${outfit.totalPriceUsd.toLocaleString("en-US")}
-                    </span>
-                  </div>
-
-                  <h2 className="font-gta text-lg font-extrabold tracking-wide text-white uppercase">
-                    {title}
-                  </h2>
-
-                  {desc && (
-                    <p className="mt-1 text-xs leading-relaxed text-white/75">
-                      {desc}
-                    </p>
-                  )}
-
-                  <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-white/65">
-                    <span>
-                      {outfit.itemsCount}{" "}
-                      {t("ui.fashion.pieces_unit", "peça(s)")}
-                    </span>
-                    <span>•</span>
-                    <span className="inline-flex items-center gap-1">
-                      <Store className="size-3 text-pink-300" />
-                      {outfit.storePinSlugs.length}{" "}
-                      {t("ui.fashion.stores_unit", "loja(s)")}
-                    </span>
-                    {outfit.authorUsername && (
-                      <>
-                        <span>•</span>
-                        <span>@{outfit.authorUsername}</span>
-                      </>
+          <>
+            {/* Filters Bar */}
+            <div className="mb-6 flex flex-col gap-3 rounded-xl border border-white/15 bg-[#141026]/80 p-4 backdrop-blur-md">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="relative min-w-[200px] flex-1">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/45" />
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={t(
+                      "ui.fashion.search_placeholder",
+                      "Buscar outfit, estilo, autor ou descrição..."
                     )}
-                  </div>
-                </div>
-
-                {/* Expandable Piece Breakdown */}
-                {isExpanded && detail && (
-                  <div className="mt-4 rounded-lg border border-white/10 bg-black/35 p-3">
-                    <ul className="flex flex-col gap-2">
-                      {detail.items.map((piece) => (
-                        <li
-                          key={piece.id}
-                          className="flex items-center justify-between gap-2 border-b border-white/10 pb-1.5 text-xs last:border-b-0 last:pb-0"
-                        >
-                          <div className="min-w-0">
-                            <div className="truncate font-semibold text-white">
-                              {language === "en-US" && piece.nameEn
-                                ? piece.nameEn
-                                : piece.namePt}
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-white/60">
-                              <span className="text-pink-300">
-                                {slotLabel(piece.slotCode)}
-                              </span>
-                              <span>•</span>
-                              <Link
-                                href={`/?pin=${encodeURIComponent(piece.storePinSlug)}`}
-                                className="inline-flex items-center gap-0.5 text-sky-300 hover:underline"
-                              >
-                                <MapPin className="size-2.5" />
-                                {piece.storePinTitlePt}
-                              </Link>
-                            </div>
-                          </div>
-                          <span className="shrink-0 font-mono text-[11px] font-bold text-emerald-300">
-                            ${piece.priceUsd.toLocaleString("en-US")}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {/* Private Personal Note */}
-                <div className="mt-3">
-                  <PersonalNoteBox
-                    targetType="outfit"
-                    targetSlug={outfit.slug}
-                    targetTitle={title}
-                    compact
+                    className="h-9 w-full rounded border border-white/15 bg-black/40 pr-3 pl-9 text-xs text-white placeholder:text-white/40 focus:border-pink-400 focus:outline-none"
                   />
                 </div>
 
-                {/* Action Footer */}
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap gap-1.5">
+                  {(["all", "lucia", "jason", "unisex"] as const).map((code) => (
                     <button
+                      key={code}
                       type="button"
-                      onClick={() => void handleToggleVote(outfit.slug)}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-pink-300 transition hover:bg-pink-500/20"
+                      onClick={() => setCharacter(code)}
+                      className={`cursor-pointer rounded px-3 py-1.5 text-xs font-bold uppercase transition ${
+                        character === code
+                          ? "bg-pink-500 text-white"
+                          : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
+                      }`}
                     >
-                      <Heart className="size-3.5" />
-                      {outfit.votesCount}
+                      {code === "all"
+                        ? t("ui.fashion.all_characters", "Todos")
+                        : code}
                     </button>
-
-                    <button
-                      type="button"
-                      aria-pressed={isSaved}
-                      onClick={() => void handleToggleSave(outfit.slug)}
-                      className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2.5 py-1.5 text-xs font-bold transition ${isSaved
-                          ? "border-amber-400/50 bg-amber-500/20 text-amber-200"
-                          : "border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
-                        }`}
-                    >
-                      <Bookmark className="size-3.5" />
-                      {outfit.savesCount}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedSlug(isExpanded ? null : outfit.slug)
-                      }
-                      className="inline-flex cursor-pointer items-center gap-1 rounded border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-white/80 hover:bg-white/15"
-                    >
-                      {isExpanded ? (
-                        <>
-                          <ChevronUp className="size-3.5" />
-                          {t("ui.fashion.hide_pieces", "Ocultar peças")}
-                        </>
-                      ) : (
-                        <>
-                          <ChevronDown className="size-3.5" />
-                          {t("ui.fashion.view_pieces", "Ver peças")}
-                        </>
-                      )}
-                    </button>
-
-                    {canAdminEdit && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setAdminEditTarget({ kind: "outfit", data: outfit })
-                        }
-                        className="inline-flex cursor-pointer items-center gap-1 rounded border border-amber-400/35 bg-amber-500/15 px-2.5 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
-                      >
-                        <Pencil className="size-3" />
-                        {t("ui.common.edit", "Editar")}
-                      </button>
-                    )}
-                  </div>
-
-                  <Link
-                    href={routeHref}
-                    className="inline-flex items-center gap-1.5 rounded border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-200 transition hover:bg-sky-500/30"
-                  >
-                    <Route className="size-3.5" />
-                    {t("ui.fashion.plot_shopping_route", "Traçar rota de compras")}
-                  </Link>
+                  ))}
                 </div>
-              </article>
-            );
-          })}
-        </div>
+
+                <select
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value as "popular" | "recent")}
+                  aria-label={t("ui.fashion.sort_label", "Ordenar outfits")}
+                  className="h-9 rounded border border-white/15 bg-black/50 px-3 text-xs text-white focus:border-pink-400 focus:outline-none"
+                >
+                  <option value="popular">
+                    {t("ui.fashion.sort_popular", "Mais curtidos")}
+                  </option>
+                  <option value="recent">
+                    {t("ui.fashion.sort_recent", "Mais recentes")}
+                  </option>
+                </select>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {availableStyles.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setStyleFilter("all")}
+                      className={`cursor-pointer rounded px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                        styleFilter === "all"
+                          ? "bg-white/20 text-white"
+                          : "bg-white/5 text-white/60 hover:text-white"
+                      }`}
+                    >
+                      {t("ui.fashion.all_styles", "Todos os estilos")}
+                    </button>
+                    {availableStyles.map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => setStyleFilter(tag)}
+                        className={`cursor-pointer rounded px-2.5 py-0.5 text-[11px] font-semibold uppercase transition ${
+                          styleFilter === tag
+                            ? "bg-pink-500/35 text-pink-200"
+                            : "bg-white/5 text-white/65 hover:text-white"
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  aria-pressed={onlyWithNotes}
+                  onClick={() => setOnlyWithNotes((prev) => !prev)}
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                    onlyWithNotes
+                      ? "border border-amber-400/50 bg-amber-500/20 text-amber-200"
+                      : "border border-white/15 bg-white/5 text-white/70 hover:text-white"
+                  }`}
+                >
+                  <NotebookPen className="size-3" />
+                  {t("ui.notes.filter_only_notes", "Com Anotação")}
+                </button>
+
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={handleClearFilters}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] font-semibold text-white/75 hover:bg-white/15"
+                  >
+                    <RotateCcw className="size-3" />
+                    {t("ui.common.clear_filters", "Limpar filtros")}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Lookbook Grid (gtafits.com inspired: 4-col portrait visual cards, zero neighbor stretching) */}
+            {filteredOutfits.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-white/15 bg-[#141026]/65 p-8 text-center">
+                <p className="text-sm text-white/70">
+                  {t(
+                    "ui.fashion.empty_filtered",
+                    "Nenhum outfit encontrado com os filtros atuais."
+                  )}
+                </p>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={handleClearFilters}
+                    className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+                  >
+                    <RotateCcw className="size-3.5" />
+                    {t("ui.common.clear_filters", "Limpar filtros")}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+                {filteredOutfits.map((outfit) => {
+                  const title =
+                    language === "en-US" && outfit.titleEn
+                      ? outfit.titleEn
+                      : outfit.titlePt;
+                  const coverImage =
+                    outfit.imageUrls?.[0] ?? outfit.coverImageUrl ?? null;
+                  const hasPhoto = Boolean(coverImage && !failedCovers[coverImage]);
+                  const isSaved = savedSlugSet.has(outfit.slug);
+                  const isLiked = likedSlugSet.has(outfit.slug);
+                  const hasNote = Boolean(
+                    notesByKey[buildNoteScopeKey(noteScope, "outfit", outfit.slug)]
+                  );
+                  const routeHref =
+                    outfit.storePinSlugs.length > 0
+                      ? `/?routeSlugs=${encodeURIComponent(
+                          outfit.storePinSlugs.join(",")
+                        )}&routeLabel=${encodeURIComponent(title)}`
+                      : "/";
+
+                  return (
+                    <article
+                      key={outfit.slug}
+                      onClick={() => setSelectedSlug(outfit.slug)}
+                      className="group flex cursor-pointer flex-col overflow-hidden rounded-xl border border-white/15 bg-[#141026]/90 shadow-xl backdrop-blur-md transition hover:-translate-y-0.5 hover:border-pink-400/55"
+                    >
+                      {/* Portrait 3:4 Cover */}
+                      <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#0c0918]">
+                        {hasPhoto && coverImage ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={coverImage}
+                            alt={title}
+                            loading="lazy"
+                            onError={() =>
+                              setFailedCovers((prev) => ({
+                                ...prev,
+                                [coverImage]: true,
+                              }))
+                            }
+                            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.04]"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_top_right,rgba(236,72,153,0.22),transparent_55%),radial-gradient(circle_at_bottom_left,rgba(56,189,248,0.16),transparent_55%)] p-5 text-center">
+                            <div className="flex size-14 items-center justify-center rounded-2xl border border-white/15 bg-white/5 text-pink-300 shadow-inner">
+                              <Shirt className="size-7" />
+                            </div>
+                            <span className="text-[11px] font-medium text-white/55">
+                              {t("ui.fashion.no_photo_short", "Sem foto do jogo ainda")}
+                            </span>
+                            {canAdminEdit && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setAdminEditTarget({ kind: "outfit", data: outfit });
+                                }}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-amber-400/45 bg-amber-500/20 px-3 py-1 text-[10px] font-bold text-amber-100 hover:bg-amber-500/35"
+                              >
+                                <Camera className="size-3" />
+                                {t("ui.admin.add_photo_short", "Adicionar foto")}
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#141026] via-[#141026]/55 to-transparent" />
+
+                        {/* Top-Left Character & Verified */}
+                        <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                          <span
+                            className="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-[#141026] uppercase shadow"
+                            style={{
+                              backgroundColor: characterColor(outfit.characterCode),
+                            }}
+                          >
+                            {outfit.characterCode}
+                          </span>
+                          {outfit.verified && (
+                            <span
+                              title="Verificado"
+                              className="inline-flex size-5 items-center justify-center rounded-full bg-black/70 text-emerald-400 backdrop-blur-sm"
+                            >
+                              <BadgeCheck className="size-3.5" />
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Top-Right Piece Bag Count + Video + Admin Edit */}
+                        <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                          {outfit.videoUrl && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-fuchsia-400/40 bg-black/75 px-2 py-0.5 text-[10px] font-bold text-fuchsia-200 backdrop-blur-md">
+                              <Film className="size-2.5" />
+                            </span>
+                          )}
+                          <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/75 px-2 py-0.5 font-mono text-[11px] font-bold text-white backdrop-blur-md">
+                            <ShoppingBag className="size-3 text-pink-300" />
+                            {outfit.itemsCount}
+                          </span>
+                          {canAdminEdit && (
+                            <button
+                              type="button"
+                              title={t("ui.admin.edit_or_remove", "Editar / Remover")}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setAdminEditTarget({ kind: "outfit", data: outfit });
+                              }}
+                              className="inline-flex size-6 cursor-pointer items-center justify-center rounded-full border border-amber-400/50 bg-amber-500/85 text-[#141026] shadow transition hover:bg-amber-400"
+                            >
+                              <Pencil className="size-3" />
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Bottom Inside Photo: Price + Style */}
+                        <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2">
+                          <span className="rounded border border-emerald-400/40 bg-emerald-500/20 px-2 py-0.5 font-mono text-[11px] font-extrabold text-emerald-200 backdrop-blur-md">
+                            ${outfit.totalPriceUsd.toLocaleString("en-US")}
+                          </span>
+                          <span className="rounded border border-white/20 bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white/90 uppercase backdrop-blur-md">
+                            {outfit.styleTag}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Card Footer */}
+                      <div className="flex flex-col gap-2 p-3.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <h2 className="font-gta line-clamp-1 text-base font-extrabold tracking-wide text-white uppercase">
+                            {title}
+                          </h2>
+                          <button
+                            type="button"
+                            aria-pressed={isLiked}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleToggleVote(outfit.slug);
+                            }}
+                            className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold transition ${
+                              isLiked
+                                ? "border-pink-400/60 bg-pink-500/25 text-pink-200"
+                                : "border-white/15 bg-white/5 text-white/75 hover:text-pink-300"
+                            }`}
+                          >
+                            <Heart
+                              className={`size-3 ${isLiked ? "fill-current text-pink-400" : ""}`}
+                            />
+                            {outfit.votesCount}
+                          </button>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-white/60">
+                          <span className="truncate">
+                            {outfit.authorUsername
+                              ? `@${outfit.authorUsername}`
+                              : "VC Guide"}
+                            {" • "}
+                            {outfit.storePinSlugs.length}{" "}
+                            {t("ui.fashion.stores_unit", "loja(s)")}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            {hasNote && (
+                              <span
+                                title="Você tem uma anotação pessoal"
+                                className="inline-flex size-5 items-center justify-center rounded border border-amber-400/35 bg-amber-500/15 text-amber-200"
+                              >
+                                <NotebookPen className="size-3" />
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              aria-pressed={isSaved}
+                              title={t("ui.common.save", "Salvar outfit")}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleToggleSave(outfit.slug);
+                              }}
+                              className={`inline-flex cursor-pointer items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-bold transition ${
+                                isSaved
+                                  ? "border-amber-400/50 bg-amber-500/20 text-amber-200"
+                                  : "border-white/15 bg-white/5 text-white/70 hover:text-white"
+                              }`}
+                            >
+                              <Bookmark
+                                className={`size-3 ${isSaved ? "fill-current" : ""}`}
+                              />
+                              {outfit.savesCount}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="mt-1 flex items-center gap-1.5 border-t border-white/10 pt-2.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedSlug(outfit.slug);
+                            }}
+                            className="flex-1 cursor-pointer rounded-md border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-bold text-white/85 transition hover:bg-white/15"
+                          >
+                            {t("ui.fashion.view_pieces_stores", "Peças & Lojas")}
+                          </button>
+
+                          <Link
+                            href={routeHref}
+                            onClick={(e) => e.stopPropagation()}
+                            title={t(
+                              "ui.fashion.plot_shopping_route",
+                              "Traçar rota de compras"
+                            )}
+                            className="inline-flex items-center gap-1 rounded-md border border-sky-400/40 bg-sky-500/15 px-2.5 py-1.5 text-[11px] font-bold text-sky-200 transition hover:bg-sky-500/30"
+                          >
+                            <Route className="size-3.5" />
+                            <span>GPS</span>
+                          </Link>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
       </main>
+
+      <OutfitDetailModal
+        outfit={selectedOutfitSummary}
+        detail={selectedDetail}
+        loadingDetail={loadingSelectedDetail}
+        isLiked={Boolean(selectedOutfitSummary && likedSlugSet.has(selectedOutfitSummary.slug))}
+        isSaved={Boolean(selectedOutfitSummary && savedSlugSet.has(selectedOutfitSummary.slug))}
+        canAdminEdit={canAdminEdit}
+        characterColor={characterColor}
+        slotLabel={slotLabel}
+        onClose={() => setSelectedSlug(null)}
+        onToggleVote={(slug) => void handleToggleVote(slug)}
+        onToggleSave={(slug) => void handleToggleSave(slug)}
+        onAdminEdit={(targetOutfit) =>
+          setAdminEditTarget({ kind: "outfit", data: targetOutfit })
+        }
+      />
 
       {token && (
         <OutfitBuilderModal
@@ -672,11 +794,12 @@ export function OutfitsClient({
           onClose={() => setBuilderOpen(false)}
           onCreated={(created) => {
             if (created.status === "approved") {
-              setExpandedSlug(created.slug);
+              setSelectedSlug(created.slug);
             }
             void Promise.all([
               queryClient.invalidateQueries({ queryKey: ["outfits-catalog"] }),
               queryClient.invalidateQueries({ queryKey: ["fashion-items-approved"] }),
+              queryClient.invalidateQueries({ queryKey: ["my-outfits", token] }),
             ]);
           }}
           onNotify={(kind, text) => setFeedback({ kind, text })}
@@ -691,6 +814,7 @@ export function OutfitsClient({
           await Promise.all([
             queryClient.invalidateQueries({ queryKey: ["outfits-catalog"] }),
             queryClient.invalidateQueries({ queryKey: ["fashion-items-approved"] }),
+            queryClient.invalidateQueries({ queryKey: ["outfit-detail"] }),
           ]);
         }}
         onNotify={(kind, text) =>

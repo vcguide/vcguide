@@ -17,6 +17,7 @@ import {
   easterEggSteps,
   pins,
   userEasterEggProgress,
+  userEasterEggVotes,
   users,
 } from "../infrastructure/database/schema.js";
 
@@ -448,6 +449,109 @@ export class EasterEggRepository implements IEasterEggRepository {
       .from(userEasterEggProgress)
       .where(eq(userEasterEggProgress.userId, userId))
       .orderBy(asc(userEasterEggProgress.completedAt));
+  }
+
+  public async listUserLikedGuides(
+    userId: number
+  ): Promise<EasterEggGuideSummaryRecord[]> {
+    const rows = await this.database
+      .getDb()
+      .select({
+        guide: easterEggGuides,
+        pinSlug: pins.slug,
+        pinTitlePt: pins.titlePt,
+        authorUsername: users.username,
+      })
+      .from(userEasterEggVotes)
+      .innerJoin(
+        easterEggGuides,
+        eq(easterEggGuides.id, userEasterEggVotes.guideId)
+      )
+      .innerJoin(pins, eq(pins.id, easterEggGuides.pinId))
+      .leftJoin(users, eq(users.id, easterEggGuides.authorUserId))
+      .where(
+        and(
+          eq(userEasterEggVotes.userId, userId),
+          eq(easterEggGuides.status, "approved")
+        )
+      )
+      .orderBy(desc(userEasterEggVotes.createdAt))
+      .limit(100);
+    return this.hydrateSummaryRows(rows);
+  }
+
+  public async toggleGuideVote(
+    slug: string,
+    userId: number
+  ): Promise<{
+    guideId: number;
+    slug: string;
+    voted: boolean;
+    votesCount: number;
+  } | null> {
+    return this.database.withTransaction(async (tx) => {
+      const [guide] = await tx
+        .select({
+          id: easterEggGuides.id,
+          slug: easterEggGuides.slug,
+        })
+        .from(easterEggGuides)
+        .where(
+          and(
+            eq(easterEggGuides.slug, slug),
+            eq(easterEggGuides.status, "approved")
+          )
+        )
+        .limit(1);
+
+      if (!guide) return null;
+
+      const [existing] = await tx
+        .select({ id: userEasterEggVotes.id })
+        .from(userEasterEggVotes)
+        .where(
+          and(
+            eq(userEasterEggVotes.userId, userId),
+            eq(userEasterEggVotes.guideId, guide.id)
+          )
+        )
+        .limit(1);
+
+      const now = Date.now();
+      let voted: boolean;
+
+      if (existing) {
+        await tx
+          .delete(userEasterEggVotes)
+          .where(eq(userEasterEggVotes.id, existing.id));
+        voted = false;
+      } else {
+        await tx.insert(userEasterEggVotes).values({
+          userId,
+          guideId: guide.id,
+          createdAt: now,
+        });
+        voted = true;
+      }
+
+      const [countRow] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(userEasterEggVotes)
+        .where(eq(userEasterEggVotes.guideId, guide.id));
+      const nextVotesCount = countRow?.count ?? 0;
+
+      await tx
+        .update(easterEggGuides)
+        .set({ votesCount: nextVotesCount, updatedAt: now })
+        .where(eq(easterEggGuides.id, guide.id));
+
+      return {
+        guideId: guide.id,
+        slug: guide.slug,
+        voted,
+        votesCount: nextVotesCount,
+      };
+    });
   }
 
   public async markStepCompleted(

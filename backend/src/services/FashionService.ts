@@ -345,6 +345,7 @@ export class FashionService implements IFashionService {
   public async listUserOutfits(userId: number): Promise<{
     created: OutfitRecord[];
     saved: OutfitRecord[];
+    liked: OutfitRecord[];
   }> {
     return this.fashionRepo.listUserOutfits(userId);
   }

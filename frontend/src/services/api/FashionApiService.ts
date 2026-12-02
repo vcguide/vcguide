@@ -186,11 +186,17 @@ export class FashionApiService {
   public async listMyOutfits(token: string): Promise<{
     created: OutfitSummaryDto[];
     saved: OutfitSummaryDto[];
+    liked?: OutfitSummaryDto[];
+    savedSlugs?: string[];
+    likedSlugs?: string[];
   }> {
     const response = await this.httpClient.get<
       ApiEnvelopeDto<{
         created: OutfitSummaryDto[];
         saved: OutfitSummaryDto[];
+        liked?: OutfitSummaryDto[];
+        savedSlugs?: string[];
+        likedSlugs?: string[];
       }>
     >("/v1/me/outfits", { bearerToken: token });
     return response.data;

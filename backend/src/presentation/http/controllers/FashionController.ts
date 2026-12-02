@@ -460,7 +460,11 @@ export class FashionController {
         code: "MY_OUTFITS_LIST",
         messageKey: "outfit.me_listed",
         lang,
-        data: result,
+        data: {
+          ...result,
+          savedSlugs: result.saved.map((o) => o.slug),
+          likedSlugs: result.liked.map((o) => o.slug),
+        },
       })
     );
   };

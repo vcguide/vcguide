@@ -682,10 +682,11 @@ export class FashionRepository implements IFashionRepository {
   public async listUserOutfits(userId: number): Promise<{
     created: OutfitRecord[];
     saved: OutfitRecord[];
+    liked: OutfitRecord[];
   }> {
     const db = this.database.getDb();
 
-    const [createdRows, savedRows] = await Promise.all([
+    const [createdRows, savedRows, likedRows] = await Promise.all([
       db
         .select({ outfit: outfits, authorUsername: users.username })
         .from(outfits)
@@ -701,14 +702,28 @@ export class FashionRepository implements IFashionRepository {
         .where(eq(userSavedOutfits.userId, userId))
         .orderBy(desc(userSavedOutfits.createdAt))
         .limit(100),
+      db
+        .select({ outfit: outfits, authorUsername: users.username })
+        .from(userOutfitVotes)
+        .innerJoin(outfits, eq(outfits.id, userOutfitVotes.outfitId))
+        .leftJoin(users, eq(users.id, outfits.authorUserId))
+        .where(
+          and(
+            eq(userOutfitVotes.userId, userId),
+            eq(outfits.status, "approved")
+          )
+        )
+        .orderBy(desc(userOutfitVotes.createdAt))
+        .limit(100),
     ]);
 
-    const [created, saved] = await Promise.all([
+    const [created, saved, liked] = await Promise.all([
       this.hydrateOutfitSummaries(createdRows),
       this.hydrateOutfitSummaries(savedRows),
+      this.hydrateOutfitSummaries(likedRows),
     ]);
 
-    return { created, saved };
+    return { created, saved, liked };
   }
 
   public async listStoreItemsByStatus(

@@ -134,6 +134,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     expect(meRes.statusCode).toBe(200);
     expect(meRes.json().data.user.username).toBe("VicePlayer");
     expect(meRes.json().data.user.lastLogin).toBeTypeOf("number");
+    expect(Array.isArray(meRes.json().data.user.role.permissions)).toBe(true);
 
     /* 5. Member accessing /v1/admin/roles gets 403 Forbidden RFC 9457 */
     const adminForbidden = await app.inject({
@@ -180,7 +181,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
 
     const pinsRes = await app.inject({ method: "GET", url: "/v1/public/pins" });
     expect(pinsRes.statusCode).toBe(200);
-    expect(pinsRes.json().data.totalCount).toBe(2836);
+    expect(pinsRes.json().data.totalCount).toBe(2837);
 
     const detailRes = await app.inject({
       method: "GET",

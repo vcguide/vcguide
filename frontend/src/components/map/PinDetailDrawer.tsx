@@ -91,16 +91,16 @@ export function PinDetailDrawer({
   const token = useAuthStore((s) => s.token);
   const authUser = useAuthStore((s) => s.user);
   const storedRole = useAuthStore((s) => s.role);
-  const effectivePermissions = storedRole?.permissions ?? authUser?.role?.permissions ?? [];
+  const effectiveRole = storedRole ?? authUser?.role ?? null;
+  const effectivePermissions = effectiveRole?.permissions ?? [];
   const canModerate = Boolean(
     token &&
-      (effectivePermissions.includes("*") ||
-        effectivePermissions.includes("moderation:review") ||
-        effectivePermissions.includes("tips:manage") ||
+      (canAdminEditClient(effectivePermissions, "tips:manage", effectiveRole) ||
         effectivePermissions.includes("videos:manage"))
   );
   const canAdminEditPin =
-    Boolean(token) && canAdminEditClient(effectivePermissions, "pins:manage");
+    Boolean(token) &&
+    canAdminEditClient(effectivePermissions, "pins:manage", effectiveRole);
 
   const customPinPhotos = useMapStore((s) => s.customPinPhotos);
 

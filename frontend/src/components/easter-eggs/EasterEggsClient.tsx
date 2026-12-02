@@ -8,6 +8,7 @@ import {
   CloudRain,
   Eye,
   EyeOff,
+  Heart,
   MapPin,
   NotebookPen,
   Pencil,
@@ -65,14 +66,20 @@ export function EasterEggsClient({
   const token = useAuthStore((s) => s.token);
   const role = useAuthStore((s) => s.role);
   const user = useAuthStore((s) => s.user);
-  const effectivePermissions = (role ?? user?.role)?.permissions;
+  const effectiveRole = role ?? user?.role ?? null;
+  const effectivePermissions = effectiveRole?.permissions;
   const isStaffAutoApprove = canAutoApproveClient(
     effectivePermissions,
-    "easter_eggs:moderate"
+    "easter_eggs:moderate",
+    effectiveRole
   );
   const canAdminEdit =
     Boolean(token) &&
-    canAdminEditClient(effectivePermissions, "easter_eggs:moderate");
+    canAdminEditClient(
+      effectivePermissions,
+      "easter_eggs:moderate",
+      effectiveRole
+    );
   const notesByKey = usePersonalNotesStore((s) => s.notesByKey);
   const noteScope = getNoteScope(user?.id);
 
@@ -147,6 +154,32 @@ export function EasterEggsClient({
     () => new Set(progressData?.completedStepIds ?? []),
     [progressData]
   );
+
+  const likedGuideSlugs = useMemo(
+    () => new Set(progressData?.likedGuideSlugs ?? []),
+    [progressData]
+  );
+
+  const handleToggleGuideVote = async (slug: string) => {
+    if (!token) {
+      router.push("/?auth=login");
+      return;
+    }
+    setFeedback(null);
+    try {
+      await easterEggApi.toggleVote(slug, token);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["easter-eggs-catalog"] }),
+        queryClient.invalidateQueries({ queryKey: ["my-easter-eggs", token] }),
+        queryClient.invalidateQueries({ queryKey: ["profile-my-easter-eggs"] }),
+      ]);
+    } catch (err) {
+      setFeedback({
+        kind: "error",
+        text: ErrorMapper.normalize(err, t).message,
+      });
+    }
+  };
 
   const guides = guidesData?.guides ?? initialGuides;
 
@@ -549,6 +582,24 @@ export function EasterEggsClient({
                         {t("ui.easter_eggs.trace_steps_route", "Traçar rota dos passos")}
                       </Link>
                     )}
+
+                    <button
+                      type="button"
+                      aria-pressed={likedGuideSlugs.has(summary.slug)}
+                      onClick={() => void handleToggleGuideVote(summary.slug)}
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2.5 py-1.5 text-xs font-bold transition ${
+                        likedGuideSlugs.has(summary.slug)
+                          ? "border-pink-400/60 bg-pink-500/20 text-pink-200"
+                          : "border-white/15 bg-white/5 text-pink-300 hover:bg-pink-500/15"
+                      }`}
+                    >
+                      <Heart
+                        className={`size-3.5 ${
+                          likedGuideSlugs.has(summary.slug) ? "fill-current" : ""
+                        }`}
+                      />
+                      {summary.votesCount ?? 0}
+                    </button>
 
                     {canAdminEdit && (
                       <button

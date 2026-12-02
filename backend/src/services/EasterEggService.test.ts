@@ -203,5 +203,11 @@ describe("EasterEggService", () => {
     expect(staffGuide.verified).toBe(true);
     const loadedStaff = await service.getGuideBySlug(staffGuide.slug);
     expect(loadedStaff.id).toBe(staffGuide.id);
+
+    const liked = await service.toggleVote(staffGuide.slug, actor.id);
+    expect(liked.voted).toBe(true);
+    expect(liked.votesCount).toBe(1);
+    const likedList = await service.listUserLikedGuides(actor.id);
+    expect(likedList.some((g) => g.slug === staffGuide.slug)).toBe(true);
   });
 });

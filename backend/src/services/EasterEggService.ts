@@ -255,6 +255,29 @@ export class EasterEggService implements IEasterEggService {
     return this.easterEggRepo.listUserProgress(userId);
   }
 
+  public async listUserLikedGuides(
+    userId: number
+  ): Promise<EasterEggGuideSummaryRecord[]> {
+    return this.easterEggRepo.listUserLikedGuides(userId);
+  }
+
+  public async toggleVote(
+    slug: string,
+    actorId: number
+  ): Promise<{
+    guideId: number;
+    slug: string;
+    voted: boolean;
+    votesCount: number;
+  }> {
+    const result = await this.easterEggRepo.toggleGuideVote(slug, actorId);
+    if (!result) {
+      throw new NotFoundError("easter_egg.error.not_found");
+    }
+    await this.cache.deleteByPrefix(CacheKeys.prefixes.easterEggs);
+    return result;
+  }
+
   public async markStepCompleted(
     userId: number,
     guideId: number,

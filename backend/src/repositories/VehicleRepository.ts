@@ -14,6 +14,7 @@ import {
   pins,
   regions,
   userGarageVehicles,
+  userVehicleVotes,
   users,
   vehicleLocations,
   vehicles,
@@ -320,6 +321,109 @@ export class VehicleRepository implements IVehicleRepository {
       .where(eq(userGarageVehicles.userId, userId))
       .orderBy(desc(userGarageVehicles.ownedAt));
     return rows;
+  }
+
+  public async listUserGarageVehicles(userId: number): Promise<VehicleRecord[]> {
+    const rows = await this.database
+      .getDb()
+      .select({ vehicle: vehicles })
+      .from(userGarageVehicles)
+      .innerJoin(vehicles, eq(vehicles.id, userGarageVehicles.vehicleId))
+      .where(
+        and(
+          eq(userGarageVehicles.userId, userId),
+          eq(vehicles.status, "approved")
+        )
+      )
+      .orderBy(desc(userGarageVehicles.ownedAt))
+      .limit(100);
+    return this.hydrateVehicles(rows.map((r) => r.vehicle));
+  }
+
+  public async listUserLikedVehicles(userId: number): Promise<VehicleRecord[]> {
+    const rows = await this.database
+      .getDb()
+      .select({ vehicle: vehicles })
+      .from(userVehicleVotes)
+      .innerJoin(vehicles, eq(vehicles.id, userVehicleVotes.vehicleId))
+      .where(
+        and(
+          eq(userVehicleVotes.userId, userId),
+          eq(vehicles.status, "approved")
+        )
+      )
+      .orderBy(desc(userVehicleVotes.createdAt))
+      .limit(100);
+    return this.hydrateVehicles(rows.map((r) => r.vehicle));
+  }
+
+  public async toggleVehicleVote(
+    slug: string,
+    userId: number
+  ): Promise<{
+    vehicleId: number;
+    slug: string;
+    voted: boolean;
+    votesCount: number;
+  } | null> {
+    return this.database.withTransaction(async (tx) => {
+      const [vehicle] = await tx
+        .select({
+          id: vehicles.id,
+          slug: vehicles.slug,
+        })
+        .from(vehicles)
+        .where(and(eq(vehicles.slug, slug), eq(vehicles.status, "approved")))
+        .limit(1);
+
+      if (!vehicle) return null;
+
+      const [existing] = await tx
+        .select({ id: userVehicleVotes.id })
+        .from(userVehicleVotes)
+        .where(
+          and(
+            eq(userVehicleVotes.userId, userId),
+            eq(userVehicleVotes.vehicleId, vehicle.id)
+          )
+        )
+        .limit(1);
+
+      const now = Date.now();
+      let voted: boolean;
+
+      if (existing) {
+        await tx
+          .delete(userVehicleVotes)
+          .where(eq(userVehicleVotes.id, existing.id));
+        voted = false;
+      } else {
+        await tx.insert(userVehicleVotes).values({
+          userId,
+          vehicleId: vehicle.id,
+          createdAt: now,
+        });
+        voted = true;
+      }
+
+      const [countRow] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(userVehicleVotes)
+        .where(eq(userVehicleVotes.vehicleId, vehicle.id));
+      const nextVotesCount = countRow?.count ?? 0;
+
+      await tx
+        .update(vehicles)
+        .set({ votesCount: nextVotesCount, updatedAt: now })
+        .where(eq(vehicles.id, vehicle.id));
+
+      return {
+        vehicleId: vehicle.id,
+        slug: vehicle.slug,
+        voted,
+        votesCount: nextVotesCount,
+      };
+    });
   }
 
   public async addToGarage(

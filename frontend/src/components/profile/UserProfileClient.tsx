@@ -2,15 +2,18 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Bookmark,
   Camera,
   Car,
   Check,
   Clock,
   Download,
+  Heart,
   KeyRound,
   Mail,
   MapPin,
   NotebookPen,
+  Route,
   Send,
   ShieldCheck,
   Shirt,
@@ -102,6 +105,10 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
   const clearSession = useAuthStore((s) => s.clearSession);
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("sheet");
+  const [collectionFilter, setCollectionFilter] = useState<
+    "all" | "outfits" | "vehicles" | "easter_eggs"
+  >("all");
+  const [onlyLikedCollection, setOnlyLikedCollection] = useState(false);
   const [noteFilter, setNoteFilter] = useState<PersonalNoteTargetType | "all">(
     "all"
   );
@@ -453,7 +460,7 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                 {(
                   [
                     { id: "sheet", label: "Ficha do Jogador" },
-                    { id: "collection", label: "Minha Coleção" },
+                    { id: "collection", label: "Curtidos & Coleção" },
                     { id: "notes", label: "Minhas Anotações" },
                     { id: "submissions", label: "Meus Envios" },
                     { id: "settings", label: "Editar Conta" },
@@ -488,101 +495,519 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
             )}
 
             {activeTab === "collection" && isOwnProfile ? (
+              (() => {
+                type OutfitMerged = {
+                  slug: string;
+                  titlePt: string;
+                  characterCode: string;
+                  styleTag: string;
+                  totalPriceUsd: number;
+                  coverUrl: string | null;
+                  storePinSlugs: string[];
+                  votesCount: number;
+                  isCreated: boolean;
+                  isSaved: boolean;
+                  isLiked: boolean;
+                };
+                const outfitMap = new Map<string, OutfitMerged>();
+                const addOutfitFlag = (
+                  list: NonNullable<typeof myOutfitsData>["created"],
+                  flag: "isCreated" | "isSaved" | "isLiked"
+                ) => {
+                  for (const o of list) {
+                    const existing = outfitMap.get(o.slug);
+                    const cover = o.imageUrls?.[0] ?? o.coverImageUrl ?? null;
+                    if (existing) {
+                      existing[flag] = true;
+                      if (!existing.coverUrl && cover) existing.coverUrl = cover;
+                    } else {
+                      outfitMap.set(o.slug, {
+                        slug: o.slug,
+                        titlePt: o.titlePt,
+                        characterCode: o.characterCode,
+                        styleTag: o.styleTag,
+                        totalPriceUsd: o.totalPriceUsd,
+                        coverUrl: cover,
+                        storePinSlugs: o.storePinSlugs ?? [],
+                        votesCount: o.votesCount ?? 0,
+                        isCreated: flag === "isCreated",
+                        isSaved: flag === "isSaved",
+                        isLiked: flag === "isLiked",
+                      });
+                    }
+                  }
+                };
+                addOutfitFlag(myOutfitsData?.liked ?? [], "isLiked");
+                addOutfitFlag(myOutfitsData?.saved ?? [], "isSaved");
+                addOutfitFlag(myOutfitsData?.created ?? [], "isCreated");
+
+                const outfitCards = Array.from(outfitMap.values()).filter((o) =>
+                  onlyLikedCollection ? o.isLiked : true
+                );
+
+                type VehicleMerged = {
+                  id: number;
+                  slug: string;
+                  title: string;
+                  vehicleClass: string;
+                  priceUsd: number | null;
+                  coverUrl: string | null;
+                  primaryPinSlug: string | null;
+                  votesCount: number;
+                  inGarage: boolean;
+                  isLiked: boolean;
+                };
+                const vehicleMap = new Map<number, VehicleMerged>();
+                for (const v of myGarageData?.likedVehicles ?? []) {
+                  vehicleMap.set(v.id, {
+                    id: v.id,
+                    slug: v.slug,
+                    title: `${v.manufacturer} ${v.modelName}`,
+                    vehicleClass: v.vehicleClass,
+                    priceUsd: v.priceUsd ?? null,
+                    coverUrl: v.imageUrls?.[0] ?? v.imageUrl ?? null,
+                    primaryPinSlug: v.locations?.[0]?.pinSlug ?? v.recommendedModShopPinSlug ?? null,
+                    votesCount: v.votesCount ?? 0,
+                    inGarage: false,
+                    isLiked: true,
+                  });
+                }
+                for (const v of myGarageData?.garageVehicles ?? []) {
+                  const existing = vehicleMap.get(v.id);
+                  if (existing) {
+                    existing.inGarage = true;
+                  } else {
+                    vehicleMap.set(v.id, {
+                      id: v.id,
+                      slug: v.slug,
+                      title: `${v.manufacturer} ${v.modelName}`,
+                      vehicleClass: v.vehicleClass,
+                      priceUsd: v.priceUsd ?? null,
+                      coverUrl: v.imageUrls?.[0] ?? v.imageUrl ?? null,
+                      primaryPinSlug: v.locations?.[0]?.pinSlug ?? v.recommendedModShopPinSlug ?? null,
+                      votesCount: v.votesCount ?? 0,
+                      inGarage: true,
+                      isLiked: false,
+                    });
+                  }
+                }
+                const vehicleCards = Array.from(vehicleMap.values()).filter((v) =>
+                  onlyLikedCollection ? v.isLiked : true
+                );
+
+                const likedGuides = myEasterEggData?.likedGuides ?? [];
+                const showOutfits =
+                  collectionFilter === "all" || collectionFilter === "outfits";
+                const showVehicles =
+                  collectionFilter === "all" || collectionFilter === "vehicles";
+                const showEasterEggs =
+                  collectionFilter === "all" || collectionFilter === "easter_eggs";
+
+                return (
               <section className="flex flex-col gap-5 rounded-lg border border-white/15 bg-[#141026]/70 p-6 backdrop-blur-xl">
-                <div className="border-b border-white/20 pb-2.5">
-                  <h2 className="font-gta text-lg font-extrabold tracking-wider text-white uppercase">
-                    Minha Coleção em Leonida
-                  </h2>
-                  <p className="mt-1 text-xs text-white/65">
-                    Outfits salvos e criados, veículos na sua garagem e progresso em Easter Eggs.
-                  </p>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/20 pb-3">
+                  <div>
+                    <h2 className="font-gta flex items-center gap-2 text-lg font-extrabold tracking-wider text-white uppercase">
+                      <Heart className="size-4 fill-pink-400 text-pink-400" />
+                      Curtidos &amp; Coleção em Leonida
+                    </h2>
+                    <p className="mt-1 text-xs text-white/65">
+                      Tudo o que você curtiu com Gostei, salvou nos favoritos ou adicionou à sua garagem e progresso.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-pressed={onlyLikedCollection}
+                    onClick={() => setOnlyLikedCollection((p) => !p)}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                      onlyLikedCollection
+                        ? "border-pink-400/60 bg-pink-500/25 text-pink-100"
+                        : "border-white/15 bg-white/5 text-white/75 hover:text-white"
+                    }`}
+                  >
+                    <Heart className={`size-3.5 ${onlyLikedCollection ? "fill-current text-pink-400" : ""}`} />
+                    {onlyLikedCollection ? "Mostrando apenas Gostei" : "Filtrar apenas Gostei"}
+                  </button>
                 </div>
 
-                <div className="grid gap-4 md:grid-cols-3">
-                  <Link
-                    href="/outfits"
-                    className="rounded-lg border border-pink-400/25 bg-pink-500/10 p-4 transition hover:border-pink-400/50"
+                {/* KPI Summary Row */}
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <button
+                    type="button"
+                    onClick={() => setCollectionFilter("outfits")}
+                    className={`cursor-pointer rounded-lg border p-3.5 text-left transition ${
+                      collectionFilter === "outfits"
+                        ? "border-pink-400 bg-pink-500/20"
+                        : "border-pink-400/25 bg-pink-500/10 hover:border-pink-400/50"
+                    }`}
                   >
                     <div className="flex items-center gap-2 text-xs font-bold text-pink-300 uppercase">
                       <Shirt className="size-4" />
                       Outfits
                     </div>
-                    <div className="mt-2 font-mono text-2xl font-extrabold text-white">
-                      {(myOutfitsData?.created.length ?? 0) +
-                        (myOutfitsData?.saved.length ?? 0)}
+                    <div className="mt-1.5 font-mono text-2xl font-extrabold text-white">
+                      {outfitCards.length}
                     </div>
-                    <div className="mt-1 text-[11px] text-white/65">
-                      {myOutfitsData?.created.length ?? 0} criado(s) •{" "}
-                      {myOutfitsData?.saved.length ?? 0} salvo(s)
+                    <div className="mt-0.5 text-[11px] text-white/65">
+                      {myOutfitsData?.liked?.length ?? 0} curtido(s) •{" "}
+                      {myOutfitsData?.saved.length ?? 0} salvo(s) •{" "}
+                      {myOutfitsData?.created.length ?? 0} criado(s)
                     </div>
-                  </Link>
+                  </button>
 
-                  <Link
-                    href="/veiculos"
-                    className="rounded-lg border border-amber-400/25 bg-amber-500/10 p-4 transition hover:border-amber-400/50"
+                  <button
+                    type="button"
+                    onClick={() => setCollectionFilter("vehicles")}
+                    className={`cursor-pointer rounded-lg border p-3.5 text-left transition ${
+                      collectionFilter === "vehicles"
+                        ? "border-amber-400 bg-amber-500/20"
+                        : "border-amber-400/25 bg-amber-500/10 hover:border-amber-400/50"
+                    }`}
                   >
                     <div className="flex items-center gap-2 text-xs font-bold text-amber-300 uppercase">
                       <Car className="size-4" />
-                      Garagem
+                      Veículos &amp; Garagem
                     </div>
-                    <div className="mt-2 font-mono text-2xl font-extrabold text-white">
-                      {myGarageData?.totalCount ?? 0}
+                    <div className="mt-1.5 font-mono text-2xl font-extrabold text-white">
+                      {vehicleCards.length}
                     </div>
-                    <div className="mt-1 text-[11px] text-white/65">
-                      Veículo(s) marcados na garagem
+                    <div className="mt-0.5 text-[11px] text-white/65">
+                      {myGarageData?.likedVehicles?.length ?? 0} curtido(s) •{" "}
+                      {myGarageData?.totalCount ?? 0} na garagem
                     </div>
-                  </Link>
+                  </button>
 
-                  <Link
-                    href="/easter-eggs"
-                    className="rounded-lg border border-purple-400/25 bg-purple-500/10 p-4 transition hover:border-purple-400/50"
+                  <button
+                    type="button"
+                    onClick={() => setCollectionFilter("easter_eggs")}
+                    className={`cursor-pointer rounded-lg border p-3.5 text-left transition ${
+                      collectionFilter === "easter_eggs"
+                        ? "border-purple-400 bg-purple-500/20"
+                        : "border-purple-400/25 bg-purple-500/10 hover:border-purple-400/50"
+                    }`}
                   >
                     <div className="flex items-center gap-2 text-xs font-bold text-purple-300 uppercase">
                       <Sparkles className="size-4" />
                       Easter Eggs
                     </div>
-                    <div className="mt-2 font-mono text-2xl font-extrabold text-white">
-                      {myEasterEggData?.totalCount ?? 0}
+                    <div className="mt-1.5 font-mono text-2xl font-extrabold text-white">
+                      {likedGuides.length}
                     </div>
-                    <div className="mt-1 text-[11px] text-white/65">
-                      Passo(s) de guias concluído(s)
+                    <div className="mt-0.5 text-[11px] text-white/65">
+                      {likedGuides.length} curtido(s) •{" "}
+                      {myEasterEggData?.totalCount ?? 0} passo(s) concluído(s)
                     </div>
-                  </Link>
+                  </button>
                 </div>
 
-                {((myOutfitsData?.saved.length ?? 0) > 0 ||
-                  (myOutfitsData?.created.length ?? 0) > 0) && (
-                  <div className="rounded-lg border border-white/10 bg-black/25 p-4">
-                    <h3 className="font-gta mb-3 text-sm font-bold tracking-wider text-pink-200 uppercase">
-                      Seus Outfits Salvos &amp; Criados
-                    </h3>
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {[
-                        ...(myOutfitsData?.created ?? []),
-                        ...(myOutfitsData?.saved ?? []),
-                      ]
-                        .filter(
-                          (item, idx, arr) =>
-                            arr.findIndex((x) => x.slug === item.slug) === idx
-                        )
-                        .map((outfit) => (
-                          <Link
-                            key={outfit.slug}
-                            href="/outfits"
-                            className="flex items-center justify-between rounded border border-white/10 bg-white/[0.03] px-3 py-2 text-xs hover:border-pink-400/40"
-                          >
-                            <span className="truncate font-semibold text-white">
-                              {outfit.titlePt}
-                            </span>
-                            <span className="font-mono text-emerald-300">
-                              ${outfit.totalPriceUsd.toLocaleString("en-US")}
-                            </span>
-                          </Link>
-                        ))}
+                {/* Category Filter Pills */}
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { id: "all", label: "Tudo" },
+                      { id: "outfits", label: `Outfits (${outfitCards.length})` },
+                      { id: "vehicles", label: `Veículos (${vehicleCards.length})` },
+                      { id: "easter_eggs", label: `Easter Eggs (${likedGuides.length})` },
+                    ] as const
+                  ).map((pill) => (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={() => setCollectionFilter(pill.id)}
+                      className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold uppercase transition ${
+                        collectionFilter === pill.id
+                          ? "bg-white text-[#141026]"
+                          : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
+                      }`}
+                    >
+                      {pill.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Outfits Section */}
+                {showOutfits && (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-gta flex items-center gap-1.5 text-sm font-extrabold tracking-wider text-pink-200 uppercase">
+                        <Shirt className="size-4 text-pink-400" />
+                        Outfits ({outfitCards.length})
+                      </h3>
+                      <Link
+                        href="/outfits"
+                        className="text-[11px] font-semibold text-pink-300 hover:underline"
+                      >
+                        Explorar Lookbook &rarr;
+                      </Link>
                     </div>
+
+                    {outfitCards.length === 0 ? (
+                      <div className="rounded-lg border border-dashed border-white/15 bg-black/25 p-5 text-center text-xs text-white/55">
+                        Nenhum outfit {onlyLikedCollection ? "curtido" : "salvo ou curtido"} ainda.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {outfitCards.map((outfit) => (
+                          <article
+                            key={outfit.slug}
+                            className="flex flex-col overflow-hidden rounded-xl border border-white/15 bg-black/35 transition hover:border-pink-400/45"
+                          >
+                            <div className="relative h-32 w-full overflow-hidden bg-[#0e0b1a]">
+                              {outfit.coverUrl ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={outfit.coverUrl}
+                                  alt={outfit.titlePt}
+                                  loading="lazy"
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_top_right,rgba(236,72,153,0.22),transparent_60%)]">
+                                  <Shirt className="size-7 text-pink-300/60" />
+                                </div>
+                              )}
+                              <div className="absolute top-2 left-2 flex flex-wrap gap-1">
+                                <span className="rounded bg-black/75 px-2 py-0.5 text-[10px] font-bold text-pink-200 uppercase backdrop-blur-sm">
+                                  {outfit.characterCode}
+                                </span>
+                                {outfit.isLiked && (
+                                  <span className="inline-flex items-center gap-1 rounded bg-pink-500/85 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                    <Heart className="size-2.5 fill-current" />
+                                    Gostei
+                                  </span>
+                                )}
+                                {outfit.isSaved && (
+                                  <span className="inline-flex items-center gap-1 rounded bg-amber-500/85 px-1.5 py-0.5 text-[10px] font-bold text-[#141026]">
+                                    <Bookmark className="size-2.5 fill-current" />
+                                    Salvo
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="flex flex-col gap-2 p-3">
+                              <div className="flex items-start justify-between gap-2">
+                                <span className="line-clamp-1 text-xs font-extrabold text-white uppercase">
+                                  {outfit.titlePt}
+                                </span>
+                                <span className="shrink-0 font-mono text-[11px] font-bold text-emerald-300">
+                                  ${outfit.totalPriceUsd.toLocaleString("en-US")}
+                                </span>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <Link
+                                  href={`/outfits?outfit=${encodeURIComponent(outfit.slug)}`}
+                                  className="flex-1 rounded border border-white/15 bg-white/5 px-2.5 py-1 text-center text-[11px] font-bold text-white/85 hover:bg-white/15"
+                                >
+                                  Abrir Outfit
+                                </Link>
+                                {outfit.storePinSlugs.length > 0 && (
+                                  <Link
+                                    href={`/?routeSlugs=${encodeURIComponent(
+                                      outfit.storePinSlugs.join(",")
+                                    )}&routeLabel=${encodeURIComponent(outfit.titlePt)}`}
+                                    className="inline-flex items-center gap-1 rounded border border-sky-400/35 bg-sky-500/15 px-2.5 py-1 text-[11px] font-bold text-sky-200 hover:bg-sky-500/25"
+                                  >
+                                    <Route className="size-3" />
+                                    Rota
+                                  </Link>
+                                )}
+                              </div>
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Vehicles Section */}
+                {showVehicles && (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-gta flex items-center gap-1.5 text-sm font-extrabold tracking-wider text-amber-200 uppercase">
+                        <Car className="size-4 text-amber-400" />
+                        Veículos &amp; Garagem ({vehicleCards.length})
+                      </h3>
+                      <Link
+                        href="/veiculos"
+                        className="text-[11px] font-semibold text-amber-300 hover:underline"
+                      >
+                        Abrir Catálogo &rarr;
+                      </Link>
+                    </div>
+
+                    {vehicleCards.length === 0 ? (
+                      <div className="rounded-lg border border-dashed border-white/15 bg-black/25 p-5 text-center text-xs text-white/55">
+                        Nenhum veículo {onlyLikedCollection ? "curtido" : "curtido ou na garagem"} ainda.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {vehicleCards.map((vehicle) => (
+                          <article
+                            key={vehicle.id}
+                            className="flex flex-col overflow-hidden rounded-xl border border-white/15 bg-black/35 transition hover:border-amber-400/45"
+                          >
+                            <div className="relative h-32 w-full overflow-hidden bg-[#0e0b1a]">
+                              {vehicle.coverUrl ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={vehicle.coverUrl}
+                                  alt={vehicle.title}
+                                  loading="lazy"
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_top_right,rgba(245,158,11,0.22),transparent_60%)]">
+                                  <Car className="size-7 text-amber-300/60" />
+                                </div>
+                              )}
+                              <div className="absolute top-2 left-2 flex flex-wrap gap-1">
+                                <span className="rounded bg-black/75 px-2 py-0.5 text-[10px] font-bold text-amber-200 uppercase backdrop-blur-sm">
+                                  {vehicle.vehicleClass}
+                                </span>
+                                {vehicle.isLiked && (
+                                  <span className="inline-flex items-center gap-1 rounded bg-pink-500/85 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                    <Heart className="size-2.5 fill-current" />
+                                    Gostei
+                                  </span>
+                                )}
+                                {vehicle.inGarage && (
+                                  <span className="inline-flex items-center gap-1 rounded bg-emerald-500/85 px-1.5 py-0.5 text-[10px] font-bold text-[#141026]">
+                                    <Check className="size-2.5" />
+                                    Garagem
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="flex flex-col gap-2 p-3">
+                              <div className="flex items-start justify-between gap-2">
+                                <span className="line-clamp-1 text-xs font-extrabold text-white uppercase">
+                                  {vehicle.title}
+                                </span>
+                                {vehicle.priceUsd !== null && (
+                                  <span className="shrink-0 font-mono text-[11px] font-bold text-emerald-300">
+                                    ${vehicle.priceUsd.toLocaleString("en-US")}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <Link
+                                  href="/veiculos"
+                                  className="flex-1 rounded border border-white/15 bg-white/5 px-2.5 py-1 text-center text-[11px] font-bold text-white/85 hover:bg-white/15"
+                                >
+                                  Ver Ficha
+                                </Link>
+                                {vehicle.primaryPinSlug && (
+                                  <Link
+                                    href={`/?pin=${encodeURIComponent(vehicle.primaryPinSlug)}`}
+                                    className="inline-flex items-center gap-1 rounded border border-sky-400/35 bg-sky-500/15 px-2.5 py-1 text-[11px] font-bold text-sky-200 hover:bg-sky-500/25"
+                                  >
+                                    <MapPin className="size-3" />
+                                    Mapa
+                                  </Link>
+                                )}
+                              </div>
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Easter Eggs Section */}
+                {showEasterEggs && (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-gta flex items-center gap-1.5 text-sm font-extrabold tracking-wider text-purple-200 uppercase">
+                        <Sparkles className="size-4 text-purple-400" />
+                        Easter Eggs Curtidos ({likedGuides.length})
+                      </h3>
+                      <Link
+                        href="/easter-eggs"
+                        className="text-[11px] font-semibold text-purple-300 hover:underline"
+                      >
+                        Explorar Guias &rarr;
+                      </Link>
+                    </div>
+
+                    {likedGuides.length === 0 ? (
+                      <div className="rounded-lg border border-dashed border-white/15 bg-black/25 p-5 text-center text-xs text-white/55">
+                        Você ainda não marcou nenhum Easter Egg com Gostei ❤️.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {likedGuides.map((guide) => {
+                          const cover =
+                            guide.imageUrls?.[0] ?? guide.coverImageUrl ?? null;
+                          return (
+                            <article
+                              key={guide.slug}
+                              className="flex flex-col overflow-hidden rounded-xl border border-white/15 bg-black/35 transition hover:border-purple-400/45"
+                            >
+                              <div className="relative h-32 w-full overflow-hidden bg-[#0e0b1a]">
+                                {cover ? (
+                                  /* eslint-disable-next-line @next/next/no-img-element */
+                                  <img
+                                    src={cover}
+                                    alt={guide.titlePt}
+                                    loading="lazy"
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_top_right,rgba(168,85,247,0.25),transparent_60%)]">
+                                    <Sparkles className="size-7 text-purple-300/60" />
+                                  </div>
+                                )}
+                                <div className="absolute top-2 left-2 flex flex-wrap gap-1">
+                                  <span className="rounded bg-black/75 px-2 py-0.5 text-[10px] font-bold text-purple-200 uppercase backdrop-blur-sm">
+                                    {guide.categoryCode}
+                                  </span>
+                                  <span className="inline-flex items-center gap-1 rounded bg-pink-500/85 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                    <Heart className="size-2.5 fill-current" />
+                                    Gostei
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="flex flex-col gap-2 p-3">
+                                <span className="line-clamp-1 text-xs font-extrabold text-white uppercase">
+                                  {guide.titlePt}
+                                </span>
+                                {guide.rewardDescriptionPt && (
+                                  <p className="line-clamp-2 text-[11px] text-white/60">
+                                    {guide.rewardDescriptionPt}
+                                  </p>
+                                )}
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <Link
+                                    href="/easter-eggs"
+                                    className="flex-1 rounded border border-white/15 bg-white/5 px-2.5 py-1 text-center text-[11px] font-bold text-white/85 hover:bg-white/15"
+                                  >
+                                    Abrir Guia
+                                  </Link>
+                                  <Link
+                                    href={`/?pin=${encodeURIComponent(guide.pinSlug)}`}
+                                    className="inline-flex items-center gap-1 rounded border border-sky-400/35 bg-sky-500/15 px-2.5 py-1 text-[11px] font-bold text-sky-200 hover:bg-sky-500/25"
+                                  >
+                                    <MapPin className="size-3" />
+                                    Mapa
+                                  </Link>
+                                </div>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
               </section>
+                );
+              })()
             ) : activeTab === "notes" && isOwnProfile ? (
               <section className="flex flex-col gap-4 rounded-lg border border-white/15 bg-[#141026]/70 p-6 backdrop-blur-xl">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/20 pb-3">

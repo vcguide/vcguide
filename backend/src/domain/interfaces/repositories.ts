@@ -1248,6 +1248,7 @@ export interface IFashionRepository {
   listUserOutfits(userId: number): Promise<{
     created: OutfitRecord[];
     saved: OutfitRecord[];
+    liked: OutfitRecord[];
   }>;
 }
 
@@ -1285,6 +1286,7 @@ export interface VehicleRecord {
   videoUrl: string | null;
   descriptionPt: string;
   descriptionEn: string | null;
+  votesCount: number;
   authorUserId: number | null;
   authorUsername: string | null;
   verified: boolean;
@@ -1378,6 +1380,17 @@ export interface IVehicleRepository {
     decision: "approved" | "rejected"
   ): Promise<VehicleRecord | null>;
   listUserGarage(userId: number): Promise<GarageEntryRecord[]>;
+  listUserGarageVehicles(userId: number): Promise<VehicleRecord[]>;
+  listUserLikedVehicles(userId: number): Promise<VehicleRecord[]>;
+  toggleVehicleVote(
+    slug: string,
+    userId: number
+  ): Promise<{
+    vehicleId: number;
+    slug: string;
+    voted: boolean;
+    votesCount: number;
+  } | null>;
   addToGarage(
     userId: number,
     vehicleId: number,
@@ -1424,6 +1437,7 @@ export interface EasterEggGuideSummaryRecord {
   coverImageUrl: string | null;
   imageUrls: string[];
   videoUrl: string | null;
+  votesCount: number;
   authorUserId: number | null;
   authorUsername: string | null;
   spoilerWarning: boolean;
@@ -1554,6 +1568,16 @@ export interface IEasterEggRepository {
   ): Promise<EasterEggGuideSummaryRecord | null>;
   createStep(input: CreateEasterEggStepRepoInput): Promise<EasterEggStepRecord>;
   listUserProgress(userId: number): Promise<UserEasterEggStepProgressRecord[]>;
+  listUserLikedGuides(userId: number): Promise<EasterEggGuideSummaryRecord[]>;
+  toggleGuideVote(
+    slug: string,
+    userId: number
+  ): Promise<{
+    guideId: number;
+    slug: string;
+    voted: boolean;
+    votesCount: number;
+  } | null>;
   markStepCompleted(
     userId: number,
     guideId: number,

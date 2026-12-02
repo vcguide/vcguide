@@ -97,11 +97,15 @@ export function detectCatalogVideoSource(
     }
 
     // X / Twitter
-    if (host === "x.com" || host === "twitter.com") {
+    if (host === "x.com" || host === "twitter.com" || host === "mobile.twitter.com") {
+      const statusMatch = parsed.pathname.match(/\/status\/(\d{6,25})/);
+      const statusId = statusMatch?.[1] ?? null;
       return {
         provider: "twitter",
-        label: "X / Twitter",
-        embedUrl: null,
+        label: "X (Twitter)",
+        embedUrl: statusId
+          ? `https://platform.twitter.com/embed/Tweet.html?id=${encodeURIComponent(statusId)}&theme=dark&dnt=true`
+          : null,
         thumbnailUrl: null,
         isDirectMedia: false,
       };

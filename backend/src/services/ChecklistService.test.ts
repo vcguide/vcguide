@@ -11,7 +11,7 @@ describe("PinService & ChecklistService", () => {
     const pinService = new PinService(deps.pinRepo, deps.registry, deps.cache);
 
     const collection = await pinService.getPublishedPinsGeoJson();
-    expect(collection.totalCount).toBe(2836);
+    expect(collection.totalCount).toBe(2837);
     expect(collection.features[0]?.id).toBe(1);
     expect(collection.features[0]?.geometry.type).toBe("Point");
     expect(deps.redisMap.has("gta6maps:pins:published:v5")).toBe(true);
@@ -89,13 +89,13 @@ describe("PinService & ChecklistService", () => {
       pinService.getPublishedPinsGeoJson(),
     ]);
     expect(listPublishedCalls).toBe(1);
-    expect(a.totalCount).toBe(2836);
+    expect(a.totalCount).toBe(2837);
     expect(b.contentHash).toBe(a.contentHash);
     expect(c.contentHash).toBe(a.contentHash);
 
     const summary = await pinService.getCatalogSummary();
     expect(categoryCountCalls).toBe(0);
-    expect(summary.totalPins).toBe(2836);
+    expect(summary.totalPins).toBe(2837);
   });
 
   it("skips pin validation in cloud_only mode, merges delta only, and invalidates via DEL", async () => {

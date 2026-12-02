@@ -6,6 +6,7 @@ import {
   Car,
   Check,
   Gauge,
+  Heart,
   KeyRound,
   MapPin,
   NotebookPen,
@@ -60,14 +61,16 @@ export function VehiclesClient({
   const token = useAuthStore((s) => s.token);
   const role = useAuthStore((s) => s.role);
   const user = useAuthStore((s) => s.user);
-  const effectivePermissions = (role ?? user?.role)?.permissions;
+  const effectiveRole = role ?? user?.role ?? null;
+  const effectivePermissions = effectiveRole?.permissions;
   const isStaffAutoApprove = canAutoApproveClient(
     effectivePermissions,
-    "vehicles:moderate"
+    "vehicles:moderate",
+    effectiveRole
   );
   const canAdminEdit =
     Boolean(token) &&
-    canAdminEditClient(effectivePermissions, "vehicles:moderate");
+    canAdminEditClient(effectivePermissions, "vehicles:moderate", effectiveRole);
   const notesByKey = usePersonalNotesStore((s) => s.notesByKey);
   const noteScope = getNoteScope(user?.id);
 
@@ -131,6 +134,32 @@ export function VehiclesClient({
     () => new Set(garage?.vehicleIds ?? []),
     [garage]
   );
+
+  const likedVehicleSet = useMemo(
+    () => new Set(garage?.likedVehicleIds ?? []),
+    [garage]
+  );
+
+  const handleToggleVote = async (slug: string) => {
+    if (!token) {
+      router.push("/?auth=login");
+      return;
+    }
+    setFeedback(null);
+    try {
+      await vehicleApi.toggleVote(slug, token);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["vehicles-catalog"] }),
+        queryClient.invalidateQueries({ queryKey: ["my-garage", token] }),
+        queryClient.invalidateQueries({ queryKey: ["profile-my-garage"] }),
+      ]);
+    } catch (err) {
+      setFeedback({
+        kind: "error",
+        text: ErrorMapper.normalize(err, t).message,
+      });
+    }
+  };
 
   const vehicles = vehiclesData?.vehicles ?? initialVehicles;
 
@@ -398,7 +427,7 @@ export function VehiclesClient({
                 )}
               </div>
             ) : (
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid items-start gap-4 md:grid-cols-2">
               {filteredVehicles.map((vehicle) => {
                 const cls = classMeta(vehicle.vehicleClass);
                 const isOwned = ownedSet.has(vehicle.id);
@@ -581,6 +610,24 @@ export function VehiclesClient({
                           {isOwned
                             ? t("ui.vehicles.in_my_garage", "Na Minha Garagem")
                             : t("ui.vehicles.add_to_garage", "Adicionar à Garagem")}
+                        </button>
+
+                        <button
+                          type="button"
+                          aria-pressed={likedVehicleSet.has(vehicle.id)}
+                          onClick={() => void handleToggleVote(vehicle.slug)}
+                          className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2.5 py-1.5 text-xs font-bold transition ${
+                            likedVehicleSet.has(vehicle.id)
+                              ? "border-pink-400/60 bg-pink-500/20 text-pink-200"
+                              : "border-white/15 bg-white/5 text-pink-300 hover:bg-pink-500/15"
+                          }`}
+                        >
+                          <Heart
+                            className={`size-3.5 ${
+                              likedVehicleSet.has(vehicle.id) ? "fill-current" : ""
+                            }`}
+                          />
+                          {vehicle.votesCount ?? 0}
                         </button>
 
                         {canAdminEdit && (

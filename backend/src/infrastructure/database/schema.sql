@@ -500,6 +500,7 @@ CREATE TABLE IF NOT EXISTS vehicles (
     video_url TEXT,
     description_pt TEXT NOT NULL,
     description_en TEXT,
+    votes_count INTEGER NOT NULL DEFAULT 0,
     author_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
     verified BOOLEAN NOT NULL DEFAULT false,
     status VARCHAR(20) NOT NULL DEFAULT 'approved'
@@ -512,6 +513,7 @@ ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAUL
     CHECK (status IN ('pending', 'approved', 'rejected'));
 ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS image_urls JSONB NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS video_url TEXT;
+ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS votes_count INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX IF NOT EXISTS idx_vehicles_class ON vehicles(vehicle_class);
 CREATE INDEX IF NOT EXISTS idx_vehicles_method ON vehicles(acquisition_method);
 CREATE INDEX IF NOT EXISTS idx_vehicles_mod_shop ON vehicles(recommended_mod_shop_pin_id);
@@ -541,6 +543,15 @@ CREATE TABLE IF NOT EXISTS user_garage_vehicles (
 );
 CREATE INDEX IF NOT EXISTS idx_user_garage_vehicle_id ON user_garage_vehicles(vehicle_id);
 
+CREATE TABLE IF NOT EXISTS user_vehicle_votes (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    vehicle_id BIGINT NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    CONSTRAINT uq_user_vehicle_votes_user_vehicle UNIQUE (user_id, vehicle_id)
+);
+CREATE INDEX IF NOT EXISTS idx_user_vehicle_votes_vehicle_id ON user_vehicle_votes(vehicle_id);
+
 -- 16. EASTER_EGG_GUIDES, EASTER_EGG_STEPS & USER_EASTER_EGG_PROGRESS
 CREATE TABLE IF NOT EXISTS easter_egg_guides (
     id BIGSERIAL PRIMARY KEY,
@@ -563,6 +574,7 @@ CREATE TABLE IF NOT EXISTS easter_egg_guides (
     cover_image_url TEXT,
     image_urls JSONB NOT NULL DEFAULT '[]'::jsonb,
     video_url TEXT,
+    votes_count INTEGER NOT NULL DEFAULT 0,
     author_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
     spoiler_warning BOOLEAN NOT NULL DEFAULT false,
     verified BOOLEAN NOT NULL DEFAULT false,
@@ -575,6 +587,7 @@ ALTER TABLE easter_egg_guides ADD COLUMN IF NOT EXISTS cover_image_url TEXT;
 ALTER TABLE easter_egg_guides ADD COLUMN IF NOT EXISTS author_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL;
 ALTER TABLE easter_egg_guides ADD COLUMN IF NOT EXISTS image_urls JSONB NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE easter_egg_guides ADD COLUMN IF NOT EXISTS video_url TEXT;
+ALTER TABLE easter_egg_guides ADD COLUMN IF NOT EXISTS votes_count INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX IF NOT EXISTS idx_easter_egg_guides_pin_id ON easter_egg_guides(pin_id);
 CREATE INDEX IF NOT EXISTS idx_easter_egg_guides_cat_diff ON easter_egg_guides(category_code, difficulty);
 CREATE INDEX IF NOT EXISTS idx_easter_egg_guides_author_id ON easter_egg_guides(author_user_id);
@@ -605,6 +618,15 @@ CREATE TABLE IF NOT EXISTS user_easter_egg_progress (
     CONSTRAINT uq_user_ee_progress_user_step UNIQUE (user_id, step_id)
 );
 CREATE INDEX IF NOT EXISTS idx_user_ee_progress_user_guide ON user_easter_egg_progress(user_id, guide_id);
+
+CREATE TABLE IF NOT EXISTS user_easter_egg_votes (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    guide_id BIGINT NOT NULL REFERENCES easter_egg_guides(id) ON DELETE CASCADE,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    CONSTRAINT uq_user_ee_votes_user_guide UNIQUE (user_id, guide_id)
+);
+CREATE INDEX IF NOT EXISTS idx_user_ee_votes_guide_id ON user_easter_egg_votes(guide_id);
 
 -- 17. USER_PERSONAL_NOTES (Anotações pessoais privadas por usuário e item)
 CREATE TABLE IF NOT EXISTS user_personal_notes (

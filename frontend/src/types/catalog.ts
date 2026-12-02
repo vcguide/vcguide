@@ -102,6 +102,19 @@ export interface OutfitDetailDto extends OutfitSummaryDto {
   shoppingStops: ShoppingStoreStopDto[];
 }
 
+export interface FashionStoreLocationDto {
+  slug: string;
+  titlePt: string;
+  titleEn: string | null;
+  categorySlug: "clothing" | "footwear" | "salons" | "tattoos";
+  regionSlug: string | null;
+  regionNamePt: string | null;
+  x: number;
+  y: number;
+  descriptionPt: string | null;
+  gamePhotoUrl: string | null;
+}
+
 export interface CreateOutfitCustomItemPayload {
   storePinSlug: string;
   slotCode: FashionSlotCode;
@@ -181,6 +194,7 @@ export interface VehicleDto {
   videoUrl?: string | null;
   descriptionPt: string;
   descriptionEn: string | null;
+  votesCount?: number;
   authorUserId: number | null;
   authorUsername: string | null;
   verified: boolean;
@@ -259,6 +273,7 @@ export interface EasterEggGuideSummaryDto {
   coverImageUrl: string | null;
   imageUrls?: string[];
   videoUrl?: string | null;
+  votesCount?: number;
   authorUserId: number | null;
   authorUsername: string | null;
   spoilerWarning: boolean;

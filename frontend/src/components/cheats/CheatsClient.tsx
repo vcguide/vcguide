@@ -317,7 +317,7 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
             )}
           </div>
         ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid items-start gap-4 md:grid-cols-2">
           {filtered.map((cheat) => {
             const rawCode =
               (platform === "ps5" ? cheat.codePs5 : cheat.codeXbox) ?? "";

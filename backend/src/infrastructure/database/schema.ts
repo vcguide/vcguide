@@ -843,6 +843,7 @@ export const vehicles = pgTable(
     videoUrl: text("video_url"),
     descriptionPt: text("description_pt").notNull(),
     descriptionEn: text("description_en"),
+    votesCount: integer("votes_count").notNull().default(0),
     authorUserId: bigint("author_user_id", { mode: "number" }).references(
       () => users.id,
       { onDelete: "set null" }
@@ -943,6 +944,26 @@ export const userGarageVehicles = pgTable(
   ]
 );
 
+export const userVehicleVotes = pgTable(
+  "user_vehicle_votes",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    vehicleId: bigint("vehicle_id", { mode: "number" })
+      .notNull()
+      .references(() => vehicles.id, { onDelete: "cascade" }),
+    createdAt: bigint("created_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    unique("uq_user_vehicle_votes_user_vehicle").on(table.userId, table.vehicleId),
+    index("idx_user_vehicle_votes_vehicle_id").on(table.vehicleId),
+  ]
+);
+
 export const easterEggGuides = pgTable(
   "easter_egg_guides",
   {
@@ -968,6 +989,7 @@ export const easterEggGuides = pgTable(
     coverImageUrl: text("cover_image_url"),
     imageUrls: jsonb("image_urls").$type<string[]>().notNull().default([]),
     videoUrl: text("video_url"),
+    votesCount: integer("votes_count").notNull().default(0),
     authorUserId: bigint("author_user_id", { mode: "number" }).references(
       () => users.id,
       { onDelete: "set null" }
@@ -1055,6 +1077,26 @@ export const userEasterEggProgress = pgTable(
   (table) => [
     unique("uq_user_ee_progress_user_step").on(table.userId, table.stepId),
     index("idx_user_ee_progress_user_guide").on(table.userId, table.guideId),
+  ]
+);
+
+export const userEasterEggVotes = pgTable(
+  "user_easter_egg_votes",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    guideId: bigint("guide_id", { mode: "number" })
+      .notNull()
+      .references(() => easterEggGuides.id, { onDelete: "cascade" }),
+    createdAt: bigint("created_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    unique("uq_user_ee_votes_user_guide").on(table.userId, table.guideId),
+    index("idx_user_ee_votes_guide_id").on(table.guideId),
   ]
 );
 

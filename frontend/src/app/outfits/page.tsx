@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { OutfitsClient } from "@/components/fashion/OutfitsClient";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
-import type { OutfitDetailDto } from "@/types/catalog";
+import type { FashionStoreLocationDto, OutfitDetailDto } from "@/types/catalog";
 import type { ApiEnvelopeDto } from "@/types/config";
 
 export const metadata: Metadata = {
@@ -11,8 +11,32 @@ export const metadata: Metadata = {
   alternates: { canonical: "/outfits" },
 };
 
+const STORE_CATEGORY_SET = new Set([
+  "clothing",
+  "footwear",
+  "salons",
+  "tattoos",
+]);
+
 export default async function OutfitsPage() {
   const fallback = LocalConfigLoader.buildFallbackFashionCatalog();
+  const regions = LocalConfigLoader.getRegionsConfig().regions;
+  const regionNameBySlug = new Map(regions.map((r) => [r.slug, r.namePt]));
+  const storeLocations: FashionStoreLocationDto[] =
+    LocalConfigLoader.getPinsSeedConfig()
+      .pins.filter((p) => STORE_CATEGORY_SET.has(p.categorySlug))
+      .map((p) => ({
+        slug: p.slug,
+        titlePt: p.titlePt,
+        titleEn: p.titleEn ?? null,
+        categorySlug: p.categorySlug as FashionStoreLocationDto["categorySlug"],
+        regionSlug: p.regionSlug ?? null,
+        regionNamePt: p.regionSlug ? (regionNameBySlug.get(p.regionSlug) ?? null) : null,
+        x: p.x,
+        y: p.y,
+        descriptionPt: p.descriptionPt ?? null,
+        gamePhotoUrl: p.gamePhotoUrl ?? p.screenshotUrl ?? null,
+      }));
 
   const internalApi = (
     process.env.INTERNAL_API_URL ??
@@ -50,6 +74,7 @@ export default async function OutfitsPage() {
       initialMeta={fallback.meta}
       initialItems={fallback.items}
       initialOutfits={liveOutfits ?? fallback.outfits}
+      initialStoreLocations={storeLocations}
     />
   );
 }

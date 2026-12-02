@@ -299,6 +299,22 @@ return (
           </div>
         </div>
 
+        <div className="rounded-lg border border-pink-400/25 bg-pink-500/5 p-3">
+          <div className="mb-2 text-[11px] font-bold tracking-wider text-pink-200 uppercase">
+            {t(
+              "ui.fashion.photo_callout",
+              "Fotos do Visual (recomendado para aparecer em destaque no Lookbook)"
+            )}
+          </div>
+          <SocialMediaGalleryField
+            imageUrls={imageUrls}
+            onChangeImages={setImageUrls}
+            videoUrl={videoUrl}
+            onChangeVideoUrl={setVideoUrl}
+            disabled={isSubmitting}
+          />
+        </div>
+
         <div>
           <label className="mb-1 block text-[11px] font-bold tracking-wider text-white/70 uppercase">
             {t("ui.fashion.description_label", "Descrição (opcional)")}
@@ -315,14 +331,6 @@ return (
             className="w-full rounded border border-white/15 bg-black/40 p-2.5 text-xs text-white placeholder:text-white/40 focus:border-pink-400 focus:outline-none"
           />
         </div>
-
-        <SocialMediaGalleryField
-          imageUrls={imageUrls}
-          onChangeImages={setImageUrls}
-          videoUrl={videoUrl}
-          onChangeVideoUrl={setVideoUrl}
-          disabled={isSubmitting}
-        />
 
         <div>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">

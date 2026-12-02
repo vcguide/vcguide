@@ -605,6 +605,8 @@ export const EasterEggGuideSeedSchema = z.object({
   chapterRequirementEn: z.string().nullable().optional(),
   rewardDescriptionPt: z.string().nullable().optional(),
   rewardDescriptionEn: z.string().nullable().optional(),
+  coverImageUrl: z.string().nullable().optional(),
+  videoUrl: z.string().nullable().optional(),
   spoilerWarning: z.boolean().default(false),
   verified: z.boolean().default(false),
   status: ModerationStatusEnum.default("approved"),

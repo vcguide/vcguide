@@ -110,13 +110,29 @@ export function CatalogMediaCarousel({
                 className="h-full w-full bg-black object-contain"
               />
             ) : videoSource.embedUrl ? (
-              <iframe
-                src={videoSource.embedUrl}
-                title={title}
-                allow="autoplay; encrypted-media; picture-in-picture"
-                allowFullScreen
-                className="h-full w-full border-0 bg-black"
-              />
+              <div className="relative h-full w-full bg-black">
+                <iframe
+                  src={videoSource.embedUrl}
+                  title={title}
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  allowFullScreen
+                  className="h-full w-full border-0 bg-black"
+                />
+                {videoUrl && (
+                  <a
+                    href={videoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="absolute right-2 bottom-2 z-20 inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/80 px-2.5 py-1 text-[10px] font-bold text-white/90 backdrop-blur-md transition hover:bg-black"
+                  >
+                    <ExternalLink className="size-3" />
+                    {videoSource.provider === "twitter"
+                      ? t("ui.media.open_on_x", "Abrir no X")
+                      : t("ui.media.open_external_video", "Abrir vídeo")}
+                  </a>
+                )}
+              </div>
             ) : (
               <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#0e0b1a] p-4 text-center">
                 <Film className="size-7 text-fuchsia-300" />

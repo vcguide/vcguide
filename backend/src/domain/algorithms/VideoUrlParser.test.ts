@@ -52,6 +52,13 @@ describe("VideoUrlParser", () => {
     );
     expect(reels?.provider).toBe("instagram_reels");
     expect(reels?.videoId).toBe("C8xYz123AbC");
+
+    const xPost = VideoUrlParser.parse(
+      "https://x.com/n1Yousf/status/2127810282634281422/video/6",
+      providers
+    );
+    expect(xPost?.provider).toBe("x_twitter");
+    expect(xPost?.videoId).toBe("2127810282634281422");
   });
 
   it("rejects non-whitelisted hosts, userinfo, oversized IDs, and normalizes http:// to https://", () => {

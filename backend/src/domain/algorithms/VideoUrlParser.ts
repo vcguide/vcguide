@@ -135,6 +135,20 @@ export class VideoUrlParser {
           };
         }
       }
+
+      if (provider.id === "x_twitter") {
+        const xMatch = parsed.pathname.match(
+          /^\/[a-zA-Z0-9_]{1,30}\/status\/(\d{6,25})(?:\/(?:video|photo)\/\d+)?\/?(?:$|[?#])/
+        );
+        if (xMatch?.[1]) {
+          return {
+            provider: "x_twitter",
+            videoId: xMatch[1],
+            originalUrl: canonicalUrl,
+            startSeconds: 0,
+          };
+        }
+      }
     }
 
     return null;
