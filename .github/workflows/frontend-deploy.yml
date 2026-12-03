@@ -120,6 +120,27 @@ jobs:
               cp .env.example .env
             fi
 
+            upsert_env() {
+              KEY="\$1"
+              VAL="\$2"
+              if grep -qE "^\${KEY}=" .env; then
+                sed -i "s|^\${KEY}=.*|\${KEY}=\${VAL}|" .env
+              else
+                printf '%s=%s\n' "\$KEY" "\$VAL" >> .env
+              fi
+            }
+
+            upsert_env "NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION" "hEidh0aAaPqVJoakK-4rHXjBQKYraiU_yn0g6Zo-utM"
+            upsert_env "NEXT_PUBLIC_ADSENSE_CLIENT_ID" "ca-pub-4932847183713785"
+            CUR_INDEXNOW=\$(grep -E '^INDEXNOW_KEY=' .env | head -n1 | cut -d= -f2- || true)
+            if [ -z "\$CUR_INDEXNOW" ]; then
+              upsert_env "INDEXNOW_KEY" "\$(openssl rand -hex 16)"
+            fi
+
+            set -a
+            . ./.env
+            set +a
+
             mkdir -p /opt/gta6maps/gtadb-assets
             if [ ! -d /opt/gta6maps/gtadb-assets/.git ]; then
               rm -rf /opt/gta6maps/gtadb-assets
