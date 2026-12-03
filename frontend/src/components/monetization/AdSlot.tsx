@@ -52,11 +52,24 @@ const SLOT_AFFILIATE_INDEX: Record<AdSlotKey, number> = {
   mobile_nav_drawer: 0,
 };
 
+function resolveHouseNetwork(
+  affiliateId: string,
+  href: string
+): "advertise_cta" | "house" {
+  return affiliateId === "vcguide-contact-ads" || href.includes("/sobre")
+    ? "advertise_cta"
+    : "house";
+}
+
 export function AdSlot({ slotKey, className = "" }: AdSlotProps) {
   const { language } = useTranslation();
   const isEn = language.startsWith("en");
   const containerRef = useRef<HTMLDivElement | null>(null);
   const pushedAdRef = useRef(false);
+  const trackedImpressionKeyRef = useRef<string | null>(null);
+  const pointerOverAdRef = useRef(false);
+  const touchResetTimerRef = useRef<number | null>(null);
+  const lastAdsenseClickAtRef = useRef(0);
 
   const [inView, setInView] = useState(false);
   const [adsConsent, setAdsConsent] = useState(false);
@@ -132,6 +145,77 @@ export function AdSlot({ slotKey, className = "" }: AdSlotProps) {
     }
   }, [inView, canRenderAdsense]);
 
+  const adsenseSlotId = slotConfig?.adsenseSlotId?.trim() ?? "";
+  const fallbackEnabled = monetization.fallbackEnabled !== false;
+  const affiliateId = chosenAffiliate?.id ?? null;
+  const affiliateHref = chosenAffiliate?.href ?? "";
+
+  /* Ad impression tracking (once per network/slot/ad combination) */
+  useEffect(() => {
+    if (!inView) return;
+    let adNetwork: string;
+    let adId: string;
+    if (canRenderAdsense) {
+      adNetwork = "adsense";
+      adId = adsenseSlotId || slotKey;
+    } else if (fallbackEnabled && affiliateId) {
+      adNetwork = resolveHouseNetwork(affiliateId, affiliateHref);
+      adId = affiliateId;
+    } else {
+      return;
+    }
+    const key = `${adNetwork}:${slotKey}:${adId}`;
+    if (trackedImpressionKeyRef.current === key) return;
+    trackedImpressionKeyRef.current = key;
+    telemetry.track({
+      eventType: "ad_impression",
+      metadata: { adNetwork, slotKey, adId },
+    });
+  }, [
+    inView,
+    canRenderAdsense,
+    slotKey,
+    adsenseSlotId,
+    affiliateId,
+    affiliateHref,
+    fallbackEnabled,
+  ]);
+
+  /* AdSense click estimation: cross-origin iframe steals window focus on click */
+  useEffect(() => {
+    if (!canRenderAdsense || !inView || typeof window === "undefined") {
+      return undefined;
+    }
+    const onWindowBlur = () => {
+      const active = document.activeElement;
+      const focusedOwnIframe =
+        active?.tagName === "IFRAME" &&
+        Boolean(containerRef.current?.contains(active));
+      if (!pointerOverAdRef.current && !focusedOwnIframe) return;
+      const now = Date.now();
+      if (now - lastAdsenseClickAtRef.current < 3000) return;
+      lastAdsenseClickAtRef.current = now;
+      pointerOverAdRef.current = false;
+      telemetry.track({
+        eventType: "ad_click",
+        metadata: {
+          adNetwork: "adsense",
+          slotKey,
+          adId: adsenseSlotId || slotKey,
+          detectionMethod: "iframe_blur",
+        },
+      });
+    };
+    window.addEventListener("blur", onWindowBlur);
+    return () => {
+      window.removeEventListener("blur", onWindowBlur);
+      if (touchResetTimerRef.current !== null) {
+        window.clearTimeout(touchResetTimerRef.current);
+        touchResetTimerRef.current = null;
+      }
+    };
+  }, [canRenderAdsense, inView, slotKey, adsenseSlotId]);
+
   if (slotConfig && !slotConfig.enabled) {
     return null;
   }
@@ -146,6 +230,23 @@ export function AdSlot({ slotKey, className = "" }: AdSlotProps) {
     return (
       <div
         ref={containerRef}
+        data-vcg-ad-slot={slotKey}
+        onPointerEnter={() => {
+          pointerOverAdRef.current = true;
+        }}
+        onPointerLeave={() => {
+          pointerOverAdRef.current = false;
+        }}
+        onTouchStart={() => {
+          pointerOverAdRef.current = true;
+          if (touchResetTimerRef.current !== null) {
+            window.clearTimeout(touchResetTimerRef.current);
+          }
+          touchResetTimerRef.current = window.setTimeout(() => {
+            pointerOverAdRef.current = false;
+            touchResetTimerRef.current = null;
+          }, 1500);
+        }}
         className={`w-full overflow-hidden rounded-xl border border-white/10 bg-[#120d24]/80 p-2 text-center ${className}`}
         style={{ minHeight: `${minHeightPx}px` }}
       >
@@ -239,8 +340,14 @@ export function AdSlot({ slotKey, className = "" }: AdSlotProps) {
   );
 
   const handleTrackClick = () => {
-    telemetry.trackButtonClick("ad_affiliate_click", slotKey, {
-      affiliateId: chosenAffiliate.id,
+    telemetry.track({
+      eventType: "ad_click",
+      metadata: {
+        adNetwork: resolveHouseNetwork(chosenAffiliate.id, chosenAffiliate.href),
+        slotKey,
+        adId: chosenAffiliate.id,
+        targetHref: chosenAffiliate.href,
+      },
     });
   };
 

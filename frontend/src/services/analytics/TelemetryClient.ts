@@ -52,6 +52,10 @@ export interface TelemetryEventPayload {
     | "security_bot_blocked"
     | "security_rate_limited"
     | "crawler_hit"
+    | "ad_impression"
+    | "ad_click"
+    | "contact_mailto_click"
+    | "contact_form_submitted"
     | "js_error";
   categorySlug?: string | null;
   regionSlug?: string | null;

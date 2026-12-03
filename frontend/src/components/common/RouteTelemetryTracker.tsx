@@ -48,6 +48,70 @@ export function RouteTelemetryTracker() {
 
   useEffect(() => {
     telemetry.initLifecycleHooks();
+
+    /* A) Delegated mailto: contact click tracking (no PII beyond the official recipient) */
+    const onDocumentClick = (ev: MouseEvent) => {
+      const target = ev.target as Element | null;
+      const link = target?.closest?.(
+        'a[href^="mailto:"]'
+      ) as HTMLAnchorElement | null;
+      if (!link) return;
+      const recipient =
+        link
+          .getAttribute("href")
+          ?.slice(7)
+          .split("?")[0]
+          ?.trim()
+          .toLowerCase()
+          .slice(0, 120) ?? "";
+      if (!recipient) return;
+      const department = recipient.startsWith("comercial@")
+        ? "commercial"
+        : recipient.startsWith("privacidade@")
+          ? "privacy"
+          : recipient.startsWith("dmca@")
+            ? "dmca"
+            : "support";
+      telemetry.track({
+        eventType: "contact_mailto_click",
+        pagePath: window.location.pathname,
+        metadata: { recipient, department },
+      });
+    };
+
+    /* B) Google Auto Ads click estimation (iframes outside explicit AdSlot containers) */
+    let lastAutoAdClickAt = 0;
+    const AUTO_AD_IFRAME_PATTERN =
+      /^(aswift_|google_ads_iframe)|googlesyndication\.com|doubleclick\.net/i;
+    const onWindowBlur = () => {
+      const active = document.activeElement;
+      if (!(active instanceof HTMLIFrameElement)) return;
+      const matches =
+        AUTO_AD_IFRAME_PATTERN.test(active.id || "") ||
+        AUTO_AD_IFRAME_PATTERN.test(active.name || "") ||
+        AUTO_AD_IFRAME_PATTERN.test(active.src || "");
+      if (!matches || active.closest("[data-vcg-ad-slot]")) return;
+      const now = Date.now();
+      if (now - lastAutoAdClickAt < 3000) return;
+      lastAutoAdClickAt = now;
+      telemetry.track({
+        eventType: "ad_click",
+        pagePath: window.location.pathname,
+        metadata: {
+          adNetwork: "adsense_auto",
+          slotKey: "google_auto_ad",
+          adId: active.id?.slice(0, 64) || "auto_ad",
+          detectionMethod: "iframe_blur",
+        },
+      });
+    };
+
+    document.addEventListener("click", onDocumentClick);
+    window.addEventListener("blur", onWindowBlur);
+    return () => {
+      document.removeEventListener("click", onDocumentClick);
+      window.removeEventListener("blur", onWindowBlur);
+    };
   }, []);
 
   useEffect(() => {

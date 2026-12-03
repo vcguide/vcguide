@@ -1,8 +1,14 @@
+import { randomUUID } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import {
+  ServiceUnavailableError,
+  ValidationError,
+} from "../../../domain/errors/AppError.js";
 import type {
   IContactService,
   IMessageResponseBuilder,
+  ITelemetryService,
   ITranslationService,
 } from "../../../domain/interfaces/index.js";
 import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
@@ -18,19 +24,65 @@ export const ContactBodySchema = z.object({
   honeypot: z.string().max(120).optional(),
 });
 
+type ContactOutcome = "delivered" | "unavailable" | "spam_blocked";
+
 export class ContactController {
   private readonly contactService: IContactService;
   private readonly translator: ITranslationService;
   private readonly messages: IMessageResponseBuilder;
+  private readonly telemetryService?: ITelemetryService;
 
   constructor(
     contactService: IContactService,
     translator: ITranslationService,
-    messages?: IMessageResponseBuilder
+    messages?: IMessageResponseBuilder,
+    telemetryService?: ITelemetryService
   ) {
     this.contactService = contactService;
     this.translator = translator;
     this.messages = messages ?? new MessageResponseBuilder(translator);
+    this.telemetryService = telemetryService;
+  }
+
+  /**
+   * Records an anonymous, LGPD-safe contact funnel event (no name, e-mail,
+   * subject, message body or IP is ever persisted in analytics_events).
+   */
+  private recordContactTelemetry(
+    request: FastifyRequest,
+    department: string,
+    outcome: ContactOutcome,
+    recipient?: string
+  ): void {
+    if (!this.telemetryService) return;
+
+    const cfCountryRaw = request.headers["cf-ipcountry"] as string | undefined;
+    const trimmed = cfCountryRaw?.trim().toUpperCase() ?? "";
+    const cfCountry =
+      /^[A-Z]{2}$/.test(trimmed) && !["XX", "T1"].includes(trimmed)
+        ? trimmed
+        : null;
+
+    void this.telemetryService
+      .ingestEvents({
+        sessionKey: `contact-${randomUUID().slice(0, 16)}`,
+        userId: request.authUser?.id ?? null,
+        countryCode: cfCountry,
+        userAgent: request.headers["user-agent"],
+        events: [
+          {
+            eventType: "contact_form_submitted",
+            pagePath: "/sobre",
+            metadata: {
+              department,
+              outcome,
+              ...(recipient ? { recipient } : {}),
+              source: "api",
+            },
+          },
+        ],
+      })
+      .catch(() => undefined);
   }
 
   public submit = async (request: FastifyRequest, reply: FastifyReply) => {
@@ -42,10 +94,27 @@ export class ContactController {
       lang
     );
 
-    const result = await this.contactService.submitContactMessage({
-      ...body,
-      ip: request.ip,
-    });
+    let result: Awaited<ReturnType<IContactService["submitContactMessage"]>>;
+    try {
+      result = await this.contactService.submitContactMessage({
+        ...body,
+        ip: request.ip,
+      });
+    } catch (err) {
+      if (err instanceof ServiceUnavailableError) {
+        this.recordContactTelemetry(request, body.department, "unavailable");
+      } else if (err instanceof ValidationError) {
+        this.recordContactTelemetry(request, body.department, "spam_blocked");
+      }
+      throw err;
+    }
+
+    this.recordContactTelemetry(
+      request,
+      result.department,
+      "delivered",
+      result.recipient
+    );
 
     return reply.code(202).send(
       this.messages.build({

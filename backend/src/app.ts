@@ -691,7 +691,8 @@ export class FastifyAppBuilder {
     const contactController = new ContactController(
       contactService,
       translator,
-      messageBuilder
+      messageBuilder,
+      telemetryService
     );
 
     app.addHook("onClose", async () => {

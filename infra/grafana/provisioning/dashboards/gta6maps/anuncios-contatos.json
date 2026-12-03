@@ -1,0 +1,379 @@
+{
+  "uid": "vcguide-anuncios-contatos",
+  "title": "9. Anúncios, Contatos & Páginas Institucionais",
+  "description": "Cliques em anúncios do Google AdSense (blocos + Auto Ads), nossos banners e \"Anuncie Aqui\", impressões e CTR por espaço, funil de anunciantes, contatos (formulário + e-mail) por departamento e acessos às páginas de Créditos, Sobre e Legais. Dados anônimos condicionados ao consentimento LGPD.",
+  "tags": [
+    "vcguide",
+    "gta6maps",
+    "ads",
+    "adsense",
+    "contato",
+    "institucional"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Cliques — Google AdSense",
+      "description": "Cliques estimados em anúncios do Google (blocos + Auto Ads). Como os anúncios são iframes cross-origin, o clique é detectado pela perda de foco da janela (window blur) sobre o anúncio. O faturamento oficial deve ser consultado no painel do Google AdSense.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gta6maps-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Cliques Google\" FROM analytics_events WHERE event_type = 'ad_click' AND metadata->>'adNetwork' IN ('adsense', 'adsense_auto') AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000;"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Cliques — Nossos Banners",
+      "description": "Cliques em banners próprios/parceiros do VC Guide (inclui eventos legados ad_affiliate_click).",
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gta6maps-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Cliques Banners\" FROM analytics_events WHERE (event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click')) AND (CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END) = 'house' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000;"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Cliques em \"Anuncie Aqui\"",
+      "description": "Potenciais anunciantes que clicaram no banner \"Anuncie no VC Guide — Entre em Contato\".",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gta6maps-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Anuncie Aqui\" FROM analytics_events WHERE (event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click')) AND (CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END) = 'advertise_cta' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000;"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Contatos Enviados (Formulário)",
+      "description": "Envios válidos do formulário /sobre#contato (entregues + tentativas com envio automático ainda pendente). Spam bloqueado não é contado.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gta6maps-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "super-light-blue"
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Contatos\" FROM analytics_events WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' IN ('delivered', 'unavailable') AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000;"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Cliques em E-mail (mailto:)",
+      "description": "Cliques em links de e-mail oficiais (@vcguide.com.br) em qualquer página do site.",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gta6maps-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "yellow"
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Cliques mailto\" FROM analytics_events WHERE event_type = 'contact_mailto_click' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000;"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Views — Créditos & Legais",
+      "description": "Visualizações das páginas Créditos, Sobre, Privacidade, Termos, Diretrizes, Cookies e DMCA.",
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gta6maps-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "pink"
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Views\" FROM analytics_events WHERE event_type = 'page_view' AND page_path IN ('/creditos', '/sobre', '/privacidade', '/termos', '/diretrizes', '/cookies', '/dmca') AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000;"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Evolução de Cliques em Anúncios por Dia (Google vs Nossos vs Anuncie Aqui)",
+      "description": "Cliques diários por rede de anúncio.",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 16,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gta6maps-pg"
+      },
+      "targets": [
+        {
+          "format": "time_series",
+          "rawSql": "SELECT date_trunc('day', to_timestamp(created_at / 1000.0)) AS time, CASE n WHEN 'adsense' THEN 'Google AdSense (Blocos)' WHEN 'adsense_auto' THEN 'Google AdSense (Auto Ads)' WHEN 'house' THEN 'Nossos Banners' WHEN 'advertise_cta' THEN 'Anuncie Aqui (Contato)' ELSE n END AS metric, COUNT(*)::float AS value FROM (SELECT created_at, CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END AS n FROM analytics_events WHERE (event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click')) AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000) s GROUP BY 1, 2 ORDER BY 1;"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "piechart",
+      "title": "Divisão de Cliques por Rede de Anúncios",
+      "description": "Participação de cada rede no total de cliques.",
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gta6maps-pg"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT CASE n WHEN 'adsense' THEN 'Google AdSense (Blocos)' WHEN 'adsense_auto' THEN 'Google AdSense (Auto Ads)' WHEN 'house' THEN 'Nossos Banners' WHEN 'advertise_cta' THEN 'Anuncie Aqui (Contato)' ELSE n END AS \"Rede\", COUNT(*) AS \"Cliques\" FROM (SELECT CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END AS n FROM analytics_events WHERE (event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click')) AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000) s GROUP BY 1 ORDER BY 2 DESC;"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Desempenho por Espaço Publicitário (Impressões, Cliques, CTR % e Mobile vs Desktop)",
+      "description": "Impressões (slot visível na tela) e cliques por posição do anúncio. CTR = cliques / impressões.",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 14,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gta6maps-pg"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(metadata->>'slotKey', metadata->>'surface', '-') AS \"Espaço\", CASE n WHEN 'adsense' THEN 'Google AdSense (Blocos)' WHEN 'adsense_auto' THEN 'Google AdSense (Auto Ads)' WHEN 'house' THEN 'Nossos Banners' WHEN 'advertise_cta' THEN 'Anuncie Aqui (Contato)' ELSE n END AS \"Rede\", COUNT(*) FILTER (WHERE event_type = 'ad_impression') AS \"Impressões\", COUNT(*) FILTER (WHERE event_type <> 'ad_impression') AS \"Cliques\", ROUND((COUNT(*) FILTER (WHERE event_type <> 'ad_impression')::numeric * 100.0) / NULLIF(COUNT(*) FILTER (WHERE event_type = 'ad_impression'), 0), 2) AS \"CTR %\", COUNT(*) FILTER (WHERE event_type <> 'ad_impression' AND device_type = 'mobile') AS \"Cliques Mobile\", COUNT(*) FILTER (WHERE event_type <> 'ad_impression' AND device_type = 'desktop') AS \"Cliques Desktop\", COUNT(DISTINCT session_key) AS \"Sessões\" FROM (SELECT *, CASE WHEN event_type = 'ad_impression' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') ELSE CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END END AS n FROM analytics_events WHERE (event_type = 'ad_impression' OR (event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click'))) AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000) s GROUP BY 1, 2 ORDER BY \"Cliques\" DESC, \"Impressões\" DESC LIMIT 40;"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Funil de Anunciantes & Contatos",
+      "description": "Sessões únicas em cada etapa: clicou em Anuncie Aqui → acessou /sobre → clicou em e-mail → enviou formulário.",
+      "gridPos": {
+        "x": 14,
+        "y": 12,
+        "w": 10,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gta6maps-pg"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT \"Etapa\", \"Sessões / Envios\" FROM ( SELECT 1 AS o, '1. Clicou em \"Anuncie Aqui\"' AS \"Etapa\", COUNT(DISTINCT session_key) AS \"Sessões / Envios\" FROM analytics_events WHERE (event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click')) AND (CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END) = 'advertise_cta' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 UNION ALL SELECT 2, '2. Acessou Sobre & Contato (/sobre)', COUNT(DISTINCT session_key) FROM analytics_events WHERE event_type = 'page_view' AND page_path = '/sobre' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 UNION ALL SELECT 3, '3. Clicou em e-mail (mailto:)', COUNT(DISTINCT session_key) FROM analytics_events WHERE event_type = 'contact_mailto_click' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 UNION ALL SELECT 4, '4. Formulário entregue', COUNT(*) FROM analytics_events WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'delivered' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 UNION ALL SELECT 5, '5. Formulário enviado (envio automático pendente)', COUNT(*) FROM analytics_events WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'unavailable' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 UNION ALL SELECT 6, '6. Bloqueado pelo anti-spam', COUNT(*) FROM analytics_events WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'spam_blocked' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 ) f ORDER BY o;"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Contatos por Departamento (Formulário + mailto:)",
+      "description": "Comercial, Suporte, Privacidade (LGPD) e DMCA.",
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gta6maps-pg"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT CASE COALESCE(metadata->>'department', 'support') WHEN 'commercial' THEN 'Comercial & Anúncios' WHEN 'support' THEN 'Suporte Geral' WHEN 'privacy' THEN 'Privacidade / LGPD' WHEN 'dmca' THEN 'DMCA / Direitos Autorais' ELSE metadata->>'department' END AS \"Departamento\", COUNT(*) FILTER (WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'delivered') AS \"Formulário Entregue\", COUNT(*) FILTER (WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'unavailable') AS \"Formulário Pendente\", COUNT(*) FILTER (WHERE event_type = 'contact_mailto_click') AS \"Cliques mailto\", COUNT(*) FILTER (WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'spam_blocked') AS \"Spam Bloqueado\", COUNT(*) FILTER (WHERE NOT (event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'spam_blocked')) AS \"Total Contatos\" FROM analytics_events WHERE event_type IN ('contact_form_submitted', 'contact_mailto_click') AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY 1 ORDER BY \"Total Contatos\" DESC;"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Evolução Diária de Contatos, mailto: e Leads \"Anuncie Aqui\"",
+      "description": "Tendência diária dos canais de contato e dos cliques de potenciais anunciantes.",
+      "gridPos": {
+        "x": 12,
+        "y": 21,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gta6maps-pg"
+      },
+      "targets": [
+        {
+          "format": "time_series",
+          "rawSql": "SELECT date_trunc('day', to_timestamp(created_at / 1000.0)) AS time, CASE WHEN event_type = 'contact_form_submitted' THEN 'Formulário Enviado' WHEN event_type = 'contact_mailto_click' THEN 'Clique em E-mail' ELSE 'Clique em Anuncie Aqui' END AS metric, COUNT(*)::float AS value FROM analytics_events WHERE ((event_type = 'contact_form_submitted' AND metadata->>'outcome' IN ('delivered', 'unavailable')) OR event_type = 'contact_mailto_click' OR ((event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click')) AND (CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END) = 'advertise_cta')) AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY 1, 2 ORDER BY 1;"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "table",
+      "title": "Páginas de Créditos, Sobre & Institucionais (Views, Únicos, Mobile vs Desktop, Logados)",
+      "description": "Interesse nas páginas institucionais e legais do VC Guide.",
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 14,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gta6maps-pg"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT CASE page_path WHEN '/creditos' THEN 'Créditos & Licenças' WHEN '/sobre' THEN 'Sobre & Contato' WHEN '/privacidade' THEN 'Política de Privacidade' WHEN '/termos' THEN 'Termos de Uso' WHEN '/diretrizes' THEN 'Diretrizes da Comunidade' WHEN '/cookies' THEN 'Cookies & Anúncios' WHEN '/dmca' THEN 'DMCA & Remoção' ELSE page_path END AS \"Página\", page_path AS \"Rota\", COUNT(*) AS \"Views\", COUNT(DISTINCT session_key) AS \"Visitantes Únicos\", COUNT(*) FILTER (WHERE device_type = 'mobile') AS \"Mobile\", COUNT(*) FILTER (WHERE device_type = 'desktop') AS \"Desktop\", COUNT(DISTINCT user_id) AS \"Logados\" FROM analytics_events WHERE event_type = 'page_view' AND page_path IN ('/creditos', '/sobre', '/privacidade', '/termos', '/diretrizes', '/cookies', '/dmca') AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY 1, 2 ORDER BY \"Views\" DESC;"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Acessos Diários — Créditos, Sobre & Páginas Institucionais",
+      "description": "Views diárias por página institucional.",
+      "gridPos": {
+        "x": 14,
+        "y": 29,
+        "w": 10,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gta6maps-pg"
+      },
+      "targets": [
+        {
+          "format": "time_series",
+          "rawSql": "SELECT date_trunc('day', to_timestamp(created_at / 1000.0)) AS time, page_path AS metric, COUNT(*)::float AS value FROM analytics_events WHERE event_type = 'page_view' AND page_path IN ('/creditos', '/sobre', '/privacidade', '/termos', '/diretrizes', '/cookies', '/dmca') AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY 1, 2 ORDER BY 1;"
+        }
+      ]
+    }
+  ]
+}
