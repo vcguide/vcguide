@@ -50,6 +50,7 @@ export const AppConfigSchema = z.object({
     defaultTitle: z.string(),
     description: z.string(),
     googleSiteVerification: z.string().optional(),
+    bingSiteVerification: z.string().optional(),
     keywords: z.array(z.string()),
   }),
   pagination: z.object({

@@ -44,6 +44,7 @@ export interface AppConfigDto {
     defaultTitle: string;
     description: string;
     googleSiteVerification?: string;
+    bingSiteVerification?: string;
     keywords: string[];
   };
   operationalUrls?: {

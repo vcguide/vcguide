@@ -187,6 +187,7 @@ jobs:
             upsert_env "GRAFANA_ROOT_URL" "https://grafana.vcguide.com.br"
             upsert_env "TRUST_PROXY" "2"
             upsert_env "NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION" "hEidh0aAaPqVJoakK-4rHXjBQKYraiU_yn0g6Zo-utM"
+            upsert_env "NEXT_PUBLIC_BING_SITE_VERIFICATION" "AA69EE79AFAE6D8BDE414F58A0F481AE"
             upsert_env "NEXT_PUBLIC_ADSENSE_CLIENT_ID" "ca-pub-4932847183713785"
             CUR_INDEXNOW=\$(grep -E '^INDEXNOW_KEY=' .env | head -n1 | cut -d= -f2- || true)
             if [ -z "\$CUR_INDEXNOW" ]; then

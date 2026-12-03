@@ -43,7 +43,9 @@ export function generateMetadata(): Metadata {
     appConfig.seo.googleSiteVerification?.trim() ||
     undefined;
   const bingVerification =
-    process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION?.trim() || undefined;
+    process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION?.trim() ||
+    appConfig.seo.bingSiteVerification?.trim() ||
+    undefined;
   const yandexVerification =
     process.env.NEXT_PUBLIC_YANDEX_SITE_VERIFICATION?.trim() || undefined;
   const adsenseClientMeta =
