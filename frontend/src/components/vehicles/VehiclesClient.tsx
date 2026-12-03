@@ -565,6 +565,8 @@ export function VehiclesClient({
           </div>
         </div>
 
+        <AdSlot slotKey="catalog_top" className="mb-6" />
+
         {/* 6 Garage Sub-Navigation Modes */}
         <div className="vice-scroll mb-5 flex items-center gap-1.5 overflow-x-auto pb-1">
           {(

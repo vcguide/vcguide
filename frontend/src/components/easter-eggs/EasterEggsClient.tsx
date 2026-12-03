@@ -536,6 +536,8 @@ export function EasterEggsClient({
           </div>
         )}
 
+        <AdSlot slotKey="catalog_top" className="mb-6" />
+
         {/* Filters */}
         <div className="mb-6 flex flex-col gap-3 rounded-lg border border-white/15 bg-[#141026]/80 p-4 backdrop-blur-md">
           <div className="flex flex-wrap items-center gap-3">

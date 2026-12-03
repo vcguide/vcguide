@@ -701,6 +701,8 @@ export function ProgressHubClient({
           })}
         </nav>
 
+        <AdSlot slotKey="progress_top" />
+
         {/* Active Sub-Tab Body */}
         {activeSubTab === "checklist" && (
           <Checklist100Tab

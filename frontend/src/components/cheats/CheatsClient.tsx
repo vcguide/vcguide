@@ -297,6 +297,8 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
           </p>
         </div>
 
+        <AdSlot slotKey="catalog_top" className="mb-5" />
+
         {/* How to Activate Banner with Real Controller Buttons */}
         <div className="mb-5 rounded border border-sky-400/25 bg-[#141026]/85 p-4 backdrop-blur-md">
           <div className="font-gta mb-2 flex items-center gap-1.5 text-xs font-bold tracking-wider text-sky-300 uppercase">

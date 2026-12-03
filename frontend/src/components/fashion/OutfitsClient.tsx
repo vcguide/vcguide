@@ -590,6 +590,8 @@ export function OutfitsClient({
           </div>
         </div>
 
+        <AdSlot slotKey="catalog_top" className="mb-6" />
+
         {feedback && (
           <div
             className={`mb-4 rounded-lg border px-4 py-2.5 text-xs font-medium ${

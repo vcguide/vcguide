@@ -28,6 +28,7 @@ import Link from "next/link";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AssetIcon } from "@/components/assets/AssetIcon";
 import { BrandLogo } from "@/components/assets/BrandLogo";
+import { AdSlot } from "@/components/monetization/AdSlot";
 import { CategoryListSkeleton } from "@/components/skeletons/CategoryListSkeleton";
 import { useTranslation } from "@/context/TranslationContext";
 import { telemetry } from "@/services/analytics/TelemetryClient";
@@ -635,6 +636,8 @@ export function MapSidebar({
             </div>
           )}
         </div>
+
+        <AdSlot slotKey="map_sidebar_footer" className="px-3 pb-2" />
 
         {/* Backup Export/Import Footer */}
         <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-black/25 px-3 py-2">

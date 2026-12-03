@@ -81,12 +81,26 @@
     "adsTxtConfigured": true,
     "fallbackEnabled": true,
     "slots": {
+      "catalog_top": {
+        "enabled": true,
+        "provider": "adsense",
+        "adsenseSlotId": "",
+        "format": "horizontal",
+        "minHeightPx": 90
+      },
       "catalog_bottom": {
         "enabled": true,
         "provider": "adsense",
         "adsenseSlotId": "",
         "format": "horizontal",
         "minHeightPx": 100
+      },
+      "progress_top": {
+        "enabled": true,
+        "provider": "adsense",
+        "adsenseSlotId": "",
+        "format": "horizontal",
+        "minHeightPx": 90
       },
       "progress_bottom": {
         "enabled": true,
@@ -95,53 +109,39 @@
         "format": "horizontal",
         "minHeightPx": 100
       },
+      "map_sidebar_footer": {
+        "enabled": true,
+        "provider": "adsense",
+        "adsenseSlotId": "",
+        "format": "rectangle",
+        "minHeightPx": 84
+      },
       "pin_drawer_bottom": {
         "enabled": true,
         "provider": "adsense",
         "adsenseSlotId": "",
         "format": "rectangle",
-        "minHeightPx": 90
+        "minHeightPx": 84
+      },
+      "mobile_nav_drawer": {
+        "enabled": true,
+        "provider": "adsense",
+        "adsenseSlotId": "",
+        "format": "rectangle",
+        "minHeightPx": 76
       }
     },
     "affiliates": [
       {
-        "id": "amazon-ps5-gta6",
-        "badgePt": "Parceiro Amazon",
-        "badgeEn": "Amazon Partner",
-        "titlePt": "Garanta GTA 6 (PS5 / Xbox Series X) e Controles DualSense com Oferta",
-        "titleEn": "Shop GTA 6 Console Editions & DualSense Deals",
-        "subtitlePt": "Mídia física, Gift Cards PlayStation/Xbox e SSD NVMe para o lançamento sem travar.",
-        "subtitleEn": "Physical copies, PlayStation/Xbox Gift Cards and fast NVMe upgrades.",
-        "ctaPt": "Ver Ofertas",
-        "ctaEn": "View Deals",
-        "href": "https://www.amazon.com.br/s?k=grand+theft+auto+vi+ps5",
-        "accentHex": "#f59e0b",
-        "active": true
-      },
-      {
-        "id": "nuuvem-giftcards",
-        "badgePt": "Nuuvem Oficial",
-        "badgeEn": "Official Partner",
-        "titlePt": "Gift Cards PSN, Xbox e Saldo com Parcelamento no PIX na Nuuvem",
-        "titleEn": "PlayStation & Xbox Gift Cards with Instant Delivery",
-        "subtitlePt": "Recarregue sua conta oficial com entrega digital imediata e cashback.",
-        "subtitleEn": "Top up your console wallet instantly with official digital codes.",
-        "ctaPt": "Resgatar Agora",
-        "ctaEn": "Get Codes",
-        "href": "https://www.nuuvem.com/br-pt/catalog/platforms/playstation",
-        "accentHex": "#38bdf8",
-        "active": true
-      },
-      {
-        "id": "vcguide-sponsor",
-        "badgePt": "Anuncie Aqui",
-        "badgeEn": "Sponsor VC Guide",
-        "titlePt": "Sua marca, loja gamer ou canal diante de milhares de jogadores de GTA 6",
-        "titleEn": "Promote your gaming brand, store or channel on VC Guide",
-        "subtitlePt": "Espaço disponível em banners de alta conversão para anunciantes diretos e criadores.",
-        "subtitleEn": "Direct sponsorship placements across map, outfits, garage and 100% tracker.",
-        "ctaPt": "Falar com Comercial",
-        "ctaEn": "Contact Sales",
+        "id": "vcguide-contact-ads",
+        "badgePt": "Anuncie no VC Guide",
+        "badgeEn": "Advertise on VC Guide",
+        "titlePt": "Quer anunciar sua marca, loja ou canal no VC Guide?",
+        "titleEn": "Want to advertise your brand, store or channel on VC Guide?",
+        "subtitlePt": "Espaços disponíveis no mapa interativo, guias de progresso, garagem e outfits (Desktop & Mobile).",
+        "subtitleEn": "Placements available across the interactive map, 100% tracker, garage and outfits (Desktop & Mobile).",
+        "ctaPt": "Entre em Contato",
+        "ctaEn": "Contact Us",
         "href": "/sobre#contato",
         "accentHex": "#ec4899",
         "active": true

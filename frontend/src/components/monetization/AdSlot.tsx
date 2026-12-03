@@ -8,9 +8,13 @@ import { useTranslation } from "@/context/TranslationContext";
 import { telemetry } from "@/services/analytics/TelemetryClient";
 
 export type AdSlotKey =
+  | "catalog_top"
   | "catalog_bottom"
+  | "progress_top"
   | "progress_bottom"
-  | "pin_drawer_bottom";
+  | "map_sidebar_footer"
+  | "pin_drawer_bottom"
+  | "mobile_nav_drawer";
 
 interface AdSlotProps {
   slotKey: AdSlotKey;
@@ -39,9 +43,13 @@ function readStoredAdsConsent(): boolean {
 }
 
 const SLOT_AFFILIATE_INDEX: Record<AdSlotKey, number> = {
+  catalog_top: 0,
   catalog_bottom: 0,
-  progress_bottom: 1,
-  pin_drawer_bottom: 2,
+  progress_top: 0,
+  progress_bottom: 0,
+  map_sidebar_footer: 0,
+  pin_drawer_bottom: 0,
+  mobile_nav_drawer: 0,
 };
 
 export function AdSlot({ slotKey, className = "" }: AdSlotProps) {
@@ -129,7 +137,10 @@ export function AdSlot({ slotKey, className = "" }: AdSlotProps) {
   }
 
   const minHeightPx = slotConfig?.minHeightPx ?? 96;
-  const isCompact = slotKey === "pin_drawer_bottom";
+  const isCompact =
+    slotKey === "pin_drawer_bottom" ||
+    slotKey === "map_sidebar_footer" ||
+    slotKey === "mobile_nav_drawer";
 
   if (canRenderAdsense && slotConfig) {
     return (
@@ -199,7 +210,7 @@ export function AdSlot({ slotKey, className = "" }: AdSlotProps) {
             {badge}
           </span>
           <span className="text-[10px] font-semibold tracking-wider text-white/45 uppercase">
-            {isEn ? "Sponsored • Partner" : "Publicidade • Parceiro"}
+            {isEn ? "Ad Space" : "Espaço Publicitário"}
           </span>
         </div>
 

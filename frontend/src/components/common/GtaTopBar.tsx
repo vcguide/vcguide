@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/components/assets/BrandLogo";
+import { AdSlot } from "@/components/monetization/AdSlot";
 import { useTranslation } from "@/context/TranslationContext";
 import { telemetry } from "@/services/analytics/TelemetryClient";
 import { authApi } from "@/services/api/clients";
@@ -488,6 +489,8 @@ export function GtaTopBar({
               <span>{t("ui.nav.admin", "Admin")}</span>
             </Link>
           )}
+
+          <AdSlot slotKey="mobile_nav_drawer" className="mt-2" />
         </nav>
 
         {/* Inline Language Switcher inside Drawer */}
