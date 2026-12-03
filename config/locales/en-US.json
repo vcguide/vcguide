@@ -575,5 +575,8 @@
   "ui.vehicles.tab_best": "Best Car For...",
   "ui.vehicles.tab_free": "Free Cars",
   "ui.progress.tab_story": "Story Chapters",
-  "ui.progress.tab_endings": "Endings"
+  "ui.progress.tab_endings": "Endings",
+  "message.contact.sent": "Message sent successfully to {recipient}. We will reply shortly.",
+  "error.service_unavailable.title": "Service Temporarily Unavailable",
+  "error.mail_unavailable.detail": "Automatic email dispatch is not enabled on this server yet. Please use the direct email listed on the page."
 }

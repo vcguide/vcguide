@@ -13,7 +13,8 @@
   "seo": {
     "titleTemplate": "%s | VC Guide",
     "defaultTitle": "VC Guide — Mapa Interativo, Outfits, Veículos e Easter Eggs de Leonida (GTA 6)",
-    "description": "Explore o mapa completo e os guias do GTA 6 em português no VC Guide (VCG): mais de 2.830 locais em Vice City e Leonida, rotas GPS pelas ruas, outfits das lojas, garagem de veículos, Easter Eggs passo a passo e códigos para PS5 e Xbox.",
+    "description": "Explore o mapa completo e os guias do GTA 6 em português no VC Guide (VCG): mais de 7.950 locais em Vice City e Leonida, rotas GPS pelas ruas, outfits das lojas, garagem de veículos, Easter Eggs passo a passo e códigos para PS5 e Xbox.",
+    "googleSiteVerification": "hEidh0aAaPqVJoakK-4rHXjBQKYraiU_yn0g6Zo-utM",
     "keywords": [
       "vc guide",
       "vcguide",
@@ -73,10 +74,78 @@
     "dmcaEmail": "dmca@vcguide.com.br"
   },
   "monetization": {
-    "adsenseEnabled": false,
-    "adsenseClientId": "",
+    "adsenseEnabled": true,
+    "adsenseClientId": "ca-pub-4932847183713785",
     "consentModeDefaultDenied": true,
-    "adsTxtConfigured": false
+    "adsTxtConfigured": true,
+    "fallbackEnabled": true,
+    "slots": {
+      "catalog_bottom": {
+        "enabled": true,
+        "provider": "adsense",
+        "adsenseSlotId": "",
+        "format": "horizontal",
+        "minHeightPx": 100
+      },
+      "progress_bottom": {
+        "enabled": true,
+        "provider": "adsense",
+        "adsenseSlotId": "",
+        "format": "horizontal",
+        "minHeightPx": 100
+      },
+      "pin_drawer_bottom": {
+        "enabled": true,
+        "provider": "adsense",
+        "adsenseSlotId": "",
+        "format": "rectangle",
+        "minHeightPx": 90
+      }
+    },
+    "affiliates": [
+      {
+        "id": "amazon-ps5-gta6",
+        "badgePt": "Parceiro Amazon",
+        "badgeEn": "Amazon Partner",
+        "titlePt": "Garanta GTA 6 (PS5 / Xbox Series X) e Controles DualSense com Oferta",
+        "titleEn": "Shop GTA 6 Console Editions & DualSense Deals",
+        "subtitlePt": "Mídia física, Gift Cards PlayStation/Xbox e SSD NVMe para o lançamento sem travar.",
+        "subtitleEn": "Physical copies, PlayStation/Xbox Gift Cards and fast NVMe upgrades.",
+        "ctaPt": "Ver Ofertas",
+        "ctaEn": "View Deals",
+        "href": "https://www.amazon.com.br/s?k=grand+theft+auto+vi+ps5",
+        "accentHex": "#f59e0b",
+        "active": true
+      },
+      {
+        "id": "nuuvem-giftcards",
+        "badgePt": "Nuuvem Oficial",
+        "badgeEn": "Official Partner",
+        "titlePt": "Gift Cards PSN, Xbox e Saldo com Parcelamento no PIX na Nuuvem",
+        "titleEn": "PlayStation & Xbox Gift Cards with Instant Delivery",
+        "subtitlePt": "Recarregue sua conta oficial com entrega digital imediata e cashback.",
+        "subtitleEn": "Top up your console wallet instantly with official digital codes.",
+        "ctaPt": "Resgatar Agora",
+        "ctaEn": "Get Codes",
+        "href": "https://www.nuuvem.com/br-pt/catalog/platforms/playstation",
+        "accentHex": "#38bdf8",
+        "active": true
+      },
+      {
+        "id": "vcguide-sponsor",
+        "badgePt": "Anuncie Aqui",
+        "badgeEn": "Sponsor VC Guide",
+        "titlePt": "Sua marca, loja gamer ou canal diante de milhares de jogadores de GTA 6",
+        "titleEn": "Promote your gaming brand, store or channel on VC Guide",
+        "subtitlePt": "Espaço disponível em banners de alta conversão para anunciantes diretos e criadores.",
+        "subtitleEn": "Direct sponsorship placements across map, outfits, garage and 100% tracker.",
+        "ctaPt": "Falar com Comercial",
+        "ctaEn": "Contact Sales",
+        "href": "/sobre#contato",
+        "accentHex": "#ec4899",
+        "active": true
+      }
+    ]
   },
   "features": {
     "enableCloudSync": true,

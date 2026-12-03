@@ -29,6 +29,7 @@ import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { ChallengesTab } from "@/components/progress/ChallengesTab";
 import { Checklist100Tab } from "@/components/progress/Checklist100Tab";
 import { CollectiblesTab } from "@/components/progress/CollectiblesTab";
+import { AdSlot } from "@/components/monetization/AdSlot";
 import { EndingsTab } from "@/components/progress/EndingsTab";
 import { StoryChaptersTab } from "@/components/progress/StoryChaptersTab";
 import { TrophiesTab } from "@/components/progress/TrophiesTab";
@@ -816,6 +817,8 @@ export function ProgressHubClient({
             }
           />
         )}
+
+        <AdSlot slotKey="progress_bottom" className="mt-8" />
       </main>
 
       <GtaFooter />

@@ -19,6 +19,7 @@ import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { PersonalNoteBox } from "@/components/common/PersonalNoteBox";
 import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
+import { AdSlot } from "@/components/monetization/AdSlot";
 import { useUrlParamsHydration } from "@/hooks/useUrlParamsHydration";
 import { useAuthStore } from "@/store/useAuthStore";
 import {
@@ -553,6 +554,9 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
           })}
         </div>
         )}
+      </div>
+      <div className="mx-auto w-full max-w-6xl px-4">
+        <AdSlot slotKey="catalog_bottom" className="my-6" />
       </div>
       <GtaFooter />
     </div>

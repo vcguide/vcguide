@@ -1,5 +1,38 @@
 import { z } from "zod";
 
+export const AdSlotConfigSchema = z.object({
+  enabled: z.boolean().default(true),
+  provider: z.enum(["adsense", "affiliate"]).default("adsense"),
+  adsenseSlotId: z.string().default(""),
+  format: z.enum(["horizontal", "rectangle", "fluid"]).default("horizontal"),
+  minHeightPx: z.number().int().positive().default(100),
+});
+
+export const AffiliateBannerConfigSchema = z.object({
+  id: z.string().min(1),
+  badgePt: z.string().min(1),
+  badgeEn: z.string().optional(),
+  titlePt: z.string().min(1),
+  titleEn: z.string().optional(),
+  subtitlePt: z.string().min(1),
+  subtitleEn: z.string().optional(),
+  ctaPt: z.string().min(1),
+  ctaEn: z.string().optional(),
+  href: z.string().min(1),
+  accentHex: z.string().default("#ec4899"),
+  active: z.boolean().default(true),
+});
+
+  const MonetizationSchemaDefault = {
+    adsenseEnabled: false,
+    adsenseClientId: "",
+    consentModeDefaultDenied: true,
+    adsTxtConfigured: false,
+    fallbackEnabled: true,
+    slots: {} as Record<string, z.infer<typeof AdSlotConfigSchema>>,
+    affiliates: [] as z.infer<typeof AffiliateBannerConfigSchema>[],
+  };
+
 export const AppConfigSchema = z.object({
   version: z.string(),
   brand: z.object({
@@ -16,6 +49,7 @@ export const AppConfigSchema = z.object({
     titleTemplate: z.string(),
     defaultTitle: z.string(),
     description: z.string(),
+    googleSiteVerification: z.string().optional(),
     keywords: z.array(z.string()),
   }),
   pagination: z.object({
@@ -82,13 +116,11 @@ export const AppConfigSchema = z.object({
       adsenseClientId: z.string().default(""),
       consentModeDefaultDenied: z.boolean().default(true),
       adsTxtConfigured: z.boolean().default(false),
+      fallbackEnabled: z.boolean().default(true),
+      slots: z.record(z.string(), AdSlotConfigSchema).default({}),
+      affiliates: z.array(AffiliateBannerConfigSchema).default([]),
     })
-    .default({
-      adsenseEnabled: false,
-      adsenseClientId: "",
-      consentModeDefaultDenied: true,
-      adsTxtConfigured: false,
-    }),
+    .default(MonetizationSchemaDefault),
   features: z.object({
     enableCloudSync: z.boolean(),
     enableVideoGuides: z.boolean(),

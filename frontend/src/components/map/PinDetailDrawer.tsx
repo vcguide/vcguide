@@ -32,6 +32,7 @@ import { PinStoreCatalogSection } from "@/components/map/pin-detail/PinStoreCata
 import { PinTipsSection } from "@/components/map/pin-detail/PinTipsSection";
 import { PinVehiclesSection } from "@/components/map/pin-detail/PinVehiclesSection";
 import { PinVideoSection } from "@/components/map/pin-detail/PinVideoSection";
+import { AdSlot } from "@/components/monetization/AdSlot";
 import { PinDetailSkeleton } from "@/components/skeletons/PinDetailSkeleton";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/context/TranslationContext";
@@ -884,6 +885,8 @@ export function PinDetailDrawer({
                 />
               </>
             )}
+
+            <AdSlot slotKey="pin_drawer_bottom" className="mt-4" />
           </div>
         )}
       </div>

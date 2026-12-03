@@ -575,5 +575,8 @@
   "ui.vehicles.tab_best": "Melhor Carro Para...",
   "ui.vehicles.tab_free": "Carros Grátis",
   "ui.progress.tab_story": "História (Capítulos)",
-  "ui.progress.tab_endings": "Finais"
+  "ui.progress.tab_endings": "Finais",
+  "message.contact.sent": "Mensagem enviada com sucesso para {recipient}. Responderemos em breve.",
+  "error.service_unavailable.title": "Serviço Temporariamente Indisponível",
+  "error.mail_unavailable.detail": "Envio automático ainda não ativado neste servidor. Utilize o e-mail direto listado na página."
 }

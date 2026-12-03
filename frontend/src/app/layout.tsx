@@ -5,6 +5,7 @@ import { CookieConsentBanner } from "@/components/common/CookieConsentBanner";
 import { LanguageSuggestionBanner } from "@/components/common/LanguageSuggestionBanner";
 import { RouteTelemetryTracker } from "@/components/common/RouteTelemetryTracker";
 import { AssetProvider } from "@/context/AssetContext";
+import { MonetizationProvider } from "@/context/MonetizationContext";
 import { QueryProvider } from "@/context/QueryProvider";
 import { TranslationProvider } from "@/context/TranslationContext";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
@@ -38,9 +39,28 @@ export function generateMetadata(): Metadata {
   const assetsConfig = LocalConfigLoader.getAssetsConfig();
 
   const googleVerification =
-    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim() || undefined;
+    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim() ||
+    appConfig.seo.googleSiteVerification?.trim() ||
+    undefined;
   const bingVerification =
     process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION?.trim() || undefined;
+  const yandexVerification =
+    process.env.NEXT_PUBLIC_YANDEX_SITE_VERIFICATION?.trim() || undefined;
+  const adsenseClientMeta =
+    process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID?.trim() ||
+    (appConfig.monetization?.adsenseEnabled &&
+    appConfig.monetization?.adsenseClientId?.trim()
+      ? appConfig.monetization.adsenseClientId.trim()
+      : undefined);
+
+  const verificationOther: Record<string, string> = {};
+  if (bingVerification) {
+    verificationOther["msvalidate.01"] = bingVerification;
+  }
+  const metadataOther: Record<string, string> = {};
+  if (adsenseClientMeta) {
+    metadataOther["google-adsense-account"] = adsenseClientMeta;
+  }
 
   return {
     metadataBase: new URL(appUrl),
@@ -74,16 +94,18 @@ export function generateMetadata(): Metadata {
         "max-video-preview": -1,
       },
     },
-    ...(googleVerification || bingVerification
+    ...(googleVerification || yandexVerification || bingVerification
       ? {
           verification: {
             ...(googleVerification ? { google: googleVerification } : {}),
-            ...(bingVerification
-              ? { other: { "msvalidate.01": bingVerification } }
+            ...(yandexVerification ? { yandex: yandexVerification } : {}),
+            ...(Object.keys(verificationOther).length > 0
+              ? { other: verificationOther }
               : {}),
           },
         }
       : {}),
+    ...(Object.keys(metadataOther).length > 0 ? { other: metadataOther } : {}),
     icons: {
       icon: [
         { url: "/favicon.ico", sizes: "any" },
@@ -179,9 +201,10 @@ export default function RootLayout({
   const initialPinsCount = LocalConfigLoader.getPinsSeedConfig().pins.length;
   const monetization = appConfig.monetization;
   const adsenseClient =
-    monetization?.adsenseEnabled && monetization?.adsenseClientId?.trim()
+    process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID?.trim() ||
+    (monetization?.adsenseEnabled && monetization?.adsenseClientId?.trim()
       ? monetization.adsenseClientId.trim()
-      : null;
+      : null);
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -240,10 +263,13 @@ export default function RootLayout({
       className={`${barlow.variable} ${barlowCondensed.variable} dark h-full w-full overflow-hidden overscroll-none antialiased`}
       style={{ backgroundColor: themeConfig.gradients.oceanWater }}
     >
-      <body
-        className="h-full w-full overflow-hidden overscroll-none font-sans text-foreground"
-        style={{ backgroundColor: themeConfig.gradients.oceanWater }}
-      >
+      <head>
+        <link
+          rel="search"
+          type="application/opensearchdescription+xml"
+          title={`${appConfig.brand.name} (GTA 6)`}
+          href="/opensearch.xml"
+        />
         {/* Google Consent Mode v2 default state (denied until explicit user consent) */}
         <script
           dangerouslySetInnerHTML={{
@@ -258,6 +284,11 @@ export default function RootLayout({
             crossOrigin="anonymous"
           />
         )}
+      </head>
+      <body
+        className="h-full w-full overflow-hidden overscroll-none font-sans text-foreground"
+        style={{ backgroundColor: themeConfig.gradients.oceanWater }}
+      >
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -266,18 +297,20 @@ export default function RootLayout({
         />
         <QueryProvider>
           <AssetProvider assetsConfig={assetsConfig}>
-            <TranslationProvider
-              initialLanguage={appConfig.locale}
-              availableLanguages={availableLanguages}
-              initialDictionaries={initialDictionaries}
-            >
-              <Suspense fallback={null}>
-                <RouteTelemetryTracker />
-              </Suspense>
-              {children}
-              <LanguageSuggestionBanner />
-              <CookieConsentBanner />
-            </TranslationProvider>
+            <MonetizationProvider monetization={monetization}>
+              <TranslationProvider
+                initialLanguage={appConfig.locale}
+                availableLanguages={availableLanguages}
+                initialDictionaries={initialDictionaries}
+              >
+                <Suspense fallback={null}>
+                  <RouteTelemetryTracker />
+                </Suspense>
+                {children}
+                <LanguageSuggestionBanner />
+                <CookieConsentBanner />
+              </TranslationProvider>
+            </MonetizationProvider>
           </AssetProvider>
         </QueryProvider>
       </body>

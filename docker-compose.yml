@@ -42,7 +42,9 @@ services:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://vcguide.com.br}
         NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: ${NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION:-}
         NEXT_PUBLIC_BING_SITE_VERIFICATION: ${NEXT_PUBLIC_BING_SITE_VERIFICATION:-}
+        NEXT_PUBLIC_YANDEX_SITE_VERIFICATION: ${NEXT_PUBLIC_YANDEX_SITE_VERIFICATION:-}
         NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+        NEXT_PUBLIC_ADSENSE_CLIENT_ID: ${NEXT_PUBLIC_ADSENSE_CLIENT_ID:-}
     container_name: gta6maps-frontend
     restart: unless-stopped
     ports:
@@ -56,6 +58,8 @@ services:
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://vcguide.com.br}
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://vcguide.com.br}
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+      NEXT_PUBLIC_ADSENSE_CLIENT_ID: ${NEXT_PUBLIC_ADSENSE_CLIENT_ID:-}
+      INDEXNOW_KEY: ${INDEXNOW_KEY:-}
       INTERNAL_API_URL: ${INTERNAL_API_URL:-http://backend:3001}
     volumes:
       - ./config:/app/config:ro
@@ -99,6 +103,13 @@ services:
       CONFIG_DIR: /app/config
       CORS_ORIGIN: ${CORS_ORIGIN:-https://vcguide.com.br,http://localhost:3400}
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      INDEXNOW_KEY: ${INDEXNOW_KEY:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-VC Guide <contato@vcguide.com.br>}
+      MAIL_CONTACT_TO: ${MAIL_CONTACT_TO:-contato@vcguide.com.br}
+      MAIL_COMMERCIAL_TO: ${MAIL_COMMERCIAL_TO:-comercial@vcguide.com.br}
+      MAIL_PRIVACY_TO: ${MAIL_PRIVACY_TO:-privacidade@vcguide.com.br}
+      MAIL_DMCA_TO: ${MAIL_DMCA_TO:-dmca@vcguide.com.br}
       DATABASE_URL: postgresql://${POSTGRES_USER:-gta6maps}:${POSTGRES_PASSWORD:-gta6maps_dev}@postgres:5432/${POSTGRES_DB:-gta6maps_db}
       REDIS_URL: redis://:${REDIS_PASSWORD:-gta6maps_redis_dev}@redis:6379
       JWT_SECRET: ${JWT_SECRET:-gta6maps_dev_secret_change_in_production_32chars_min}

@@ -11,6 +11,10 @@ import {
   type CheatController,
 } from "../controllers/CheatController.js";
 import {
+  ContactBodySchema,
+  type ContactController,
+} from "../controllers/ContactController.js";
+import {
   type EasterEggController,
   EasterEggPinSlugParamSchema,
   EasterEggSlugParamSchema,
@@ -79,6 +83,7 @@ export interface PublicRouteControllers {
   publicProfileController: PublicProfileController;
   telemetryController: TelemetryController;
   progressController?: ProgressController;
+  contactController?: ContactController;
   rateLimits?: AppConfig["rateLimits"];
 }
 
@@ -99,6 +104,7 @@ export function registerPublicRoutes(
     publicProfileController,
     telemetryController,
     progressController,
+    contactController,
     rateLimits,
   } = controllers;
 
@@ -703,6 +709,31 @@ export function registerPublicRoutes(
         },
       },
       progressController.getSharedProgress
+    );
+  }
+
+  if (contactController) {
+    app.post(
+      "/v1/public/contact",
+      {
+        config: {
+          rateLimit: {
+            max: 5,
+            timeWindow: "1 hour",
+          },
+        },
+        schema: {
+          tags: ["Público"],
+          summary:
+            "Envia mensagem de contato para as caixas oficiais @vcguide.com.br (suporte, comercial, LGPD ou DMCA)",
+          body: zodToOpenApi(ContactBodySchema),
+          response: {
+            202: apiEnvelopeSchema("Mensagem recebida"),
+            ...errorResponses(400, 429, 503),
+          },
+        },
+      },
+      contactController.submit
     );
   }
 }

@@ -42,6 +42,7 @@ import { DatabaseInitializer } from "./infrastructure/database/DatabaseInitializ
 import { PostgresDatabase } from "./infrastructure/database/PostgresDatabase.js";
 import { IdempotencyService } from "./infrastructure/http/IdempotencyService.js";
 import { JwtTokenVerifier } from "./infrastructure/http/JwtTokenVerifier.js";
+import { ResendMailService } from "./infrastructure/mail/ResendMailService.js";
 import { AntiBotGuard } from "./infrastructure/security/AntiBotGuard.js";
 import { BcryptPasswordHasher } from "./infrastructure/security/BcryptPasswordHasher.js";
 import { AdminOpsController } from "./presentation/http/controllers/AdminOpsController.js";
@@ -49,6 +50,7 @@ import { AdminPinController } from "./presentation/http/controllers/AdminPinCont
 import { AuthController } from "./presentation/http/controllers/AuthController.js";
 import { CheatController } from "./presentation/http/controllers/CheatController.js";
 import { ChecklistController } from "./presentation/http/controllers/ChecklistController.js";
+import { ContactController } from "./presentation/http/controllers/ContactController.js";
 import { EasterEggController } from "./presentation/http/controllers/EasterEggController.js";
 import { FashionController } from "./presentation/http/controllers/FashionController.js";
 import { ModerationController } from "./presentation/http/controllers/ModerationController.js";
@@ -88,6 +90,7 @@ import { AdminOpsService } from "./services/AdminOpsService.js";
 import { AuthService } from "./services/AuthService.js";
 import { CheatService } from "./services/CheatService.js";
 import { ChecklistService } from "./services/ChecklistService.js";
+import { ContactService } from "./services/ContactService.js";
 import { EasterEggService } from "./services/EasterEggService.js";
 import { FashionService } from "./services/FashionService.js";
 import { GeoIpResolver } from "./services/GeoIpResolver.js";
@@ -669,6 +672,27 @@ export class FastifyAppBuilder {
       translator,
       messageBuilder
     );
+    const mailService = new ResendMailService({
+      apiKey: env.values.RESEND_API_KEY,
+      defaultFrom: env.values.MAIL_FROM,
+    });
+    const contactService = new ContactService({
+      mailService,
+      recipients: {
+        support:
+          env.values.MAIL_CONTACT_TO || appConfig.contact.supportEmail,
+        commercial:
+          env.values.MAIL_COMMERCIAL_TO || appConfig.contact.commercialEmail,
+        privacy:
+          env.values.MAIL_PRIVACY_TO || appConfig.contact.privacyEmail,
+        dmca: env.values.MAIL_DMCA_TO || appConfig.contact.dmcaEmail,
+      },
+    });
+    const contactController = new ContactController(
+      contactService,
+      translator,
+      messageBuilder
+    );
 
     app.addHook("onClose", async () => {
       await telemetryService.flushApiRequestLogs();
@@ -687,6 +711,7 @@ export class FastifyAppBuilder {
       publicProfileController,
       telemetryController,
       progressController,
+      contactController,
       rateLimits: appConfig.rateLimits,
     });
     registerPrivateRoutes(app, {

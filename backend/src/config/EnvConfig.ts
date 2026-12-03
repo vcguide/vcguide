@@ -35,6 +35,13 @@ const EnvSchema = z
     JWT_EXPIRES_HOURS_DEFAULT: z.coerce.number().int().positive().default(24),
     JWT_EXPIRES_HOURS_FAST: z.coerce.number().int().positive().default(24 * 30),
     TURNSTILE_SECRET_KEY: z.string().default(""),
+    INDEXNOW_KEY: z.string().default(""),
+    RESEND_API_KEY: z.string().default(""),
+    MAIL_FROM: z.string().default("VC Guide <contato@vcguide.com.br>"),
+    MAIL_CONTACT_TO: z.string().default("contato@vcguide.com.br"),
+    MAIL_COMMERCIAL_TO: z.string().default("comercial@vcguide.com.br"),
+    MAIL_PRIVACY_TO: z.string().default("privacidade@vcguide.com.br"),
+    MAIL_DMCA_TO: z.string().default("dmca@vcguide.com.br"),
   })
   .superRefine((val, ctx) => {
     if (val.NODE_ENV === "production") {

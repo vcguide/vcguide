@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ContactForm } from "@/components/common/ContactForm";
 import { LegalPageShell } from "@/components/common/LegalPageShell";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
 
@@ -19,6 +20,8 @@ export default function AboutPage() {
     appConfig.contact?.supportEmail ?? "contato@vcguide.com.br";
   const privacyEmail =
     appConfig.contact?.privacyEmail ?? "privacidade@vcguide.com.br";
+  const dmcaEmail =
+    appConfig.contact?.dmcaEmail ?? "dmca@vcguide.com.br";
   const pinsCount = LocalConfigLoader.getPinsSeedConfig().pins.length;
   const categoriesCount = LocalConfigLoader.getCategoriesConfig().categories.length;
 
@@ -80,20 +83,51 @@ export default function AboutPage() {
         </ul>
       </section>
 
-      <section className="space-y-2">
+      <section id="contato" className="scroll-mt-24 space-y-4">
         <h2 className="font-gta text-lg font-bold tracking-wider text-sky-300 uppercase">
           Contato, Parcerias, Privacidade e Publicidade
         </h2>
         <p>
           Quer anunciar no {brandName}, propor parceria como criador de
           conteúdo, reportar algum problema ou exercer direitos previstos na
-          LGPD? Fale com nossa equipe:
+          LGPD? Envie pelo formulário abaixo ou direto para uma de nossas caixas
+          oficiais:
         </p>
-        <div className="rounded border border-white/15 bg-black/30 p-4 font-mono text-xs text-sky-300">
-          <div>Comercial &amp; Anúncios: {commercialEmail}</div>
-          <div className="mt-1">Suporte Geral: {supportEmail}</div>
-          <div className="mt-1">Encarregado LGPD (DPO): {privacyEmail}</div>
+        <div className="grid gap-2 rounded border border-white/15 bg-black/30 p-4 font-mono text-xs text-sky-300 sm:grid-cols-2">
+          <div>
+            Comercial &amp; Anúncios:{" "}
+            <a href={`mailto:${commercialEmail}`} className="underline hover:text-white">
+              {commercialEmail}
+            </a>
+          </div>
+          <div>
+            Suporte Geral:{" "}
+            <a href={`mailto:${supportEmail}`} className="underline hover:text-white">
+              {supportEmail}
+            </a>
+          </div>
+          <div>
+            Encarregado LGPD (DPO):{" "}
+            <a href={`mailto:${privacyEmail}`} className="underline hover:text-white">
+              {privacyEmail}
+            </a>
+          </div>
+          <div>
+            Direitos Autorais (DMCA):{" "}
+            <a href={`mailto:${dmcaEmail}`} className="underline hover:text-white">
+              {dmcaEmail}
+            </a>
+          </div>
         </div>
+
+        <ContactForm
+          emails={{
+            support: supportEmail,
+            commercial: commercialEmail,
+            privacy: privacyEmail,
+            dmca: dmcaEmail,
+          }}
+        />
       </section>
     </LegalPageShell>
   );

@@ -1,4 +1,2 @@
 # VC Guide (vcguide.com.br) — Authorized Digital Sellers (IAB Tech Lab ads.txt)
-# Antes de ativar o Google AdSense em producao, substitua pub-0000000000000000
-# pelo seu ID de Editor oficial (Publisher ID) do Google AdSense e descomente a linha abaixo:
-# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+google.com, pub-4932847183713785, DIRECT, f08c47fec0942fa0

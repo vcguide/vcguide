@@ -1191,3 +1191,46 @@ export interface IProgressService {
     entries: UserProgressBundleDto["entries"];
   }>;
 }
+
+export type ContactDepartment = "support" | "commercial" | "privacy" | "dmca";
+
+export interface SendMailInput {
+  to: string;
+  replyTo?: string;
+  subject: string;
+  text: string;
+}
+
+export interface SendMailResult {
+  delivered: boolean;
+  provider: "resend" | "noop";
+  messageId?: string;
+}
+
+export interface IMailService {
+  isConfigured(): boolean;
+  send(input: SendMailInput): Promise<SendMailResult>;
+}
+
+export interface ContactMessageInput {
+  name: string;
+  email: string;
+  department: ContactDepartment;
+  subject: string;
+  message: string;
+  honeypot?: string;
+  ip?: string;
+}
+
+export interface ContactMessageResult {
+  accepted: boolean;
+  department: ContactDepartment;
+  recipient: string;
+  messageId?: string;
+}
+
+export interface IContactService {
+  submitContactMessage(
+    input: ContactMessageInput
+  ): Promise<ContactMessageResult>;
+}

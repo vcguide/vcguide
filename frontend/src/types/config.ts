@@ -4,6 +4,29 @@ export interface HighlightConfigItem {
   description: string;
 }
 
+export interface AdSlotConfigDto {
+  enabled: boolean;
+  provider: "adsense" | "affiliate";
+  adsenseSlotId: string;
+  format: "horizontal" | "rectangle" | "fluid";
+  minHeightPx: number;
+}
+
+export interface AffiliateBannerConfigDto {
+  id: string;
+  badgePt: string;
+  badgeEn?: string;
+  titlePt: string;
+  titleEn?: string;
+  subtitlePt: string;
+  subtitleEn?: string;
+  ctaPt: string;
+  ctaEn?: string;
+  href: string;
+  accentHex?: string;
+  active: boolean;
+}
+
 export interface AppConfigDto {
   version: string;
   brand: {
@@ -20,6 +43,7 @@ export interface AppConfigDto {
     titleTemplate: string;
     defaultTitle: string;
     description: string;
+    googleSiteVerification?: string;
     keywords: string[];
   };
   operationalUrls?: {
@@ -37,6 +61,9 @@ export interface AppConfigDto {
     adsenseClientId: string;
     consentModeDefaultDenied: boolean;
     adsTxtConfigured: boolean;
+    fallbackEnabled?: boolean;
+    slots?: Record<string, AdSlotConfigDto>;
+    affiliates?: AffiliateBannerConfigDto[];
   };
   features: {
     enableCloudSync: boolean;

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/" xmlns:moz="http://www.mozilla.org/2006/browser/search/">
+  <ShortName>VC Guide (GTA 6)</ShortName>
+  <Description>Busque locais, outfits, veículos, Easter Eggs e códigos de GTA 6 em Leonida e Vice City no VC Guide.</Description>
+  <InputEncoding>UTF-8</InputEncoding>
+  <Image width="16" height="16" type="image/x-icon">https://vcguide.com.br/favicon.ico</Image>
+  <Image width="48" height="48" type="image/png">https://vcguide.com.br/assets/brand/favicon-48x48.png</Image>
+  <Url type="text/html" method="get" template="https://vcguide.com.br/?q={searchTerms}" />
+  <moz:SearchForm>https://vcguide.com.br/</moz:SearchForm>
+</OpenSearchDescription>

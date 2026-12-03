@@ -31,6 +31,7 @@ import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton
 import { OutfitBuilderModal } from "@/components/fashion/OutfitBuilderModal";
 import { OutfitDetailModal } from "@/components/fashion/OutfitDetailModal";
 import { StoresDirectoryPanel } from "@/components/fashion/StoresDirectoryPanel";
+import { AdSlot } from "@/components/monetization/AdSlot";
 import { useTranslation } from "@/context/TranslationContext";
 import { useUrlParamsHydration } from "@/hooks/useUrlParamsHydration";
 import { fashionApi } from "@/services/api/clients";
@@ -1128,6 +1129,9 @@ export function OutfitsClient({
         }
       />
 
+      <div className="mx-auto w-full max-w-7xl px-4">
+        <AdSlot slotKey="catalog_bottom" className="my-6" />
+      </div>
       <GtaFooter />
     </div>
   );

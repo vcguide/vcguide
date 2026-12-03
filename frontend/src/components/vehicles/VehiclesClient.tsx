@@ -36,6 +36,7 @@ import { PaginationBar } from "@/components/common/PaginationBar";
 import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
 import { BestCarForPanel } from "@/components/vehicles/BestCarForPanel";
 import { FreeCarsPanel } from "@/components/vehicles/FreeCarsPanel";
+import { AdSlot } from "@/components/monetization/AdSlot";
 import { VehicleBuildsPanel } from "@/components/vehicles/VehicleBuildsPanel";
 import { VehicleComparePanel } from "@/components/vehicles/VehicleComparePanel";
 import { VehicleDetailModal } from "@/components/vehicles/VehicleDetailModal";
@@ -1292,6 +1293,9 @@ export function VehiclesClient({
         }
       />
 
+      <div className="mx-auto w-full max-w-7xl px-4">
+        <AdSlot slotKey="catalog_bottom" className="my-6" />
+      </div>
       <GtaFooter />
     </div>
   );

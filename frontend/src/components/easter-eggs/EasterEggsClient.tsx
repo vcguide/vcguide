@@ -32,6 +32,7 @@ import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { PersonalNoteBox } from "@/components/common/PersonalNoteBox";
 import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
 import { EasterEggSubmitModal } from "@/components/easter-eggs/EasterEggSubmitModal";
+import { AdSlot } from "@/components/monetization/AdSlot";
 import { useTranslation } from "@/context/TranslationContext";
 import { useUrlParamsHydration } from "@/hooks/useUrlParamsHydration";
 import { telemetry } from "@/services/analytics/TelemetryClient";
@@ -1136,6 +1137,9 @@ export function EasterEggsClient({
         }
       />
 
+      <div className="mx-auto w-full max-w-6xl px-4">
+        <AdSlot slotKey="catalog_bottom" className="my-6" />
+      </div>
       <GtaFooter />
     </div>
   );
