@@ -148,6 +148,7 @@ export function ProgressHubClient({
   totalTrackablePins = 0,
 }: ProgressHubClientProps) {
   const { language, t } = useTranslation();
+  const isEn = language === "en-US";
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -457,7 +458,7 @@ export function ProgressHubClient({
               onClick={() => router.push("/progresso")}
               className="font-gta cursor-pointer rounded-lg bg-white px-3 py-1.5 text-xs font-extrabold tracking-wider text-[#141026] uppercase hover:bg-sky-200"
             >
-              Voltar ao meu progresso
+              {isEn ? "Back to my progress" : "Voltar ao meu progresso"}
             </button>
           </div>
         )}
@@ -488,10 +489,11 @@ export function ProgressHubClient({
                   100%: ~{catalog.summary.estimatedHours100}h
                 </span>
                 <span className="inline-flex items-center gap-1 rounded border border-white/15 bg-black/35 px-2.5 py-1">
-                  História: {catalog.summary.storyHoursLabel}
+                  {isEn ? "Story:" : "História:"} {catalog.summary.storyHoursLabel}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded border border-white/15 bg-black/35 px-2.5 py-1">
-                  História + Extras: {catalog.summary.storyPlusSideHoursLabel}
+                  {isEn ? "Story + Extras:" : "História + Extras:"}{" "}
+                  {catalog.summary.storyPlusSideHoursLabel}
                 </span>
               </div>
             </div>
@@ -500,7 +502,7 @@ export function ProgressHubClient({
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:w-[460px] lg:grid-cols-2">
               <div className="rounded-xl border border-white/15 bg-black/35 p-3">
                 <div className="text-[10px] font-bold text-white/60 uppercase">
-                  Rumo ao 100%
+                  {isEn ? "Road to 100%" : "Rumo ao 100%"}
                 </div>
                 <div className="font-gta mt-1 text-2xl font-extrabold text-emerald-300">
                   {main100Pct}%

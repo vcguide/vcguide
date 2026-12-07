@@ -4,6 +4,7 @@ import { Car, CheckCircle2, MapPin, Wrench } from "lucide-react";
 import Link from "next/link";
 import React, { useMemo, useState } from "react";
 import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
+import { useTranslation } from "@/context/TranslationContext";
 import { telemetry } from "@/services/analytics/TelemetryClient";
 import type { VehicleDto } from "@/types/catalog";
 import type { VehicleBuildMetaDto } from "@/types/config";
@@ -15,25 +16,33 @@ interface VehicleBuildsPanelProps {
   onOpenVehicle: (slug: string) => void;
 }
 
-const PURPOSE_LABELS: Record<string, { label: string; badgeClass: string }> = {
+const PURPOSE_LABELS: Record<
+  string,
+  { labelPt: string; labelEn: string; badgeClass: string }
+> = {
   track: {
-    label: "Pista & Apex",
+    labelPt: "Pista & Apex",
+    labelEn: "Track & Apex",
     badgeClass: "border-sky-400/40 bg-sky-500/20 text-sky-200",
   },
   drift: {
-    label: "Drift",
+    labelPt: "Drift",
+    labelEn: "Drift",
     badgeClass: "border-pink-400/40 bg-pink-500/20 text-pink-200",
   },
   street: {
-    label: "Rua & Show",
+    labelPt: "Rua & Show",
+    labelEn: "Street & Show",
     badgeClass: "border-purple-400/40 bg-purple-500/20 text-purple-200",
   },
   getaway: {
-    label: "Fuga & Golpes",
+    labelPt: "Fuga & Golpes",
+    labelEn: "Getaway & Heists",
     badgeClass: "border-rose-400/40 bg-rose-500/20 text-rose-200",
   },
   offroad: {
-    label: "Off-Road & Pântano",
+    labelPt: "Off-Road & Pântano",
+    labelEn: "Off-Road & Swamp",
     badgeClass: "border-emerald-400/40 bg-emerald-500/20 text-emerald-200",
   },
 };
@@ -43,6 +52,8 @@ export function VehicleBuildsPanel({
   vehicles,
   onOpenVehicle,
 }: VehicleBuildsPanelProps) {
+  const { language } = useTranslation();
+  const isEn = language === "en-US";
   const [selectedPurposes, setSelectedPurposes] = useState<string[]>([]);
 
   const vehicleBySlug = useMemo(
@@ -74,12 +85,13 @@ export function VehicleBuildsPanel({
                 : "border-white/15 bg-white/[0.04] text-white/75 hover:text-white"
             }`}
           >
-            Todas as Builds ({builds.length})
+            {isEn ? "All Builds" : "Todas as Builds"} ({builds.length})
           </button>
           {purposes.map((tag) => {
             const active = selectedPurposes.includes(tag);
             const meta = PURPOSE_LABELS[tag] ?? {
-              label: tag,
+              labelPt: tag,
+              labelEn: tag,
               badgeClass: "border-white/20 bg-white/10 text-white",
             };
             return (
@@ -100,7 +112,7 @@ export function VehicleBuildsPanel({
                     : "border-white/15 bg-white/[0.04] text-white/75 hover:text-white"
                 }`}
               >
-                {meta.label}
+                {isEn ? meta.labelEn : meta.labelPt}
               </button>
             );
           })}
@@ -115,7 +127,8 @@ export function VehicleBuildsPanel({
           const cover =
             baseVehicle?.imageUrls?.[0] ?? baseVehicle?.imageUrl ?? null;
           const pMeta = PURPOSE_LABELS[build.purposeTag] ?? {
-            label: build.purposeTag,
+            labelPt: build.purposeTag,
+            labelEn: build.purposeTag,
             badgeClass: "border-white/20 bg-white/10 text-white",
           };
 
@@ -143,11 +156,12 @@ export function VehicleBuildsPanel({
                   <span
                     className={`rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${pMeta.badgeClass}`}
                   >
-                    {pMeta.label}
+                    {isEn ? pMeta.labelEn : pMeta.labelPt}
                   </span>
                 </div>
                 <span className="absolute top-2.5 right-2.5 rounded-full bg-black/75 px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-300 backdrop-blur-sm">
-                  +${build.totalUpgradeUsd.toLocaleString("en-US")} peças
+                  +${build.totalUpgradeUsd.toLocaleString("en-US")}{" "}
+                  {isEn ? "parts" : "peças"}
                 </span>
               </div>
 
@@ -157,7 +171,7 @@ export function VehicleBuildsPanel({
                     {baseVehicle
                       ? `${baseVehicle.manufacturer} ${baseVehicle.modelName}`
                       : build.vehicleSlug}{" "}
-                    • por {build.authorName}
+                    • {isEn ? "by" : "por"} {build.authorName}
                   </div>
                   <h3 className="font-gta mt-0.5 text-base font-extrabold text-white uppercase">
                     {build.titlePt}
@@ -193,7 +207,7 @@ export function VehicleBuildsPanel({
                       className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-white/15"
                     >
                       <Wrench className="size-3.5 text-amber-300" />
-                      Ver Ficha
+                      {isEn ? "View Specs" : "Ver Ficha"}
                     </button>
                   )}
                   <Link
@@ -201,7 +215,7 @@ export function VehicleBuildsPanel({
                     className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 text-[11px] font-bold text-sky-200 hover:bg-sky-400 hover:text-[#141026]"
                   >
                     <MapPin className="size-3.5" />
-                    Oficina no Mapa
+                    {isEn ? "Mod Shop on Map" : "Oficina no Mapa"}
                   </Link>
                 </div>
               </div>

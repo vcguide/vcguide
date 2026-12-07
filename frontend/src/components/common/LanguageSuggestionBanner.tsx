@@ -90,7 +90,10 @@ export function LanguageSuggestionBanner() {
             );
             dismissLanguageBanner();
           }}
-          aria-label="Fechar sugestão de idioma"
+          aria-label={t(
+            "ui.lang.dismiss_aria",
+            isEnglish ? "Dismiss language banner" : "Fechar sugestão de idioma"
+          )}
           className="cursor-pointer rounded-lg p-1 text-white/55 hover:bg-white/10 hover:text-white"
         >
           <X className="size-3.5" />

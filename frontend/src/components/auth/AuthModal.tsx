@@ -154,7 +154,7 @@ export function AuthModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fechar"
+            aria-label={t("ui.common.close", "Fechar")}
             className="absolute top-3.5 right-3.5 cursor-pointer rounded border border-white/20 bg-black/25 p-1.5 text-white/90 transition hover:bg-white hover:text-[#141026]"
           >
             <X className="size-4" />

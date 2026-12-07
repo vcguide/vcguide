@@ -164,7 +164,7 @@ export function PinTipsSection({
                             className="inline-flex cursor-pointer items-center gap-1 rounded bg-white px-2 py-0.5 text-[10px] font-bold text-[#141026] hover:bg-sky-200 disabled:opacity-50"
                           >
                             <Check className="size-3" />
-                            Salvar
+                            {t("ui.common.save_short", "Salvar")}
                           </button>
                           <button
                             type="button"
@@ -175,7 +175,7 @@ export function PinTipsSection({
                             className="inline-flex cursor-pointer items-center gap-1 rounded border border-white/15 px-2 py-0.5 text-[10px] text-white/75 hover:bg-white/10"
                           >
                             <X className="size-3" />
-                            Cancelar
+                            {t("ui.common.cancel", "Cancelar")}
                           </button>
                         </div>
                       </div>
@@ -187,7 +187,9 @@ export function PinTipsSection({
 
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-white/50">
                       <span>
-                        {tip.authorUsername ? `@${tip.authorUsername}` : "Jogador"}{" "}
+                        {tip.authorUsername
+                          ? `@${tip.authorUsername}`
+                          : t("ui.common.player", "Jogador")}{" "}
                         •{" "}
                         {new Date(tip.createdAt).toLocaleDateString(
                           language === "en-US" ? "en-US" : "pt-BR"
@@ -203,7 +205,7 @@ export function PinTipsSection({
                           className="inline-flex cursor-pointer items-center gap-0.5 text-sky-300 hover:underline"
                         >
                           <Pencil className="size-2.5" />
-                          Editar
+                          {t("ui.common.edit", "Editar")}
                         </button>
                       )}
                       {canDelete && onDeleteTip && (
@@ -214,7 +216,7 @@ export function PinTipsSection({
                           className="inline-flex cursor-pointer items-center gap-0.5 text-red-300 hover:underline disabled:opacity-50"
                         >
                           <Trash2 className="size-2.5" />
-                          Excluir
+                          {t("ui.common.delete", "Excluir")}
                         </button>
                       )}
                     </div>
@@ -225,12 +227,12 @@ export function PinTipsSection({
                     onClick={() => onToggleVoteTip(tip.id)}
                     title={
                       isVoted
-                        ? "Remover voto da dica"
+                        ? t("ui.pin.tip_unvote", "Remover voto da dica")
                         : t("ui.pin.tip_vote", "Marcar dica como útil")
                     }
                     aria-label={
                       isVoted
-                        ? "Remover voto da dica"
+                        ? t("ui.pin.tip_unvote", "Remover voto da dica")
                         : t("ui.pin.tip_vote", "Marcar dica como útil")
                     }
                     className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border px-2 py-1 text-[11px] font-semibold transition ${

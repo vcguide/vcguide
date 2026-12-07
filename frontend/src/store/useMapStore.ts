@@ -45,6 +45,7 @@ interface MapStoreState {
   activeBasemap: BasemapMode;
   sidebarOpen: boolean;
   hasHydrated: boolean;
+  searchExcludedCategories: string[];
 
   setHasHydrated: (hydrated: boolean) => void;
   ensureCategoryDefaults: (
@@ -68,6 +69,8 @@ interface MapStoreState {
   importBackup: (payload: Partial<MapBackupPayload>) => number;
   setCategoryVisible: (slug: string, visible: boolean) => void;
   setAllCategoriesVisible: (slugs: string[], visible: boolean) => void;
+  toggleSearchCategoryExcluded: (slug: string) => void;
+  setAllSearchCategoriesEnabled: (slugs: string[], enabled: boolean) => void;
   setHideFound: (value: boolean) => void;
   setOnlyVideos: (value: boolean) => void;
   setPinFilterMode: (mode: PinFilterMode) => void;
@@ -96,6 +99,7 @@ export const useMapStore = create<MapStoreState>()(
       activeBasemap: "satellite",
       sidebarOpen: true,
       hasHydrated: false,
+      searchExcludedCategories: [],
 
       setHasHydrated: (hydrated) => set({ hasHydrated: hydrated }),
 
@@ -221,13 +225,46 @@ export const useMapStore = create<MapStoreState>()(
           return { visibleCategories: next };
         }),
 
+      toggleSearchCategoryExcluded: (slug) =>
+        set((state) => {
+          const exists = state.searchExcludedCategories.includes(slug);
+          return {
+            searchExcludedCategories: exists
+              ? state.searchExcludedCategories.filter((s) => s !== slug)
+              : [...state.searchExcludedCategories, slug],
+          };
+        }),
+
+      setAllSearchCategoriesEnabled: (slugs, enabled) =>
+        set((state) => {
+          const targetSet = new Set(slugs);
+          if (enabled) {
+            return {
+              searchExcludedCategories: state.searchExcludedCategories.filter(
+                (s) => !targetSet.has(s)
+              ),
+            };
+          }
+          const next = new Set(state.searchExcludedCategories);
+          for (const s of slugs) {
+            next.add(s);
+          }
+          return { searchExcludedCategories: [...next] };
+        }),
+
       setHideFound: (value) => set({ hideFound: value }),
       setOnlyVideos: (value) => set({ onlyVideos: value }),
       setPinFilterMode: (mode) => set({ pinFilterMode: mode }),
       setClusterPins: (value) => set({ clusterPins: value }),
       setSelectedNeighborhoodSlug: (slug) =>
         set({ selectedNeighborhoodSlug: slug }),
-      setSearchQuery: (query) => set({ searchQuery: query }),
+      setSearchQuery: (query) =>
+        set((state) => ({
+          searchQuery: query,
+          searchExcludedCategories: query.trim()
+            ? state.searchExcludedCategories
+            : [],
+        })),
       setSelectedPinSlug: (slug) => set({ selectedPinSlug: slug }),
       setActiveBasemap: (mode) => set({ activeBasemap: mode }),
       setSidebarOpen: (open) => set({ sidebarOpen: open }),

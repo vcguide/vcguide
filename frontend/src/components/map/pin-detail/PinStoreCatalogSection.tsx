@@ -246,7 +246,7 @@ export function PinStoreCatalogSection({
               aria-label={t("ui.fashion.character_label", "Personagem")}
               className="rounded border border-white/15 bg-black/50 px-2 py-1 text-xs text-white focus:border-pink-400 focus:outline-none"
             >
-              <option value="unisex">Unissex</option>
+              <option value="unisex">{t("ui.fashion.char_unisex", "Unissex")}</option>
               <option value="lucia">Lucia</option>
               <option value="jason">Jason</option>
             </select>

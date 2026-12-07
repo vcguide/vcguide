@@ -1,6 +1,6 @@
 export const CACHE_NAMESPACE = "gta6maps";
-export const PINS_CACHE_KEY_VERSION = "v7";
-export const NEIGHBORHOODS_CACHE_KEY_VERSION = "v1";
+export const PINS_CACHE_KEY_VERSION = "v8";
+export const NEIGHBORHOODS_CACHE_KEY_VERSION = "v2";
 export const PROGRESS_CACHE_KEY_VERSION = "v1";
 export const CHEATS_CACHE_KEY_VERSION = "v2";
 export const FASHION_CACHE_KEY_VERSION = "v1";

@@ -269,6 +269,7 @@ export const CategoriesConfigSchema = z.object({
       slug: z.string(),
       groupKey: z.string(),
       groupLabelPt: z.string(),
+      groupLabelEn: z.string().optional(),
       namePt: z.string(),
       nameEn: z.string(),
       iconKey: z.string(),
@@ -692,6 +693,9 @@ export const NeighborhoodItemSchema = z.object({
   namePt: z.string(),
   nameEn: z.string(),
   isCounty: z.boolean().default(false),
+  tier: z.enum(["county", "city", "district"]).optional(),
+  parentCitySlug: z.string().nullable().optional(),
+  parentCityNamePt: z.string().nullable().optional(),
   rings: z.array(z.array(z.tuple([z.number(), z.number()]))).min(1),
   bbox: z.object({
     minX: z.number(),

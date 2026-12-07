@@ -4,6 +4,7 @@ import { Car, Check, KeyRound, MapPin, Plus, Radio, Trophy, X } from "lucide-rea
 import Link from "next/link";
 import React, { useMemo } from "react";
 import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
+import { useTranslation } from "@/context/TranslationContext";
 import { telemetry } from "@/services/analytics/TelemetryClient";
 import type { VehicleDto, VehiclesMetaDto } from "@/types/catalog";
 
@@ -22,6 +23,8 @@ export function VehicleComparePanel({
   onChangeSlugs,
   onOpenVehicle,
 }: VehicleComparePanelProps) {
+  const { language } = useTranslation();
+  const isEn = language === "en-US";
   const vehicleBySlug = useMemo(
     () => new Map(vehicles.map((v) => [v.slug, v])),
     [vehicles]
@@ -64,8 +67,10 @@ export function VehicleComparePanel({
     return priced.length > 0 ? Math.min(...priced) : 0;
   }, [chosen]);
 
-  const classLabel = (code: string) =>
-    meta.classes.find((c) => c.code === code)?.labelPt ?? code;
+  const classLabel = (code: string) => {
+    const cls = meta.classes.find((c) => c.code === code);
+    return (isEn ? cls?.labelEn : cls?.labelPt) ?? code;
+  };
 
   const setSlotSlug = (slotIndex: number, slug: string) => {
     const next = [...selectedSlugs];
@@ -87,15 +92,20 @@ export function VehicleComparePanel({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/15 bg-[#141026]/85 p-4">
         <div>
           <h2 className="font-gta text-sm font-extrabold tracking-wider text-white uppercase">
-            Comparador Lado a Lado (até 3 veículos)
+            {isEn
+              ? "Side-by-Side Comparison (up to 3 vehicles)"
+              : "Comparador Lado a Lado (até 3 veículos)"}
           </h2>
           <p className="mt-0.5 text-xs text-white/65">
-            Selecione qualquer modelo para comparar velocidade (mph), aceleração,
-            dirigibilidade, preço e spawns gratuitos.
+            {isEn
+              ? "Select any model to compare top speed (mph), acceleration, handling, price, and free spawns."
+              : "Selecione qualquer modelo para comparar velocidade (mph), aceleração, dirigibilidade, preço e spawns gratuitos."}
           </p>
         </div>
 
-        <ShareFilterLinkButton label="Copiar link da comparação" />
+        <ShareFilterLinkButton
+          label={isEn ? "Copy comparison link" : "Copiar link da comparação"}
+        />
       </div>
 
       {/* 3 Picker Slots */}
@@ -109,13 +119,17 @@ export function VehicleComparePanel({
             >
               <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="font-gta text-[11px] font-bold tracking-wider text-amber-300 uppercase">
-                  Veículo #{slotIdx + 1}
+                  {isEn ? `Vehicle #${slotIdx + 1}` : `Veículo #${slotIdx + 1}`}
                 </span>
                 {current && chosen.length > 1 && (
                   <button
                     type="button"
                     onClick={() => setSlotSlug(slotIdx, "")}
-                    aria-label="Remover veículo da comparação"
+                    aria-label={
+                      isEn
+                        ? "Remove vehicle from comparison"
+                        : "Remover veículo da comparação"
+                    }
                     className="cursor-pointer rounded p-1 text-white/55 hover:bg-white/10 hover:text-white"
                   >
                     <X className="size-3.5" />
@@ -126,10 +140,16 @@ export function VehicleComparePanel({
               <select
                 value={current?.slug ?? ""}
                 onChange={(e) => setSlotSlug(slotIdx, e.target.value)}
-                aria-label={`Escolher veículo ${slotIdx + 1}`}
+                aria-label={
+                  isEn
+                    ? `Choose vehicle ${slotIdx + 1}`
+                    : `Escolher veículo ${slotIdx + 1}`
+                }
                 className="h-9 w-full rounded-lg border border-white/20 bg-black/50 px-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
               >
-                <option value="">— Selecionar veículo —</option>
+                <option value="">
+                  {isEn ? "— Select vehicle —" : "— Selecionar veículo —"}
+                </option>
                 {sortedOptions.map((v) => (
                   <option key={v.slug} value={v.slug}>
                     {v.manufacturer} {v.modelName} ({v.topSpeedMph ?? "?"} mph)
@@ -170,12 +190,14 @@ export function VehicleComparePanel({
                   <div className="space-y-2.5 text-xs">
                     <div>
                       <div className="mb-1 flex items-center justify-between">
-                        <span className="text-white/70">Velocidade Máx.</span>
+                        <span className="text-white/70">
+                          {isEn ? "Top Speed" : "Velocidade Máx."}
+                        </span>
                         <span className="inline-flex items-center gap-1 font-mono font-bold text-white">
                           {current.topSpeedMph ?? 0} mph
                           {bestSpeed > 0 && current.topSpeedMph === bestSpeed && (
                             <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] text-emerald-300">
-                              <Trophy className="size-2.5" /> Melhor
+                              <Trophy className="size-2.5" /> {isEn ? "Best" : "Melhor"}
                             </span>
                           )}
                         </span>
@@ -192,13 +214,15 @@ export function VehicleComparePanel({
 
                     <div>
                       <div className="mb-1 flex items-center justify-between">
-                        <span className="text-white/70">Aceleração</span>
+                        <span className="text-white/70">
+                          {isEn ? "Acceleration" : "Aceleração"}
+                        </span>
                         <span className="inline-flex items-center gap-1 font-mono font-bold text-white">
                           {current.accelerationScore ?? 0}/100
                           {bestAccel > 0 &&
                             current.accelerationScore === bestAccel && (
                               <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] text-emerald-300">
-                                <Trophy className="size-2.5" /> Melhor
+                                <Trophy className="size-2.5" /> {isEn ? "Best" : "Melhor"}
                               </span>
                             )}
                         </span>
@@ -213,13 +237,15 @@ export function VehicleComparePanel({
 
                     <div>
                       <div className="mb-1 flex items-center justify-between">
-                        <span className="text-white/70">Dirigibilidade</span>
+                        <span className="text-white/70">
+                          {isEn ? "Handling" : "Dirigibilidade"}
+                        </span>
                         <span className="inline-flex items-center gap-1 font-mono font-bold text-white">
                           {current.handlingScore ?? 0}/100
                           {bestHandling > 0 &&
                             current.handlingScore === bestHandling && (
                               <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] text-emerald-300">
-                                <Trophy className="size-2.5" /> Melhor
+                                <Trophy className="size-2.5" /> {isEn ? "Best" : "Melhor"}
                               </span>
                             )}
                         </span>
@@ -233,14 +259,16 @@ export function VehicleComparePanel({
                     </div>
 
                     <div className="flex items-center justify-between border-t border-white/10 pt-2">
-                      <span className="text-white/65">Valor Base</span>
+                      <span className="text-white/65">
+                        {isEn ? "Base Price" : "Valor Base"}
+                      </span>
                       <span className="font-mono font-bold text-amber-300">
                         {current.priceUsd
                           ? `$${current.priceUsd.toLocaleString("en-US")}`
                           : "—"}
                         {lowestPrice > 0 && current.priceUsd === lowestPrice && (
                           <span className="ml-1 rounded bg-emerald-500/20 px-1 py-0.5 text-[9px] text-emerald-300">
-                            Mais barato
+                            {isEn ? "Cheapest" : "Mais barato"}
                           </span>
                         )}
                       </span>

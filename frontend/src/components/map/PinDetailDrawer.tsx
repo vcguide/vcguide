@@ -135,6 +135,14 @@ export function PinDetailDrawer({
   const [votedTipIds, setVotedTipIds] = useState<Set<number>>(() => new Set());
   const [votedVideoIds, setVotedVideoIds] = useState<Set<number>>(() => new Set());
 
+  const isEn = language === "en-US";
+  const categoryObj = categories.find(
+    (c) => c.slug === selectedFeature?.properties.categorySlug
+  );
+  const categoryDisplayName =
+    (isEn ? categoryObj?.nameEn : categoryObj?.namePt) ??
+    selectedFeature?.properties.categoryNamePt ??
+    "";
   const slug = selectedFeature?.properties.slug ?? null;
 
   const { data: detail, isLoading } = useQuery<PinDetailDto>({
@@ -431,7 +439,9 @@ export function PinDetailDrawer({
 
   const handleShareX = () => {
     const shareUrl = getShareUrl();
-    const text = `Olha esse local no GTA 6 (${props.regionNamePt ?? "Leonida"}): ${title} — ${props.categoryNamePt} #GTA6 #VCGuide`;
+    const text = isEn
+      ? `Check out this spot in GTA 6 (${props.regionNamePt ?? "Leonida"}): ${title} — ${categoryDisplayName} #GTA6 #VCGuide`
+      : `Olha esse local no GTA 6 (${props.regionNamePt ?? "Leonida"}): ${title} — ${categoryDisplayName} #GTA6 #VCGuide`;
     const intent = `https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`;
     window.open(intent, "_blank", "noopener,noreferrer");
     setShareOpen(false);
@@ -439,7 +449,9 @@ export function PinDetailDrawer({
 
   const handleShareInstagram = async () => {
     const shareUrl = getShareUrl();
-    const caption = `${title} (${props.regionNamePt ?? "Leonida"}) no Guia & Mapa Interativo do GTA 6 🌴\nVeja a localização exata: ${shareUrl}\n#GTA6 #GTAVI #Leonida #VCGuide`;
+    const caption = isEn
+      ? `${title} (${props.regionNamePt ?? "Leonida"}) on GTA 6 Interactive Map & Guide 🌴\nExact location: ${shareUrl}\n#GTA6 #GTAVI #Leonida #VCGuide`
+      : `${title} (${props.regionNamePt ?? "Leonida"}) no Guia & Mapa Interativo do GTA 6 🌴\nVeja a localização exata: ${shareUrl}\n#GTA6 #GTAVI #Leonida #VCGuide`;
     try {
       await navigator.clipboard.writeText(caption);
       onNotify?.(
@@ -470,7 +482,7 @@ export function PinDetailDrawer({
           <AssetIcon iconKey={props.iconKey} size="md" />
           <div className="min-w-0">
             <span className="font-gta block truncate text-xs font-bold tracking-wider text-white/90 uppercase">
-              {props.categoryNamePt}
+              {categoryDisplayName}
             </span>
             {(props.regionNamePt || props.neighborhoodNamePt) && (
               <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/60">
@@ -520,7 +532,7 @@ export function PinDetailDrawer({
             type="button"
             onClick={onClose}
             title="ESC"
-            aria-label="Fechar detalhes"
+            aria-label={t("ui.map.close_details", "Fechar detalhes")}
             className="cursor-pointer rounded-full border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:bg-white/15 hover:text-white"
           >
             <X className="size-4" />

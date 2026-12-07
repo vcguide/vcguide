@@ -15,15 +15,19 @@ import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/context/TranslationContext";
 import type {
+  CategoryConfigItemDto,
   NeighborhoodGeoJsonFeatureDto,
   PinFeatureDto,
 } from "@/types/config";
 
 interface NeighborhoodDrawerProps {
   neighborhood: NeighborhoodGeoJsonFeatureDto | null;
+  allNeighborhoods?: NeighborhoodGeoJsonFeatureDto[];
+  categories?: CategoryConfigItemDto[];
   pins: PinFeatureDto[];
   foundPinIds: number[];
   onClose: () => void;
+  onSelectNeighborhood?: (slug: string) => void;
   onSelectPin: (pin: PinFeatureDto) => void;
   onToggleFound: (pinId: number) => void;
   onTraceNeighborhoodRoute: (pinIds: number[], label: string) => void;
@@ -31,25 +35,112 @@ interface NeighborhoodDrawerProps {
 
 export function NeighborhoodDrawer({
   neighborhood,
+  allNeighborhoods = [],
+  categories = [],
   pins,
   foundPinIds,
   onClose,
+  onSelectNeighborhood,
   onSelectPin,
   onToggleFound,
   onTraceNeighborhoodRoute,
 }: NeighborhoodDrawerProps) {
   const { language, t } = useTranslation();
+  const isEn = language === "en-US";
   const [tab, setTab] = useState<"remaining" | "all">("remaining");
   const [localSearch, setLocalSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
   const foundSet = useMemo(() => new Set(foundPinIds), [foundPinIds]);
 
+  const catNameBySlug = useMemo(
+    () =>
+      new Map(
+        categories.map((c) => [c.slug, isEn ? c.nameEn : c.namePt])
+      ),
+    [categories, isEn]
+  );
+
   const neighborhoodPins = useMemo(() => {
     if (!neighborhood) return [];
-    const slug = neighborhood.properties.slug;
-    return pins.filter((p) => p.properties.neighborhoodSlug === slug);
-  }, [neighborhood, pins]);
+    const props = neighborhood.properties;
+    const tier = props.tier ?? (props.isCounty ? "county" : "district");
+
+    if (tier === "county") {
+      const countySlugs = new Set(
+        allNeighborhoods
+          .filter((n) => n.properties.countyCode === props.countyCode)
+          .map((n) => n.properties.slug)
+      );
+      countySlugs.add(props.slug);
+      return pins.filter(
+        (p) =>
+          p.properties.neighborhoodSlug &&
+          countySlugs.has(p.properties.neighborhoodSlug)
+      );
+    }
+
+    if (tier === "city") {
+      const citySlugs = new Set(
+        allNeighborhoods
+          .filter(
+            (n) =>
+              n.properties.slug === props.slug ||
+              n.properties.parentCitySlug === props.slug
+          )
+          .map((n) => n.properties.slug)
+      );
+      citySlugs.add(props.slug);
+      return pins.filter(
+        (p) =>
+          p.properties.neighborhoodSlug &&
+          citySlugs.has(p.properties.neighborhoodSlug)
+      );
+    }
+
+    return pins.filter((p) => p.properties.neighborhoodSlug === props.slug);
+  }, [neighborhood, allNeighborhoods, pins]);
+
+  const parentCountyFeature = useMemo(() => {
+    if (!neighborhood) return null;
+    const props = neighborhood.properties;
+    if (props.tier === "county" || props.isCounty) return null;
+    return (
+      allNeighborhoods.find(
+        (n) =>
+          (n.properties.tier === "county" || n.properties.isCounty) &&
+          n.properties.countyCode === props.countyCode
+      ) ?? null
+    );
+  }, [neighborhood, allNeighborhoods]);
+
+  const parentCityFeature = useMemo(() => {
+    if (!neighborhood?.properties.parentCitySlug) return null;
+    return (
+      allNeighborhoods.find(
+        (n) => n.properties.slug === neighborhood.properties.parentCitySlug
+      ) ?? null
+    );
+  }, [neighborhood, allNeighborhoods]);
+
+  const childAreas = useMemo(() => {
+    if (!neighborhood) return [];
+    const props = neighborhood.properties;
+    const tier = props.tier ?? (props.isCounty ? "county" : "district");
+    if (tier === "county") {
+      return allNeighborhoods.filter(
+        (n) =>
+          n.properties.countyCode === props.countyCode &&
+          n.properties.tier === "city"
+      );
+    }
+    if (tier === "city") {
+      return allNeighborhoods.filter(
+        (n) => n.properties.parentCitySlug === props.slug
+      );
+    }
+    return [];
+  }, [neighborhood, allNeighborhoods]);
 
   const trackablePins = useMemo(
     () => neighborhoodPins.filter((p) => p.properties.isTrackable !== false),
@@ -73,13 +164,15 @@ export function NeighborhoodDrawer({
       } else {
         map.set(p.properties.categorySlug, {
           slug: p.properties.categorySlug,
-          label: p.properties.categoryNamePt,
+          label:
+            catNameBySlug.get(p.properties.categorySlug) ??
+            p.properties.categoryNamePt,
           count: 1,
         });
       }
     }
     return [...map.values()].sort((a, b) => b.count - a.count);
-  }, [neighborhoodPins]);
+  }, [neighborhoodPins, catNameBySlug]);
 
   const filteredList = useMemo(() => {
     const q = localSearch.trim().toLowerCase();
@@ -129,9 +222,39 @@ export function NeighborhoodDrawer({
       <div className="border-b border-white/15 bg-gradient-to-r from-[#241a47] to-[#141026] px-4 py-3.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-sky-300 uppercase">
-              <Compass className="size-3" />
-              <span>{props.countyNamePt}</span>
+            <div className="flex flex-wrap items-center gap-1 text-[10px] font-bold tracking-wider text-sky-300 uppercase">
+              <Compass className="size-3 shrink-0" />
+              {parentCountyFeature && onSelectNeighborhood ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onSelectNeighborhood(parentCountyFeature.properties.slug)
+                  }
+                  className="cursor-pointer underline decoration-sky-400/50 underline-offset-2 hover:text-white"
+                >
+                  {isEn && parentCountyFeature.properties.nameEn
+                    ? parentCountyFeature.properties.nameEn
+                    : parentCountyFeature.properties.namePt}
+                </button>
+              ) : (
+                <span>{props.countyNamePt}</span>
+              )}
+              {parentCityFeature && onSelectNeighborhood && (
+                <>
+                  <span className="text-white/40">›</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSelectNeighborhood(parentCityFeature.properties.slug)
+                    }
+                    className="cursor-pointer underline decoration-sky-400/50 underline-offset-2 hover:text-white"
+                  >
+                    {isEn && parentCityFeature.properties.nameEn
+                      ? parentCityFeature.properties.nameEn
+                      : parentCityFeature.properties.namePt}
+                  </button>
+                </>
+              )}
             </div>
             <h2 className="font-gta mt-0.5 truncate text-lg font-extrabold tracking-wider text-white uppercase">
               {displayName}
@@ -194,6 +317,24 @@ export function NeighborhoodDrawer({
             {t("ui.neighborhood.trace_route", "Traçar rota do bairro")} (
             {remainingTrackableIds.length})
           </Button>
+        )}
+
+        {childAreas.length > 0 && onSelectNeighborhood && (
+          <div className="vice-scroll mt-2.5 flex gap-1.5 overflow-x-auto pb-0.5">
+            {childAreas.map((child) => (
+              <button
+                key={child.properties.slug}
+                type="button"
+                onClick={() => onSelectNeighborhood(child.properties.slug)}
+                className="shrink-0 cursor-pointer rounded border border-white/15 bg-black/30 px-2 py-0.5 text-[10px] font-bold text-white/80 transition hover:border-sky-300 hover:bg-sky-400/15 hover:text-white"
+              >
+                {isEn && child.properties.nameEn
+                  ? child.properties.nameEn
+                  : child.properties.namePt}{" "}
+                ({child.properties.totalPins})
+              </button>
+            ))}
+          </div>
         )}
       </div>
 
@@ -316,7 +457,8 @@ export function NeighborhoodDrawer({
                       <div className="flex items-center gap-1.5 text-[10px] text-white/60">
                         <MapPin className="size-2.5 shrink-0 text-sky-300" />
                         <span className="truncate">
-                          {pin.properties.categoryNamePt}
+                          {catNameBySlug.get(pin.properties.categorySlug) ??
+                            pin.properties.categoryNamePt}
                         </span>
                       </div>
                     </div>

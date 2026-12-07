@@ -339,7 +339,11 @@ export function TrophiesTab({
           >
             <div className="flex items-center gap-2 text-xs font-extrabold tracking-wider text-sky-200 uppercase">
               <PsnTrophyChaliceSvg tier="platinum" color="#bae6fd" className="size-4" />
-              <span>Roteiro para Platina (~200 h • Sem troféus online)</span>
+              <span>
+                {language === "en-US"
+                  ? "Platinum Roadmap (~200h • No online trophies)"
+                  : "Roteiro para Platina (~200 h • Sem troféus online)"}
+              </span>
             </div>
             {roadmapOpen ? (
               <ChevronUp className="size-4 text-white/70" />
@@ -391,13 +395,22 @@ export function TrophiesTab({
                 : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
             }`}
           >
-            {`Todos (${trophies.length})`}
+            {`${language === "en-US" ? "All" : "Todos"} (${trophies.length})`}
           </button>
           {(
             [
-              { key: "missable", label: "Perdíveis" },
-              { key: "hidden", label: "Ocultos (PSN)" },
-              { key: "pending", label: "Pendentes" },
+              {
+                key: "missable",
+                label: language === "en-US" ? "Missable" : "Perdíveis",
+              },
+              {
+                key: "hidden",
+                label: language === "en-US" ? "Hidden (PSN)" : "Ocultos (PSN)",
+              },
+              {
+                key: "pending",
+                label: language === "en-US" ? "Remaining" : "Pendentes",
+              },
             ] as const
           ).map((opt) => {
             const active = selectedFilters.includes(opt.key);
@@ -431,7 +444,7 @@ export function TrophiesTab({
               className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-amber-400/35 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-400 hover:text-[#141026]"
             >
               <Eye className="size-3.5" />
-              Mostrar todos ocultos
+              {language === "en-US" ? "Reveal all hidden" : "Mostrar todos ocultos"}
             </button>
           )}
 
@@ -486,8 +499,12 @@ export function TrophiesTab({
                     onClick={() => onToggleTrophy(tr)}
                     title={
                       done
-                        ? "Marcar como não obtido"
-                        : "Marcar troféu como conquistado"
+                        ? language === "en-US"
+                          ? "Mark as unearned"
+                          : "Marcar como não obtido"
+                        : language === "en-US"
+                          ? "Mark trophy as earned"
+                          : "Marcar troféu como conquistado"
                     }
                     className={`relative shrink-0 cursor-pointer rounded-xl ${frame.outerMetallic} transition hover:scale-[1.03] disabled:cursor-default`}
                   >
@@ -496,7 +513,13 @@ export function TrophiesTab({
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={tr.iconUrl!}
-                          alt={blurred ? "Troféu oculto" : title}
+                          alt={
+                            blurred
+                              ? language === "en-US"
+                                ? "Hidden trophy"
+                                : "Troféu oculto"
+                              : title
+                          }
                           loading="lazy"
                           onError={() =>
                             setFailedIcons((prev) => ({
@@ -547,7 +570,7 @@ export function TrophiesTab({
                         {tr.isMissable && (
                           <span className="inline-flex items-center gap-1 rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300 uppercase">
                             <AlertTriangle className="size-2.5" />
-                            Perdível
+                            {language === "en-US" ? "Missable" : "Perdível"}
                           </span>
                         )}
                       </div>

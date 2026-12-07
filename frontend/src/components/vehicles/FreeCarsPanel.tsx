@@ -5,6 +5,7 @@ import Link from "next/link";
 import React, { useMemo, useState } from "react";
 import { PaginationBar } from "@/components/common/PaginationBar";
 import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
+import { useTranslation } from "@/context/TranslationContext";
 import type { VehicleDto, VehiclesMetaDto } from "@/types/catalog";
 import { toggleMultiFilterValue } from "@/utils/urlFilters";
 
@@ -19,6 +20,8 @@ export function FreeCarsPanel({
   meta,
   onOpenVehicle,
 }: FreeCarsPanelProps) {
+  const { language } = useTranslation();
+  const isEn = language === "en-US";
   const [selectedClasses, setSelectedClasses] = useState<string[]>([]);
   const [noKeyClonerOnly, setNoKeyClonerOnly] = useState(false);
   const [page, setPage] = useState(1);
@@ -62,8 +65,10 @@ export function FreeCarsPanel({
     [filtered, safePage, pageSize]
   );
 
-  const classLabel = (code: string) =>
-    meta.classes.find((c) => c.code === code)?.labelPt ?? code;
+  const classLabel = (code: string) => {
+    const cls = meta.classes.find((c) => c.code === code);
+    return (isEn ? cls?.labelEn : cls?.labelPt) ?? code;
+  };
 
   return (
     <div className="space-y-4">
@@ -71,13 +76,26 @@ export function FreeCarsPanel({
         <Info className="mt-0.5 size-4 shrink-0 text-emerald-300" />
         <div>
           <p className="font-bold text-white">
-            Como manter carros grátis da rua ou spawns secretos na sua Garagem
+            {isEn
+              ? "How to Keep Free Street Cars & Secret Spawns in Your Garage"
+              : "Como manter carros grátis da rua ou spawns secretos na sua Garagem"}
           </p>
           <p className="mt-1 text-white/75">
-            Encontre o spawn abaixo, utilize o{" "}
-            <strong>Key Cloner</strong> caso o alarme/imobilizador esteja ativo e
-            leve até a oficina do <strong>Moses / Pay &apos;n&apos; Spray</strong>{" "}
-            para registrar o veículo pagando apenas uma fração do valor de loja.
+            {isEn ? (
+              <>
+                Find the spawn below, use the <strong>Key Cloner</strong> if the
+                alarm/immobilizer is active, and take it to{" "}
+                <strong>Moses / Pay &apos;n&apos; Spray</strong> to register the
+                vehicle for a fraction of the store price.
+              </>
+            ) : (
+              <>
+                Encontre o spawn abaixo, utilize o <strong>Key Cloner</strong>{" "}
+                caso o alarme/imobilizador esteja ativo e leve até a oficina do{" "}
+                <strong>Moses / Pay &apos;n&apos; Spray</strong> para registrar o
+                veículo pagando apenas uma fração do valor de loja.
+              </>
+            )}
           </p>
         </div>
       </div>
@@ -96,7 +114,7 @@ export function FreeCarsPanel({
                 : "border border-white/15 bg-white/5 text-white/75"
             }`}
           >
-            Todos ({freeVehicles.length})
+            {isEn ? "All" : "Todos"} ({freeVehicles.length})
           </button>
           {meta.classes.map((cls) => {
             const active = selectedClasses.includes(cls.code);
@@ -170,11 +188,11 @@ export function FreeCarsPanel({
                 )}
                 <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-emerald-400 px-2.5 py-0.5 text-[10px] font-extrabold text-[#141026] uppercase">
                   <Sparkles className="size-2.5" />
-                  Grátis ({v.locations.length}x)
+                  {isEn ? "Free" : "Grátis"} ({v.locations.length}x)
                 </span>
                 {v.priceUsd && (
                   <span className="absolute right-2 bottom-2 rounded bg-black/75 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
-                    Economia ${v.priceUsd.toLocaleString("en-US")}
+                    {isEn ? "Save" : "Economia"} ${v.priceUsd.toLocaleString("en-US")}
                   </span>
                 )}
               </div>
@@ -207,7 +225,7 @@ export function FreeCarsPanel({
                     onClick={() => onOpenVehicle(v.slug)}
                     className="cursor-pointer text-[11px] font-bold text-white/80 hover:text-white"
                   >
-                    Ver ficha
+                    {isEn ? "View specs" : "Ver ficha"}
                   </button>
                   {loc && (
                     <Link
@@ -215,7 +233,7 @@ export function FreeCarsPanel({
                       className="inline-flex items-center gap-1 rounded-md border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-400 hover:text-[#141026]"
                     >
                       <MapPin className="size-3" />
-                      Ver Spawn
+                      {isEn ? "View Spawn" : "Ver Spawn"}
                     </Link>
                   )}
                 </div>
@@ -236,7 +254,7 @@ export function FreeCarsPanel({
           setPageSize(n);
           setPage(1);
         }}
-        itemLabel="veículos grátis"
+        itemLabel={isEn ? "free vehicles" : "veículos grátis"}
       />
     </div>
   );

@@ -179,12 +179,13 @@ export function damerauLevenshteinAtMost1(a: string, b: string): boolean {
 export function matchesPinSearchQuery(
   pin: PinFeatureDto,
   normalizedQuery: string,
-  tokens: readonly string[]
+  tokens: readonly string[],
+  extraText?: string
 ): boolean {
   if (!normalizedQuery || tokens.length === 0) return true;
   const p = pin.properties;
   const full = normalizeSearchText(
-    `${p.titlePt} ${p.titleEn ?? ""} ${p.categoryNamePt} ${p.regionNamePt ?? ""} ${p.descriptionPt ?? ""}`
+    `${p.titlePt} ${p.titleEn ?? ""} ${p.categoryNamePt} ${p.regionNamePt ?? ""} ${p.neighborhoodNamePt ?? ""} ${p.descriptionPt ?? ""} ${extraText ?? ""}`
   );
   let words: string[] | null = null;
   for (const tok of tokens) {

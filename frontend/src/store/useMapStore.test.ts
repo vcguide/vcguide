@@ -9,10 +9,27 @@ describe("useMapStore", () => {
       hideFound: false,
       onlyVideos: false,
       searchQuery: "",
+      searchExcludedCategories: [],
       selectedPinSlug: null,
       activeBasemap: "satellite",
       sidebarOpen: true,
     });
+  });
+
+  it("manages temporary search category exclusions and resets them when clearing search", () => {
+    const store = useMapStore.getState();
+    store.setSearchQuery("bar");
+    store.toggleSearchCategoryExcluded("bars");
+    expect(useMapStore.getState().searchExcludedCategories).toEqual(["bars"]);
+
+    store.setAllSearchCategoriesEnabled(["bars", "clubs"], false);
+    expect(useMapStore.getState().searchExcludedCategories).toEqual(["bars", "clubs"]);
+
+    store.setAllSearchCategoriesEnabled(["bars"], true);
+    expect(useMapStore.getState().searchExcludedCategories).toEqual(["clubs"]);
+
+    store.setSearchQuery("");
+    expect(useMapStore.getState().searchExcludedCategories).toEqual([]);
   });
 
   it("toggles pins cleanly in ascending sorted order and initializes config defaults", () => {

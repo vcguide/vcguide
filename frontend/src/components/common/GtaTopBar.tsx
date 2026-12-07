@@ -382,14 +382,14 @@ export function GtaTopBar({
     <div className="fixed inset-0 z-50 md:hidden">
       <button
         type="button"
-        aria-label="Fechar menu"
+        aria-label={t("ui.nav.close_menu", "Fechar menu")}
         onClick={() => setMobileOpen(false)}
         className="fixed inset-0 bg-black/65 backdrop-blur-sm"
       />
       <aside
         role="dialog"
         aria-modal="true"
-        aria-label="Menu de navegação"
+        aria-label={t("ui.nav.menu_aria", "Menu de navegação")}
         className="fixed inset-y-0 left-0 flex w-[82vw] max-w-[320px] flex-col border-r border-white/20 bg-[#141026]/98 text-white shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-white/15 bg-gradient-to-r from-[#241a47] to-[#141026] px-4 py-3.5">

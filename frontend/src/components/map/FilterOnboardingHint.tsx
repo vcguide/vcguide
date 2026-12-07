@@ -58,7 +58,10 @@ export function FilterOnboardingHint({
 
   return (
     <aside
-      aria-label="Guia rápido de filtros do mapa"
+      aria-label={t(
+        "ui.map.filters_onboarding_aria",
+        "Guia rápido de filtros do mapa"
+      )}
       className="fixed top-16 right-2 left-2 z-25 mx-auto max-w-sm rounded-xl border border-sky-400/35 bg-[#141026]/95 p-3.5 text-white shadow-2xl backdrop-blur-xl md:top-16 md:right-auto md:left-[374px]"
     >
       <div className="flex items-start justify-between gap-2">
@@ -77,7 +80,10 @@ export function FilterOnboardingHint({
             );
             dismiss();
           }}
-          aria-label="Fechar dica de filtros"
+          aria-label={t(
+            "ui.map.filters_onboarding_dismiss",
+            "Fechar dica de filtros"
+          )}
           className="cursor-pointer rounded p-1 text-white/60 hover:bg-white/10 hover:text-white"
         >
           <X className="size-3.5" />
@@ -87,7 +93,8 @@ export function FilterOnboardingHint({
       <p className="mt-1.5 text-[11px] leading-relaxed text-white/75">
         {t(
           "ui.map.filters_onboarding_desc",
-          `Exibindo ${visiblePinsCount} pontos essenciais (Casas Seguras, Missões, Oficinas e Garagens) para manter o mapa limpo. Ative os Filtros quando quiser explorar todos os ${totalPinsCount} locais.`
+          `Exibindo ${visiblePinsCount} pontos essenciais (Casas Seguras, Missões, Oficinas e Garagens) para manter o mapa limpo. Ative os Filtros quando quiser explorar todos os ${totalPinsCount} locais.`,
+          { visible: visiblePinsCount, total: totalPinsCount }
         )}
       </p>
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CacheKeys } from "../config/CacheKeys.js";
 import { createInMemoryMapDeps } from "../test-utils/inMemoryRepos.js";
 import { ChecklistService } from "./ChecklistService.js";
 import { PinService } from "./PinService.js";
@@ -14,7 +15,7 @@ describe("PinService & ChecklistService", () => {
     expect(collection.totalCount).toBe(7956);
     expect(collection.features[0]?.id).toBe(1);
     expect(collection.features[0]?.geometry.type).toBe("Point");
-    expect(deps.redisMap.has("gta6maps:pins:published:v7")).toBe(true);
+    expect(deps.redisMap.has(CacheKeys.pinsPublished())).toBe(true);
 
     const filtered = await pinService.getPublishedPinsGeoJson({
       q: "Woodhatch",

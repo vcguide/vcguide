@@ -59,9 +59,12 @@ describe("searchRecommender", () => {
     expect(updated.categoryAffinity.bars!.count).toBeLessThan(1.1);
   });
 
-  it("supports typo tolerance (<=1 edit on tokens >=4 chars) and deterministic tie-breaking", () => {
+  it("supports typo tolerance (<=1 edit on tokens >=4 chars), extra category text, and deterministic tie-breaking", () => {
     expect(
       matchesPinSearchQuery(SAMPLE_PIN, "ocena baech", ["ocena", "baech"])
+    ).toBe(true);
+    expect(
+      matchesPinSearchQuery(SAMPLE_PIN, "nightlife", ["nightlife"], "Nightlife Food & Drink")
     ).toBe(true);
 
     const pin2: PinFeatureDto = {

@@ -302,8 +302,9 @@ export function StoryChaptersTab({
               {t("ui.progress.story_title", "Campanha Principal — Prólogo & Capítulos 1–5")}
             </p>
             <p className="mt-1 text-xs text-white/65">
-              {totalCampaignMissions} missões totais estimadas •{" "}
-              {completedKeyMissions}/{totalKeyMissions} marcos-chave concluídos
+              {isEn
+                ? `${totalCampaignMissions} estimated total missions • ${completedKeyMissions}/${totalKeyMissions} key milestones completed`
+                : `${totalCampaignMissions} missões totais estimadas • ${completedKeyMissions}/${totalKeyMissions} marcos-chave concluídos`}
             </p>
           </div>
           <Link

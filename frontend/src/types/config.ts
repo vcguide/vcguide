@@ -209,6 +209,7 @@ export interface CategoryConfigItemDto {
   slug: string;
   groupKey: string;
   groupLabelPt: string;
+  groupLabelEn?: string;
   namePt: string;
   nameEn: string;
   iconKey: string;
@@ -723,6 +724,9 @@ export interface NeighborhoodConfigItemDto {
   namePt: string;
   nameEn: string;
   isCounty?: boolean;
+  tier?: "county" | "city" | "district";
+  parentCitySlug?: string | null;
+  parentCityNamePt?: string | null;
   rings: Array<Array<[number, number]>>;
   bbox: {
     minX: number;
@@ -750,6 +754,9 @@ export interface NeighborhoodGeoJsonFeaturePropertiesDto {
   namePt: string;
   nameEn: string;
   isCounty: boolean;
+  tier?: "county" | "city" | "district";
+  parentCitySlug?: string | null;
+  parentCityNamePt?: string | null;
   centerCoordinates: [number, number];
   areaScore: number;
   totalPins: number;

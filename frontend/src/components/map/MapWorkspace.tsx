@@ -114,6 +114,9 @@ export function MapWorkspace({
   );
   const searchQuery = useMapStore((s) => s.searchQuery);
   const setSearchQuery = useMapStore((s) => s.setSearchQuery);
+  const searchExcludedCategories = useMapStore(
+    (s) => s.searchExcludedCategories
+  );
   const debouncedSearchQuery = useDebouncedValue(searchQuery, 150);
   const setPinFilterMode = useMapStore((s) => s.setPinFilterMode);
   const setHideFound = useMapStore((s) => s.setHideFound);
@@ -654,6 +657,13 @@ export function MapWorkspace({
     const foundSet = new Set(activeFoundIdsForFilter);
     const qNorm = normalizeSearchText(debouncedSearchQuery);
     const tokens = qNorm ? qNorm.split(" ").filter(Boolean) : [];
+    const isSearchActive = tokens.length > 0;
+    const excludedSearchSet = isSearchActive
+      ? new Set(searchExcludedCategories)
+      : null;
+    const catExtraBySlug = new Map(
+      categories.map((c) => [c.slug, `${c.nameEn} ${c.groupLabelEn ?? ""}`])
+    );
     const defaultBySlug = new Map(
       categories.map((c) => [c.slug, c.defaultVisible])
     );
@@ -662,22 +672,24 @@ export function MapWorkspace({
       const p = feature.properties;
       if (selectedPinSlug && p.slug === selectedPinSlug) return true;
 
-      const isCategoryEnabled =
-        visibleCategories[p.categorySlug] ??
-        defaultBySlug.get(p.categorySlug) ??
-        true;
-
-      if (!isCategoryEnabled) return false;
       if (pinFilterMode === "trackable" && p.isTrackable === false) return false;
       if (pinFilterMode === "places" && p.isTrackable !== false) return false;
       if (hideFound && foundSet.has(feature.id)) return false;
       if (onlyVideos && !p.hasVideo) return false;
 
-      if (qNorm && !matchesPinSearchQuery(feature, qNorm, tokens)) {
-        return false;
+      if (isSearchActive) {
+        if (!matchesPinSearchQuery(feature, qNorm, tokens, catExtraBySlug.get(p.categorySlug))) {
+          return false;
+        }
+        return !(excludedSearchSet?.has(p.categorySlug) ?? false);
       }
 
-      return true;
+      const isCategoryEnabled =
+        visibleCategories[p.categorySlug] ??
+        defaultBySlug.get(p.categorySlug) ??
+        true;
+
+      return isCategoryEnabled;
     });
   }, [
     activeRoute,
@@ -689,6 +701,7 @@ export function MapWorkspace({
     hideFound,
     onlyVideos,
     debouncedSearchQuery,
+    searchExcludedCategories,
     selectedPinSlug,
     visibleCategories,
   ]);
@@ -1000,7 +1013,7 @@ export function MapWorkspace({
           <button
             type="button"
             onClick={() => setPreviewPin(null)}
-            aria-label="Fechar prévia do local"
+            aria-label={t("ui.map.close_preview", "Fechar prévia do local")}
             className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/75 hover:bg-white hover:text-[#141026]"
           >
             <X className="size-3" />
@@ -1175,10 +1188,14 @@ export function MapWorkspace({
 
       {selectedNeighborhoodFeature && !selectedFeature && !activeRoute && (
         <NeighborhoodDrawer
+          key={selectedNeighborhoodFeature.properties.slug}
           neighborhood={selectedNeighborhoodFeature}
+          allNeighborhoods={neighborhoodsCollection?.features ?? []}
+          categories={categories}
           pins={allPins}
           foundPinIds={foundPinIds}
           onClose={() => setSelectedNeighborhoodSlug(null)}
+          onSelectNeighborhood={(slug) => setSelectedNeighborhoodSlug(slug)}
           onSelectPin={(pin) => {
             setSelectedPinSlug(pin.properties.slug);
             focusCoords(pin.properties.x, pin.properties.y, 5.4);

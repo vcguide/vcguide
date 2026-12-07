@@ -151,13 +151,22 @@ export function CollectiblesTab({
                 : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
             }`}
           >
-            Todos ({sets.length})
+            {t("ui.progress.filter_all", "Todos")} ({sets.length})
           </button>
           {(
             [
-              { key: "required100", label: "Obrigatórios 100%" },
-              { key: "missable", label: "Perdíveis" },
-              { key: "pending", label: "Pendentes" },
+              {
+                key: "required100",
+                label: t("ui.progress.filter_main100", "Obrigatórios 100%"),
+              },
+              {
+                key: "missable",
+                label: t("ui.progress.filter_missable", "Perdíveis"),
+              },
+              {
+                key: "pending",
+                label: t("ui.progress.filter_pending", "Pendentes"),
+              },
             ] as const
           ).map((opt) => {
             const active = selectedFilters.includes(opt.key);

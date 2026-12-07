@@ -320,6 +320,9 @@ export interface NeighborhoodGeoJsonFeatureDto {
     namePt: string;
     nameEn: string;
     isCounty: boolean;
+    tier: "county" | "city" | "district";
+    parentCitySlug: string | null;
+    parentCityNamePt: string | null;
     centerCoordinates: [number, number];
     areaScore: number;
     totalPins: number;

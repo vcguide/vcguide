@@ -2,6 +2,7 @@
 
 import { Check, Link2 } from "lucide-react";
 import React, { useState } from "react";
+import { useTranslation } from "@/context/TranslationContext";
 import { telemetry } from "@/services/analytics/TelemetryClient";
 import { buildShareableCurrentUrl } from "@/utils/urlFilters";
 
@@ -13,11 +14,15 @@ interface ShareFilterLinkButtonProps {
 }
 
 export function ShareFilterLinkButton({
-  label = "Copiar link",
-  copiedLabel = "Link copiado!",
+  label,
+  copiedLabel,
   className = "",
   onBuildUrl,
 }: ShareFilterLinkButtonProps) {
+  const { language, t } = useTranslation();
+  const isEn = language === "en-US";
+  const resolvedLabel = label ?? t("ui.common.copy_link", isEn ? "Copy link" : "Copiar link");
+  const resolvedCopied = copiedLabel ?? t("ui.common.link_copied", isEn ? "Link copied!" : "Link copiado!");
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -49,7 +54,12 @@ export function ShareFilterLinkButton({
     <button
       type="button"
       onClick={() => void handleCopy()}
-      title="Copiar URL compartilhável com os filtros atuais"
+      title={t(
+        "ui.common.copy_share_url_title",
+        isEn
+          ? "Copy shareable URL with current filters"
+          : "Copiar URL compartilhável com os filtros atuais"
+      )}
       className={`font-gta inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
         copied
           ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-200"
@@ -61,7 +71,7 @@ export function ShareFilterLinkButton({
       ) : (
         <Link2 className="size-3.5 text-sky-300" />
       )}
-      {copied ? copiedLabel : label}
+      {copied ? resolvedCopied : resolvedLabel}
     </button>
   );
 }

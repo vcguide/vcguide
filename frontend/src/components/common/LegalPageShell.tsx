@@ -1,16 +1,19 @@
+"use client";
+
 import Link from "next/link";
 import type React from "react";
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
+import { useTranslation } from "@/context/TranslationContext";
 
 const LEGAL_LINKS = [
-  { href: "/privacidade", label: "Privacidade" },
-  { href: "/termos", label: "Termos de Uso" },
-  { href: "/diretrizes", label: "Diretrizes" },
-  { href: "/cookies", label: "Cookies" },
-  { href: "/creditos", label: "Créditos" },
-  { href: "/dmca", label: "DMCA" },
-  { href: "/sobre", label: "Sobre & Contato" },
+  { href: "/privacidade", labelPt: "Privacidade", labelEn: "Privacy" },
+  { href: "/termos", labelPt: "Termos de Uso", labelEn: "Terms of Use" },
+  { href: "/diretrizes", labelPt: "Diretrizes", labelEn: "Guidelines" },
+  { href: "/cookies", labelPt: "Cookies", labelEn: "Cookies" },
+  { href: "/creditos", labelPt: "Créditos", labelEn: "Credits" },
+  { href: "/dmca", labelPt: "DMCA", labelEn: "DMCA" },
+  { href: "/sobre", labelPt: "Sobre & Contato", labelEn: "About & Contact" },
 ];
 
 export function LegalPageShell({
@@ -26,6 +29,13 @@ export function LegalPageShell({
   updatedAt?: string;
   children: React.ReactNode;
 }) {
+  const { language, t } = useTranslation();
+  const isEn = language === "en-US";
+  const displayUpdatedAt =
+    isEn && updatedAt === "29 de novembro de 2026"
+      ? "November 29, 2026"
+      : updatedAt;
+
   return (
     <div
       className="flex h-[100dvh] flex-col overflow-y-auto text-white"
@@ -49,7 +59,7 @@ export function LegalPageShell({
                   : "border border-white/20 bg-[#141026]/65 text-white/75 hover:bg-white/10 hover:text-white"
               }`}
             >
-              {item.label}
+              {isEn ? item.labelEn : item.labelPt}
             </Link>
           ))}
         </div>
@@ -61,7 +71,8 @@ export function LegalPageShell({
             </h1>
             <p className="mt-1.5 text-sm text-white/70">{subtitle}</p>
             <p className="mt-2 font-mono text-[11px] text-sky-300">
-              Última atualização: {updatedAt}
+              {t("ui.legal.last_updated", isEn ? "Last updated:" : "Última atualização:")}{" "}
+              {displayUpdatedAt}
             </p>
           </header>
 

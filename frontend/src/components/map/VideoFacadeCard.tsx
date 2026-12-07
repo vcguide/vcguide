@@ -170,8 +170,8 @@ export function VideoFacadeCard({
               onClick={() => void handleVoteToggle()}
               title={
                 effectiveVoted
-                  ? "Remover voto útil"
-                  : "Marcar este guia em vídeo como útil"
+                  ? t("ui.video.unvote_useful", "Remover voto útil")
+                  : t("ui.video.vote_useful", "Marcar este guia em vídeo como útil")
               }
               className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2 py-1 text-[11px] font-semibold transition disabled:opacity-50 ${
                 effectiveVoted
@@ -187,7 +187,7 @@ export function VideoFacadeCard({
             <button
               type="button"
               onClick={() => onEditVideo(video)}
-              title="Editar guia em vídeo"
+              title={t("ui.video.edit_title", "Editar guia em vídeo")}
               className="inline-flex cursor-pointer items-center rounded border border-amber-400/30 bg-amber-500/10 p-1.5 text-amber-300 transition hover:bg-amber-500 hover:text-[#141026]"
             >
               <Pencil className="size-3" />
@@ -198,7 +198,7 @@ export function VideoFacadeCard({
               type="button"
               disabled={deleting}
               onClick={() => void handleDelete()}
-              title="Excluir guia em vídeo"
+              title={t("ui.video.delete_title", "Excluir guia em vídeo")}
               className="inline-flex cursor-pointer items-center rounded border border-red-400/30 bg-red-500/10 p-1.5 text-red-300 transition hover:bg-red-500 hover:text-white disabled:opacity-50"
             >
               <Trash2 className="size-3" />
@@ -210,7 +210,7 @@ export function VideoFacadeCard({
             rel="noreferrer"
             className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition hover:bg-white/10 hover:text-white"
           >
-            Abrir
+            {t("ui.common.open", "Abrir")}
             <ExternalLink className="size-3" />
           </a>
         </div>

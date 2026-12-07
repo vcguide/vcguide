@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { MapPin, Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useTranslation } from "@/context/TranslationContext";
 import { mapApi } from "@/services/api/clients";
 
 interface MapPinSelectProps {
@@ -24,12 +25,23 @@ export function MapPinSelect({
   value,
   onChange,
   label,
-  placeholder = "Filtrar local no mapa...",
+  placeholder,
   preferredCategories,
   allowEmpty = false,
-  emptyLabel = "Nenhum / Opcional",
+  emptyLabel,
   required = false,
 }: MapPinSelectProps) {
+  const { language, t } = useTranslation();
+  const isEn = language === "en-US";
+  const resolvedPlaceholder =
+    placeholder ??
+    t(
+      "ui.common.filter_pin_placeholder",
+      isEn ? "Filter location on map..." : "Filtrar local no mapa..."
+    );
+  const resolvedEmptyLabel =
+    emptyLabel ??
+    t("ui.common.none_optional", isEn ? "None / Optional" : "Nenhum / Opcional");
   const [filter, setFilter] = useState("");
   const { data } = useQuery({
     queryKey: ["map-pins-all"],
@@ -78,7 +90,7 @@ export function MapPinSelect({
           type="text"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          placeholder={placeholder}
+          placeholder={resolvedPlaceholder}
           className="h-8 w-full rounded border border-white/15 bg-black/40 pr-2.5 pl-8 text-xs text-white placeholder:text-white/40 focus:border-sky-400 focus:outline-none"
         />
       </div>
@@ -88,11 +100,11 @@ export function MapPinSelect({
         onChange={(e) => onChange(e.target.value)}
         className="h-9 w-full rounded border border-white/15 bg-black/50 px-2.5 text-xs text-white focus:border-sky-400 focus:outline-none"
       >
-        {allowEmpty && <option value="">{emptyLabel}</option>}
-        {!allowEmpty && !value && <option value="">{placeholder}</option>}
+        {allowEmpty && <option value="">{resolvedEmptyLabel}</option>}
+        {!allowEmpty && !value && <option value="">{resolvedPlaceholder}</option>}
         {options.map((pin) => (
           <option key={pin.slug} value={pin.slug}>
-            {pin.titlePt} ({pin.categoryNamePt}
+            {isEn && pin.titleEn ? pin.titleEn : pin.titlePt} ({pin.categoryNamePt}
             {pin.regionNamePt ? ` • ${pin.regionNamePt}` : ""})
           </option>
         ))}

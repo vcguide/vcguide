@@ -33,14 +33,14 @@ const ALLOWED_MODES = new Set<string>([
   "compendium100",
 ]);
 
-const TAXON_LABELS: Record<string, string> = {
-  mammal: "Mamíferos",
-  bird: "Aves",
-  reptile: "Répteis",
-  fish: "Peixes",
-  marine: "Vida Marinha",
-  amphibian: "Anfíbios",
-  domestic: "Domésticos",
+const TAXON_LABELS: Record<string, { pt: string; en: string }> = {
+  mammal: { pt: "Mamíferos", en: "Mammals" },
+  bird: { pt: "Aves", en: "Birds" },
+  reptile: { pt: "Répteis", en: "Reptiles" },
+  fish: { pt: "Peixes", en: "Fish" },
+  marine: { pt: "Vida Marinha", en: "Marine Life" },
+  amphibian: { pt: "Anfíbios", en: "Amphibians" },
+  domestic: { pt: "Domésticos", en: "Domestic" },
 };
 
 const ALLOWED_TAXONS = new Set<string>(Object.keys(TAXON_LABELS));
@@ -150,14 +150,29 @@ export function WildlifeTab({
                   : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
               }`}
             >
-              {`Todas (${species.length})`}
+              {`${language === "en-US" ? "All" : "Todas"} (${species.length})`}
             </button>
             {(
               [
-                { key: "sightings", label: "Avistamentos" },
-                { key: "hunt", label: "Caça" },
-                { key: "fish", label: `Pesca (${fishCount})` },
-                { key: "compendium100", label: "Compêndio 100%" },
+                {
+                  key: "sightings",
+                  label: language === "en-US" ? "Sightings" : "Avistamentos",
+                },
+                {
+                  key: "hunt",
+                  label: language === "en-US" ? "Hunting" : "Caça",
+                },
+                {
+                  key: "fish",
+                  label: `${language === "en-US" ? "Fishing" : "Pesca"} (${fishCount})`,
+                },
+                {
+                  key: "compendium100",
+                  label:
+                    language === "en-US"
+                      ? "100% Compendium"
+                      : "Compêndio 100%",
+                },
               ] as const
             ).map((opt) => {
               const active = selectedModes.includes(opt.key);
@@ -219,9 +234,10 @@ export function WildlifeTab({
                 : "border border-white/15 bg-white/[0.04] text-white/70 hover:text-white"
             }`}
           >
-            Todos os grupos
+            {language === "en-US" ? "All groups" : "Todos os grupos"}
           </button>
-          {Object.entries(TAXON_LABELS).map(([k, label]) => {
+          {Object.entries(TAXON_LABELS).map(([k, labels]) => {
+            const label = language === "en-US" ? labels.en : labels.pt;
             const active = selectedTaxons.includes(k);
             return (
               <button
@@ -287,7 +303,11 @@ export function WildlifeTab({
                       ) : (
                         <PawPrint className="size-2.5 text-pink-300" />
                       )}
-                      {TAXON_LABELS[item.taxonGroup] ?? item.taxonGroup}
+                      {TAXON_LABELS[item.taxonGroup]
+                        ? language === "en-US"
+                          ? TAXON_LABELS[item.taxonGroup]!.en
+                          : TAXON_LABELS[item.taxonGroup]!.pt
+                        : item.taxonGroup}
                     </span>
                     {item.requiredFor100 && (
                       <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">

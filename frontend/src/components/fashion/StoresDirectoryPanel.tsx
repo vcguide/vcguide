@@ -26,21 +26,28 @@ interface StoresDirectoryPanelProps {
 
 type StoreCategoryFilter = "all" | "clothing" | "footwear" | "salons" | "tattoos";
 
-const CATEGORY_LABELS: Record<Exclude<StoreCategoryFilter, "all">, { pt: string; cls: string }> = {
+const CATEGORY_LABELS: Record<
+  Exclude<StoreCategoryFilter, "all">,
+  { pt: string; en: string; cls: string }
+> = {
   clothing: {
     pt: "Roupas",
+    en: "Clothing",
     cls: "border-pink-400/35 bg-pink-500/15 text-pink-200",
   },
   footwear: {
     pt: "Calçados",
+    en: "Footwear",
     cls: "border-sky-400/35 bg-sky-500/15 text-sky-200",
   },
   salons: {
     pt: "Salões & Cabelo",
+    en: "Salons & Hair",
     cls: "border-purple-400/35 bg-purple-500/15 text-purple-200",
   },
   tattoos: {
     pt: "Tatuagens",
+    en: "Tattoos",
     cls: "border-amber-400/35 bg-amber-500/15 text-amber-200",
   },
 };
@@ -177,7 +184,9 @@ export function StoresDirectoryPanel({
               >
                 {cat === "all"
                   ? t("ui.fashion.all_stores", "Todas")
-                  : CATEGORY_LABELS[cat].pt}{" "}
+                  : language === "en-US"
+                    ? CATEGORY_LABELS[cat].en
+                    : CATEGORY_LABELS[cat].pt}{" "}
                 ({countsByCategory[cat]})
               </button>
             )
@@ -187,7 +196,9 @@ export function StoresDirectoryPanel({
 
       {filteredStores.length === 0 ? (
         <div className="rounded-xl border border-dashed border-white/15 bg-[#141026]/65 p-8 text-center text-xs text-white/65">
-          Nenhuma loja encontrada com os filtros atuais.
+          {language === "en-US"
+            ? "No stores matched your current filters."
+            : "Nenhuma loja encontrada com os filtros atuais."}
         </div>
       ) : (
         <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -208,7 +219,7 @@ export function StoresDirectoryPanel({
                       <span
                         className={`rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${catMeta.cls}`}
                       >
-                        {catMeta.pt}
+                        {language === "en-US" ? catMeta.en : catMeta.pt}
                       </span>
                       {store.regionNamePt && (
                         <span className="rounded border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] text-white/75">
@@ -238,7 +249,9 @@ export function StoresDirectoryPanel({
                 {storeItems.length > 0 && isExpanded && (
                   <div className="rounded-lg border border-white/10 bg-black/35 p-2.5">
                     <div className="mb-1.5 text-[10px] font-bold tracking-wider text-pink-300 uppercase">
-                      Peças registradas nesta loja ({storeItems.length})
+                      {language === "en-US"
+                        ? `Registered items at this store (${storeItems.length})`
+                        : `Peças registradas nesta loja (${storeItems.length})`}
                     </div>
                     <ul className="flex flex-col gap-1">
                       {storeItems.slice(0, 6).map((piece) => (
@@ -270,7 +283,14 @@ export function StoresDirectoryPanel({
                       className="inline-flex cursor-pointer items-center gap-1 rounded border border-pink-400/30 bg-pink-500/10 px-2.5 py-1 text-[11px] font-bold text-pink-200 hover:bg-pink-500/20"
                     >
                       <Shirt className="size-3" />
-                      {storeItems.length} peça(s)
+                      {storeItems.length}{" "}
+                      {language === "en-US"
+                        ? storeItems.length === 1
+                          ? "item"
+                          : "items"
+                        : storeItems.length === 1
+                          ? "peça"
+                          : "peças"}
                       {isExpanded ? (
                         <ChevronUp className="size-3" />
                       ) : (

@@ -3,8 +3,11 @@
 import { Cookie } from "lucide-react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/assets/BrandLogo";
+import { useTranslation } from "@/context/TranslationContext";
 
 export function GtaFooter() {
+  const { language, t } = useTranslation();
+  const isEn = language === "en-US";
   const openCookieSettings = () => {
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("gta6maps:open-cookie-settings"));
@@ -21,8 +24,12 @@ export function GtaFooter() {
               <BrandLogo brandName="VC Guide" className="h-7" />
             </Link>
             <p className="text-xs leading-relaxed text-white/60">
-              Guia e mapa interativo de exploração de Leonida e Vice City em
-              português, com outfits, veículos, Easter Eggs, rotas GPS e códigos.
+              {t(
+                "ui.footer.tagline",
+                isEn
+                  ? "Interactive exploration map and guide for Leonida and Vice City with outfits, vehicles, Easter Eggs, GPS routes, and cheat codes."
+                  : "Guia e mapa interativo de exploração de Leonida e Vice City em português, com outfits, veículos, Easter Eggs, rotas GPS e códigos."
+              )}
             </p>
             <a
               href="https://x.com/vcguidemaps"
@@ -35,25 +42,34 @@ export function GtaFooter() {
             </a>
           </div>
 
-          {/* Navegação */}
+          {/* Navigation */}
           <div>
             <h3 className="font-gta mb-3 text-xs font-extrabold tracking-widest text-white uppercase">
-              Explorar
+              {t("ui.footer.explore", isEn ? "Explore" : "Explorar")}
             </h3>
             <ul className="space-y-2 text-xs">
               <li>
                 <Link href="/" className="transition hover:text-sky-300">
-                  Mapa Interativo de Leonida
+                  {t(
+                    "ui.footer.interactive_map",
+                    isEn ? "Leonida Interactive Map" : "Mapa Interativo de Leonida"
+                  )}
                 </Link>
               </li>
               <li>
                 <Link href="/outfits" className="transition hover:text-sky-300">
-                  Outfits &amp; Lojas
+                  {t(
+                    "ui.footer.outfits_stores",
+                    isEn ? "Outfits & Stores" : "Outfits & Lojas"
+                  )}
                 </Link>
               </li>
               <li>
                 <Link href="/veiculos" className="transition hover:text-sky-300">
-                  Veículos &amp; Garagem
+                  {t(
+                    "ui.footer.vehicles_garage",
+                    isEn ? "Vehicles & Garage" : "Veículos & Garagem"
+                  )}
                 </Link>
               </li>
               <li>
@@ -61,26 +77,37 @@ export function GtaFooter() {
                   href="/easter-eggs"
                   className="transition hover:text-sky-300"
                 >
-                  Guias &amp; Easter Eggs
+                  {t(
+                    "ui.footer.easter_eggs",
+                    isEn ? "Guides & Easter Eggs" : "Guias & Easter Eggs"
+                  )}
                 </Link>
               </li>
               <li>
                 <Link href="/codigos" className="transition hover:text-sky-300">
-                  Códigos de Trapaça (PS5 &amp; Xbox)
+                  {t(
+                    "ui.footer.cheats",
+                    isEn
+                      ? "Cheat Codes (PS5 & Xbox)"
+                      : "Códigos de Trapaça (PS5 & Xbox)"
+                  )}
                 </Link>
               </li>
               <li>
                 <Link href="/sobre" className="transition hover:text-sky-300">
-                  Sobre &amp; Contato Comercial
+                  {t(
+                    "ui.footer.about_ads",
+                    isEn ? "About & Business Contact" : "Sobre & Contato Comercial"
+                  )}
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Legal & Privacidade */}
+          {/* Legal & Privacy */}
           <div>
             <h3 className="font-gta mb-3 text-xs font-extrabold tracking-widest text-white uppercase">
-              Legal &amp; Privacidade
+              {t("ui.footer.legal", isEn ? "Legal & Privacy" : "Legal & Privacidade")}
             </h3>
             <ul className="space-y-2 text-xs">
               <li>
@@ -88,12 +115,18 @@ export function GtaFooter() {
                   href="/privacidade"
                   className="transition hover:text-sky-300"
                 >
-                  Política de Privacidade (LGPD)
+                  {t(
+                    "ui.footer.privacy",
+                    isEn ? "Privacy Policy (LGPD)" : "Política de Privacidade (LGPD)"
+                  )}
                 </Link>
               </li>
               <li>
                 <Link href="/termos" className="transition hover:text-sky-300">
-                  Termos e Condições de Uso
+                  {t(
+                    "ui.footer.terms",
+                    isEn ? "Terms of Service" : "Termos e Condições de Uso"
+                  )}
                 </Link>
               </li>
               <li>
@@ -101,25 +134,35 @@ export function GtaFooter() {
                   href="/diretrizes"
                   className="transition hover:text-sky-300"
                 >
-                  Diretrizes da Comunidade
+                  {t(
+                    "ui.footer.guidelines",
+                    isEn ? "Community Guidelines" : "Diretrizes da Comunidade"
+                  )}
                 </Link>
               </li>
               <li>
                 <Link href="/cookies" className="transition hover:text-sky-300">
-                  Política de Cookies &amp; Anúncios
+                  {t(
+                    "ui.footer.cookies",
+                    isEn ? "Cookies & Ads Policy" : "Política de Cookies & Anúncios"
+                  )}
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Preferências & Anúncios */}
+          {/* Preferences & Ads */}
           <div>
             <h3 className="font-gta mb-3 text-xs font-extrabold tracking-widest text-white uppercase">
-              Seus Dados
+              {t("ui.footer.your_data", isEn ? "Your Data" : "Seus Dados")}
             </h3>
             <p className="mb-3 text-xs leading-relaxed text-white/60">
-              Você controla o uso de cookies de análise e publicidade a qualquer
-              momento.
+              {t(
+                "ui.footer.cookie_control_desc",
+                isEn
+                  ? "You control analytics and advertising cookie preferences at any time."
+                  : "Você controla o uso de cookies de análise e publicidade a qualquer momento."
+              )}
             </p>
             <button
               type="button"
@@ -127,7 +170,10 @@ export function GtaFooter() {
               className="font-gta inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/25 bg-white/5 px-3 py-1.5 text-xs font-bold tracking-wider text-white uppercase transition hover:bg-white hover:text-[#141026]"
             >
               <Cookie className="size-3.5 text-sky-300" />
-              Preferências de Cookies
+              {t(
+                "ui.footer.cookie_prefs",
+                isEn ? "Cookie Preferences" : "Preferências de Cookies"
+              )}
             </button>
           </div>
         </div>
@@ -135,23 +181,30 @@ export function GtaFooter() {
         <div className="mt-8 border-t border-white/10 pt-5 text-[11px] leading-relaxed text-white/50">
           <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1.5 font-mono text-[11px] text-white/65">
             <Link href="/creditos" className="underline hover:text-white">
-              Créditos &amp; Licenças (CC BY 4.0)
+              {t(
+                "ui.footer.credits_licenses",
+                isEn ? "Credits & Licenses (CC BY 4.0)" : "Créditos & Licenças (CC BY 4.0)"
+              )}
             </Link>
             <Link href="/dmca" className="underline hover:text-white">
-              DMCA &amp; Remoção de Conteúdo
+              {t(
+                "ui.footer.dmca",
+                isEn ? "DMCA & Content Removal" : "DMCA & Remoção de Conteúdo"
+              )}
             </Link>
           </div>
           <p>
-            © {new Date().getFullYear()} VC Guide (VCG). Fan-site independente
-            sem vínculo, afiliação, patrocínio ou endosso da Rockstar Games ou
-            Take-Two Interactive Software, Inc. Grand Theft Auto, GTA VI,
-            Leonida e Vice City são marcas registradas de seus respectivos
-            proprietários. Dados cartográficos baseados em dados comunitários
-            sob{" "}
+            © {new Date().getFullYear()} VC Guide (VCG).{" "}
+            {t(
+              "ui.footer.disclaimer_prefix",
+              isEn
+                ? "Independent fan-site with no affiliation, sponsorship, or endorsement from Rockstar Games or Take-Two Interactive Software, Inc. Grand Theft Auto, GTA VI, Leonida, and Vice City are trademarks of their respective owners. Map cartography based on community data under"
+                : "Fan-site independente sem vínculo, afiliação, patrocínio ou endosso da Rockstar Games ou Take-Two Interactive Software, Inc. Grand Theft Auto, GTA VI, Leonida e Vice City são marcas registradas de seus respectivos proprietários. Dados cartográficos baseados em dados comunitários sob"
+            )}{" "}
             <Link href="/creditos" className="underline hover:text-white">
               CC BY 4.0
             </Link>{" "}
-            com atribuição a{" "}
+            {t("ui.footer.attribution_connector", isEn ? "with attribution to" : "com atribuição a")}{" "}
             <a
               href="https://gtadb.org"
               target="_blank"

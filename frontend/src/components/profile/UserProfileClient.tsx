@@ -29,6 +29,7 @@ import { useEffect, useMemo, useState } from "react";
 import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { PersonalNoteBox } from "@/components/common/PersonalNoteBox";
+import { useTranslation } from "@/context/TranslationContext";
 import {
   authApi,
   easterEggApi,
@@ -87,15 +88,20 @@ function getNoteHref(targetType: PersonalNoteTargetType, targetSlug: string): st
   }
 }
 
-const NOTE_TYPE_LABELS: Record<PersonalNoteTargetType, string> = {
-  pin: "Local / Pino",
-  outfit: "Outfit",
-  vehicle: "Veículo",
-  easter_egg: "Easter Egg",
-  cheat: "Código",
+const NOTE_TYPE_LABELS: Record<
+  PersonalNoteTargetType,
+  { pt: string; en: string }
+> = {
+  pin: { pt: "Local / Pino", en: "Map Pin" },
+  outfit: { pt: "Outfit", en: "Outfit" },
+  vehicle: { pt: "Veículo", en: "Vehicle" },
+  easter_egg: { pt: "Easter Egg", en: "Easter Egg" },
+  cheat: { pt: "Código", en: "Cheat" },
 };
 
 export function UserProfileClient({ username }: UserProfileClientProps) {
+  const { language } = useTranslation();
+  const isEn = language === "en-US";
   const queryClient = useQueryClient();
   const router = useRouter();
 
@@ -459,11 +465,26 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
               <div className="flex flex-wrap items-center gap-2">
                 {(
                   [
-                    { id: "sheet", label: "Ficha do Jogador" },
-                    { id: "collection", label: "Curtidos & Coleção" },
-                    { id: "notes", label: "Minhas Anotações" },
-                    { id: "submissions", label: "Meus Envios" },
-                    { id: "settings", label: "Editar Conta" },
+                    {
+                      id: "sheet",
+                      label: isEn ? "Player Sheet" : "Ficha do Jogador",
+                    },
+                    {
+                      id: "collection",
+                      label: isEn ? "Liked & Collection" : "Curtidos & Coleção",
+                    },
+                    {
+                      id: "notes",
+                      label: isEn ? "My Notes" : "Minhas Anotações",
+                    },
+                    {
+                      id: "submissions",
+                      label: isEn ? "My Submissions" : "Meus Envios",
+                    },
+                    {
+                      id: "settings",
+                      label: isEn ? "Edit Account" : "Editar Conta",
+                    },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -609,10 +630,14 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                   <div>
                     <h2 className="font-gta flex items-center gap-2 text-lg font-extrabold tracking-wider text-white uppercase">
                       <Heart className="size-4 fill-pink-400 text-pink-400" />
-                      Curtidos &amp; Coleção em Leonida
+                      {isEn
+                        ? "Likes & Leonida Collection"
+                        : "Curtidos & Coleção em Leonida"}
                     </h2>
                     <p className="mt-1 text-xs text-white/65">
-                      Tudo o que você curtiu com Gostei, salvou nos favoritos ou adicionou à sua garagem e progresso.
+                      {isEn
+                        ? "Everything you liked, bookmarked, or added to your garage and progress."
+                        : "Tudo o que você curtiu com Gostei, salvou nos favoritos ou adicionou à sua garagem e progresso."}
                     </p>
                   </div>
 
@@ -627,7 +652,13 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                     }`}
                   >
                     <Heart className={`size-3.5 ${onlyLikedCollection ? "fill-current text-pink-400" : ""}`} />
-                    {onlyLikedCollection ? "Mostrando apenas Gostei" : "Filtrar apenas Gostei"}
+                    {onlyLikedCollection
+                      ? isEn
+                        ? "Showing Likes only"
+                        : "Mostrando apenas Gostei"
+                      : isEn
+                        ? "Filter Likes only"
+                        : "Filtrar apenas Gostei"}
                   </button>
                 </div>
 
@@ -650,9 +681,12 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                       {outfitCards.length}
                     </div>
                     <div className="mt-0.5 text-[11px] text-white/65">
-                      {myOutfitsData?.liked?.length ?? 0} curtido(s) •{" "}
-                      {myOutfitsData?.saved.length ?? 0} salvo(s) •{" "}
-                      {myOutfitsData?.created.length ?? 0} criado(s)
+                      {myOutfitsData?.liked?.length ?? 0}{" "}
+                      {isEn ? "liked" : "curtido(s)"} •{" "}
+                      {myOutfitsData?.saved.length ?? 0}{" "}
+                      {isEn ? "saved" : "salvo(s)"} •{" "}
+                      {myOutfitsData?.created.length ?? 0}{" "}
+                      {isEn ? "created" : "criado(s)"}
                     </div>
                   </button>
 
@@ -667,14 +701,16 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                   >
                     <div className="flex items-center gap-2 text-xs font-bold text-amber-300 uppercase">
                       <Car className="size-4" />
-                      Veículos &amp; Garagem
+                      {isEn ? "Vehicles & Garage" : "Veículos & Garagem"}
                     </div>
                     <div className="mt-1.5 font-mono text-2xl font-extrabold text-white">
                       {vehicleCards.length}
                     </div>
                     <div className="mt-0.5 text-[11px] text-white/65">
-                      {myGarageData?.likedVehicles?.length ?? 0} curtido(s) •{" "}
-                      {myGarageData?.totalCount ?? 0} na garagem
+                      {myGarageData?.likedVehicles?.length ?? 0}{" "}
+                      {isEn ? "liked" : "curtido(s)"} •{" "}
+                      {myGarageData?.totalCount ?? 0}{" "}
+                      {isEn ? "in garage" : "na garagem"}
                     </div>
                   </button>
 
@@ -695,8 +731,9 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                       {likedGuides.length}
                     </div>
                     <div className="mt-0.5 text-[11px] text-white/65">
-                      {likedGuides.length} curtido(s) •{" "}
-                      {myEasterEggData?.totalCount ?? 0} passo(s) concluído(s)
+                      {likedGuides.length} {isEn ? "liked" : "curtido(s)"} •{" "}
+                      {myEasterEggData?.totalCount ?? 0}{" "}
+                      {isEn ? "steps completed" : "passo(s) concluído(s)"}
                     </div>
                   </button>
                 </div>
@@ -1014,14 +1051,18 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                   <div>
                     <h2 className="font-gta flex items-center gap-2 text-lg font-extrabold tracking-wider text-white uppercase">
                       <NotebookPen className="size-4 text-amber-300" />
-                      Minhas Anotações Pessoais
+                      {isEn
+                        ? "My Personal Notes"
+                        : "Minhas Anotações Pessoais"}
                     </h2>
                     <p className="mt-1 text-xs text-white/65">
-                      Lembretes privados visíveis apenas na sua conta sobre pinos, outfits, veículos, easter eggs e códigos.
+                      {isEn
+                        ? "Private reminders visible only in your account for pins, outfits, vehicles, easter eggs, and cheats."
+                        : "Lembretes privados visíveis apenas na sua conta sobre pinos, outfits, veículos, easter eggs e códigos."}
                     </p>
                   </div>
                   <span className="font-mono text-xs text-white/60">
-                    {personalNotes.length} anotação(ões)
+                    {personalNotes.length} {isEn ? "note(s)" : "anotação(ões)"}
                   </span>
                 </div>
 
@@ -1046,18 +1087,26 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                           : "border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
                       }`}
                     >
-                      {filterKey === "all" ? "Todas" : NOTE_TYPE_LABELS[filterKey]}
+                      {filterKey === "all"
+                        ? isEn
+                          ? "All"
+                          : "Todas"
+                        : isEn
+                          ? NOTE_TYPE_LABELS[filterKey].en
+                          : NOTE_TYPE_LABELS[filterKey].pt}
                     </button>
                   ))}
                 </div>
 
                 {isHydratingNotes && personalNotes.length === 0 ? (
                   <div className="py-8 text-center text-xs text-white/60">
-                    Sincronizando suas anotações...
+                    {isEn ? "Syncing notes..." : "Sincronizando suas anotações..."}
                   </div>
                 ) : personalNotes.length === 0 ? (
                   <div className="rounded border border-dashed border-white/15 py-8 text-center text-xs text-white/55">
-                    Nenhuma anotação pessoal encontrada nesta categoria.
+                    {isEn
+                      ? "No personal notes found in this category."
+                      : "Nenhuma anotação pessoal encontrada nesta categoria."}
                   </div>
                 ) : (
                   <div className="flex flex-col gap-3">
@@ -1069,7 +1118,9 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="rounded border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-200 uppercase">
-                              {NOTE_TYPE_LABELS[note.targetType]}
+                              {isEn
+                                ? NOTE_TYPE_LABELS[note.targetType].en
+                                : NOTE_TYPE_LABELS[note.targetType].pt}
                             </span>
                             <span className="text-xs font-bold text-white">
                               {note.targetTitle || note.targetSlug}
@@ -1100,20 +1151,25 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                 <div className="mb-4 flex items-center justify-between border-b border-white/20 pb-2.5">
                   <h2 className="font-gta flex items-center gap-2 text-lg font-extrabold tracking-wider text-white uppercase">
                     <Send className="size-4 text-sky-300" />
-                    Meus Envios para a Comunidade
+                    {isEn
+                      ? "My Community Submissions"
+                      : "Meus Envios para a Comunidade"}
                   </h2>
                   <span className="font-mono text-xs text-white/60">
-                    {mySubmissions.length} registro(s)
+                    {mySubmissions.length}{" "}
+                    {isEn ? "submission(s)" : "registro(s)"}
                   </span>
                 </div>
 
                 {loadingSubmissions ? (
                   <div className="py-8 text-center text-xs text-white/60">
-                    Carregando envios...
+                    {isEn ? "Loading submissions..." : "Carregando envios..."}
                   </div>
                 ) : mySubmissions.length === 0 ? (
                   <div className="rounded border border-dashed border-white/15 py-8 text-center text-xs text-white/55">
-                    Você ainda não enviou fotos, vídeos ou novos locais no mapa.
+                    {isEn
+                      ? "You haven't submitted any photos, videos, or new map markers yet."
+                      : "Você ainda não enviou fotos, vídeos ou novos locais no mapa."}
                   </div>
                 ) : (
                   <div className="flex flex-col gap-2.5">
@@ -1122,18 +1178,18 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                         item.status === "approved"
                           ? {
                               cls: "border-emerald-400/40 bg-emerald-500/15 text-emerald-300",
-                              label: "Aprovado",
+                              label: isEn ? "Approved" : "Aprovado",
                               icon: <Check className="size-3" />,
                             }
                           : item.status === "rejected"
                             ? {
                                 cls: "border-red-400/40 bg-red-500/15 text-red-300",
-                                label: "Rejeitado",
+                                label: isEn ? "Rejected" : "Rejeitado",
                                 icon: <XCircle className="size-3" />,
                               }
                             : {
                                 cls: "border-amber-400/40 bg-amber-500/15 text-amber-300",
-                                label: "Pendente",
+                                label: isEn ? "Pending" : "Pendente",
                                 icon: <Clock className="size-3" />,
                               };
 
@@ -1147,11 +1203,20 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                               #{item.id} •{" "}
                               {item.submissionType === "photo" ||
                               item.submissionType === "pin_photo"
-                                ? "Foto"
+                                ? isEn
+                                  ? "Photo"
+                                  : "Foto"
                                 : item.submissionType === "new_pin"
-                                  ? "Novo Local"
-                                  : "Guia em Vídeo"}{" "}
-                              • {new Date(item.createdAt).toLocaleDateString("pt-BR")}
+                                  ? isEn
+                                    ? "New Location"
+                                    : "Novo Local"
+                                  : isEn
+                                    ? "Video Guide"
+                                    : "Guia em Vídeo"}{" "}
+                              •{" "}
+                              {new Date(item.createdAt).toLocaleDateString(
+                                isEn ? "en-US" : "pt-BR"
+                              )}
                             </div>
                             <div className="truncate text-sm font-bold text-white">
                               {item.targetPinTitlePt ??
@@ -1477,20 +1542,24 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                 <div className="rounded-lg border border-white/15 bg-[#141026]/70 p-6 backdrop-blur-xl md:col-span-2">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3">
                     <h2 className="font-gta text-lg font-extrabold tracking-wider text-white uppercase">
-                      Sessões Recentes &amp; Dispositivos
+                      {isEn
+                        ? "Recent Sessions & Devices"
+                        : "Sessões Recentes & Dispositivos"}
                     </h2>
                     <button
                       type="button"
                       onClick={() => void handleRevokeOtherSessions()}
                       className="cursor-pointer rounded border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500 hover:text-[#141026]"
                     >
-                      Encerrar outras sessões
+                      {isEn
+                        ? "Sign out other sessions"
+                        : "Encerrar outras sessões"}
                     </button>
                   </div>
 
                   {loadingSessions ? (
                     <div className="py-4 text-xs text-white/60">
-                      Carregando sessões...
+                      {isEn ? "Loading sessions..." : "Carregando sessões..."}
                     </div>
                   ) : (
                     <div className="flex flex-col gap-2">
@@ -1505,7 +1574,9 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                             </span>{" "}
                             • {sess.platform} • {sess.ip} •{" "}
                             <span className="text-white/65">
-                              {new Date(sess.loginTime).toLocaleString("pt-BR")}
+                              {new Date(sess.loginTime).toLocaleString(
+                                isEn ? "en-US" : "pt-BR"
+                              )}
                             </span>
                           </div>
                           <div className="flex items-center gap-2">
@@ -1524,7 +1595,7 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                                 onClick={() => void handleRevokeSession(sess.id)}
                                 className="cursor-pointer rounded border border-red-400/35 bg-red-500/15 px-2 py-0.5 text-[10px] font-bold text-red-200 hover:bg-red-500 hover:text-white"
                               >
-                                Encerrar
+                                {isEn ? "Revoke" : "Encerrar"}
                               </button>
                             )}
                           </div>
@@ -1589,16 +1660,16 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                 <dl className="divide-y divide-white/15 text-sm">
                   <div className="flex items-center justify-between py-3">
                     <dt className="font-gta font-bold tracking-wider text-white/75 uppercase">
-                      Cargo
+                      {isEn ? "Role" : "Cargo"}
                     </dt>
                     <dd className="font-gta font-bold tracking-wider text-white uppercase">
-                      {profile.role?.namePt ?? "Membro"}
+                      {profile.role?.namePt ?? (isEn ? "Member" : "Membro")}
                     </dd>
                   </div>
 
                   <div className="flex items-center justify-between py-3">
                     <dt className="font-gta font-bold tracking-wider text-white/75 uppercase">
-                      Progresso em Leonida
+                      {isEn ? "Leonida Progress" : "Progresso em Leonida"}
                     </dt>
                     <dd className="font-mono font-bold text-sky-300">
                       {profile.stats.completionPercent}%
@@ -1607,7 +1678,7 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
 
                   <div className="flex items-center justify-between py-3">
                     <dt className="font-gta font-bold tracking-wider text-white/75 uppercase">
-                      Locais encontrados
+                      {isEn ? "Locations Found" : "Locais encontrados"}
                     </dt>
                     <dd className="font-mono font-bold text-emerald-300">
                       {profile.stats.foundPinsCount} / {profile.stats.totalPinsCount}
@@ -1616,7 +1687,7 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
 
                   <div className="flex items-center justify-between py-3">
                     <dt className="font-gta font-bold tracking-wider text-white/75 uppercase">
-                      Fotos aprovadas
+                      {isEn ? "Approved Photos" : "Fotos aprovadas"}
                     </dt>
                     <dd className="font-mono font-bold text-white">
                       {profile.stats.approvedPhotosCount}
@@ -1625,7 +1696,7 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
 
                   <div className="flex items-center justify-between py-3">
                     <dt className="font-gta font-bold tracking-wider text-white/75 uppercase">
-                      Vídeos aprovados
+                      {isEn ? "Approved Videos" : "Vídeos aprovados"}
                     </dt>
                     <dd className="font-mono font-bold text-white">
                       {profile.stats.approvedVideosCount}
@@ -1634,10 +1705,12 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
 
                   <div className="flex items-center justify-between py-3">
                     <dt className="font-gta font-bold tracking-wider text-white/75 uppercase">
-                      Membro desde
+                      {isEn ? "Member Since" : "Membro desde"}
                     </dt>
                     <dd className="font-mono text-white/90">
-                      {new Date(profile.createdAt).toLocaleDateString("pt-BR")}
+                      {new Date(profile.createdAt).toLocaleDateString(
+                        isEn ? "en-US" : "pt-BR"
+                      )}
                     </dd>
                   </div>
                 </dl>
@@ -1648,13 +1721,15 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
             <section className="rounded-lg border border-white/15 bg-[#141026]/65 p-6 backdrop-blur-xl">
               <div className="mb-4 border-b border-white/20 pb-2">
                 <h2 className="font-gta text-lg font-extrabold tracking-wider text-white uppercase">
-                  Registro de Contribuições
+                  {isEn ? "Contributions Log" : "Registro de Contribuições"}
                 </h2>
               </div>
 
               {profile.recentContributions.length === 0 ? (
                 <div className="rounded border border-dashed border-white/15 py-8 text-center text-xs text-white/55">
-                  Nenhuma foto ou vídeo publicado ainda por @{profile.username}.
+                  {isEn
+                    ? `No photos or videos published yet by @${profile.username}.`
+                    : `Nenhuma foto ou vídeo publicado ainda por @${profile.username}.`}
                 </div>
               ) : (
                 <div className="grid gap-2.5 sm:grid-cols-2">

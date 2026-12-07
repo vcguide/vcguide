@@ -42,7 +42,10 @@ export function WelcomeGuestModal({
           <button
             type="button"
             onClick={onContinueAnonymous}
-            aria-label="Fechar e continuar anônimo"
+            aria-label={t(
+              "ui.welcome.close_anonymous",
+              "Fechar e continuar anônimo"
+            )}
             className="absolute top-4 right-4 rounded p-1.5 text-white/65 transition hover:bg-white/10 hover:text-white"
           >
             <X className="size-4" />
@@ -72,10 +75,16 @@ export function WelcomeGuestModal({
               <Cloud className="mt-0.5 size-4 shrink-0 text-sky-400" />
               <div>
                 <p className="font-semibold text-white">
-                  Progresso salvo na nuvem
+                  {t(
+                    "ui.welcome.benefit_cloud_title",
+                    "Progresso salvo na nuvem"
+                  )}
                 </p>
                 <p className="text-[11px] text-white/60">
-                  Sincronize seus locais encontrados entre PC e celular.
+                  {t(
+                    "ui.welcome.benefit_cloud_desc",
+                    "Sincronize seus locais encontrados entre PC e celular."
+                  )}
                 </p>
               </div>
             </div>
@@ -83,20 +92,33 @@ export function WelcomeGuestModal({
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-400" />
               <div>
                 <p className="font-semibold text-white">
-                  Fotos, vídeos e dicas da comunidade
+                  {t(
+                    "ui.welcome.benefit_community_title",
+                    "Fotos, vídeos e dicas da comunidade"
+                  )}
                 </p>
                 <p className="text-[11px] text-white/60">
-                  Envie novos marcadores, fotos do jogo e acompanhe seu perfil.
+                  {t(
+                    "ui.welcome.benefit_community_desc",
+                    "Envie novos marcadores, fotos do jogo e acompanhe seu perfil."
+                  )}
                 </p>
               </div>
             </div>
             <div className="flex items-start gap-2.5">
               <Compass className="mt-0.5 size-4 shrink-0 text-violet-300" />
               <div>
-                <p className="font-semibold text-white">Modo anônimo liberado</p>
+                <p className="font-semibold text-white">
+                  {t(
+                    "ui.welcome.benefit_guest_title",
+                    "Modo anônimo liberado"
+                  )}
+                </p>
                 <p className="text-[11px] text-white/60">
-                  Explore todo o mapa sem cadastro (progresso salvo apenas neste
-                  navegador).
+                  {t(
+                    "ui.welcome.benefit_guest_desc",
+                    "Explore todo o mapa sem cadastro (progresso salvo apenas neste navegador)."
+                  )}
                 </p>
               </div>
             </div>
@@ -122,13 +144,13 @@ export function WelcomeGuestModal({
           </div>
 
           <div className="pt-1 text-center text-xs text-white/55">
-            Já possui uma conta?{" "}
+            {t("ui.welcome.already_account", "Já possui uma conta?")}{" "}
             <button
               type="button"
               onClick={onLogin}
               className="font-semibold text-sky-300 underline-offset-2 hover:text-sky-200 hover:underline"
             >
-              Entrar agora
+              {t("ui.welcome.login_now", "Entrar agora")}
             </button>
           </div>
         </div>

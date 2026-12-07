@@ -20,6 +20,7 @@ import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { PersonalNoteBox } from "@/components/common/PersonalNoteBox";
 import { ShareFilterLinkButton } from "@/components/common/ShareFilterLinkButton";
 import { AdSlot } from "@/components/monetization/AdSlot";
+import { useTranslation } from "@/context/TranslationContext";
 import { useUrlParamsHydration } from "@/hooks/useUrlParamsHydration";
 import { useAuthStore } from "@/store/useAuthStore";
 import {
@@ -42,12 +43,12 @@ interface CheatsClientProps {
 }
 
 const CATEGORIES = [
-  { id: "all", label: "Todos" },
-  { id: "player", label: "Personagem" },
-  { id: "weapons", label: "Combate" },
-  { id: "vehicles", label: "Veículos" },
-  { id: "world", label: "Clima" },
-  { id: "filters", label: "Filtros de Tela" },
+  { id: "all", labelPt: "Todos", labelEn: "All" },
+  { id: "player", labelPt: "Personagem", labelEn: "Player" },
+  { id: "weapons", labelPt: "Combate", labelEn: "Combat" },
+  { id: "vehicles", labelPt: "Veículos", labelEn: "Vehicles" },
+  { id: "world", labelPt: "Clima", labelEn: "Weather & World" },
+  { id: "filters", labelPt: "Filtros de Tela", labelEn: "Visual Filters" },
 ];
 
 type PlatformTab = "ps5" | "xbox";
@@ -135,6 +136,8 @@ const ALLOWED_CHEAT_CATEGORIES = new Set(
 );
 
 export function CheatsClient({ initialCheats }: CheatsClientProps) {
+  const { language, t } = useTranslation();
+  const isEn = language === "en-US";
   const user = useAuthStore((s) => s.user);
   const notesByKey = usePersonalNotesStore((s) => s.notesByKey);
   const noteScope = getNoteScope(user?.id);
@@ -202,9 +205,11 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
 
     document.title =
       parts.length > 0
-        ? `Códigos ${parts.join(" • ")} — GTA 6 | VC Guide`
-        : "Códigos de Trapaça (Cheats) PS5 e Xbox Series X|S | VC Guide";
-  }, [selectedCategories, platform, query, onlyWithNotes]);
+        ? `${isEn ? "Cheat Codes" : "Códigos"} ${parts.join(" • ")} — GTA 6 | VC Guide`
+        : isEn
+          ? "GTA 6 Cheat Codes PS5 & Xbox Series X|S | VC Guide"
+          : "Códigos de Trapaça (Cheats) PS5 e Xbox Series X|S | VC Guide";
+  }, [selectedCategories, platform, query, onlyWithNotes, isEn]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -217,13 +222,13 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
     if (!highlightedCheatSlug) return;
     const match = initialCheats.find((c) => c.slug === highlightedCheatSlug);
     if (match) {
-      document.title = `${match.titlePt} — Códigos GTA 6 | VC Guide`;
+      document.title = `${match.titlePt} — ${isEn ? "GTA 6 Cheats" : "Códigos GTA 6"} | VC Guide`;
     }
     const el = document.getElementById(`cheat-${highlightedCheatSlug}`);
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "center" });
     }
-  }, [highlightedCheatSlug, initialCheats]);
+  }, [highlightedCheatSlug, initialCheats, isEn]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -289,11 +294,12 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
         <div className="mb-6 border-b border-white/15 pb-4">
           <h1 className="font-gta flex items-center gap-2.5 text-2xl font-extrabold tracking-wider text-white uppercase md:text-3xl">
             <Gamepad2 className="size-7 text-sky-300" />
-            Códigos de Trapaça — GTA 6
+            {isEn ? "Cheat Codes — GTA 6" : "Códigos de Trapaça — GTA 6"}
           </h1>
           <p className="mt-1 text-sm text-white/65">
-            Sequências oficiais verificadas para PS5 e Xbox Series X|S no Modo
-            História.
+            {isEn
+              ? "Verified official controller combinations for PS5 and Xbox Series X|S in Story Mode."
+              : "Sequências oficiais verificadas para PS5 e Xbox Series X|S no Modo História."}
           </p>
         </div>
 
@@ -303,27 +309,33 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
         <div className="mb-5 rounded border border-sky-400/25 bg-[#141026]/85 p-4 backdrop-blur-md">
           <div className="font-gta mb-2 flex items-center gap-1.5 text-xs font-bold tracking-wider text-sky-300 uppercase">
             <Info className="size-4" />
-            Como ativar no controle ({platform === "ps5" ? "PS5" : "Xbox Series"})
+            {isEn
+              ? `How to activate on controller (${platform === "ps5" ? "PS5" : "Xbox Series"})`
+              : `Como ativar no controle (${platform === "ps5" ? "PS5" : "Xbox Series"})`}
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-white/90">
-            <span>1. Abra o celular com</span>
+            <span>{isEn ? "1. Open the phone with" : "1. Abra o celular com"}</span>
             <ControllerKeyBadge token="UP" platform={platform} />
-            <span>2. Segure</span>
+            <span>{isEn ? "2. Hold" : "2. Segure"}</span>
             <ControllerKeyBadge
               token={platform === "ps5" ? "L1" : "LB"}
               platform={platform}
             />
-            <span>+ aperte</span>
+            <span>{isEn ? "+ press" : "+ aperte"}</span>
             <ControllerKeyBadge
               token={platform === "ps5" ? "R1" : "RB"}
               platform={platform}
             />
-            <span>3. Digite as setas no D-Pad.</span>
+            <span>
+              {isEn
+                ? "3. Enter the D-Pad directions."
+                : "3. Digite as setas no D-Pad."}
+            </span>
           </div>
           <p className="mt-2 text-[11px] text-white/60">
-            Os códigos liberam em Progresso → Trapaças após concluir a história
-            e o desafio de cada código. Ativar trapaças desativa troféus/conquistas
-            e salvamento na sessão atual.
+            {isEn
+              ? "Codes unlock under Progress -> Cheats after finishing the story and each code's challenge. Activating cheats disables trophies/achievements and saving in the current session."
+              : "Os códigos liberam em Progresso → Trapaças após concluir a história e o desafio de cada código. Ativar trapaças desativa troféus/conquistas e salvamento na sessão atual."}
           </p>
         </div>
 
@@ -369,7 +381,11 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
                 hasUserInteractedRef.current = true;
                 setQuery(e.target.value);
               }}
-              placeholder="Buscar código ou efeito..."
+              placeholder={
+                isEn
+                  ? "Search cheat code or effect..."
+                  : "Buscar código ou efeito..."
+              }
               className="h-9 w-full rounded border border-white/15 bg-black/40 pr-3 pl-9 text-xs text-white placeholder:text-white/45 focus:border-sky-300 focus:outline-none"
             />
           </div>
@@ -403,7 +419,7 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
                     : "border-white/15 bg-white/5 text-white/75 hover:bg-white/10 hover:text-white"
                 }`}
               >
-                {cat.label}
+                {isEn ? cat.labelEn : cat.labelPt}
               </button>
             );
           })}
@@ -422,7 +438,7 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
             }`}
           >
             <NotebookPen className="size-3.5" />
-            Com Anotação
+            {t("ui.notes.filter_only_notes", isEn ? "With Note" : "Com Anotação")}
           </button>
 
           {hasActiveFilters && (
@@ -432,7 +448,7 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
               className="font-gta inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-bold tracking-wider text-white/80 uppercase hover:bg-white/15"
             >
               <RotateCcw className="size-3.5" />
-              Limpar filtros
+              {t("ui.common.clear_filters", isEn ? "Clear filters" : "Limpar filtros")}
             </button>
           )}
 
@@ -443,7 +459,9 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
         {filtered.length === 0 ? (
           <div className="rounded-xl border border-dashed border-white/15 bg-[#141026]/65 p-8 text-center">
             <p className="text-sm text-white/70">
-              Nenhum código encontrado com os filtros atuais.
+              {isEn
+                ? "No cheat codes matched the active filters."
+                : "Nenhum código encontrado com os filtros atuais."}
             </p>
             {hasActiveFilters && (
               <button
@@ -452,7 +470,7 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
                 className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
               >
                 <RotateCcw className="size-3.5" />
-                Limpar filtros
+                {t("ui.common.clear_filters", isEn ? "Clear filters" : "Limpar filtros")}
               </button>
             )}
           </div>
@@ -490,8 +508,8 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
                     </h2>
                     <div className="flex items-center gap-1.5">
                       <ShareFilterLinkButton
-                        label="Link"
-                        copiedLabel="Copiado!"
+                        label={isEn ? "Link" : "Link"}
+                        copiedLabel={isEn ? "Copied!" : "Copiado!"}
                         className="px-2 py-0.5 text-[10px]"
                         onBuildUrl={() => {
                           hasCheatSelectionInteractedRef.current = true;
@@ -505,7 +523,7 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
                       {cheat.verified && (
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
                           <BadgeCheck className="size-3" />
-                          Verificado
+                          {isEn ? "Verified" : "Verificado"}
                         </span>
                       )}
                     </div>
@@ -534,12 +552,12 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
                     {isCopied ? (
                       <>
                         <Check className="size-3.5 text-emerald-400" />
-                        Copiado
+                        {isEn ? "Copied" : "Copiado"}
                       </>
                     ) : (
                       <>
                         <Copy className="size-3.5" />
-                        Copiar
+                        {isEn ? "Copy" : "Copiar"}
                       </>
                     )}
                   </button>

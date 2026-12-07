@@ -285,33 +285,92 @@ export class PinService implements IPinService {
     if (cached) return cached;
 
     const base = await this.getCachedPublishedGeoJson();
-    const countsByNeighborhood = new Map<
-      string,
-      { totalPins: number; trackablePins: number }
-    >();
-    for (const feat of base.features) {
-      const nSlug = feat.properties.neighborhoodSlug;
-      if (!nSlug) continue;
-      const prev = countsByNeighborhood.get(nSlug) ?? {
-        totalPins: 0,
-        trackablePins: 0,
-      };
-      prev.totalPins += 1;
-      if (feat.properties.isTrackable) {
-        prev.trackablePins += 1;
-      }
-      countsByNeighborhood.set(nSlug, prev);
-    }
-
     const mapCfg = this.configProvider.getMapConfig();
     const nCfg = this.configProvider.getNeighborhoodsConfig().neighborhoods;
 
+    const REGION_TO_COUNTY_CODE: Record<string, string> = {
+      "vice-city": "vice_dale",
+      "vice-beach": "vice_dale",
+      "grassrivers": "mariana",
+      "leonida-keys": "mariana",
+      "port-gellhorn": "kelly",
+      "ambrosia": "leonard",
+      "mount-kalaga": "lummox",
+    };
+
+    const bySlug = new Map(nCfg.map((n) => [n.slug, n]));
+    const countySlugByCode = new Map(
+      nCfg
+        .filter((n) => n.isCounty || n.tier === "county")
+        .map((n) => [n.countyCode, n.slug])
+    );
+
+    const directCounts = new Map<
+      string,
+      { totalPins: number; trackablePins: number }
+    >();
+    const cityRollups = new Map<
+      string,
+      { totalPins: number; trackablePins: number }
+    >();
+    const countyRollups = new Map<
+      string,
+      { totalPins: number; trackablePins: number }
+    >();
+
+    const addCount = (
+      map: Map<string, { totalPins: number; trackablePins: number }>,
+      key: string,
+      isTrackable: boolean
+    ) => {
+      const prev = map.get(key) ?? { totalPins: 0, trackablePins: 0 };
+      prev.totalPins += 1;
+      if (isTrackable) prev.trackablePins += 1;
+      map.set(key, prev);
+    };
+
+    for (const feat of base.features) {
+      const isTrackable = Boolean(feat.properties.isTrackable);
+      const nSlug = feat.properties.neighborhoodSlug;
+      const nInfo = nSlug ? bySlug.get(nSlug) : undefined;
+
+      if (nSlug && nInfo) {
+        addCount(directCounts, nSlug, isTrackable);
+
+        if (nInfo.parentCitySlug && nInfo.parentCitySlug !== nSlug) {
+          addCount(cityRollups, nInfo.parentCitySlug, isTrackable);
+        }
+
+        const cSlug = countySlugByCode.get(nInfo.countyCode);
+        if (cSlug && !nInfo.isCounty && nInfo.tier !== "county") {
+          addCount(countyRollups, cSlug, isTrackable);
+        }
+      } else if (feat.properties.regionSlug) {
+        const cCode = REGION_TO_COUNTY_CODE[feat.properties.regionSlug];
+        const cSlug = cCode ? countySlugByCode.get(cCode) : undefined;
+        if (cSlug) {
+          addCount(countyRollups, cSlug, isTrackable);
+        }
+      }
+    }
+
     const features: NeighborhoodGeoJsonFeatureDto[] = nCfg.map((n, index) => {
       const id = index + 1;
-      const counts = countsByNeighborhood.get(n.slug) ?? {
+      const tier: "county" | "city" | "district" =
+        n.tier ?? (n.isCounty ? "county" : "district");
+      const direct = directCounts.get(n.slug) ?? {
         totalPins: 0,
         trackablePins: 0,
       };
+      const rollup =
+        tier === "county"
+          ? countyRollups.get(n.slug)
+          : tier === "city"
+            ? cityRollups.get(n.slug)
+            : undefined;
+      const totalPins = direct.totalPins + (rollup?.totalPins ?? 0);
+      const trackablePins = direct.trackablePins + (rollup?.trackablePins ?? 0);
+
       const center = CoordinateUtils.toPlanarIdentity(
         { x: n.centerX, y: n.centerY },
         mapCfg.bounds,
@@ -344,10 +403,13 @@ export class PinService implements IPinService {
           namePt: n.namePt,
           nameEn: n.nameEn,
           isCounty: Boolean(n.isCounty),
+          tier,
+          parentCitySlug: n.parentCitySlug ?? null,
+          parentCityNamePt: n.parentCityNamePt ?? null,
           centerCoordinates: [center.lon, center.lat],
           areaScore: n.areaScore,
-          totalPins: counts.totalPins,
-          trackablePins: counts.trackablePins,
+          totalPins,
+          trackablePins,
         },
       };
     });

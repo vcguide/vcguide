@@ -248,8 +248,14 @@ export function NewMarkerDrawer({
                 onChange={(e) => onChangeBody(e.target.value)}
                 placeholder={
                   tab === "personal"
-                    ? "Anotação visível só para você..."
-                    : "Como achar, detalhes do local..."
+                    ? t(
+                        "ui.marker.personal_desc_placeholder",
+                        "Anotação visível só para você..."
+                      )
+                    : t(
+                        "ui.marker.public_desc_placeholder",
+                        "Como achar, detalhes do local..."
+                      )
                 }
                 className="w-full rounded border border-white/20 bg-black/35 p-2.5 text-xs text-white placeholder:text-white/35 focus:border-white focus:outline-none"
               />
@@ -257,10 +263,19 @@ export function NewMarkerDrawer({
 
             <p className="text-[11px] text-white/55">
               {tab === "personal"
-                ? "Salvo apenas no seu navegador."
+                ? t(
+                    "ui.marker.personal_saved_notice",
+                    "Salvo apenas no seu navegador."
+                  )
                 : isAdminDirect
-                  ? "Modo Administrador: entra direto no mapa agora, sem moderação e sem @usuário."
-                  : "O pino será enviado para a fila de moderação antes de aparecer para todos."}
+                  ? t(
+                      "ui.marker.admin_direct_notice",
+                      "Modo Administrador: entra direto no mapa agora, sem moderação e sem @usuário."
+                    )
+                  : t(
+                      "ui.marker.moderation_notice",
+                      "O pino será enviado para a fila de moderação antes de aparecer para todos."
+                    )}
             </p>
 
             <button

@@ -3,6 +3,7 @@
 import { Award, Car, GitCompare, MapPin } from "lucide-react";
 import Link from "next/link";
 import React, { useMemo } from "react";
+import { useTranslation } from "@/context/TranslationContext";
 import { telemetry } from "@/services/analytics/TelemetryClient";
 import type { VehicleDto } from "@/types/catalog";
 import type { VehicleBestForMetaDto } from "@/types/config";
@@ -20,6 +21,8 @@ export function BestCarForPanel({
   onCompareSlugs,
   onOpenVehicle,
 }: BestCarForPanelProps) {
+  const { language } = useTranslation();
+  const isEn = language === "en-US";
   const vehicleBySlug = useMemo(
     () => new Map(vehicles.map((v) => [v.slug, v])),
     [vehicles]
@@ -29,11 +32,14 @@ export function BestCarForPanel({
     <div className="space-y-4">
       <div className="rounded-xl border border-white/15 bg-[#141026]/85 p-4">
         <h2 className="font-gta text-sm font-extrabold tracking-wider text-white uppercase">
-          Qual é o Melhor Carro Para Cada Missão em Leonida?
+          {isEn
+            ? "What Is the Best Vehicle for Each Mission in Leonida?"
+            : "Qual é o Melhor Carro Para Cada Missão em Leonida?"}
         </h2>
         <p className="mt-0.5 text-xs text-white/65">
-          Rankings práticos baseados em velocidade (mph), dirigibilidade,
-          capacidade off-road, custo-benefício e facilidade de spawn gratuito.
+          {isEn
+            ? "Practical rankings based on top speed (mph), handling, off-road capability, value, and free street spawn availability."
+            : "Rankings práticos baseados em velocidade (mph), dirigibilidade, capacidade off-road, custo-benefício e facilidade de spawn gratuito."}
         </p>
       </div>
 
@@ -78,7 +84,7 @@ export function BestCarForPanel({
                       className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-sky-400/40 bg-sky-500/15 px-2.5 py-1.5 text-[11px] font-bold text-sky-200 transition hover:bg-sky-400 hover:text-[#141026]"
                     >
                       <GitCompare className="size-3.5" />
-                      Comparar Top
+                      {isEn ? "Compare Top" : "Comparar Top"}
                     </button>
                   )}
                 </div>
@@ -113,9 +119,13 @@ export function BestCarForPanel({
                       <div className="mt-0.5 flex flex-wrap gap-2 font-mono text-[11px] text-amber-200">
                         <span>{winner.topSpeedMph ?? "?"} mph</span>
                         <span>•</span>
-                        <span>Acel {winner.accelerationScore ?? "?"}</span>
+                        <span>
+                          {isEn ? "Accel" : "Acel"} {winner.accelerationScore ?? "?"}
+                        </span>
                         <span>•</span>
-                        <span>Dir {winner.handlingScore ?? "?"}</span>
+                        <span>
+                          {isEn ? "Hand" : "Dir"} {winner.handlingScore ?? "?"}
+                        </span>
                       </div>
                       <p className="mt-1 text-[11px] text-white/70">
                         {sc.reasonPt}
@@ -146,7 +156,7 @@ export function BestCarForPanel({
                         {r.locations[0] && (
                           <Link
                             href={`/?pin=${encodeURIComponent(r.locations[0].pinSlug)}`}
-                            title="Ver spawn no mapa"
+                            title={isEn ? "View spawn on map" : "Ver spawn no mapa"}
                             className="shrink-0 rounded p-1 text-sky-300 hover:bg-sky-500/20"
                           >
                             <MapPin className="size-3.5" />

@@ -194,7 +194,7 @@ export default function LeonidaMap({
   const draftActiveRef = useRef(Boolean(draftPinCoords));
   const [hoveredNeighborhood, setHoveredNeighborhood] = useState<{
     name: string;
-    county: string;
+    contextLabel: string;
     totalPins: number;
   } | null>(null);
 
@@ -937,23 +937,87 @@ export default function LeonidaMap({
       map.getCanvas().style.cursor = "";
     });
 
-    const pickSmallestNeighborhood = (features: GeoJSON.Feature[]) => {
-      let best: GeoJSON.Feature | null = null;
-      let bestArea = Infinity;
-      for (const f of features) {
-        const area = Number(f.properties?.areaScore ?? Infinity);
-        if (!best || area < bestArea) {
-          best = f;
-          bestArea = area;
+    const pickNeighborhoodForZoom = (
+      features: GeoJSON.Feature[],
+      currentZoom: number
+    ) => {
+      if (features.length === 0) return null;
+      const allDto = latestNeighborhoodsDtoRef.current?.features ?? [];
+      const pickSmallest = (list: GeoJSON.Feature[]) => {
+        let best: GeoJSON.Feature | null = null;
+        let bestArea = Infinity;
+        for (const f of list) {
+          const area = Number(f.properties?.areaScore ?? Infinity);
+          if (!best || area < bestArea) {
+            best = f;
+            bestArea = area;
+          }
         }
+        return best;
+      };
+
+      const tierOf = (f: GeoJSON.Feature): "county" | "city" | "district" => {
+        const raw = f.properties?.tier;
+        if (raw === "county" || raw === "city" || raw === "district") return raw;
+        return f.properties?.isCounty ? "county" : "district";
+      };
+
+      const asGeoFeature = (
+        dto: NonNullable<typeof latestNeighborhoodsDtoRef.current>["features"][number]
+      ) =>
+        ({
+          type: "Feature",
+          id: dto.id,
+          properties: dto.properties,
+          geometry: dto.geometry,
+        }) as unknown as GeoJSON.Feature;
+
+      const byTier = {
+        county: features.filter((f) => tierOf(f) === "county"),
+        city: features.filter((f) => tierOf(f) === "city"),
+        district: features.filter((f) => tierOf(f) === "district"),
+      };
+
+      // County zoom level (< 3.05): always resolve to County
+      if (currentZoom < 3.05) {
+        if (byTier.county.length > 0) return byTier.county[0]!;
+        const fallbackHit = pickSmallest(features);
+        const cCode = fallbackHit?.properties?.countyCode as string | undefined;
+        if (cCode) {
+          const countyDto = allDto.find(
+            (n) => (n.properties.tier === "county" || n.properties.isCounty) && n.properties.countyCode === cCode
+          );
+          if (countyDto) return asGeoFeature(countyDto);
+        }
+        return fallbackHit;
       }
-      return best;
+
+      // City / Mini-city zoom level (3.05 .. 4.15): prefer City, promote parentCitySlug, fallback County
+      if (currentZoom < 4.15) {
+        if (byTier.city.length > 0) return pickSmallest(byTier.city);
+        const distHit = pickSmallest(byTier.district);
+        const parentSlug = distHit?.properties?.parentCitySlug as string | undefined;
+        if (parentSlug) {
+          const cityDto = allDto.find((n) => n.properties.slug === parentSlug);
+          if (cityDto) return asGeoFeature(cityDto);
+        }
+        if (byTier.county.length > 0) return byTier.county[0]!;
+        return distHit ?? features[0]!;
+      }
+
+      // Street / District zoom level (>= 4.15): most specific District -> City -> County
+      return (
+        pickSmallest(byTier.district) ??
+        pickSmallest(byTier.city) ??
+        byTier.county[0] ??
+        pickSmallest(features)
+      );
     };
 
     map.on("mousemove", "neighborhoods-fill", (e) => {
       if (draftActiveRef.current) return;
       const features = e.features ?? [];
-      const best = pickSmallestNeighborhood(features);
+      const best = pickNeighborhoodForZoom(features, map.getZoom());
       if (!best) return;
       const nId = Number(best.id ?? best.properties?.id);
       if (
@@ -979,12 +1043,26 @@ export default function LeonidaMap({
           ? props.nameEn
           : props.namePt ?? ""
       );
-      const county = String(props.countyNamePt ?? "");
+      const tier = props.tier ?? (props.isCounty ? "county" : "district");
+      const countyName = String(props.countyNamePt ?? "");
+      const parentCityName = props.parentCityNamePt
+        ? String(props.parentCityNamePt)
+        : null;
+      const contextLabel =
+        tier === "county"
+          ? languageRef.current === "en-US"
+            ? "County"
+            : "Condado"
+          : parentCityName
+            ? `${parentCityName} • ${countyName}`
+            : countyName;
       const totalPins = Number(props.totalPins ?? 0);
       setHoveredNeighborhood((prev) =>
-        prev?.name === name && prev?.totalPins === totalPins
+        prev?.name === name &&
+        prev?.contextLabel === contextLabel &&
+        prev?.totalPins === totalPins
           ? prev
-          : { name, county, totalPins }
+          : { name, contextLabel, totalPins }
       );
     });
 
@@ -1011,11 +1089,21 @@ export default function LeonidaMap({
       });
       if (hitOverlay.length > 0) return;
 
-      const hitNeighborhoods = map.queryRenderedFeatures(e.point, {
+      let hitNeighborhoods = map.queryRenderedFeatures(e.point, {
         layers: ["neighborhoods-fill"],
       });
+      if (hitNeighborhoods.length === 0) {
+        const tolerance = 14;
+        hitNeighborhoods = map.queryRenderedFeatures(
+          [
+            [e.point.x - tolerance, e.point.y - tolerance],
+            [e.point.x + tolerance, e.point.y + tolerance],
+          ],
+          { layers: ["neighborhoods-fill"] }
+        );
+      }
       if (hitNeighborhoods.length === 0) return;
-      const best = pickSmallestNeighborhood(hitNeighborhoods);
+      const best = pickNeighborhoodForZoom(hitNeighborhoods, map.getZoom());
       const slug = best?.properties?.slug as string | undefined;
       if (slug) {
         onSelectNeighborhoodRef.current?.(slug);
@@ -1460,10 +1548,16 @@ export default function LeonidaMap({
             {hoveredNeighborhood.name}
           </span>
           <span className="text-white/55">•</span>
-          <span className="text-sky-300">{hoveredNeighborhood.county}</span>
+          <span className="text-sky-300">
+            {hoveredNeighborhood.contextLabel}
+          </span>
           <span className="text-white/55">•</span>
           <span className="text-white/80">
-            {hoveredNeighborhood.totalPins} {t("ui.map.pins_unit", "locais")}
+            {hoveredNeighborhood.totalPins}{" "}
+            {t(
+              "ui.map.pins_unit",
+              language === "en-US" ? "places" : "locais"
+            )}
           </span>
         </div>
       )}

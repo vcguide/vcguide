@@ -30,30 +30,36 @@ type LocationCategoryFilter =
 
 const LOCATION_CATEGORIES: Record<
   Exclude<LocationCategoryFilter, "all">,
-  { pt: string; cls: string }
+  { pt: string; en: string; cls: string }
 > = {
   "unique-vehicles": {
     pt: "Spawns Únicos",
+    en: "Unique Spawns",
     cls: "border-amber-400/35 bg-amber-500/15 text-amber-200",
   },
   "mod-shops": {
     pt: "Oficinas de Tuning",
+    en: "Mod Shops",
     cls: "border-sky-400/35 bg-sky-500/15 text-sky-200",
   },
   "pay-n-spray": {
     pt: "Pay 'n' Spray",
+    en: "Pay 'n' Spray",
     cls: "border-emerald-400/35 bg-emerald-500/15 text-emerald-200",
   },
   garages: {
     pt: "Garagens",
+    en: "Garages",
     cls: "border-purple-400/35 bg-purple-500/15 text-purple-200",
   },
   "car-washes": {
     pt: "Lava-Rápidos",
+    en: "Car Washes",
     cls: "border-cyan-400/35 bg-cyan-500/15 text-cyan-200",
   },
   "vehicle-rentals": {
     pt: "Aluguéis",
+    en: "Rentals",
     cls: "border-pink-400/35 bg-pink-500/15 text-pink-200",
   },
 };
@@ -63,7 +69,7 @@ export function VehicleLocationsDirectoryPanel({
   vehicles,
   onOpenVehicle,
 }: VehicleLocationsDirectoryPanelProps) {
-  const { t } = useTranslation();
+  const { language, t } = useTranslation();
 
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<LocationCategoryFilter>("all");
@@ -206,7 +212,9 @@ export function VehicleLocationsDirectoryPanel({
             >
               {cat === "all"
                 ? t("ui.vehicles.all_locations", "Todos")
-                : LOCATION_CATEGORIES[cat].pt}{" "}
+                : language === "en-US"
+                  ? LOCATION_CATEGORIES[cat].en
+                  : LOCATION_CATEGORIES[cat].pt}{" "}
               ({countsByCategory[cat]})
             </button>
           ))}
@@ -215,7 +223,9 @@ export function VehicleLocationsDirectoryPanel({
 
       {filteredLocations.length === 0 ? (
         <div className="rounded-xl border border-dashed border-white/15 bg-[#141026]/65 p-8 text-center text-xs text-white/65">
-          Nenhum ponto de veículo encontrado com os filtros atuais.
+          {language === "en-US"
+            ? "No vehicle locations matched your current filters."
+            : "Nenhum ponto de veículo encontrado com os filtros atuais."}
         </div>
       ) : (
         <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -236,7 +246,7 @@ export function VehicleLocationsDirectoryPanel({
                       <span
                         className={`rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${catMeta.cls}`}
                       >
-                        {catMeta.pt}
+                        {language === "en-US" ? catMeta.en : catMeta.pt}
                       </span>
                       {loc.regionNamePt && (
                         <span className="rounded border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] text-white/75">

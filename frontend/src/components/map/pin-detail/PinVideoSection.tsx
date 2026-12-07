@@ -88,20 +88,20 @@ export function PinVideoSection({
           <input
             type="url"
             required
-            aria-label="URL do vídeo"
+            aria-label={t("ui.video.url_label", "URL do vídeo")}
             value={urlInput}
             onChange={(e) => onChangeUrl(e.target.value)}
-            placeholder="https://www.youtube.com/watch?v=... ou /shorts/..."
+            placeholder="https://www.youtube.com/watch?v=... /shorts/..."
             className="h-8 w-full rounded border border-white/15 bg-black/40 px-2.5 text-xs text-white placeholder:text-white/45 focus:border-sky-300 focus:outline-none"
           />
           <input
             type="text"
             required
             minLength={4}
-            aria-label="Título do guia"
+            aria-label={t("ui.video.title_label", "Título do guia")}
             value={titleInput}
             onChange={(e) => onChangeTitle(e.target.value)}
-            placeholder="Título do guia"
+            placeholder={t("ui.video.title_label", "Título do guia")}
             className="h-8 w-full rounded border border-white/15 bg-black/40 px-2.5 text-xs text-white placeholder:text-white/45 focus:border-sky-300 focus:outline-none"
           />
           <div className="grid grid-cols-3 gap-2">
@@ -109,10 +109,10 @@ export function PinVideoSection({
               type="text"
               required
               minLength={2}
-              aria-label="Criador"
+              aria-label={t("ui.video.creator_label", "Criador")}
               value={creatorInput}
               onChange={(e) => onChangeCreator(e.target.value)}
-              placeholder="Criador"
+              placeholder={t("ui.video.creator_label", "Criador")}
               className="col-span-2 h-8 rounded border border-white/15 bg-black/40 px-2.5 text-xs text-white placeholder:text-white/45 focus:border-sky-300 focus:outline-none"
             />
             <input

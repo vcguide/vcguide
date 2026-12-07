@@ -31,6 +31,10 @@ import { BrandLogo } from "@/components/assets/BrandLogo";
 import { AdSlot } from "@/components/monetization/AdSlot";
 import { CategoryListSkeleton } from "@/components/skeletons/CategoryListSkeleton";
 import { useTranslation } from "@/context/TranslationContext";
+import {
+  matchesPinSearchQuery,
+  normalizeSearchText,
+} from "@/data/searchRecommender";
 import { telemetry } from "@/services/analytics/TelemetryClient";
 import { authApi } from "@/services/api/clients";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -97,6 +101,15 @@ export function MapSidebar({
   const visibleCategories = useMapStore((s) => s.visibleCategories);
   const setCategoryVisible = useMapStore((s) => s.setCategoryVisible);
   const setAllCategoriesVisible = useMapStore((s) => s.setAllCategoriesVisible);
+  const searchExcludedCategories = useMapStore(
+    (s) => s.searchExcludedCategories
+  );
+  const toggleSearchCategoryExcluded = useMapStore(
+    (s) => s.toggleSearchCategoryExcluded
+  );
+  const setAllSearchCategoriesEnabled = useMapStore(
+    (s) => s.setAllSearchCategoriesEnabled
+  );
   const hideFound = useMapStore((s) => s.hideFound);
   const setHideFound = useMapStore((s) => s.setHideFound);
   const onlyVideos = useMapStore((s) => s.onlyVideos);
@@ -149,20 +162,83 @@ export function MapSidebar({
     }
   };
 
+  const isEn = language === "en-US";
   const foundSet = useMemo(() => new Set(foundPinIds), [foundPinIds]);
+
+  const catExtraBySlug = useMemo(
+    () =>
+      new Map(
+        categories.map((c) => [c.slug, `${c.nameEn} ${c.groupLabelEn ?? ""}`])
+      ),
+    [categories]
+  );
+
+  const normalizedSearch = useMemo(
+    () => normalizeSearchText(searchQuery),
+    [searchQuery]
+  );
+  const searchTokens = useMemo(
+    () => (normalizedSearch ? normalizedSearch.split(" ").filter(Boolean) : []),
+    [normalizedSearch]
+  );
+  const isSearching = searchTokens.length > 0;
+  const searchExcludedSet = useMemo(
+    () => new Set(searchExcludedCategories),
+    [searchExcludedCategories]
+  );
 
   const categoryStats = useMemo(() => {
     const totals = new Map<string, number>();
     const founds = new Map<string, number>();
+    const matchingTotals = new Map<string, number>();
+    const matchingFounds = new Map<string, number>();
+
     for (const pin of allPins) {
-      const slug = pin.properties.categorySlug;
+      const p = pin.properties;
+      const slug = p.categorySlug;
+      const isFound = foundSet.has(pin.id);
+
       totals.set(slug, (totals.get(slug) ?? 0) + 1);
-      if (foundSet.has(pin.id)) {
+      if (isFound) {
         founds.set(slug, (founds.get(slug) ?? 0) + 1);
       }
+
+      if (isSearching) {
+        if (pinFilterMode === "trackable" && p.isTrackable === false) continue;
+        if (pinFilterMode === "places" && p.isTrackable !== false) continue;
+        if (hideFound && isFound) continue;
+        if (onlyVideos && !p.hasVideo) continue;
+        if (
+          !matchesPinSearchQuery(
+            pin,
+            normalizedSearch,
+            searchTokens,
+            catExtraBySlug.get(slug)
+          )
+        ) {
+          continue;
+        }
+        matchingTotals.set(slug, (matchingTotals.get(slug) ?? 0) + 1);
+        if (isFound) {
+          matchingFounds.set(slug, (matchingFounds.get(slug) ?? 0) + 1);
+        }
+      }
     }
-    return { totals, founds };
-  }, [allPins, foundSet]);
+    return {
+      totals: isSearching ? matchingTotals : totals,
+      founds: isSearching ? matchingFounds : founds,
+    };
+  }, [
+    allPins,
+    foundSet,
+    isSearching,
+    pinFilterMode,
+    hideFound,
+    onlyVideos,
+    normalizedSearch,
+    searchTokens,
+    catExtraBySlug,
+  ]);
 
   const groupedCategories = useMemo(() => {
     const groups = new Map<
@@ -172,19 +248,30 @@ export function MapSidebar({
 
     const sorted = [...categories].sort((a, b) => a.sortOrder - b.sortOrder);
     for (const cat of sorted) {
+      if (isSearching && (categoryStats.totals.get(cat.slug) ?? 0) === 0) {
+        continue;
+      }
       const existing = groups.get(cat.groupKey);
+      const groupLabel = isEn
+        ? (cat.groupLabelEn ?? cat.groupLabelPt)
+        : cat.groupLabelPt;
       if (existing) {
         existing.items.push(cat);
       } else {
         groups.set(cat.groupKey, {
           key: cat.groupKey,
-          label: cat.groupLabelPt,
+          label: groupLabel,
           items: [cat],
         });
       }
     }
     return [...groups.values()];
-  }, [categories]);
+  }, [categories, isEn, isSearching, categoryStats.totals]);
+
+  const displayedCategorySlugs = useMemo(
+    () => groupedCategories.flatMap((g) => g.items.map((c) => c.slug)),
+    [groupedCategories]
+  );
 
   const allCategorySlugs = useMemo(
     () => categories.map((c) => c.slug),
@@ -243,16 +330,25 @@ export function MapSidebar({
   };
 
   const renderFilterSections = (isMobileSheet = false) => {
-    const visibleCatCount = allCategorySlugs.filter(
-      (slug) => visibleCategories[slug] ?? true
+    const activeSlugs = isSearching ? displayedCategorySlugs : allCategorySlugs;
+    const isCatChecked = (slug: string, fallback = true) =>
+      isSearching
+        ? !searchExcludedSet.has(slug)
+        : (visibleCategories[slug] ?? fallback);
+
+    const visibleCatCount = activeSlugs.filter((slug) =>
+      isCatChecked(slug, true)
     ).length;
-    const allVisible = visibleCatCount === allCategorySlugs.length;
+    const allVisible =
+      activeSlugs.length > 0 && visibleCatCount === activeSlugs.length;
     const noneVisible = visibleCatCount === 0;
     const onlyCollectiblesActive =
+      !isSearching &&
       collectibleSlugs.length > 0 &&
       visibleCatCount === collectibleSlugs.length &&
       collectibleSlugs.every((s) => visibleCategories[s] ?? false);
     const onlyEssentialsActive =
+      !isSearching &&
       essentialCategorySlugs.length > 0 &&
       visibleCatCount === essentialCategorySlugs.length &&
       essentialCategorySlugs.every((s) => visibleCategories[s] ?? false);
@@ -263,8 +359,43 @@ export function MapSidebar({
       pinFilterMode !== "all" ||
       Boolean(searchQuery);
 
+    const matchingTotalPins = isSearching
+      ? displayedCategorySlugs.reduce(
+          (sum, slug) => sum + (categoryStats.totals.get(slug) ?? 0),
+          0
+        )
+      : 0;
+
     const regionAndToolbar = (
       <>
+        {isMobileSheet && (
+          <div className="shrink-0 border-b border-white/10 bg-[#141026] px-3 pt-2.5 pb-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-white/50" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t(
+                  "ui.map.search_placeholder",
+                  "Buscar locais, bares, lojas..."
+                )}
+                className="h-9 w-full rounded-lg border border-white/20 bg-black/40 pr-8 pl-9 text-xs font-medium text-white placeholder:text-white/45 focus:border-sky-400 focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label={t("ui.map.clear_search", "Limpar busca")}
+                  className="absolute top-2 right-2 cursor-pointer rounded p-0.5 text-white/60 hover:bg-white/15 hover:text-white"
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Region Quick-Jump Tabs */}
         <div className="shrink-0 border-b border-white/15 bg-[#1b1533]/85 px-3 py-2">
           <div className="vice-scroll flex gap-1.5 overflow-x-auto pb-0.5">
@@ -282,9 +413,9 @@ export function MapSidebar({
                     );
                     onJumpRegion(region);
                   }}
-                  className="font-gta shrink-0 cursor-pointer rounded border border-white/15 bg-white/[0.04] px-2.5 py-1 text-xs font-bold tracking-wider text-white/85 uppercase transition hover:border-white hover:bg-white hover:text-[#141026]"
+                  className="font-gta shrink-0 cursor-pointer rounded-md border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-bold tracking-wider text-white/85 uppercase transition hover:border-white hover:bg-white hover:text-[#141026]"
                 >
-                  {(language === "en-US" ? region.nameEn : region.namePt).replace(
+                  {(isEn ? region.nameEn : region.namePt).replace(
                     / \(.*\)$/,
                     ""
                   )}
@@ -293,18 +424,34 @@ export function MapSidebar({
           </div>
         </div>
 
-        {/* Presets & Mode Toolbar */}
+        {/* Clean Presets & Filters Toolbar */}
         <div className="flex shrink-0 flex-col gap-2 border-b border-white/15 bg-[#141026] px-3 py-2.5">
-          {/* Row 0: 3-Way Mode Pills */}
-          <div className="grid h-8 grid-cols-3 rounded border border-white/15 bg-black/30 p-0.5">
+          {/* Scope Selector: Geral | Checklist 100% | Pontos Fixos */}
+          <div
+            role="group"
+            aria-label={t("ui.map.scope_label", "Tipo de marcador")}
+            className="grid h-8 grid-cols-3 gap-0.5 rounded-lg border border-white/15 bg-black/35 p-0.5"
+          >
             {(
               [
-                { key: "all", label: t("ui.map.mode_all", "Tudo") },
+                {
+                  key: "all",
+                  label: t("ui.map.scope_all", isEn ? "All Types" : "Geral"),
+                },
                 {
                   key: "trackable",
-                  label: t("ui.map.mode_trackable", "Para encontrar"),
+                  label: t(
+                    "ui.map.scope_checklist",
+                    isEn ? "Checklist 100%" : "Checklist 100%"
+                  ),
                 },
-                { key: "places", label: t("ui.map.mode_places", "Locais") },
+                {
+                  key: "places",
+                  label: t(
+                    "ui.map.scope_landmarks",
+                    isEn ? "Landmarks" : "Pontos Fixos"
+                  ),
+                },
               ] as const
             ).map((modeOpt) => {
               const active = pinFilterMode === modeOpt.key;
@@ -319,10 +466,10 @@ export function MapSidebar({
                     );
                     setPinFilterMode(modeOpt.key);
                   }}
-                  className={`font-gta cursor-pointer truncate rounded-sm px-1.5 text-[10px] font-bold tracking-wider uppercase transition ${
+                  className={`font-gta cursor-pointer truncate rounded-md px-1.5 text-[10px] font-bold tracking-wider uppercase transition ${
                     active
-                      ? "bg-white text-[#141026]"
-                      : "text-white/65 hover:text-white"
+                      ? "bg-gradient-to-r from-[#6d4dd6] to-[#ec4899] text-white shadow-sm"
+                      : "text-white/60 hover:text-white"
                   }`}
                 >
                   {modeOpt.label}
@@ -331,74 +478,91 @@ export function MapSidebar({
             })}
           </div>
 
-          {/* Row 1: Essenciais / Tudo / Nenhum / Colecionáveis */}
-          <div className="grid grid-cols-2 gap-1.5">
+          {/* Unified Quick Presets & Bulk Visibility */}
+          <div className="grid grid-cols-4 gap-1">
             <button
               type="button"
               onClick={applyEssentialsPreset}
-              className={`font-gta inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded border px-2 text-xs font-bold tracking-wider uppercase whitespace-nowrap transition ${
+              className={`font-gta inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-md border px-1.5 text-[10px] font-bold tracking-wider uppercase whitespace-nowrap transition ${
                 onlyEssentialsActive
-                  ? "border-sky-300 bg-sky-400 text-[#141026]"
-                  : "border-sky-400/35 bg-sky-500/10 text-sky-200 hover:bg-sky-500/20"
+                  ? "border-sky-300 bg-sky-400 text-[#141026] shadow-sm"
+                  : "border-sky-400/30 bg-sky-500/10 text-sky-200 hover:bg-sky-500/20"
               }`}
             >
               <Compass className="size-3 shrink-0" />
-              <span>{t("ui.map.preset_essentials", "Essenciais")}</span>
+              <span className="truncate">
+                {t("ui.map.preset_essentials", "Essenciais")}
+              </span>
             </button>
 
             <button
               type="button"
-              onClick={applyCollectiblesPreset}
-              className={`font-gta inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded border px-2 text-xs font-bold tracking-wider uppercase whitespace-nowrap transition ${
+              onClick={() => {
+                setSearchQuery("");
+                applyCollectiblesPreset();
+              }}
+              className={`font-gta inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-md border px-1.5 text-[10px] font-bold tracking-wider uppercase whitespace-nowrap transition ${
                 onlyCollectiblesActive
-                  ? "border-white bg-white text-[#141026]"
-                  : "border-white/15 bg-white/[0.04] text-white/85 hover:border-white/50 hover:text-white"
+                  ? "border-white bg-white text-[#141026] shadow-sm"
+                  : "border-white/15 bg-white/[0.04] text-white/80 hover:border-white/40 hover:text-white"
               }`}
             >
               <Sparkles className="size-3 shrink-0" />
-              <span>{t("ui.map.collectibles_only", "Colecionáveis")}</span>
+              <span className="truncate">
+                {t("ui.map.collectibles_short", isEn ? "Collect." : "Colecion.")}
+              </span>
             </button>
-          </div>
 
-          <div className="grid h-8 grid-cols-2 rounded border border-white/15 bg-black/30 p-0.5">
             <button
               type="button"
               onClick={() => {
                 telemetry.trackButtonClick("preset_all", "map_sidebar");
-                telemetry.track({
-                  eventType: "filter_preset_selected",
-                  metadata: { preset: "all" },
-                });
-                setAllCategoriesVisible(allCategorySlugs, true);
+                if (isSearching) {
+                  setAllSearchCategoriesEnabled(displayedCategorySlugs, true);
+                } else {
+                  telemetry.track({
+                    eventType: "filter_preset_selected",
+                    metadata: { preset: "all" },
+                  });
+                  setAllCategoriesVisible(allCategorySlugs, true);
+                }
               }}
-              className={`font-gta inline-flex cursor-pointer items-center justify-center gap-1 rounded-sm text-xs font-bold tracking-wider uppercase whitespace-nowrap transition ${
+              className={`font-gta inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-md border px-1.5 text-[10px] font-bold tracking-wider uppercase whitespace-nowrap transition ${
                 allVisible
-                  ? "bg-white text-[#141026]"
-                  : "text-white/65 hover:text-white"
+                  ? "border-white bg-white text-[#141026] shadow-sm"
+                  : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
               }`}
             >
               <Eye className="size-3 shrink-0" />
-              {t("ui.map.show_all", "Tudo")}
+              <span className="truncate">
+                {t("ui.map.show_all_clean", isEn ? "Show All" : "Mostrar")}
+              </span>
             </button>
 
             <button
               type="button"
               onClick={() => {
                 telemetry.trackButtonClick("preset_none", "map_sidebar");
-                setAllCategoriesVisible(allCategorySlugs, false);
+                if (isSearching) {
+                  setAllSearchCategoriesEnabled(displayedCategorySlugs, false);
+                } else {
+                  setAllCategoriesVisible(allCategorySlugs, false);
+                }
               }}
-              className={`font-gta inline-flex cursor-pointer items-center justify-center gap-1 rounded-sm text-xs font-bold tracking-wider uppercase whitespace-nowrap transition ${
+              className={`font-gta inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-md border px-1.5 text-[10px] font-bold tracking-wider uppercase whitespace-nowrap transition ${
                 noneVisible
-                  ? "bg-white text-[#141026]"
-                  : "text-white/65 hover:text-white"
+                  ? "border-rose-300/70 bg-rose-500/20 text-rose-100"
+                  : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
               }`}
             >
               <EyeOff className="size-3 shrink-0" />
-              {t("ui.map.hide_all", "Nenhum")}
+              <span className="truncate">
+                {t("ui.map.hide_all_clean", isEn ? "None" : "Ocultar")}
+              </span>
             </button>
           </div>
 
-          {/* Row 2: Fixed 3-Column Toggle Chips */}
+          {/* Toggle Options Row: Clear labels without ellipsis truncation */}
           <div className="grid grid-cols-3 gap-1.5">
             <button
               type="button"
@@ -406,15 +570,18 @@ export function MapSidebar({
                 telemetry.trackButtonClick("toggle_hide_found", "map_sidebar");
                 setHideFound(!hideFound);
               }}
-              className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded border px-1.5 text-[10px] font-semibold whitespace-nowrap transition ${
+              className={`inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded-md border px-1.5 text-[10px] font-semibold whitespace-nowrap transition ${
                 hideFound
-                  ? "border-white bg-white text-[#141026]"
-                  : "border-white/15 bg-white/[0.03] text-white/75 hover:bg-white/10 hover:text-white"
+                  ? "border-emerald-300/60 bg-emerald-400/20 text-emerald-100"
+                  : "border-white/12 bg-white/[0.03] text-white/70 hover:bg-white/10 hover:text-white"
               }`}
             >
               <CheckSquare className="size-3 shrink-0" />
-              <span className="truncate">
-                {t("ui.map.hide_found", "Ocultar")}
+              <span>
+                {t(
+                  "ui.map.hide_found_short",
+                  isEn ? "Hide found" : "Sem achados"
+                )}
               </span>
             </button>
 
@@ -424,16 +591,14 @@ export function MapSidebar({
                 telemetry.trackButtonClick("toggle_only_videos", "map_sidebar");
                 setOnlyVideos(!onlyVideos);
               }}
-              className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded border px-1.5 text-[10px] font-semibold whitespace-nowrap transition ${
+              className={`inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded-md border px-1.5 text-[10px] font-semibold whitespace-nowrap transition ${
                 onlyVideos
-                  ? "border-white bg-white text-[#141026]"
-                  : "border-white/15 bg-white/[0.03] text-white/75 hover:bg-white/10 hover:text-white"
+                  ? "border-sky-300/60 bg-sky-400/20 text-sky-100"
+                  : "border-white/12 bg-white/[0.03] text-white/70 hover:bg-white/10 hover:text-white"
               }`}
             >
               <Video className="size-3 shrink-0" />
-              <span className="truncate">
-                {t("ui.map.only_videos", "Com vídeo")}
-              </span>
+              <span>{t("ui.map.only_videos", "Com vídeo")}</span>
             </button>
 
             <button
@@ -442,16 +607,14 @@ export function MapSidebar({
                 telemetry.trackButtonClick("toggle_cluster", "map_sidebar");
                 setClusterPins(!clusterPins);
               }}
-              className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded border px-1.5 text-[10px] font-semibold whitespace-nowrap transition ${
+              className={`inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded-md border px-1.5 text-[10px] font-semibold whitespace-nowrap transition ${
                 clusterPins
-                  ? "border-white bg-white text-[#141026]"
-                  : "border-white/15 bg-white/[0.03] text-white/75 hover:bg-white/10 hover:text-white"
+                  ? "border-violet-300/60 bg-violet-400/20 text-violet-100"
+                  : "border-white/12 bg-white/[0.03] text-white/70 hover:bg-white/10 hover:text-white"
               }`}
             >
               <Sparkles className="size-3 shrink-0" />
-              <span className="truncate">
-                {t("ui.map.group_pins", "Agrupar")}
-              </span>
+              <span>{t("ui.map.group_pins", "Agrupar")}</span>
             </button>
           </div>
 
@@ -459,7 +622,7 @@ export function MapSidebar({
             <button
               type="button"
               onClick={applyEssentialsPreset}
-              className="inline-flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded border border-white/15 bg-white/[0.05] text-[11px] font-semibold text-white/80 transition hover:bg-white hover:text-[#141026]"
+              className="inline-flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-white/15 bg-white/[0.05] text-[11px] font-semibold text-white/80 transition hover:bg-white hover:text-[#141026]"
             >
               <RotateCcw className="size-3" />
               {t("ui.map.reset_essentials", "Voltar aos Essenciais")}
@@ -474,167 +637,205 @@ export function MapSidebar({
         <CategoryListSkeleton groups={3} />
       ) : (
         <div className="flex flex-col gap-3">
-              {groupedCategories.map((group) => {
-                const isCollapsed = Boolean(collapsedGroups[group.key]);
-                const groupSlugs = group.items.map((c) => c.slug);
-                const allChecked = group.items.every(
-                  (c) => visibleCategories[c.slug] ?? c.defaultVisible
-                );
-                const groupTotal = group.items.reduce(
-                  (acc, c) => acc + (categoryStats.totals.get(c.slug) ?? 0),
-                  0
-                );
-
-                return (
-                  <section
-                    key={group.key}
-                    aria-label={group.label}
-                    className="rounded border border-white/10 bg-white/[0.02] p-2"
-                  >
-                    <div className="flex items-center justify-between gap-2 border-b border-white/10 px-1 pb-1.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setCollapsedGroups((prev) => ({
-                            ...prev,
-                            [group.key]: !prev[group.key],
-                          }))
-                        }
-                        className="font-gta flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left text-xs font-bold tracking-wider text-white/90 uppercase hover:text-white"
-                      >
-                        {isCollapsed ? (
-                          <ChevronRight className="size-3.5 text-white/50" />
-                        ) : (
-                          <ChevronDown className="size-3.5 text-sky-300" />
-                        )}
-                        <span className="truncate">{group.label}</span>
-                        <span className="font-mono text-[10px] font-normal text-white/45">
-                          {groupTotal}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setAllCategoriesVisible(groupSlugs, !allChecked)
-                        }
-                        className="cursor-pointer rounded border border-white/15 bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold text-white/75 transition hover:bg-white hover:text-[#141026]"
-                      >
-                        {allChecked
-                          ? t("ui.common.hide", "Ocultar")
-                          : t("ui.common.show", "Mostrar")}
-                      </button>
-                    </div>
-
-                    {!isCollapsed && (
-                      <div className="mt-1.5 flex flex-col gap-0.5">
-                        {group.items.map((cat) => {
-                          const checked =
-                            visibleCategories[cat.slug] ?? cat.defaultVisible;
-                          const total = categoryStats.totals.get(cat.slug) ?? 0;
-                          const found = mapHydrated
-                            ? (categoryStats.founds.get(cat.slug) ?? 0)
-                            : 0;
-
-                          return (
-                            <div
-                              key={cat.slug}
-                              className={`group flex h-9 items-center justify-between gap-1.5 rounded px-2 transition ${
-                                checked
-                                  ? "bg-white/[0.03] hover:bg-white/[0.1]"
-                                  : "opacity-50 hover:bg-white/[0.05] hover:opacity-80"
-                              }`}
-                            >
-                              <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={(e) =>
-                                    setCategoryVisible(
-                                      cat.slug,
-                                      e.target.checked
-                                    )
-                                  }
-                                  className="size-4 shrink-0 cursor-pointer rounded-sm border-white/30 accent-violet-400"
-                                />
-                                <AssetIcon
-                                  iconKey={cat.iconKey}
-                                  alt={cat.namePt}
-                                  size="sm"
-                                  dimmed={!checked}
-                                />
-                                <span className="truncate text-xs font-medium text-white/95">
-                                  {language === "en-US"
-                                    ? cat.nameEn
-                                    : cat.namePt}
-                                </span>
-                              </label>
-
-                              <div className="flex shrink-0 items-center gap-1.5">
-                                {onTraceRouteForCategory && total >= 2 ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      telemetry.trackButtonClick(
-                                        `route_category_${cat.slug}`,
-                                        "map_sidebar"
-                                      );
-                                      onTraceRouteForCategory(
-                                        cat.slug,
-                                        language === "en-US"
-                                          ? cat.nameEn
-                                          : cat.namePt
-                                      );
-                                    }}
-                                    title={t(
-                                      "ui.map.trace_route_for",
-                                      `Traçar rota para ${language === "en-US" ? cat.nameEn : cat.namePt}`,
-                                      {
-                                        name:
-                                          language === "en-US"
-                                            ? cat.nameEn
-                                            : cat.namePt,
-                                      }
-                                    )}
-                                    aria-label={t(
-                                      "ui.map.trace_route_for",
-                                      `Traçar rota para ${language === "en-US" ? cat.nameEn : cat.namePt}`,
-                                      {
-                                        name:
-                                          language === "en-US"
-                                            ? cat.nameEn
-                                            : cat.namePt,
-                                      }
-                                    )}
-                                    className="inline-flex size-6 cursor-pointer items-center justify-center rounded border border-sky-300/40 bg-sky-400/15 text-sky-300 opacity-100 transition hover:bg-white hover:text-[#141026] focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 md:pointer-events-none md:opacity-0"
-                                  >
-                                    <Route className="size-3" />
-                                  </button>
-                                ) : (
-                                  <span className="size-6 shrink-0" />
-                                )}
-                                <span className="min-w-[2.2rem] text-right font-mono text-[11px] text-white/55">
-                                  {found > 0 ? (
-                                    <span>
-                                      <span className="font-semibold text-emerald-400">
-                                        {found}
-                                      </span>
-                                      /{total}
-                                    </span>
-                                  ) : (
-                                    total
-                                  )}
-                                </span>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </section>
-                );
-              })}
+          {isSearching && (
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-sky-400/35 bg-sky-500/12 px-2.5 py-2 text-xs text-sky-100">
+              <span className="truncate font-medium">
+                {t(
+                  "ui.map.search_summary",
+                  isEn
+                    ? `${matchingTotalPins} matches in ${displayedCategorySlugs.length} categories`
+                    : `${matchingTotalPins} locais em ${displayedCategorySlugs.length} categorias`,
+                  {
+                    pins: matchingTotalPins,
+                    categories: displayedCategorySlugs.length,
+                  }
+                )}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="shrink-0 cursor-pointer rounded border border-white/20 bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white uppercase hover:bg-white hover:text-[#141026]"
+              >
+                {t("ui.common.clear", isEn ? "Clear" : "Limpar")}
+              </button>
             </div>
+          )}
+
+          {groupedCategories.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 rounded-lg border border-white/10 bg-white/[0.02] px-4 py-6 text-center">
+              <Search className="size-5 text-white/35" />
+              <p className="text-xs font-medium text-white/75">
+                {t(
+                  "ui.map.search_no_categories",
+                  isEn
+                    ? "No matching categories or pins found."
+                    : "Nenhum local ou categoria correspondente encontrado."
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="cursor-pointer rounded border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold text-white hover:bg-white hover:text-[#141026]"
+              >
+                {t("ui.map.clear_search", "Limpar busca")}
+              </button>
+            </div>
+          ) : (
+            groupedCategories.map((group) => {
+              const isCollapsed = !isSearching && Boolean(collapsedGroups[group.key]);
+              const groupSlugs = group.items.map((c) => c.slug);
+              const allChecked = group.items.every((c) =>
+                isCatChecked(c.slug, c.defaultVisible)
+              );
+              const groupTotal = group.items.reduce(
+                (acc, c) => acc + (categoryStats.totals.get(c.slug) ?? 0),
+                0
+              );
+
+              return (
+                <section
+                  key={group.key}
+                  aria-label={group.label}
+                  className="rounded-lg border border-white/10 bg-white/[0.02] p-2"
+                >
+                  <div className="flex items-center justify-between gap-2 border-b border-white/10 px-1 pb-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCollapsedGroups((prev) => ({
+                          ...prev,
+                          [group.key]: !prev[group.key],
+                        }))
+                      }
+                      className="font-gta flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left text-xs font-bold tracking-wider text-white/90 uppercase hover:text-white"
+                    >
+                      {isCollapsed ? (
+                        <ChevronRight className="size-3.5 text-white/50" />
+                      ) : (
+                        <ChevronDown className="size-3.5 text-sky-300" />
+                      )}
+                      <span className="truncate">{group.label}</span>
+                      <span className="font-mono text-[10px] font-normal text-white/45">
+                        {groupTotal}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        isSearching
+                          ? setAllSearchCategoriesEnabled(groupSlugs, !allChecked)
+                          : setAllCategoriesVisible(groupSlugs, !allChecked)
+                      }
+                      className="cursor-pointer rounded border border-white/15 bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold text-white/75 transition hover:bg-white hover:text-[#141026]"
+                    >
+                      {allChecked
+                        ? t("ui.common.hide", "Ocultar")
+                        : t("ui.common.show", "Mostrar")}
+                    </button>
+                  </div>
+
+                  {!isCollapsed && (
+                    <div className="mt-1.5 flex flex-col gap-0.5">
+                      {group.items.map((cat) => {
+                        const checked = isCatChecked(cat.slug, cat.defaultVisible);
+                        const total = categoryStats.totals.get(cat.slug) ?? 0;
+                        const found = mapHydrated
+                          ? (categoryStats.founds.get(cat.slug) ?? 0)
+                          : 0;
+
+                        return (
+                          <div
+                            key={cat.slug}
+                            className={`group flex h-9 items-center justify-between gap-1.5 rounded-md px-2 transition ${
+                              checked
+                                ? "bg-white/[0.04] hover:bg-white/[0.1]"
+                                : "opacity-50 hover:bg-white/[0.05] hover:opacity-80"
+                            }`}
+                          >
+                            <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) =>
+                                  isSearching
+                                    ? toggleSearchCategoryExcluded(cat.slug)
+                                    : setCategoryVisible(
+                                        cat.slug,
+                                        e.target.checked
+                                      )
+                                }
+                                className="size-4 shrink-0 cursor-pointer rounded-sm border-white/30 accent-violet-400"
+                              />
+                              <AssetIcon
+                                iconKey={cat.iconKey}
+                                alt={isEn ? cat.nameEn : cat.namePt}
+                                size="sm"
+                                dimmed={!checked}
+                              />
+                              <span className="truncate text-xs font-medium text-white/95">
+                                {isEn ? cat.nameEn : cat.namePt}
+                              </span>
+                            </label>
+
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              {onTraceRouteForCategory && total >= 2 ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    telemetry.trackButtonClick(
+                                      `route_category_${cat.slug}`,
+                                      "map_sidebar"
+                                    );
+                                    onTraceRouteForCategory(
+                                      cat.slug,
+                                      isEn ? cat.nameEn : cat.namePt
+                                    );
+                                  }}
+                                  title={t(
+                                    "ui.map.trace_route_for",
+                                    `Traçar rota para ${isEn ? cat.nameEn : cat.namePt}`,
+                                    {
+                                      name: isEn ? cat.nameEn : cat.namePt,
+                                    }
+                                  )}
+                                  aria-label={t(
+                                    "ui.map.trace_route_for",
+                                    `Traçar rota para ${isEn ? cat.nameEn : cat.namePt}`,
+                                    {
+                                      name: isEn ? cat.nameEn : cat.namePt,
+                                    }
+                                  )}
+                                  className="inline-flex size-6 cursor-pointer items-center justify-center rounded border border-sky-300/40 bg-sky-400/15 text-sky-300 opacity-100 transition hover:bg-white hover:text-[#141026] focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 md:pointer-events-none md:opacity-0"
+                                >
+                                  <Route className="size-3" />
+                                </button>
+                              ) : (
+                                <span className="size-6 shrink-0" />
+                              )}
+                              <span className="min-w-[2.2rem] text-right font-mono text-[11px] text-white/55">
+                                {found > 0 ? (
+                                  <span>
+                                    <span className="font-semibold text-emerald-400">
+                                      {found}
+                                    </span>
+                                    /{total}
+                                  </span>
+                                ) : (
+                                  total
+                                )}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              );
+            })
+          )}
+        </div>
       );
 
     const backupFooter = (

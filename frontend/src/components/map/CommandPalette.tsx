@@ -82,7 +82,7 @@ function CommandPaletteContent({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Busca rápida"
+      aria-label={t("ui.palette.aria_label", "Busca rápida")}
       className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-[10vh] backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();

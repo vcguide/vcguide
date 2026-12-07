@@ -125,7 +125,7 @@ export function ChallengesTab({
                 : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
             }`}
           >
-            Todos ({challenges.length})
+            {t("ui.progress.filter_all", "Todos")} ({challenges.length})
           </button>
           {categories.map((cat) => {
             const active = selectedCategories.includes(cat.code);
