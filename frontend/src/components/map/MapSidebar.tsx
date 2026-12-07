@@ -242,7 +242,7 @@ export function MapSidebar({
     setAllCategoriesVisible(collectibleSlugs, true);
   };
 
-  const renderFilterSections = () => {
+  const renderFilterSections = (isMobileSheet = false) => {
     const visibleCatCount = allCategorySlugs.filter(
       (slug) => visibleCategories[slug] ?? true
     ).length;
@@ -263,10 +263,10 @@ export function MapSidebar({
       pinFilterMode !== "all" ||
       Boolean(searchQuery);
 
-    return (
+    const regionAndToolbar = (
       <>
         {/* Region Quick-Jump Tabs */}
-        <div className="border-b border-white/15 bg-[#1b1533]/85 px-3 py-2">
+        <div className="shrink-0 border-b border-white/15 bg-[#1b1533]/85 px-3 py-2">
           <div className="vice-scroll flex gap-1.5 overflow-x-auto pb-0.5">
             {regions
               .slice()
@@ -294,7 +294,7 @@ export function MapSidebar({
         </div>
 
         {/* Presets & Mode Toolbar */}
-        <div className="flex flex-col gap-2 border-b border-white/15 bg-[#141026] px-3 py-2.5">
+        <div className="flex shrink-0 flex-col gap-2 border-b border-white/15 bg-[#141026] px-3 py-2.5">
           {/* Row 0: 3-Way Mode Pills */}
           <div className="grid h-8 grid-cols-3 rounded border border-white/15 bg-black/30 p-0.5">
             {(
@@ -466,13 +466,14 @@ export function MapSidebar({
             </button>
           )}
         </div>
+      </>
+    );
 
-        {/* Grouped Categories List */}
-        <div className="vice-scroll flex-1 overflow-y-auto px-3 py-3">
-          {isLoadingPins && allPins.length === 0 ? (
-            <CategoryListSkeleton groups={3} />
-          ) : (
-            <div className="flex flex-col gap-3">
+    const categoriesList =
+      isLoadingPins && allPins.length === 0 ? (
+        <CategoryListSkeleton groups={3} />
+      ) : (
+        <div className="flex flex-col gap-3">
               {groupedCategories.map((group) => {
                 const isCollapsed = Boolean(collapsedGroups[group.key]);
                 const groupSlugs = group.items.map((c) => c.slug);
@@ -634,13 +635,10 @@ export function MapSidebar({
                 );
               })}
             </div>
-          )}
-        </div>
+      );
 
-        <AdSlot slotKey="map_sidebar_footer" className="px-3 pb-2" />
-
-        {/* Backup Export/Import Footer */}
-        <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-black/25 px-3 py-2">
+    const backupFooter = (
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-white/10 bg-black/25 px-3 py-2">
           <button
             type="button"
             onClick={() => {
@@ -706,6 +704,27 @@ export function MapSidebar({
             />
           </label>
         </div>
+    );
+
+    if (isMobileSheet) {
+      return (
+        <div className="vice-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          {regionAndToolbar}
+          <div className="px-3 py-3">{categoriesList}</div>
+          <AdSlot slotKey="map_sidebar_footer" className="px-3 pb-3" />
+          {backupFooter}
+        </div>
+      );
+    }
+
+    return (
+      <>
+        {regionAndToolbar}
+        <div className="vice-scroll min-h-0 flex-1 overflow-y-auto px-3 py-3">
+          {categoriesList}
+          <AdSlot slotKey="map_sidebar_footer" className="mt-3" />
+        </div>
+        {backupFooter}
       </>
     );
   };
@@ -867,13 +886,13 @@ export function MapSidebar({
           />
           <aside
             aria-label={t("ui.map.filters_aria", "Filtros do mapa")}
-            className="fixed inset-x-0 bottom-0 flex max-h-[78dvh] flex-col overflow-hidden rounded-t-2xl border-t border-white/20 bg-[#141026]/98 text-white shadow-2xl"
+            className="fixed inset-x-0 bottom-0 flex h-[88dvh] max-h-[88dvh] flex-col overflow-hidden rounded-t-2xl border-t border-white/20 bg-[#141026]/98 text-white shadow-2xl"
           >
-            <div className="flex justify-center pt-2">
+            <div className="flex shrink-0 justify-center pt-2">
               <div className="h-1 w-10 rounded-full bg-white/25" />
             </div>
 
-            <div className="flex items-center justify-between gap-2 border-b border-white/15 px-4 py-2.5">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/15 px-4 py-2.5">
               <div>
                 <h2 className="font-gta text-sm font-extrabold tracking-wider text-white uppercase">
                   {t("ui.map.filters", "Filtros do Mapa")}
@@ -894,9 +913,9 @@ export function MapSidebar({
               </button>
             </div>
 
-            {renderFilterSections()}
+            {renderFilterSections(true)}
 
-            <div className="border-t border-white/15 bg-[#0f0c1d] p-3">
+            <div className="shrink-0 border-t border-white/15 bg-[#0f0c1d] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <button
                 type="button"
                 onClick={() => {
@@ -1118,7 +1137,7 @@ export function MapSidebar({
           )}
         </div>
 
-        {sidebarOpen && renderFilterSections()}
+        {sidebarOpen && renderFilterSections(false)}
       </aside>
     </>
   );

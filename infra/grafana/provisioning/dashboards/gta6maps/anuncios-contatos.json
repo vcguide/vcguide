@@ -12,7 +12,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "30s",
   "time": {
     "from": "now-30d",
@@ -45,7 +45,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT COUNT(*) AS \"Cliques Google\" FROM analytics_events WHERE event_type = 'ad_click' AND metadata->>'adNetwork' IN ('adsense', 'adsense_auto') AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000;"
+          "rawSql": "SELECT COUNT(*) AS \"Cliques Google\" FROM analytics_events WHERE event_type = 'ad_click' AND metadata->>'adNetwork' IN ('adsense', 'adsense_auto') AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint;"
         }
       ]
     },
@@ -75,7 +75,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT COUNT(*) AS \"Cliques Banners\" FROM analytics_events WHERE (event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click')) AND (CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END) = 'house' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000;"
+          "rawSql": "SELECT COUNT(*) AS \"Cliques Banners\" FROM analytics_events WHERE (event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click')) AND (CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END) = 'house' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint;"
         }
       ]
     },
@@ -105,7 +105,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT COUNT(*) AS \"Anuncie Aqui\" FROM analytics_events WHERE (event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click')) AND (CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END) = 'advertise_cta' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000;"
+          "rawSql": "SELECT COUNT(*) AS \"Anuncie Aqui\" FROM analytics_events WHERE (event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click')) AND (CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END) = 'advertise_cta' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint;"
         }
       ]
     },
@@ -135,7 +135,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT COUNT(*) AS \"Contatos\" FROM analytics_events WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' IN ('delivered', 'unavailable') AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000;"
+          "rawSql": "SELECT COUNT(*) AS \"Contatos\" FROM analytics_events WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' IN ('delivered', 'unavailable') AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint;"
         }
       ]
     },
@@ -165,7 +165,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT COUNT(*) AS \"Cliques mailto\" FROM analytics_events WHERE event_type = 'contact_mailto_click' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000;"
+          "rawSql": "SELECT COUNT(*) AS \"Cliques mailto\" FROM analytics_events WHERE event_type = 'contact_mailto_click' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint;"
         }
       ]
     },
@@ -195,7 +195,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT COUNT(*) AS \"Views\" FROM analytics_events WHERE event_type = 'page_view' AND page_path IN ('/creditos', '/sobre', '/privacidade', '/termos', '/diretrizes', '/cookies', '/dmca') AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000;"
+          "rawSql": "SELECT COUNT(*) AS \"Views\" FROM analytics_events WHERE event_type = 'page_view' AND page_path IN ('/creditos', '/sobre', '/privacidade', '/termos', '/diretrizes', '/cookies', '/dmca') AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint;"
         }
       ]
     },
@@ -217,7 +217,7 @@
       "targets": [
         {
           "format": "time_series",
-          "rawSql": "SELECT date_trunc('day', to_timestamp(created_at / 1000.0)) AS time, CASE n WHEN 'adsense' THEN 'Google AdSense (Blocos)' WHEN 'adsense_auto' THEN 'Google AdSense (Auto Ads)' WHEN 'house' THEN 'Nossos Banners' WHEN 'advertise_cta' THEN 'Anuncie Aqui (Contato)' ELSE n END AS metric, COUNT(*)::float AS value FROM (SELECT created_at, CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END AS n FROM analytics_events WHERE (event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click')) AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000) s GROUP BY 1, 2 ORDER BY 1;"
+          "rawSql": "SELECT date_trunc('day', to_timestamp(created_at / 1000.0)) AS time, CASE n WHEN 'adsense' THEN 'Google AdSense (Blocos)' WHEN 'adsense_auto' THEN 'Google AdSense (Auto Ads)' WHEN 'house' THEN 'Nossos Banners' WHEN 'advertise_cta' THEN 'Anuncie Aqui (Contato)' ELSE n END AS metric, COUNT(*)::float AS value FROM (SELECT created_at, CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END AS n FROM analytics_events WHERE (event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click')) AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint) s GROUP BY 1, 2 ORDER BY 1;"
         }
       ]
     },
@@ -239,7 +239,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT CASE n WHEN 'adsense' THEN 'Google AdSense (Blocos)' WHEN 'adsense_auto' THEN 'Google AdSense (Auto Ads)' WHEN 'house' THEN 'Nossos Banners' WHEN 'advertise_cta' THEN 'Anuncie Aqui (Contato)' ELSE n END AS \"Rede\", COUNT(*) AS \"Cliques\" FROM (SELECT CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END AS n FROM analytics_events WHERE (event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click')) AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000) s GROUP BY 1 ORDER BY 2 DESC;"
+          "rawSql": "SELECT CASE n WHEN 'adsense' THEN 'Google AdSense (Blocos)' WHEN 'adsense_auto' THEN 'Google AdSense (Auto Ads)' WHEN 'house' THEN 'Nossos Banners' WHEN 'advertise_cta' THEN 'Anuncie Aqui (Contato)' ELSE n END AS \"Rede\", COUNT(*) AS \"Cliques\" FROM (SELECT CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END AS n FROM analytics_events WHERE (event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click')) AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint) s GROUP BY 1 ORDER BY 2 DESC;"
         }
       ]
     },
@@ -261,7 +261,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT COALESCE(metadata->>'slotKey', metadata->>'surface', '-') AS \"Espaço\", CASE n WHEN 'adsense' THEN 'Google AdSense (Blocos)' WHEN 'adsense_auto' THEN 'Google AdSense (Auto Ads)' WHEN 'house' THEN 'Nossos Banners' WHEN 'advertise_cta' THEN 'Anuncie Aqui (Contato)' ELSE n END AS \"Rede\", COUNT(*) FILTER (WHERE event_type = 'ad_impression') AS \"Impressões\", COUNT(*) FILTER (WHERE event_type <> 'ad_impression') AS \"Cliques\", ROUND((COUNT(*) FILTER (WHERE event_type <> 'ad_impression')::numeric * 100.0) / NULLIF(COUNT(*) FILTER (WHERE event_type = 'ad_impression'), 0), 2) AS \"CTR %\", COUNT(*) FILTER (WHERE event_type <> 'ad_impression' AND device_type = 'mobile') AS \"Cliques Mobile\", COUNT(*) FILTER (WHERE event_type <> 'ad_impression' AND device_type = 'desktop') AS \"Cliques Desktop\", COUNT(DISTINCT session_key) AS \"Sessões\" FROM (SELECT *, CASE WHEN event_type = 'ad_impression' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') ELSE CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END END AS n FROM analytics_events WHERE (event_type = 'ad_impression' OR (event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click'))) AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000) s GROUP BY 1, 2 ORDER BY \"Cliques\" DESC, \"Impressões\" DESC LIMIT 40;"
+          "rawSql": "SELECT COALESCE(metadata->>'slotKey', metadata->>'surface', '-') AS \"Espaço\", CASE n WHEN 'adsense' THEN 'Google AdSense (Blocos)' WHEN 'adsense_auto' THEN 'Google AdSense (Auto Ads)' WHEN 'house' THEN 'Nossos Banners' WHEN 'advertise_cta' THEN 'Anuncie Aqui (Contato)' ELSE n END AS \"Rede\", COUNT(*) FILTER (WHERE event_type = 'ad_impression') AS \"Impressões\", COUNT(*) FILTER (WHERE event_type <> 'ad_impression') AS \"Cliques\", COALESCE(ROUND((COUNT(*) FILTER (WHERE event_type <> 'ad_impression')::numeric * 100.0) / NULLIF(COUNT(*) FILTER (WHERE event_type = 'ad_impression'), 0), 2), 0) AS \"CTR %\", COUNT(*) FILTER (WHERE event_type <> 'ad_impression' AND device_type = 'mobile') AS \"Cliques Mobile\", COUNT(*) FILTER (WHERE event_type <> 'ad_impression' AND device_type = 'desktop') AS \"Cliques Desktop\", COUNT(DISTINCT session_key) AS \"Sessões\" FROM (SELECT *, CASE WHEN event_type = 'ad_impression' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') ELSE CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END END AS n FROM analytics_events WHERE (event_type = 'ad_impression' OR (event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click'))) AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint) s GROUP BY 1, 2 ORDER BY \"Cliques\" DESC, \"Impressões\" DESC LIMIT 40;"
         }
       ]
     },
@@ -283,7 +283,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT \"Etapa\", \"Sessões / Envios\" FROM ( SELECT 1 AS o, '1. Clicou em \"Anuncie Aqui\"' AS \"Etapa\", COUNT(DISTINCT session_key) AS \"Sessões / Envios\" FROM analytics_events WHERE (event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click')) AND (CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END) = 'advertise_cta' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 UNION ALL SELECT 2, '2. Acessou Sobre & Contato (/sobre)', COUNT(DISTINCT session_key) FROM analytics_events WHERE event_type = 'page_view' AND page_path = '/sobre' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 UNION ALL SELECT 3, '3. Clicou em e-mail (mailto:)', COUNT(DISTINCT session_key) FROM analytics_events WHERE event_type = 'contact_mailto_click' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 UNION ALL SELECT 4, '4. Formulário entregue', COUNT(*) FROM analytics_events WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'delivered' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 UNION ALL SELECT 5, '5. Formulário enviado (envio automático pendente)', COUNT(*) FROM analytics_events WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'unavailable' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 UNION ALL SELECT 6, '6. Bloqueado pelo anti-spam', COUNT(*) FROM analytics_events WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'spam_blocked' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 ) f ORDER BY o;"
+          "rawSql": "SELECT \"Etapa\", \"Sessões / Envios\" FROM ( SELECT 1 AS o, '1. Clicou em \"Anuncie Aqui\"' AS \"Etapa\", COUNT(DISTINCT session_key) AS \"Sessões / Envios\" FROM analytics_events WHERE (event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click')) AND (CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END) = 'advertise_cta' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint UNION ALL SELECT 2, '2. Acessou Sobre & Contato (/sobre)', COUNT(DISTINCT session_key) FROM analytics_events WHERE event_type = 'page_view' AND page_path = '/sobre' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint UNION ALL SELECT 3, '3. Clicou em e-mail (mailto:)', COUNT(DISTINCT session_key) FROM analytics_events WHERE event_type = 'contact_mailto_click' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint UNION ALL SELECT 4, '4. Formulário entregue', COUNT(*) FROM analytics_events WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'delivered' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint UNION ALL SELECT 5, '5. Formulário enviado (envio automático pendente)', COUNT(*) FROM analytics_events WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'unavailable' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint UNION ALL SELECT 6, '6. Bloqueado pelo anti-spam', COUNT(*) FROM analytics_events WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'spam_blocked' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint ) f ORDER BY o;"
         }
       ]
     },
@@ -305,7 +305,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT CASE COALESCE(metadata->>'department', 'support') WHEN 'commercial' THEN 'Comercial & Anúncios' WHEN 'support' THEN 'Suporte Geral' WHEN 'privacy' THEN 'Privacidade / LGPD' WHEN 'dmca' THEN 'DMCA / Direitos Autorais' ELSE metadata->>'department' END AS \"Departamento\", COUNT(*) FILTER (WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'delivered') AS \"Formulário Entregue\", COUNT(*) FILTER (WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'unavailable') AS \"Formulário Pendente\", COUNT(*) FILTER (WHERE event_type = 'contact_mailto_click') AS \"Cliques mailto\", COUNT(*) FILTER (WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'spam_blocked') AS \"Spam Bloqueado\", COUNT(*) FILTER (WHERE NOT (event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'spam_blocked')) AS \"Total Contatos\" FROM analytics_events WHERE event_type IN ('contact_form_submitted', 'contact_mailto_click') AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY 1 ORDER BY \"Total Contatos\" DESC;"
+          "rawSql": "SELECT CASE COALESCE(metadata->>'department', 'support') WHEN 'commercial' THEN 'Comercial & Anúncios' WHEN 'support' THEN 'Suporte Geral' WHEN 'privacy' THEN 'Privacidade / LGPD' WHEN 'dmca' THEN 'DMCA / Direitos Autorais' ELSE metadata->>'department' END AS \"Departamento\", COUNT(*) FILTER (WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'delivered') AS \"Formulário Entregue\", COUNT(*) FILTER (WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'unavailable') AS \"Formulário Pendente\", COUNT(*) FILTER (WHERE event_type = 'contact_mailto_click') AS \"Cliques mailto\", COUNT(*) FILTER (WHERE event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'spam_blocked') AS \"Spam Bloqueado\", COUNT(*) FILTER (WHERE NOT (event_type = 'contact_form_submitted' AND metadata->>'outcome' = 'spam_blocked')) AS \"Total Contatos\" FROM analytics_events WHERE event_type IN ('contact_form_submitted', 'contact_mailto_click') AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint GROUP BY 1 ORDER BY \"Total Contatos\" DESC;"
         }
       ]
     },
@@ -327,7 +327,7 @@
       "targets": [
         {
           "format": "time_series",
-          "rawSql": "SELECT date_trunc('day', to_timestamp(created_at / 1000.0)) AS time, CASE WHEN event_type = 'contact_form_submitted' THEN 'Formulário Enviado' WHEN event_type = 'contact_mailto_click' THEN 'Clique em E-mail' ELSE 'Clique em Anuncie Aqui' END AS metric, COUNT(*)::float AS value FROM analytics_events WHERE ((event_type = 'contact_form_submitted' AND metadata->>'outcome' IN ('delivered', 'unavailable')) OR event_type = 'contact_mailto_click' OR ((event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click')) AND (CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END) = 'advertise_cta')) AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY 1, 2 ORDER BY 1;"
+          "rawSql": "SELECT date_trunc('day', to_timestamp(created_at / 1000.0)) AS time, CASE WHEN event_type = 'contact_form_submitted' THEN 'Formulário Enviado' WHEN event_type = 'contact_mailto_click' THEN 'Clique em E-mail' ELSE 'Clique em Anuncie Aqui' END AS metric, COUNT(*)::float AS value FROM analytics_events WHERE ((event_type = 'contact_form_submitted' AND metadata->>'outcome' IN ('delivered', 'unavailable')) OR event_type = 'contact_mailto_click' OR ((event_type = 'ad_click' OR (event_type = 'ui_button_click' AND metadata->>'buttonId' = 'ad_affiliate_click')) AND (CASE WHEN event_type = 'ad_click' THEN COALESCE(metadata->>'adNetwork', 'desconhecido') WHEN metadata->>'affiliateId' = 'vcguide-contact-ads' THEN 'advertise_cta' ELSE 'house' END) = 'advertise_cta')) AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint GROUP BY 1, 2 ORDER BY 1;"
         }
       ]
     },
@@ -349,7 +349,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT CASE page_path WHEN '/creditos' THEN 'Créditos & Licenças' WHEN '/sobre' THEN 'Sobre & Contato' WHEN '/privacidade' THEN 'Política de Privacidade' WHEN '/termos' THEN 'Termos de Uso' WHEN '/diretrizes' THEN 'Diretrizes da Comunidade' WHEN '/cookies' THEN 'Cookies & Anúncios' WHEN '/dmca' THEN 'DMCA & Remoção' ELSE page_path END AS \"Página\", page_path AS \"Rota\", COUNT(*) AS \"Views\", COUNT(DISTINCT session_key) AS \"Visitantes Únicos\", COUNT(*) FILTER (WHERE device_type = 'mobile') AS \"Mobile\", COUNT(*) FILTER (WHERE device_type = 'desktop') AS \"Desktop\", COUNT(DISTINCT user_id) AS \"Logados\" FROM analytics_events WHERE event_type = 'page_view' AND page_path IN ('/creditos', '/sobre', '/privacidade', '/termos', '/diretrizes', '/cookies', '/dmca') AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY 1, 2 ORDER BY \"Views\" DESC;"
+          "rawSql": "SELECT CASE page_path WHEN '/creditos' THEN 'Créditos & Licenças' WHEN '/sobre' THEN 'Sobre & Contato' WHEN '/privacidade' THEN 'Política de Privacidade' WHEN '/termos' THEN 'Termos de Uso' WHEN '/diretrizes' THEN 'Diretrizes da Comunidade' WHEN '/cookies' THEN 'Cookies & Anúncios' WHEN '/dmca' THEN 'DMCA & Remoção' ELSE page_path END AS \"Página\", page_path AS \"Rota\", COUNT(*) AS \"Views\", COUNT(DISTINCT session_key) AS \"Visitantes Únicos\", COUNT(*) FILTER (WHERE device_type = 'mobile') AS \"Mobile\", COUNT(*) FILTER (WHERE device_type = 'desktop') AS \"Desktop\", COUNT(DISTINCT user_id) AS \"Logados\" FROM analytics_events WHERE event_type = 'page_view' AND page_path IN ('/creditos', '/sobre', '/privacidade', '/termos', '/diretrizes', '/cookies', '/dmca') AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint GROUP BY 1, 2 ORDER BY \"Views\" DESC;"
         }
       ]
     },
@@ -371,7 +371,7 @@
       "targets": [
         {
           "format": "time_series",
-          "rawSql": "SELECT date_trunc('day', to_timestamp(created_at / 1000.0)) AS time, page_path AS metric, COUNT(*)::float AS value FROM analytics_events WHERE event_type = 'page_view' AND page_path IN ('/creditos', '/sobre', '/privacidade', '/termos', '/diretrizes', '/cookies', '/dmca') AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY 1, 2 ORDER BY 1;"
+          "rawSql": "SELECT date_trunc('day', to_timestamp(created_at / 1000.0)) AS time, page_path AS metric, COUNT(*)::float AS value FROM analytics_events WHERE event_type = 'page_view' AND page_path IN ('/creditos', '/sobre', '/privacidade', '/termos', '/diretrizes', '/cookies', '/dmca') AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint GROUP BY 1, 2 ORDER BY 1;"
         }
       ]
     }

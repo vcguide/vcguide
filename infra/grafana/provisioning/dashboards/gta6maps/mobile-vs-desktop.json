@@ -5,7 +5,7 @@
   "tags": ["gta6maps", "vcguide", "mobile", "desktop", "ux", "buttons"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "30s",
   "time": { "from": "now-7d", "to": "now" },
   "panels": [
@@ -109,7 +109,7 @@
       "targets": [
         {
           "format": "time_series",
-          "rawSql": "SELECT date_trunc('hour', to_timestamp(created_at / 1000.0)) AS time, device_type AS metric, COUNT(DISTINCT session_key)::float AS value FROM analytics_events WHERE $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY 1, 2 ORDER BY 1;"
+          "rawSql": "SELECT date_trunc('hour', to_timestamp(created_at / 1000.0)) AS time, device_type AS metric, COUNT(DISTINCT session_key)::float AS value FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY 1, 2 ORDER BY 1;"
         }
       ]
     },
@@ -123,7 +123,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT COALESCE(device_type, 'desconhecido') AS \"Dispositivo\", COUNT(DISTINCT session_key) AS \"Sessões\" FROM analytics_events WHERE $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY 1 ORDER BY 2 DESC;"
+          "rawSql": "SELECT COALESCE(device_type, 'desconhecido') AS \"Dispositivo\", COUNT(DISTINCT session_key) AS \"Sessões\" FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY 1 ORDER BY 2 DESC;"
         }
       ]
     },
@@ -137,7 +137,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT event_type AS \"Ação / Evento\", COUNT(*) FILTER (WHERE device_type = 'mobile') AS \"Mobile\", COUNT(*) FILTER (WHERE device_type = 'desktop') AS \"Desktop\", COUNT(*) FILTER (WHERE device_type = 'tablet') AS \"Tablet\", ROUND((COUNT(*) FILTER (WHERE device_type = 'mobile')::numeric * 100.0) / NULLIF(COUNT(*), 0), 1) AS \"% Mobile\", COUNT(*) AS \"Total\" FROM analytics_events WHERE event_type <> 'heartbeat' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY event_type ORDER BY \"Total\" DESC LIMIT 40;"
+          "rawSql": "SELECT event_type AS \"Ação / Evento\", COUNT(*) FILTER (WHERE device_type = 'mobile') AS \"Mobile\", COUNT(*) FILTER (WHERE device_type = 'desktop') AS \"Desktop\", COUNT(*) FILTER (WHERE device_type = 'tablet') AS \"Tablet\", ROUND((COUNT(*) FILTER (WHERE device_type = 'mobile')::numeric * 100.0) / NULLIF(COUNT(*), 0), 1) AS \"% Mobile\", COUNT(*) AS \"Total\" FROM analytics_events WHERE event_type <> 'heartbeat' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY event_type ORDER BY \"Total\" DESC LIMIT 40;"
         }
       ]
     },
@@ -151,7 +151,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT COALESCE(metadata->>'buttonId', '(sem id)') AS \"Botão\", COALESCE(metadata->>'surface', '-') AS \"Tela / Área\", COUNT(*) FILTER (WHERE device_type = 'mobile') AS \"Cliques Mobile\", COUNT(*) FILTER (WHERE device_type = 'desktop') AS \"Cliques Desktop\", COUNT(DISTINCT session_key) FILTER (WHERE device_type = 'mobile') AS \"Sessões Mobile\", COUNT(DISTINCT session_key) FILTER (WHERE device_type = 'desktop') AS \"Sessões Desktop\", ROUND((COUNT(*) FILTER (WHERE device_type = 'mobile')::numeric * 100.0) / NULLIF(COUNT(*), 0), 1) AS \"% Mobile\", COUNT(*) AS \"Total Cliques\" FROM analytics_events WHERE event_type = 'ui_button_click' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY 1, 2 ORDER BY \"Total Cliques\" DESC LIMIT 50;"
+          "rawSql": "SELECT COALESCE(metadata->>'buttonId', '(sem id)') AS \"Botão\", COALESCE(metadata->>'surface', '-') AS \"Tela / Área\", COUNT(*) FILTER (WHERE device_type = 'mobile') AS \"Cliques Mobile\", COUNT(*) FILTER (WHERE device_type = 'desktop') AS \"Cliques Desktop\", COUNT(DISTINCT session_key) FILTER (WHERE device_type = 'mobile') AS \"Sessões Mobile\", COUNT(DISTINCT session_key) FILTER (WHERE device_type = 'desktop') AS \"Sessões Desktop\", ROUND((COUNT(*) FILTER (WHERE device_type = 'mobile')::numeric * 100.0) / NULLIF(COUNT(*), 0), 1) AS \"% Mobile\", COUNT(*) AS \"Total Cliques\" FROM analytics_events WHERE event_type = 'ui_button_click' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY 1, 2 ORDER BY \"Total Cliques\" DESC LIMIT 50;"
         }
       ]
     },
@@ -165,7 +165,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT COALESCE(page_path, '/') AS \"Página\", COUNT(*) FILTER (WHERE device_type = 'mobile') AS \"Mobile\", COUNT(*) FILTER (WHERE device_type = 'desktop') AS \"Desktop\", ROUND((COUNT(*) FILTER (WHERE device_type = 'mobile')::numeric * 100.0) / NULLIF(COUNT(*), 0), 1) AS \"% Mobile\", COUNT(*) AS \"Total Views\" FROM analytics_events WHERE event_type = 'page_view' AND $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY 1 ORDER BY \"Total Views\" DESC LIMIT 30;"
+          "rawSql": "SELECT COALESCE(page_path, '/') AS \"Página\", COUNT(*) FILTER (WHERE device_type = 'mobile') AS \"Mobile\", COUNT(*) FILTER (WHERE device_type = 'desktop') AS \"Desktop\", ROUND((COUNT(*) FILTER (WHERE device_type = 'mobile')::numeric * 100.0) / NULLIF(COUNT(*), 0), 1) AS \"% Mobile\", COUNT(*) AS \"Total Views\" FROM analytics_events WHERE event_type = 'page_view' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY 1 ORDER BY \"Total Views\" DESC LIMIT 30;"
         }
       ]
     },
@@ -179,7 +179,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT COALESCE(language, 'desconhecido') AS \"Idioma\", COUNT(DISTINCT session_key) FILTER (WHERE device_type = 'mobile') AS \"Sessões Mobile\", COUNT(DISTINCT session_key) FILTER (WHERE device_type = 'desktop') AS \"Sessões Desktop\", COUNT(*) FILTER (WHERE event_type = 'language_auto_detected') AS \"Auto-Detectados\", COUNT(*) FILTER (WHERE event_type = 'language_switched') AS \"Trocas Manuais\", COUNT(DISTINCT session_key) AS \"Sessões Totais\" FROM analytics_events WHERE $__unixEpochFrom() * 1000 <= created_at AND created_at <= $__unixEpochTo() * 1000 GROUP BY 1 ORDER BY \"Sessões Totais\" DESC LIMIT 20;"
+          "rawSql": "SELECT COALESCE(language, 'desconhecido') AS \"Idioma\", COUNT(DISTINCT session_key) FILTER (WHERE device_type = 'mobile') AS \"Sessões Mobile\", COUNT(DISTINCT session_key) FILTER (WHERE device_type = 'desktop') AS \"Sessões Desktop\", COUNT(*) FILTER (WHERE event_type = 'language_auto_detected') AS \"Auto-Detectados\", COUNT(*) FILTER (WHERE event_type = 'language_switched') AS \"Trocas Manuais\", COUNT(DISTINCT session_key) AS \"Sessões Totais\" FROM analytics_events WHERE created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '7 days') * 1000)::bigint GROUP BY 1 ORDER BY \"Sessões Totais\" DESC LIMIT 20;"
         }
       ]
     }
