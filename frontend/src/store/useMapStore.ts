@@ -89,7 +89,7 @@ export const useMapStore = create<MapStoreState>()(
       hideFound: false,
       onlyVideos: false,
       pinFilterMode: "all",
-      clusterPins: false,
+      clusterPins: true,
       selectedNeighborhoodSlug: null,
       searchQuery: "",
       selectedPinSlug: null,
@@ -234,6 +234,14 @@ export const useMapStore = create<MapStoreState>()(
     }),
     {
       name: "gta6maps-map-progress-v3",
+      version: 2,
+      migrate: (persistedState, version) => {
+        const state = (persistedState as Record<string, unknown>) ?? {};
+        if (version < 2) {
+          return { ...state, clusterPins: true };
+        }
+        return state;
+      },
       storage: getSafeJsonStorage(),
       partialize: (state) => ({
         foundPinIds: state.foundPinIds,

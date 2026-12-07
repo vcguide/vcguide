@@ -16,14 +16,14 @@
   "initialView": {
     "centerX": -2200,
     "centerY": 800,
-    "zoom": 3.15,
-    "minZoom": 2,
+    "zoom": 2.35,
+    "minZoom": 1.1,
     "maxZoom": 8.5
   },
   "clustering": {
-    "enabled": false,
-    "maxClusterZoom": 0,
-    "radiusPx": 36
+    "enabled": true,
+    "maxClusterZoom": 5.2,
+    "radiusPx": 40
   },
   "tileLayers": [
     {

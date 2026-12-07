@@ -17,59 +17,22 @@ export function buildPinLayers(
 ): StyleSpecification["layers"] {
   return [
     {
-      id: "pins-cluster-halo",
-      type: "circle",
-      source: "pins",
-      filter: ["has", "point_count"],
-      paint: {
-        "circle-color": "#ec4899",
-        "circle-opacity": 0.25,
-        "circle-radius": [
-          "step",
-          ["get", "point_count"],
-          24,
-          10,
-          30,
-          25,
-          36,
-        ],
-      },
-    },
-    {
-      id: "pins-cluster-core",
-      type: "circle",
-      source: "pins",
-      filter: ["has", "point_count"],
-      paint: {
-        "circle-color": [
-          "step",
-          ["get", "point_count"],
-          "#c026d3",
-          10,
-          "#f43f5e",
-          25,
-          "#f97316",
-        ],
-        "circle-radius": [
-          "step",
-          ["get", "point_count"],
-          15,
-          10,
-          19,
-          25,
-          23,
-        ],
-        "circle-stroke-width": 2.5,
-        "circle-stroke-color": "#ffffff",
-      },
-    },
-    {
       id: "pins-selected-ring",
       type: "circle",
       source: "pins",
-      filter: ["!", ["has", "point_count"]],
+      filter: ["!", ["boolean", ["get", "isCluster"], false]],
       paint: {
-        "circle-radius": 20,
+        "circle-radius": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          1.1,
+          16,
+          3.0,
+          20,
+          6.0,
+          26,
+        ],
         "circle-color": "#ffffff",
         "circle-opacity": [
           "case",
@@ -90,23 +53,25 @@ export function buildPinLayers(
       id: "pins-symbol",
       type: "symbol",
       source: "pins",
-      filter: ["!", ["has", "point_count"]],
+      filter: ["!", ["boolean", ["get", "isCluster"], false]],
       layout: {
         "icon-image": ["concat", "pin-", ["get", "iconKey"]],
         "icon-size": [
           "interpolate",
           ["linear"],
           ["zoom"],
+          1.1,
+          0.56,
           2.0,
-          0.34,
+          0.68,
           3.0,
-          0.46,
-          4.2,
-          0.66,
-          5.5,
-          0.86,
-          7.0,
-          1.0,
+          0.82,
+          4.5,
+          0.98,
+          6.0,
+          1.12,
+          8.0,
+          1.25,
         ],
         "icon-allow-overlap": true,
         "icon-ignore-placement": true,
@@ -118,6 +83,55 @@ export function buildPinLayers(
           foundOpacity,
           1,
         ],
+      },
+    },
+    {
+      id: "pins-cluster-icon",
+      type: "symbol",
+      source: "pins",
+      filter: ["==", ["boolean", ["get", "isCluster"], false], true],
+      layout: {
+        "icon-image": ["concat", "pin-", ["get", "iconKey"]],
+        "icon-size": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          1.1,
+          0.64,
+          2.0,
+          0.78,
+          3.0,
+          0.94,
+          4.5,
+          1.1,
+          5.5,
+          1.18,
+        ],
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+      },
+    },
+    {
+      id: "pins-cluster-badge",
+      type: "symbol",
+      source: "pins",
+      filter: ["==", ["boolean", ["get", "isCluster"], false], true],
+      layout: {
+        "icon-image": ["get", "countBadgeImage"],
+        "icon-size": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          1.1,
+          0.78,
+          2.5,
+          0.9,
+          4.5,
+          1.0,
+        ],
+        "icon-offset": [-14, -14],
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
       },
     },
   ];
@@ -144,8 +158,6 @@ export function buildLeonidaMapStyle(options: {
     BASEMAP_PALETTES.satellite.ocean;
   const foundOpacity =
     options.themeConfig?.semantics.foundPinOpacity ?? 0.32;
-  const clusteringEnabled =
-    options.clusterPins ?? options.mapConfig.clustering.enabled;
   const activeLayer =
     options.mapConfig.tileLayers.find(
       (layer) => layer.enabled && layer.id === options.mode
@@ -206,13 +218,6 @@ export function buildLeonidaMapStyle(options: {
       pins: {
         type: "geojson",
         data: options.pins,
-        cluster: clusteringEnabled,
-        ...(clusteringEnabled
-          ? {
-              clusterMaxZoom: options.mapConfig.clustering.maxClusterZoom,
-              clusterRadius: options.mapConfig.clustering.radiusPx,
-            }
-          : {}),
       },
     },
     layers: [

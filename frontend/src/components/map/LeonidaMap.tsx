@@ -7,18 +7,18 @@ import {
   Popup,
   setWorkerUrl,
   type GeoJSONSource,
+  type MapLayerMouseEvent,
 } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAssets } from "@/context/AssetContext";
 import { useTranslation } from "@/context/TranslationContext";
 import { buildRegionLabelsGeoJson } from "@/data/leonidaRegionLabels";
+import { BASEMAP_PALETTES, buildLeonidaMapStyle } from "@/data/leonidaStyle";
 import {
-  BASEMAP_PALETTES,
-  buildLeonidaMapStyle,
-  buildPinLayers,
-} from "@/data/leonidaStyle";
+  clusterPinsAtZoom,
+  type PinClusterGroup,
+} from "@/data/pinClusterer";
 import {
-  buildSafeMaxBounds,
   projectPointToPlanarIdentity,
   unprojectPlanarIdentityToPoint,
 } from "@/data/planarProjection";
@@ -96,6 +96,41 @@ function rasterizeRegionLabelBadge(text: string): ImageData {
   return ctx.getImageData(0, 0, width, height);
 }
 
+function rasterizeClusterCountBadge(label: string): ImageData {
+  const height = 34;
+  const font = "800 22px ui-sans-serif, system-ui, -apple-system, sans-serif";
+  const tmpCanvas = document.createElement("canvas");
+  const tmpCtx = tmpCanvas.getContext("2d");
+  if (!tmpCtx) return new ImageData(34, 34);
+
+  tmpCtx.font = font;
+  const textWidth = Math.ceil(tmpCtx.measureText(label).width);
+  const width = Math.max(height, textWidth + 16);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return new ImageData(width, height);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.roundRect(1.5, 1.5, width - 3, height - 3, (height - 3) / 2);
+  ctx.fill();
+
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#141026";
+  ctx.stroke();
+
+  ctx.font = font;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#141026";
+  ctx.fillText(label, width / 2, height / 2 + 1);
+
+  return ctx.getImageData(0, 0, width, height);
+}
+
 function syncRegionLabelImages(
   map: MapLibreMap,
   regions: RegionConfigItemDto[],
@@ -145,7 +180,6 @@ export default function LeonidaMap({
   const prevSelectedIdRef = useRef<number | null>(null);
   const prevHoveredNeighborhoodIdRef = useRef<number | null>(null);
   const prevSelectedNeighborhoodIdRef = useRef<number | null>(null);
-  const prevClusterPinsRef = useRef<boolean>(clusterPins);
   const onSelectPinRef = useRef(onSelectPin);
   const onSelectNeighborhoodRef = useRef(onSelectNeighborhood);
   const onAddNoteRef = useRef(onAddPersonalNoteAt);
@@ -199,12 +233,25 @@ export default function LeonidaMap({
     [regions, mapConfig]
   );
 
-  const pinsFeatureCollection = useMemo<GeoJSON.FeatureCollection>(
-    () => ({
-      type: "FeatureCollection",
-      features: filteredPins as unknown as GeoJSON.Feature[],
-    }),
-    [filteredPins]
+  const [zoomBucket, setZoomBucket] = useState(
+    () => Math.round(mapConfig.initialView.zoom * 2) / 2
+  );
+
+  const clusteredPinsResult = useMemo(
+    () =>
+      clusterPinsAtZoom(filteredPins, {
+        zoom: zoomBucket,
+        enabled: clusterPins,
+        maxClusterZoom: mapConfig.clustering.maxClusterZoom,
+        radiusPx: mapConfig.clustering.radiusPx,
+      }),
+    [
+      filteredPins,
+      zoomBucket,
+      clusterPins,
+      mapConfig.clustering.maxClusterZoom,
+      mapConfig.clustering.radiusPx,
+    ]
   );
 
   const neighborhoodsFeatureCollection = useMemo<GeoJSON.FeatureCollection>(
@@ -215,7 +262,10 @@ export default function LeonidaMap({
     [neighborhoods]
   );
 
-  const latestPinsRef = useRef(pinsFeatureCollection);
+  const latestPinsRef = useRef(clusteredPinsResult.collection);
+  const clustersByKeyRef = useRef<Map<string, PinClusterGroup>>(
+    clusteredPinsResult.clustersByKey
+  );
   const latestNeighborhoodsRef = useRef(neighborhoodsFeatureCollection);
   const latestNeighborhoodsDtoRef = useRef(neighborhoods);
   const latestSelectedNeighborhoodSlugRef = useRef(selectedNeighborhoodSlug);
@@ -228,7 +278,8 @@ export default function LeonidaMap({
   const latestMapConfigRef = useRef(mapConfig);
 
   useEffect(() => {
-    latestPinsRef.current = pinsFeatureCollection;
+    latestPinsRef.current = clusteredPinsResult.collection;
+    clustersByKeyRef.current = clusteredPinsResult.clustersByKey;
     latestNeighborhoodsRef.current = neighborhoodsFeatureCollection;
     latestNeighborhoodsDtoRef.current = neighborhoods;
     latestSelectedNeighborhoodSlugRef.current = selectedNeighborhoodSlug;
@@ -240,7 +291,7 @@ export default function LeonidaMap({
     latestCustomNotesRef.current = customNotes;
     latestMapConfigRef.current = mapConfig;
   }, [
-    pinsFeatureCollection,
+    clusteredPinsResult,
     neighborhoodsFeatureCollection,
     neighborhoods,
     selectedNeighborhoodSlug,
@@ -293,7 +344,6 @@ export default function LeonidaMap({
       zoom: mapConfig.initialView.zoom,
       minZoom: mapConfig.initialView.minZoom,
       maxZoom: mapConfig.initialView.maxZoom,
-      maxBounds: buildSafeMaxBounds(mapConfig.planarExtent),
       pixelRatio:
         typeof window !== "undefined"
           ? Math.min(window.devicePixelRatio || 1, 2)
@@ -302,6 +352,29 @@ export default function LeonidaMap({
       attributionControl: false,
       dragRotate: false,
       pitchWithRotate: false,
+    });
+
+    map.on("zoom", () => {
+      const next = Math.round(map.getZoom() * 2) / 2;
+      setZoomBucket((prev) => (prev === next ? prev : next));
+    });
+
+    map.on("dragend", () => {
+      const center = map.getCenter();
+      if (
+        center.lng < -115 ||
+        center.lng > 115 ||
+        center.lat < -82 ||
+        center.lat > 82
+      ) {
+        map.easeTo({
+          center: [
+            Math.max(-115, Math.min(115, center.lng)),
+            Math.max(-82, Math.min(82, center.lat)),
+          ],
+          duration: 280,
+        });
+      }
     });
 
     let destroyed = false;
@@ -319,6 +392,11 @@ export default function LeonidaMap({
 
     map.on("styleimagemissing", (e) => {
       if (!e.id || map.hasImage(e.id)) return;
+      if (e.id.startsWith("cluster-badge-")) {
+        const label = e.id.slice("cluster-badge-".length) || "•";
+        map.addImage(e.id, rasterizeClusterCountBadge(label), { pixelRatio: 2 });
+        return;
+      }
       if (e.id.startsWith("pin-")) {
         void assets.registerSingleFallbackBadge(map, e.id);
         return;
@@ -458,22 +536,6 @@ export default function LeonidaMap({
       }
     });
 
-    map.on("click", "pins-cluster-core", async (e) => {
-      const feature = e.features?.[0];
-      if (!feature || feature.geometry.type !== "Point") return;
-      const clusterId = Number(feature.properties?.cluster_id);
-      const src = map.getSource("pins") as GeoJSONSource | undefined;
-      if (!src || !Number.isFinite(clusterId)) return;
-
-      const nextZoom = await src.getClusterExpansionZoom(clusterId);
-      if (destroyed) return;
-      map.easeTo({
-        center: feature.geometry.coordinates as [number, number],
-        zoom: Math.max(nextZoom, map.getZoom() + 1.2),
-        duration: 420,
-      });
-    });
-
     const pickPopup = new Popup({
       closeButton: false,
       closeOnClick: true,
@@ -497,6 +559,147 @@ export default function LeonidaMap({
       }
       onSelectPinRef.current(slug);
     };
+
+    const showPinListPopup = (
+      features: GeoJSON.Feature[],
+      anchor: [number, number],
+      headerText: string
+    ) => {
+      const container = document.createElement("div");
+      container.style.cssText =
+        "font-family:ui-sans-serif,system-ui,sans-serif;padding:4px;min-width:240px;";
+
+      const headerRow = document.createElement("div");
+      headerRow.style.cssText =
+        "display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;";
+
+      const header = document.createElement("div");
+      header.style.cssText =
+        "font-size:11px;font-weight:700;color:#f472b6;text-transform:uppercase;letter-spacing:0.04em;";
+      header.textContent = headerText;
+
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.setAttribute(
+        "aria-label",
+        tRef.current("ui.map.close_list", "Fechar lista")
+      );
+      closeBtn.style.cssText =
+        "display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:9999px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#d4d4d8;font-size:14px;line-height:1;cursor:pointer;flex-shrink:0;";
+      closeBtn.textContent = "×";
+      closeBtn.addEventListener("click", () => pickPopup.remove());
+
+      headerRow.appendChild(header);
+      headerRow.appendChild(closeBtn);
+      container.appendChild(headerRow);
+
+      const list = document.createElement("div");
+      list.style.cssText =
+        "display:flex;flex-direction:column;gap:4px;max-height:240px;overflow-y:auto;";
+
+      for (const feat of features) {
+        const props = feat.properties ?? {};
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.style.cssText =
+          "display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#fafafa;font-size:12px;font-weight:600;cursor:pointer;";
+        const titleSpan = document.createElement("span");
+        titleSpan.style.cssText =
+          "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+        const localizedTitle =
+          languageRef.current === "en-US" && props.titleEn
+            ? props.titleEn
+            : props.titlePt;
+        titleSpan.textContent = String(localizedTitle ?? props.slug ?? "Pin");
+
+        const catObj = categoriesRef.current.find(
+          (c) => c.slug === String(props.categorySlug ?? "")
+        );
+        const localizedCat =
+          languageRef.current === "en-US" && catObj?.nameEn
+            ? catObj.nameEn
+            : String(props.categoryNamePt ?? "");
+
+        const catSpan = document.createElement("span");
+        catSpan.style.cssText =
+          "font-size:10px;color:#a1a1aa;flex-shrink:0;";
+        catSpan.textContent = localizedCat;
+
+        btn.appendChild(titleSpan);
+        btn.appendChild(catSpan);
+        btn.addEventListener("click", () => {
+          pickPopup.remove();
+          selectAndFocusFeature(feat, Math.max(map.getZoom(), 5.0));
+        });
+        list.appendChild(btn);
+      }
+
+      container.appendChild(list);
+      pickPopup.setLngLat(anchor).setDOMContent(container).addTo(map);
+    };
+
+    const handleClusterClick = (e: MapLayerMouseEvent) => {
+      hoverPopup.remove();
+      pickPopup.remove();
+      const feature = e.features?.[0];
+      const clusterKey = feature?.properties?.clusterKey as string | undefined;
+      if (!clusterKey) return;
+      const group = clustersByKeyRef.current.get(clusterKey);
+      if (!group) return;
+
+      const spanLon = group.bounds[1][0] - group.bounds[0][0];
+      const spanLat = group.bounds[1][1] - group.bounds[0][1];
+      const cfg = latestMapConfigRef.current;
+
+      if (
+        group.count > 8 &&
+        (spanLon > 0.08 || spanLat > 0.08) &&
+        map.getZoom() < cfg.clustering.maxClusterZoom
+      ) {
+        map.fitBounds(group.bounds, {
+          padding: 72,
+          maxZoom: Math.min(cfg.clustering.maxClusterZoom + 0.3, map.getZoom() + 1.8),
+          duration: 420,
+        });
+        return;
+      }
+
+      if (map.getZoom() < 4.5) {
+        map.easeTo({
+          center: group.coordinates,
+          zoom: Math.min(map.getZoom() + 1.2, 5.0),
+          duration: 360,
+        });
+      }
+
+      const sortedMembers = [...group.members].sort((a, b) => {
+        const titleA = String(
+          languageRef.current === "en-US" && a.properties.titleEn
+            ? a.properties.titleEn
+            : a.properties.titlePt
+        );
+        const titleB = String(
+          languageRef.current === "en-US" && b.properties.titleEn
+            ? b.properties.titleEn
+            : b.properties.titlePt
+        );
+        return titleA.localeCompare(titleB);
+      });
+
+      const headerText = tRef.current(
+        "ui.map.nearby_overlap_header",
+        `${group.count} locais agrupados`,
+        { count: group.count }
+      );
+      showPinListPopup(
+        sortedMembers as unknown as GeoJSON.Feature[],
+        group.coordinates,
+        headerText
+      );
+    };
+
+    map.on("click", "pins-cluster-icon", handleClusterClick);
+    map.on("click", "pins-cluster-badge", handleClusterClick);
 
     map.on("click", "pins-symbol", (e) => {
       hoverPopup.remove();
@@ -550,84 +753,17 @@ export default function LeonidaMap({
         }
 
         const topSlice = candidates.slice(0, 6);
-        const container = document.createElement("div");
-        container.style.cssText =
-          "font-family:ui-sans-serif,system-ui,sans-serif;padding:4px;min-width:240px;";
-
-        const headerRow = document.createElement("div");
-        headerRow.style.cssText =
-          "display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;";
-
-        const header = document.createElement("div");
-        header.style.cssText =
-          "font-size:11px;font-weight:700;color:#f472b6;text-transform:uppercase;letter-spacing:0.04em;";
-        header.textContent = tRef.current(
+        const headerText = tRef.current(
           "ui.map.nearby_overlap_header",
           `${candidates.length} locais próximos`,
           { count: candidates.length }
         );
-
-        const closeBtn = document.createElement("button");
-        closeBtn.type = "button";
-        closeBtn.setAttribute(
-          "aria-label",
-          tRef.current("ui.map.close_list", "Fechar lista")
-        );
-        closeBtn.style.cssText =
-          "display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:9999px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#d4d4d8;font-size:14px;line-height:1;cursor:pointer;flex-shrink:0;";
-        closeBtn.textContent = "×";
-        closeBtn.addEventListener("click", () => pickPopup.remove());
-
-        headerRow.appendChild(header);
-        headerRow.appendChild(closeBtn);
-        container.appendChild(headerRow);
-
-        const list = document.createElement("div");
-        list.style.cssText = "display:flex;flex-direction:column;gap:4px;";
-
-        for (const item of topSlice) {
-          const props = item.feature.properties ?? {};
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.style.cssText =
-            "display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#fafafa;font-size:12px;font-weight:600;cursor:pointer;";
-          const titleSpan = document.createElement("span");
-          titleSpan.style.cssText =
-            "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
-          const localizedTitle =
-            languageRef.current === "en-US" && props.titleEn
-              ? props.titleEn
-              : props.titlePt;
-          titleSpan.textContent = String(localizedTitle ?? props.slug ?? "Pin");
-
-          const catObj = categoriesRef.current.find(
-            (c) => c.slug === String(props.categorySlug ?? "")
-          );
-          const localizedCat =
-            languageRef.current === "en-US" && catObj?.nameEn
-              ? catObj.nameEn
-              : String(props.categoryNamePt ?? "");
-
-          const catSpan = document.createElement("span");
-          catSpan.style.cssText =
-            "font-size:10px;color:#a1a1aa;flex-shrink:0;";
-          catSpan.textContent = localizedCat;
-
-          btn.appendChild(titleSpan);
-          btn.appendChild(catSpan);
-          btn.addEventListener("click", () => {
-            pickPopup.remove();
-            selectAndFocusFeature(item.feature, Math.max(map.getZoom(), 5.0));
-          });
-          list.appendChild(btn);
-        }
-
-        container.appendChild(list);
         if (top.feature.geometry.type === "Point") {
-          pickPopup
-            .setLngLat(top.feature.geometry.coordinates as [number, number])
-            .setDOMContent(container)
-            .addTo(map);
+          showPinListPopup(
+            topSlice.map((item) => item.feature),
+            top.feature.geometry.coordinates as [number, number],
+            headerText
+          );
         }
         return;
       }
@@ -697,28 +833,40 @@ export default function LeonidaMap({
       hoverPopup.remove();
     });
 
-    map.on("mouseenter", "pins-cluster-core", (e) => {
+    const handleClusterMouseEnter = (e: MapLayerMouseEvent) => {
       map.getCanvas().style.cursor = "pointer";
       const feature = e.features?.[0];
       if (!feature || feature.geometry.type !== "Point") return;
-      const count = Number(feature.properties?.point_count ?? 0);
+      const props = feature.properties ?? {};
+      const count = Number(props.clusterCount ?? 0);
+      const catSlug = String(props.dominantCategorySlug ?? "");
+      const catObj = categoriesRef.current.find((c) => c.slug === catSlug);
+      const dominantCat =
+        languageRef.current === "en-US" && catObj?.nameEn
+          ? catObj.nameEn
+          : String(props.dominantCategoryNamePt ?? "");
       const clusterEl = document.createElement("div");
       clusterEl.style.cssText = "font-size:12px;font-weight:600;color:#fafafa;";
       clusterEl.textContent = tRef.current(
         "ui.map.cluster_tooltip",
-        `${count} locais nesta área — clique para aproximar`,
+        `${count} locais agrupados${dominantCat ? ` • ${dominantCat}` : ""} — clique para ver ou aproximar`,
         { count }
       );
       hoverPopup
         .setLngLat(feature.geometry.coordinates as [number, number])
         .setDOMContent(clusterEl)
         .addTo(map);
-    });
+    };
 
-    map.on("mouseleave", "pins-cluster-core", () => {
+    const handleClusterMouseLeave = () => {
       map.getCanvas().style.cursor = "";
       hoverPopup.remove();
-    });
+    };
+
+    map.on("mouseenter", "pins-cluster-icon", handleClusterMouseEnter);
+    map.on("mouseleave", "pins-cluster-icon", handleClusterMouseLeave);
+    map.on("mouseenter", "pins-cluster-badge", handleClusterMouseEnter);
+    map.on("mouseleave", "pins-cluster-badge", handleClusterMouseLeave);
 
     /* Right-click anywhere on map to drop a personal note pin */
     map.on("contextmenu", (e) => {
@@ -847,7 +995,12 @@ export default function LeonidaMap({
     map.on("click", (e) => {
       if (draftActiveRef.current) return;
       const hitOverlay = map.queryRenderedFeatures(e.point, {
-        layers: ["pins-symbol", "pins-cluster-core", "custom-notes-circle"],
+        layers: [
+          "pins-symbol",
+          "pins-cluster-icon",
+          "pins-cluster-badge",
+          "custom-notes-circle",
+        ],
       });
       if (hitOverlay.length > 0) return;
 
@@ -887,12 +1040,24 @@ export default function LeonidaMap({
     if (!map || !mapReadyRef.current) return;
     const source = map.getSource("pins") as GeoJSONSource | undefined;
     if (!source) return;
-    source.setData(pinsFeatureCollection);
+    source.setData(clusteredPinsResult.collection);
 
     for (const id of foundPinIdsRef.current) {
       map.setFeatureState({ source: "pins", id }, { found: true });
     }
-  }, [pinsFeatureCollection]);
+    if (latestSelectedSlugRef.current) {
+      const selectedFeature = latestFilteredPinsRef.current.find(
+        (f) => f.properties.slug === latestSelectedSlugRef.current
+      );
+      if (selectedFeature) {
+        map.setFeatureState(
+          { source: "pins", id: selectedFeature.id },
+          { selected: true }
+        );
+        prevSelectedIdRef.current = selectedFeature.id;
+      }
+    }
+  }, [clusteredPinsResult]);
 
   /* 3. Fast <1ms feature-state sync for found checklist without rebuilding GeoJSON */
   useEffect(() => {
@@ -991,59 +1156,6 @@ export default function LeonidaMap({
       }
     }
   }, [selectedNeighborhoodSlug, neighborhoods]);
-
-  /* 5c. Dynamically toggle clusterPins without reloading raster tiles/sprites */
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !mapReadyRef.current) return;
-    if (prevClusterPinsRef.current === clusterPins) return;
-    prevClusterPinsRef.current = clusterPins;
-
-    const pinLayerIds = [
-      "pins-symbol",
-      "pins-selected-ring",
-      "pins-cluster-core",
-      "pins-cluster-halo",
-    ];
-    for (const lid of pinLayerIds) {
-      if (map.getLayer(lid)) {
-        map.removeLayer(lid);
-      }
-    }
-    if (map.getSource("pins")) {
-      map.removeSource("pins");
-    }
-
-    map.addSource("pins", {
-      type: "geojson",
-      data: latestPinsRef.current,
-      cluster: clusterPins,
-      ...(clusterPins
-        ? {
-            clusterMaxZoom: mapConfig.clustering.maxClusterZoom,
-            clusterRadius: mapConfig.clustering.radiusPx,
-          }
-        : {}),
-    });
-
-    const foundOpacity = themeConfig?.semantics.foundPinOpacity ?? 0.32;
-    for (const layerSpec of buildPinLayers(foundOpacity)) {
-      map.addLayer(layerSpec);
-    }
-
-    for (const id of latestFoundRef.current) {
-      map.setFeatureState({ source: "pins", id }, { found: true });
-    }
-    if (latestSelectedSlugRef.current) {
-      const found = latestFilteredPinsRef.current.find(
-        (f) => f.properties.slug === latestSelectedSlugRef.current
-      );
-      if (found) {
-        map.setFeatureState({ source: "pins", id: found.id }, { selected: true });
-        prevSelectedIdRef.current = found.id;
-      }
-    }
-  }, [clusterPins, mapConfig, themeConfig]);
 
   /* 6. Imperative Region Jump / Reset camera */
   useEffect(() => {
