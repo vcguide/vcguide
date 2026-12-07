@@ -12,15 +12,36 @@ export interface CollectionItemEntry {
   image?: string | null;
 }
 
+function isNonCanonicalHost(url: string): boolean {
+  if (/^https?:\/\/\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?(?:\/|$)/i.test(url)) {
+    return true;
+  }
+  if (/\.sslip\.io(?::\d+)?(?:\/|$)/i.test(url)) {
+    return true;
+  }
+  if (
+    process.env.NODE_ENV === "production" &&
+    /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)/i.test(url)
+  ) {
+    return true;
+  }
+  return false;
+}
+
 /**
- * Resolves the normalized canonical site origin from env or external app config.
+ * Resolves the normalized canonical site origin from env or external app config,
+ * ignoring non-canonical hosts (raw VPS IPv4, sslip.io, or localhost in prod).
  */
 export function resolveCanonicalBaseUrl(): string {
-  return (
-    process.env.NEXT_PUBLIC_APP_URL ??
-    LocalConfigLoader.getAppConfig().operationalUrls?.canonicalUrl ??
+  const configUrl = (
+    LocalConfigLoader.getAppConfig().operationalUrls?.canonicalUrl?.trim() ||
     "https://vcguide.com.br"
   ).replace(/\/+$/, "");
+  const envUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "");
+  if (envUrl && /^https?:\/\//i.test(envUrl) && !isNonCanonicalHost(envUrl)) {
+    return envUrl;
+  }
+  return configUrl;
 }
 
 function toAbsoluteUrl(baseUrl: string, pathOrUrl: string): string {

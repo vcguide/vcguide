@@ -130,6 +130,18 @@ jobs:
               fi
             }
 
+            RAW_APP_URL="${NEXT_PUBLIC_APP_URL}"
+            RAW_API_URL="${NEXT_PUBLIC_API_URL}"
+            RESOLVED_APP_URL="\$RAW_APP_URL"
+            if [ -z "\$RESOLVED_APP_URL" ] || echo "\$RESOLVED_APP_URL" | grep -qE '^https?://[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+|sslip\.io'; then
+              RESOLVED_APP_URL="https://vcguide.com.br"
+            fi
+            RESOLVED_API_URL="\$RAW_API_URL"
+            if [ -z "\$RESOLVED_API_URL" ] || echo "\$RESOLVED_API_URL" | grep -qE '^https?://[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+|sslip\.io'; then
+              RESOLVED_API_URL="https://vcguide.com.br"
+            fi
+            upsert_env "NEXT_PUBLIC_APP_URL" "\$RESOLVED_APP_URL"
+            upsert_env "NEXT_PUBLIC_API_URL" "\$RESOLVED_API_URL"
             upsert_env "NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION" "hEidh0aAaPqVJoakK-4rHXjBQKYraiU_yn0g6Zo-utM"
             upsert_env "NEXT_PUBLIC_BING_SITE_VERIFICATION" "AA69EE79AFAE6D8BDE414F58A0F481AE"
             upsert_env "NEXT_PUBLIC_ADSENSE_CLIENT_ID" "ca-pub-4932847183713785"
@@ -151,8 +163,8 @@ jobs:
               cd /opt/gta6maps
             fi
 
-            export NEXT_PUBLIC_APP_URL="${NEXT_PUBLIC_APP_URL}"
-            export NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL}"
+            export NEXT_PUBLIC_APP_URL="\$RESOLVED_APP_URL"
+            export NEXT_PUBLIC_API_URL="\$RESOLVED_API_URL"
             docker compose up -d --build --no-deps frontend
 
             echo "Aguardando healthcheck em http://127.0.0.1:3400/api/health..."

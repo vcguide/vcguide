@@ -1,12 +1,8 @@
 import type { MetadataRoute } from "next";
-import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
+import { resolveCanonicalBaseUrl } from "@/utils/seoSchema";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL ??
-    LocalConfigLoader.getAppConfig().operationalUrls?.canonicalUrl ??
-    "https://vcguide.com.br"
-  ).replace(/\/+$/, "");
+  const baseUrl = resolveCanonicalBaseUrl();
 
   const disallowPaths = ["/admin", "/api/", "/v1/admin/"];
 

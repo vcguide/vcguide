@@ -9,6 +9,7 @@ import { MonetizationProvider } from "@/context/MonetizationContext";
 import { QueryProvider } from "@/context/QueryProvider";
 import { TranslationProvider } from "@/context/TranslationContext";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
+import { resolveCanonicalBaseUrl } from "@/utils/seoSchema";
 import "./globals.css";
 
 const barlow = Barlow({
@@ -25,16 +26,8 @@ const barlowCondensed = Barlow_Condensed({
   display: "swap",
 });
 
-function resolveCanonicalUrl(appConfig: ReturnType<typeof LocalConfigLoader.getAppConfig>): string {
-  return (
-    process.env.NEXT_PUBLIC_APP_URL ??
-    appConfig.operationalUrls?.canonicalUrl ??
-    "https://vcguide.com.br"
-  ).replace(/\/+$/, "");
-}
-
 export function generateMetadata(): Metadata {
-  const appUrl = resolveCanonicalUrl(LocalConfigLoader.getAppConfig());
+  const appUrl = resolveCanonicalBaseUrl();
   const appConfig = LocalConfigLoader.getAppConfig();
   const assetsConfig = LocalConfigLoader.getAssetsConfig();
 
@@ -195,7 +188,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const appConfig = LocalConfigLoader.getAppConfig();
-  const appUrl = resolveCanonicalUrl(appConfig);
+  const appUrl = resolveCanonicalBaseUrl();
   const themeConfig = LocalConfigLoader.getThemeConfig();
   const assetsConfig = LocalConfigLoader.getAssetsConfig();
   const availableLanguages = LocalConfigLoader.getAvailableLocales();
