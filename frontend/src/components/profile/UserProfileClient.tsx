@@ -1145,7 +1145,8 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                           <div className="min-w-0">
                             <div className="font-gta text-[11px] font-bold tracking-wider text-sky-300 uppercase">
                               #{item.id} •{" "}
-                              {item.submissionType === "pin_photo"
+                              {item.submissionType === "photo" ||
+                              item.submissionType === "pin_photo"
                                 ? "Foto"
                                 : item.submissionType === "new_pin"
                                   ? "Novo Local"

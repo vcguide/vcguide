@@ -239,12 +239,53 @@ export class ModerationService implements IModerationService {
     payload?: Record<string, unknown>;
     moderatorNotes?: string | null;
   }): Promise<PinSubmissionRecord> {
-    if (input.payload && typeof input.payload.photoUrl === "string") {
-      const photoUrl = input.payload.photoUrl.trim();
-      if (photoUrl && !SafeUrlValidator.isSafeImageSource(photoUrl)) {
-        throw new ValidationError(undefined, [
-          { name: "photoUrl", reason: "URL ou imagem inválida." },
-        ]);
+    if (input.payload) {
+      if (typeof input.payload.photoUrl === "string") {
+        const photoUrl = input.payload.photoUrl.trim();
+        if (photoUrl && !SafeUrlValidator.isSafeImageSource(photoUrl)) {
+          throw new ValidationError(undefined, [
+            { name: "photoUrl", reason: "URL ou imagem inválida." },
+          ]);
+        }
+      }
+      if (
+        typeof input.payload.categorySlug === "string" &&
+        input.payload.categorySlug.trim()
+      ) {
+        const cleanCategory = input.payload.categorySlug.trim();
+        const validCategory = this.configProvider
+          .getCategoriesConfig()
+          .categories.some((c) => c.slug === cleanCategory);
+        if (!validCategory) {
+          throw new ValidationError(undefined, [
+            {
+              name: "categorySlug",
+              reason: "Categoria informada não existe no catálogo.",
+            },
+          ]);
+        }
+      }
+      if (input.payload.x !== undefined) {
+        const xVal = Number(input.payload.x);
+        if (!Number.isFinite(xVal) || xVal < -16384 || xVal > 16384) {
+          throw new ValidationError(undefined, [
+            {
+              name: "x",
+              reason: "Coordenada X deve estar entre -16384 e 16384.",
+            },
+          ]);
+        }
+      }
+      if (input.payload.y !== undefined) {
+        const yVal = Number(input.payload.y);
+        if (!Number.isFinite(yVal) || yVal < -16384 || yVal > 16384) {
+          throw new ValidationError(undefined, [
+            {
+              name: "y",
+              reason: "Coordenada Y deve estar entre -16384 e 16384.",
+            },
+          ]);
+        }
       }
     }
 
@@ -256,6 +297,16 @@ export class ModerationService implements IModerationService {
     if (!updated) {
       throw new NotFoundError("submission.error.not_found");
     }
+
+    if (updated.status === "approved" && updated.targetPinSlug) {
+      this.pinCacheInvalidator?.invalidatePublishedMemoryCache();
+      await Promise.all([
+        this.cache.del(CacheKeys.pinDetail(updated.targetPinSlug)),
+        this.cache.del(CacheKeys.pinsPublished()),
+        this.cache.del(CacheKeys.catalogSummary()),
+      ]);
+    }
+
     return updated;
   }
 

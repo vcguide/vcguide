@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   ConflictError,
   NotFoundError,
@@ -135,5 +135,72 @@ describe("ModerationService", () => {
         reviewerUserId: 2,
       })
     ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it("validates category/coords and invalidates caches on updateSubmissionAdmin for approved pins", async () => {
+    const mapDeps = createInMemoryMapDeps();
+    const communityRepo = createInMemoryCommunityRepo();
+    const pinService = new PinService(
+      mapDeps.pinRepo,
+      mapDeps.registry,
+      mapDeps.cache
+    );
+    const invalidateMemSpy = vi.spyOn(
+      pinService,
+      "invalidatePublishedMemoryCache"
+    );
+    const cacheDelSpy = vi.spyOn(mapDeps.cache, "del");
+
+    communityRepo.updateSubmissionAdmin = async (input) => ({
+      id: input.submissionId,
+      targetPinId: 77,
+      targetPinSlug: "community-bar-teste-1",
+      targetPinTitlePt: "Bar Teste",
+      submissionType: "new_pin",
+      payload: input.payload ?? {},
+      status: "approved",
+      moderatorNotes: input.moderatorNotes ?? null,
+      submittedByUserId: 1,
+      submittedByUsername: "PlayerOne",
+      reviewedByUserId: 2,
+      createdAt: Date.now(),
+      reviewedAt: Date.now(),
+    });
+
+    const service = new ModerationService(
+      communityRepo,
+      mapDeps.registry,
+      mapDeps.cache,
+      pinService
+    );
+
+    await expect(
+      service.updateSubmissionAdmin({
+        submissionId: 1,
+        payload: { categorySlug: "nao-existe" },
+      })
+    ).rejects.toBeInstanceOf(ValidationError);
+
+    await expect(
+      service.updateSubmissionAdmin({
+        submissionId: 1,
+        payload: { x: 25000, y: 0 },
+      })
+    ).rejects.toBeInstanceOf(ValidationError);
+
+    const updated = await service.updateSubmissionAdmin({
+      submissionId: 1,
+      payload: {
+        titlePt: "Bar Atualizado",
+        categorySlug: "bars",
+        x: 500,
+        y: -300,
+      },
+      moderatorNotes: "Ajustado pela moderação",
+    });
+
+    expect(updated.status).toBe("approved");
+    expect(invalidateMemSpy).toHaveBeenCalledTimes(1);
+    expect(cacheDelSpy).toHaveBeenCalledTimes(3);
   });
 });

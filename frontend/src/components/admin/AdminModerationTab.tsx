@@ -1,6 +1,16 @@
 "use client";
 
-import { Car, Check, Pencil, Shirt, Sparkles, Trash2, X } from "lucide-react";
+import {
+  Car,
+  Check,
+  ExternalLink,
+  MapPin,
+  Pencil,
+  Shirt,
+  Sparkles,
+  Trash2,
+  X,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { AdminPaginationBar } from "@/components/admin/AdminPaginationBar";
 import { useTranslation } from "@/context/TranslationContext";
@@ -57,6 +67,35 @@ interface AdminModerationTabProps {
   onDeleteEasterEgg?: (id: number) => void;
 }
 
+const QUICK_MOD_NOTES = [
+  "Duplicado",
+  "Local incorreto",
+  "Sem comprovação",
+  "Fora das diretrizes",
+] as const;
+
+function buildSubmissionMapHref(item: PinSubmissionDto): string | null {
+  if (item.targetPinSlug) {
+    return `/?pin=${encodeURIComponent(item.targetPinSlug)}`;
+  }
+  if (
+    item.submissionType === "new_pin" &&
+    item.payload.x !== undefined &&
+    item.payload.y !== undefined
+  ) {
+    const px = Number(item.payload.x);
+    const py = Number(item.payload.y);
+    if (Number.isFinite(px) && Number.isFinite(py)) {
+      const title = encodeURIComponent(
+        String(item.payload.titlePt ?? "Novo Local")
+      );
+      const cat = encodeURIComponent(String(item.payload.categorySlug ?? ""));
+      return `/?at=${Math.round(px)}_${Math.round(py)}_5.5&previewTitle=${title}&previewCat=${cat}`;
+    }
+  }
+  return null;
+}
+
 interface CatalogQueueItem {
   id: number;
   status: string;
@@ -64,6 +103,7 @@ interface CatalogQueueItem {
   metaLine: string;
   title: string;
   subtitle?: string | null;
+  mapHref?: string | null;
 }
 
 function CatalogModerationQueue({
@@ -143,6 +183,19 @@ function CatalogModerationQueue({
               </div>
 
               <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {item.mapHref && (
+                  <a
+                    href={item.mapHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="Abrir local no mapa"
+                    className="font-gta inline-flex h-8 items-center gap-1 rounded border border-emerald-400/35 bg-emerald-500/15 px-2.5 text-xs font-extrabold tracking-wider text-emerald-200 uppercase hover:bg-emerald-500 hover:text-[#141026]"
+                  >
+                    <MapPin className="size-3.5" />
+                    Mapa
+                    <ExternalLink className="size-3 opacity-80" />
+                  </a>
+                )}
                 {onEdit && (
                   <button
                     type="button"
@@ -266,29 +319,42 @@ export function AdminModerationTab({
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          {submissions.map((item) => (
-            <article
-              key={item.id}
-              className="flex flex-col justify-between gap-4 rounded-lg border border-white/15 bg-[#141026]/80 p-4 backdrop-blur-md md:flex-row md:items-center"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="font-gta text-[11px] font-bold tracking-wider text-sky-300 uppercase">
-                  #{item.id} •{" "}
-                  {item.submissionType === "pin_photo"
-                    ? `Nova Foto (${item.payload.kind === "real" ? "Flórida Real" : "GTA VI"})`
-                    : item.submissionType === "new_pin"
-                      ? "Novo Local Sugerido"
-                      : "Guia em Vídeo"}{" "}
-                  •{" "}
-                  {item.targetPinTitlePt ??
-                    item.targetPinSlug ??
-                    String(item.payload.titlePt ?? "Pino")}
-                  {item.submittedByUsername
-                    ? ` • por @${item.submittedByUsername}`
-                    : ""}
-                </div>
+          {submissions.map((item) => {
+            const isPhoto =
+              item.submissionType === "photo" ||
+              item.submissionType === "pin_photo";
+            const mapHref = buildSubmissionMapHref(item);
+            const createdLabel = item.createdAt
+              ? new Date(item.createdAt).toLocaleString("pt-BR", {
+                  dateStyle: "short",
+                  timeStyle: "short",
+                })
+              : null;
 
-                {item.submissionType === "pin_photo" ? (
+            return (
+              <article
+                key={item.id}
+                className="flex flex-col justify-between gap-4 rounded-lg border border-white/15 bg-[#141026]/80 p-4 backdrop-blur-md md:flex-row md:items-center"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="font-gta text-[11px] font-bold tracking-wider text-sky-300 uppercase">
+                    #{item.id} •{" "}
+                    {isPhoto
+                      ? `Nova Foto (${item.payload.kind === "real" ? "Flórida Real" : "GTA VI"})`
+                      : item.submissionType === "new_pin"
+                        ? "Novo Local Sugerido"
+                        : "Guia em Vídeo"}{" "}
+                    •{" "}
+                    {item.targetPinTitlePt ??
+                      item.targetPinSlug ??
+                      String(item.payload.titlePt ?? "Pino")}
+                    {item.submittedByUsername
+                      ? ` • por @${item.submittedByUsername}`
+                      : ""}
+                    {createdLabel ? ` • ${createdLabel}` : ""}
+                  </div>
+
+                  {isPhoto ? (
                   <div className="mt-2 flex items-center gap-3">
                     {isSafeImageSrc(item.payload.photoUrl) && (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -344,12 +410,37 @@ export function AdminModerationTab({
                     </div>
                   </div>
                 )}
-              </div>
+                  {item.status !== "pending" && item.moderatorNotes && (
+                    <div className="mt-2 rounded border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] text-white/75">
+                      <span className="font-semibold text-amber-200">
+                        Nota da moderação:
+                      </span>{" "}
+                      {item.moderatorNotes}
+                    </div>
+                  )}
+                </div>
 
-              <div className="flex shrink-0 flex-col gap-2 sm:w-64">
-                {(onEditSubmission || onDeleteSubmission) && (
-                  <div className="flex items-center justify-end gap-1.5">
-                    {onEditSubmission && (
+                <div className="flex shrink-0 flex-col gap-2 sm:w-72">
+                  {(mapHref || onEditSubmission || onDeleteSubmission) && (
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      {mapHref && (
+                        <a
+                          href={mapHref}
+                          target="_blank"
+                          rel="noreferrer"
+                          title={
+                            item.targetPinSlug
+                              ? "Abrir pino no mapa"
+                              : "Visualizar coordenada no mapa"
+                          }
+                          className="font-gta inline-flex h-7 items-center gap-1 rounded border border-emerald-400/35 bg-emerald-500/15 px-2.5 text-[11px] font-extrabold tracking-wider text-emerald-200 uppercase hover:bg-emerald-500 hover:text-[#141026]"
+                        >
+                          <MapPin className="size-3" />
+                          Ver no Mapa
+                          <ExternalLink className="size-2.5 opacity-80" />
+                        </a>
+                      )}
+                      {onEditSubmission && (
                       <button
                         type="button"
                         disabled={busyKey === `sub-${item.id}`}
@@ -384,6 +475,18 @@ export function AdminModerationTab({
                       placeholder="Nota opcional ao usuário..."
                       className="h-8 rounded border border-white/15 bg-black/40 px-2.5 text-xs text-white placeholder:text-white/40 focus:border-sky-300 focus:outline-none"
                     />
+                    <div className="flex flex-wrap gap-1">
+                      {QUICK_MOD_NOTES.map((chip) => (
+                        <button
+                          key={chip}
+                          type="button"
+                          onClick={() => onChangeModNote(item.id, chip)}
+                          className="cursor-pointer rounded border border-white/15 bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-medium text-white/70 transition hover:border-amber-300/40 hover:bg-amber-400/15 hover:text-amber-200"
+                        >
+                          {chip}
+                        </button>
+                      ))}
+                    </div>
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
@@ -408,7 +511,8 @@ export function AdminModerationTab({
                 )}
               </div>
             </article>
-          ))}
+            );
+          })}
           {onChangePage && (
             <AdminPaginationBar
               pagination={pagination}
@@ -458,6 +562,19 @@ export function AdminModerationTab({
                 </div>
 
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  {item.storePinSlug && (
+                    <a
+                      href={`/?pin=${encodeURIComponent(item.storePinSlug)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      title="Abrir loja no mapa"
+                      className="font-gta inline-flex h-8 items-center gap-1 rounded border border-emerald-400/35 bg-emerald-500/15 px-2.5 text-xs font-extrabold tracking-wider text-emerald-200 uppercase hover:bg-emerald-500 hover:text-[#141026]"
+                    >
+                      <MapPin className="size-3.5" />
+                      Mapa
+                      <ExternalLink className="size-3 opacity-80" />
+                    </a>
+                  )}
                   {onEditFashionItem && (
                     <button
                       type="button"
@@ -586,6 +703,7 @@ export function AdminModerationTab({
           metaLine: `#${g.id} • ${g.categoryCode} • ${g.difficulty} • ${g.pinTitlePt} (${g.stepsCount} passos)${g.authorUsername ? ` • @${g.authorUsername}` : ""}`,
           title: g.titlePt,
           subtitle: g.summaryPt,
+          mapHref: g.pinSlug ? `/?pin=${encodeURIComponent(g.pinSlug)}` : null,
         }))}
         busyKey={busyKey}
         onReview={onReviewEasterEgg}

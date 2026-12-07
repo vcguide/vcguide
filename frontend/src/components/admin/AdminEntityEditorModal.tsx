@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, Save, Shield, Trash2, X } from "lucide-react";
+import { ExternalLink, Loader2, MapPin, Save, Shield, Trash2, X } from "lucide-react";
 import { SocialImageField } from "@/components/common/SocialImageField";
 import { SocialMediaGalleryField } from "@/components/common/SocialMediaGalleryField";
 import { useTranslation } from "@/context/TranslationContext";
@@ -350,6 +350,28 @@ function AdminEntityEditorDialog({
   );
 
   // Submission state
+  const isNewPinSubmission = subInitial?.submissionType === "new_pin";
+  const [subShowRawJson, setSubShowRawJson] = useState(false);
+  const [subPinTitlePt, setSubPinTitlePt] = useState(
+    String(subInitial?.payload?.titlePt ?? "")
+  );
+  const [subPinCategorySlug, setSubPinCategorySlug] = useState(
+    String(subInitial?.payload?.categorySlug ?? "")
+  );
+  const [subPinRegionSlug, setSubPinRegionSlug] = useState(
+    subInitial?.payload?.regionSlug ? String(subInitial.payload.regionSlug) : ""
+  );
+  const [subPinDescriptionPt, setSubPinDescriptionPt] = useState(
+    subInitial?.payload?.descriptionPt
+      ? String(subInitial.payload.descriptionPt)
+      : ""
+  );
+  const [subPinX, setSubPinX] = useState(
+    subInitial?.payload?.x !== undefined ? String(subInitial.payload.x) : "0"
+  );
+  const [subPinY, setSubPinY] = useState(
+    subInitial?.payload?.y !== undefined ? String(subInitial.payload.y) : "0"
+  );
   const [subPayloadJson, setSubPayloadJson] = useState(() =>
     subInitial ? JSON.stringify(subInitial.payload ?? {}, null, 2) : "{}"
   );
@@ -497,18 +519,58 @@ function AdminEntityEditorDialog({
         }
         case "submission": {
           let parsedPayload: Record<string, unknown>;
-          try {
-            const parsed = JSON.parse(subPayloadJson) as unknown;
-            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-              setErrorText("O JSON de payload precisa ser um objeto válido.");
+          if (isNewPinSubmission && !subShowRawJson) {
+            const cleanTitle = subPinTitlePt.trim();
+            const cleanCat = subPinCategorySlug.trim();
+            const xNum = Number(subPinX);
+            const yNum = Number(subPinY);
+            if (!cleanTitle || cleanTitle.length < 3) {
+              setErrorText("Informe um título válido (mínimo 3 caracteres).");
               setBusy(false);
               return;
             }
-            parsedPayload = parsed as Record<string, unknown>;
-          } catch {
-            setErrorText("JSON de payload inválido. Revise a sintaxe.");
-            setBusy(false);
-            return;
+            if (!cleanCat) {
+              setErrorText("Informe o slug da categoria.");
+              setBusy(false);
+              return;
+            }
+            if (
+              !Number.isFinite(xNum) ||
+              xNum < -16384 ||
+              xNum > 16384 ||
+              !Number.isFinite(yNum) ||
+              yNum < -16384 ||
+              yNum > 16384
+            ) {
+              setErrorText(
+                "As coordenadas X e Y devem estar entre -16384 e 16384."
+              );
+              setBusy(false);
+              return;
+            }
+            parsedPayload = {
+              ...(subInitial?.payload ?? {}),
+              titlePt: cleanTitle,
+              categorySlug: cleanCat,
+              regionSlug: subPinRegionSlug.trim() || null,
+              descriptionPt: subPinDescriptionPt.trim() || null,
+              x: Math.round(xNum),
+              y: Math.round(yNum),
+            };
+          } else {
+            try {
+              const parsed = JSON.parse(subPayloadJson) as unknown;
+              if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+                setErrorText("O JSON de payload precisa ser um objeto válido.");
+                setBusy(false);
+                return;
+              }
+              parsedPayload = parsed as Record<string, unknown>;
+            } catch {
+              setErrorText("JSON de payload inválido. Revise a sintaxe.");
+              setBusy(false);
+              return;
+            }
           }
           await mapApi.updateSubmissionAdmin(
             target.data.id,
@@ -1392,17 +1454,137 @@ function AdminEntityEditorDialog({
           {/* SUBMISSION FIELDS */}
           {target.kind === "submission" && (
             <>
-              <label className="block space-y-1">
-                <span className="font-bold text-white/70">
-                  Payload do Envio (JSON completo: título, legenda, imagens, vídeo)
-                </span>
-                <textarea
-                  rows={10}
-                  value={subPayloadJson}
-                  onChange={(e) => setSubPayloadJson(e.target.value)}
-                  className="w-full rounded border border-white/15 bg-[#0e0b1a] p-2.5 font-mono text-[11px] text-emerald-200"
-                />
-              </label>
+              {isNewPinSubmission && subInitial?.status === "approved" && (
+                <div className="rounded border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-[11px] font-medium text-emerald-200">
+                  Alterações neste envio aprovado atualizam também o pino publicado no mapa.
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {(() => {
+                  const previewX = Number(subPinX);
+                  const previewY = Number(subPinY);
+                  const modalMapHref =
+                    isNewPinSubmission &&
+                    Number.isFinite(previewX) &&
+                    Number.isFinite(previewY)
+                      ? `/?at=${Math.round(previewX)}_${Math.round(previewY)}_5.5&previewTitle=${encodeURIComponent(subPinTitlePt.trim() || "Novo Local")}&previewCat=${encodeURIComponent(subPinCategorySlug.trim())}`
+                      : subInitial?.targetPinSlug
+                        ? `/?pin=${encodeURIComponent(subInitial.targetPinSlug)}`
+                        : null;
+                  return modalMapHref ? (
+                    <a
+                      href={modalMapHref}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-gta inline-flex h-8 items-center gap-1.5 rounded border border-emerald-400/40 bg-emerald-500/15 px-3 text-[11px] font-extrabold tracking-wider text-emerald-200 uppercase hover:bg-emerald-500 hover:text-[#141026]"
+                    >
+                      <MapPin className="size-3.5" />
+                      Ver no Mapa
+                      <ExternalLink className="size-3 opacity-80" />
+                    </a>
+                  ) : (
+                    <span />
+                  );
+                })()}
+
+                {isNewPinSubmission && (
+                  <button
+                    type="button"
+                    onClick={() => setSubShowRawJson((prev) => !prev)}
+                    className="cursor-pointer rounded border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white/75 hover:bg-white/15 hover:text-white"
+                  >
+                    {subShowRawJson ? "Formulário guiado" : "Editar JSON bruto"}
+                  </button>
+                )}
+              </div>
+
+              {isNewPinSubmission && !subShowRawJson ? (
+                <div className="space-y-3">
+                  <label className="block space-y-1">
+                    <span className="font-bold text-white/70">Título do Local</span>
+                    <input
+                      type="text"
+                      required
+                      minLength={3}
+                      maxLength={160}
+                      value={subPinTitlePt}
+                      onChange={(e) => setSubPinTitlePt(e.target.value)}
+                      className="w-full rounded border border-white/15 bg-[#0e0b1a] px-2.5 py-2 text-white"
+                    />
+                  </label>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="block space-y-1">
+                      <span className="font-bold text-white/70">Categoria (slug)</span>
+                      <input
+                        type="text"
+                        required
+                        value={subPinCategorySlug}
+                        onChange={(e) => setSubPinCategorySlug(e.target.value)}
+                        className="w-full rounded border border-white/15 bg-[#0e0b1a] px-2.5 py-2 font-mono text-xs text-sky-200"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="font-bold text-white/70">Região (slug opcional)</span>
+                      <input
+                        type="text"
+                        value={subPinRegionSlug}
+                        onChange={(e) => setSubPinRegionSlug(e.target.value)}
+                        placeholder="vice-city"
+                        className="w-full rounded border border-white/15 bg-[#0e0b1a] px-2.5 py-2 font-mono text-xs text-white"
+                      />
+                    </label>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="block space-y-1">
+                      <span className="font-bold text-white/70">Coordenada X</span>
+                      <input
+                        type="number"
+                        step="1"
+                        min={-16384}
+                        max={16384}
+                        value={subPinX}
+                        onChange={(e) => setSubPinX(e.target.value)}
+                        className="w-full rounded border border-white/15 bg-[#0e0b1a] px-2.5 py-2 font-mono text-white"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="font-bold text-white/70">Coordenada Y</span>
+                      <input
+                        type="number"
+                        step="1"
+                        min={-16384}
+                        max={16384}
+                        value={subPinY}
+                        onChange={(e) => setSubPinY(e.target.value)}
+                        className="w-full rounded border border-white/15 bg-[#0e0b1a] px-2.5 py-2 font-mono text-white"
+                      />
+                    </label>
+                  </div>
+                  <label className="block space-y-1">
+                    <span className="font-bold text-white/70">Descrição</span>
+                    <textarea
+                      rows={3}
+                      value={subPinDescriptionPt}
+                      onChange={(e) => setSubPinDescriptionPt(e.target.value)}
+                      className="w-full rounded border border-white/15 bg-[#0e0b1a] p-2.5 text-white"
+                    />
+                  </label>
+                </div>
+              ) : (
+                <label className="block space-y-1">
+                  <span className="font-bold text-white/70">
+                    Payload do Envio (JSON completo: título, legenda, imagens, vídeo)
+                  </span>
+                  <textarea
+                    rows={10}
+                    value={subPayloadJson}
+                    onChange={(e) => setSubPayloadJson(e.target.value)}
+                    className="w-full rounded border border-white/15 bg-[#0e0b1a] p-2.5 font-mono text-[11px] text-emerald-200"
+                  />
+                </label>
+              )}
+
               <label className="block space-y-1">
                 <span className="font-bold text-white/70">Nota da Moderação</span>
                 <input

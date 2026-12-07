@@ -645,13 +645,87 @@ export class CommunityRepository implements ICommunityRepository {
     if (input.moderatorNotes !== undefined) {
       updateSet.moderatorNotes = input.moderatorNotes;
     }
-    if (Object.keys(updateSet).length > 0) {
-      await this.database
-        .getDb()
-        .update(pinSubmissions)
-        .set(updateSet)
-        .where(eq(pinSubmissions.id, input.submissionId));
-    }
+
+    await this.database.withTransaction(async (tx) => {
+      if (Object.keys(updateSet).length > 0) {
+        await tx
+          .update(pinSubmissions)
+          .set(updateSet)
+          .where(eq(pinSubmissions.id, input.submissionId));
+      }
+
+      if (
+        existing.status === "approved" &&
+        existing.submissionType === "new_pin" &&
+        existing.targetPinId &&
+        input.payload &&
+        mergedPayload
+      ) {
+        const pinUpdate: Partial<typeof pins.$inferInsert> = {
+          updatedAt: Date.now(),
+        };
+
+        if (
+          typeof mergedPayload.titlePt === "string" &&
+          mergedPayload.titlePt.trim()
+        ) {
+          const cleanTitle = mergedPayload.titlePt.trim();
+          pinUpdate.titlePt = cleanTitle;
+          pinUpdate.titleEn =
+            typeof mergedPayload.titleEn === "string" &&
+            mergedPayload.titleEn.trim()
+              ? mergedPayload.titleEn.trim()
+              : cleanTitle;
+        }
+        if ("descriptionPt" in input.payload) {
+          pinUpdate.descriptionPt =
+            typeof mergedPayload.descriptionPt === "string"
+              ? mergedPayload.descriptionPt.trim() || null
+              : null;
+        }
+        if ("x" in input.payload && Number.isFinite(Number(mergedPayload.x))) {
+          pinUpdate.x = Math.round(Number(mergedPayload.x));
+        }
+        if ("y" in input.payload && Number.isFinite(Number(mergedPayload.y))) {
+          pinUpdate.y = Math.round(Number(mergedPayload.y));
+        }
+        if (
+          typeof mergedPayload.categorySlug === "string" &&
+          mergedPayload.categorySlug.trim()
+        ) {
+          const [catRow] = await tx
+            .select({ id: categories.id })
+            .from(categories)
+            .where(eq(categories.slug, mergedPayload.categorySlug.trim()))
+            .limit(1);
+          if (catRow) {
+            pinUpdate.categoryId = catRow.id;
+          }
+        }
+        if ("regionSlug" in input.payload) {
+          const rawRegion =
+            typeof mergedPayload.regionSlug === "string"
+              ? mergedPayload.regionSlug.trim()
+              : "";
+          if (rawRegion) {
+            const [regRow] = await tx
+              .select({ id: regions.id })
+              .from(regions)
+              .where(eq(regions.slug, rawRegion))
+              .limit(1);
+            pinUpdate.regionId = regRow?.id ?? null;
+          } else {
+            pinUpdate.regionId = null;
+          }
+        }
+
+        await tx
+          .update(pins)
+          .set(pinUpdate)
+          .where(eq(pins.id, existing.targetPinId));
+      }
+    });
+
     return this.findSubmissionById(input.submissionId);
   }
 

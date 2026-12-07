@@ -60,6 +60,12 @@ interface LeonidaMapProps {
   onRemovePersonalNote?: (id: string) => void;
   draftPinCoords?: { x: number; y: number } | null;
   onChangeDraftPinCoords?: (coords: { x: number; y: number }) => void;
+  previewPin?: {
+    x: number;
+    y: number;
+    title: string;
+    category?: string;
+  } | null;
 }
 
 function rasterizeRegionLabelBadge(text: string): ImageData {
@@ -172,6 +178,7 @@ export default function LeonidaMap({
   onRemovePersonalNote,
   draftPinCoords = null,
   onChangeDraftPinCoords,
+  previewPin = null,
 }: LeonidaMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -1359,6 +1366,79 @@ export default function LeonidaMap({
       }
     };
   }, []);
+
+  /* 11. Moderation preview marker for pending/edited pin coordinates */
+  const previewMarkerRef = useRef<Marker | null>(null);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !previewPin) {
+      if (previewMarkerRef.current) {
+        previewMarkerRef.current.remove();
+        previewMarkerRef.current = null;
+      }
+      return;
+    }
+
+    const projected = projectPointToPlanarIdentity(
+      previewPin.x,
+      previewPin.y,
+      mapConfig.bounds,
+      mapConfig.planarExtent
+    );
+
+    if (previewMarkerRef.current) {
+      previewMarkerRef.current.remove();
+      previewMarkerRef.current = null;
+    }
+
+    const wrapper = document.createElement("div");
+    wrapper.style.display = "flex";
+    wrapper.style.flexDirection = "column";
+    wrapper.style.alignItems = "center";
+    wrapper.style.pointerEvents = "none";
+
+    const badge = document.createElement("div");
+    badge.style.marginBottom = "6px";
+    badge.style.padding = "3px 8px";
+    badge.style.borderRadius = "9999px";
+    badge.style.background = "rgba(20, 16, 38, 0.94)";
+    badge.style.border = "1.5px solid #fbbf24";
+    badge.style.color = "#fef3c7";
+    badge.style.fontSize = "11px";
+    badge.style.fontWeight = "700";
+    badge.style.whiteSpace = "nowrap";
+    badge.style.maxWidth = "220px";
+    badge.style.overflow = "hidden";
+    badge.style.textOverflow = "ellipsis";
+    badge.style.boxShadow = "0 4px 12px rgba(0,0,0,0.55)";
+    badge.textContent = previewPin.title;
+
+    const pinDot = document.createElement("div");
+    pinDot.style.width = "24px";
+    pinDot.style.height = "24px";
+    pinDot.style.borderRadius = "9999px";
+    pinDot.style.background = "#f59e0b";
+    pinDot.style.border = "3px solid #ffffff";
+    pinDot.style.boxShadow =
+      "0 0 0 6px rgba(245,158,11,0.35), 0 6px 16px rgba(0,0,0,0.65)";
+
+    wrapper.appendChild(badge);
+    wrapper.appendChild(pinDot);
+
+    previewMarkerRef.current = new Marker({
+      element: wrapper,
+      anchor: "bottom",
+    })
+      .setLngLat(projected)
+      .addTo(map);
+
+    return () => {
+      if (previewMarkerRef.current) {
+        previewMarkerRef.current.remove();
+        previewMarkerRef.current = null;
+      }
+    };
+  }, [previewPin, mapConfig]);
 
   return (
     <div className="relative h-full w-full">

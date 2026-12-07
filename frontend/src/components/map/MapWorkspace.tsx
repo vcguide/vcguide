@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { MapPin, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AuthModal } from "@/components/auth/AuthModal";
@@ -183,6 +184,30 @@ export function MapWorkspace({
     regions[0]?.slug ?? "vice-city"
   );
   const [isSubmittingPin, setIsSubmittingPin] = useState(false);
+
+  const [previewPin, setPreviewPin] = useState<{
+    x: number;
+    y: number;
+    title: string;
+    category?: string;
+  } | null>(() => {
+    if (typeof window === "undefined") return null;
+    const sp = new URLSearchParams(window.location.search);
+    const atParam = sp.get("at");
+    const previewTitle = sp.get("previewTitle")?.trim();
+    if (!atParam || !previewTitle) return null;
+    const parts = atParam.split("_").map(Number);
+    if (parts.length !== 3 || !parts.every((n) => Number.isFinite(n))) {
+      return null;
+    }
+    const previewCat = sp.get("previewCat")?.trim();
+    return {
+      x: parts[0]!,
+      y: parts[1]!,
+      title: previewTitle.slice(0, 120),
+      ...(previewCat ? { category: previewCat.slice(0, 80) } : {}),
+    };
+  });
 
   const [flyTarget, setFlyTarget] = useState<{
     x: number;
@@ -953,7 +978,35 @@ export function MapWorkspace({
         }}
         draftPinCoords={pendingNoteCoords}
         onChangeDraftPinCoords={setPendingNoteCoords}
+        previewPin={previewPin}
       />
+
+      {previewPin && (
+        <div className="fixed top-16 left-1/2 z-30 flex max-w-[92vw] -translate-x-1/2 items-center gap-2.5 rounded-full border border-amber-400/50 bg-[#141026]/95 px-3.5 py-1.5 text-xs text-white shadow-2xl backdrop-blur-xl md:top-3">
+          <MapPin className="size-3.5 shrink-0 text-amber-300" />
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="truncate font-bold text-white">
+              {previewPin.title}
+            </span>
+            {previewPin.category && (
+              <span className="hidden rounded bg-amber-400/15 px-1.5 py-0.5 font-mono text-[10px] text-amber-200 sm:inline">
+                {previewPin.category}
+              </span>
+            )}
+            <span className="font-mono text-[10px] text-white/65">
+              X:{Math.round(previewPin.x)} Y:{Math.round(previewPin.y)}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPreviewPin(null)}
+            aria-label="Fechar prévia do local"
+            className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/75 hover:bg-white hover:text-[#141026]"
+          >
+            <X className="size-3" />
+          </button>
+        </div>
+      )}
 
       <MapSidebar
         appConfig={appConfig}
