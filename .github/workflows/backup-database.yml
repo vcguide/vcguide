@@ -1,0 +1,223 @@
+name: Manual Encrypted Database Backup (VPS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      public_key_b64:
+        description: "Base64-encoded RSA public key PEM for end-to-end encryption"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vps-db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup-db:
+    name: Dump & Encrypt PostgreSQL from VPS
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Configure SSH and Verify Connectivity
+        env:
+          PRIMARY_KEY: ${{ secrets.DEV_RYZEN_SSH_KEY }}
+          PRIMARY_IP: ${{ secrets.DEV_RYZEN_IP }}
+          FALLBACK_KEY: ${{ secrets.RYZEN_SSH_KEY }}
+          FALLBACK_IP: ${{ secrets.RYZEN_IP }}
+          KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          if [ -n "$KNOWN_HOSTS" ]; then
+            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+            chmod 600 ~/.ssh/known_hosts
+            SSH_HOST_CHECK="yes"
+          else
+            touch ~/.ssh/known_hosts
+            chmod 600 ~/.ssh/known_hosts
+            SSH_HOST_CHECK="accept-new"
+          fi
+
+          CANDIDATE_KEYS=""
+          if [ -n "$PRIMARY_KEY" ]; then
+            printf '%s\n' "$PRIMARY_KEY" > ~/.ssh/key_primary
+            chmod 600 ~/.ssh/key_primary
+            CANDIDATE_KEYS="$CANDIDATE_KEYS ~/.ssh/key_primary"
+          fi
+          if [ -n "$FALLBACK_KEY" ]; then
+            printf '%s\n' "$FALLBACK_KEY" > ~/.ssh/key_fallback
+            chmod 600 ~/.ssh/key_fallback
+            CANDIDATE_KEYS="$CANDIDATE_KEYS ~/.ssh/key_fallback"
+          fi
+
+          if [ -z "$CANDIDATE_KEYS" ]; then
+            echo "Error: Neither DEV_RYZEN_SSH_KEY nor RYZEN_SSH_KEY is configured."
+            exit 1
+          fi
+
+          IPS=""
+          for candidate_ip in "${PRIMARY_IP:-198.89.99.42}" "${FALLBACK_IP:-}" "198.89.99.42"; do
+            if [ -n "$candidate_ip" ]; then
+              case " $IPS " in
+                *" $candidate_ip "*) ;;
+                *) IPS="$IPS $candidate_ip" ;;
+              esac
+            fi
+          done
+
+          WORKING_KEY=""
+          WORKING_IP=""
+
+          # Prefer matching pairs first, then cross-combinations
+          test_ssh() {
+            local key_path="$1"
+            local host_ip="$2"
+            [ -n "$key_path" ] && [ -n "$host_ip" ] || return 1
+            ssh -i "$key_path" \
+              -o IdentitiesOnly=yes \
+              -o BatchMode=yes \
+              -o ConnectTimeout=15 \
+              -o StrictHostKeyChecking="$SSH_HOST_CHECK" \
+              -o UserKnownHostsFile=~/.ssh/known_hosts \
+              "root@${host_ip}" true 2>/tmp/ssh_err.log
+          }
+
+          if [ -f ~/.ssh/key_primary ] && test_ssh ~/.ssh/key_primary "${PRIMARY_IP:-198.89.99.42}"; then
+            WORKING_KEY=~/.ssh/key_primary
+            WORKING_IP="${PRIMARY_IP:-198.89.99.42}"
+          elif [ -f ~/.ssh/key_fallback ] && test_ssh ~/.ssh/key_fallback "${FALLBACK_IP:-${PRIMARY_IP:-198.89.99.42}}"; then
+            WORKING_KEY=~/.ssh/key_fallback
+            WORKING_IP="${FALLBACK_IP:-${PRIMARY_IP:-198.89.99.42}}"
+          else
+            for k in $CANDIDATE_KEYS; do
+              for ip in $IPS; do
+                if test_ssh "$k" "$ip"; then
+                  WORKING_KEY="$k"
+                  WORKING_IP="$ip"
+                  break 2
+                fi
+              done
+            done
+          fi
+
+          if [ -z "$WORKING_KEY" ] || [ -z "$WORKING_IP" ]; then
+            echo "Error: All configured SSH keys and target IPs failed authentication or connection."
+            cat /tmp/ssh_err.log || true
+            exit 1
+          fi
+
+          cat <<EOF > ~/.ssh/config
+          Host vps
+              HostName ${WORKING_IP}
+              User root
+              IdentityFile ${WORKING_KEY}
+              IdentitiesOnly yes
+              StrictHostKeyChecking ${SSH_HOST_CHECK}
+              UserKnownHostsFile ~/.ssh/known_hosts
+              ConnectTimeout 20
+              ServerAliveInterval 15
+              ServerAliveCountMax 3
+          EOF
+          chmod 600 ~/.ssh/config
+          echo "SSH connectivity verified cleanly."
+
+      - name: Dump PostgreSQL Read-Only from VPS
+        run: |
+          set -euo pipefail
+          ssh vps 'bash -s' <<'ENDSSH'
+            set -euo pipefail
+            TS=$(date -u +%Y%m%d_%H%M%S)
+            WORK_DIR=$(mktemp -d /tmp/gta6maps-backup.XXXXXX)
+            cleanup() {
+              rm -rf "$WORK_DIR"
+            }
+            trap cleanup EXIT
+
+            docker ps -a --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}' > "$WORK_DIR/containers.txt" 2>&1 || true
+            df -h > "$WORK_DIR/disk.txt" 2>&1 || true
+            ls -lh /opt/gta6maps/backups/ > "$WORK_DIR/existing_backups.txt" 2>&1 || true
+
+            PG_USER="gta6maps"
+            PG_DB="gta6maps_db"
+            if [ -f /opt/gta6maps/.env ]; then
+              ENV_USER=$(grep -E '^POSTGRES_USER=' /opt/gta6maps/.env | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)
+              ENV_DB=$(grep -E '^POSTGRES_DB=' /opt/gta6maps/.env | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)
+              if [ -n "$ENV_USER" ]; then PG_USER="$ENV_USER"; fi
+              if [ -n "$ENV_DB" ]; then PG_DB="$ENV_DB"; fi
+            fi
+
+            {
+              echo "timestamp_utc=${TS}"
+              echo "pg_user=${PG_USER}"
+              echo "pg_db=${PG_DB}"
+            } > "$WORK_DIR/manifest.txt"
+
+            if docker ps --format '{{.Names}}' | grep -qx 'gta6maps-postgres'; then
+              echo "postgres_status=running" >> "$WORK_DIR/manifest.txt"
+              SQL_GZ="gta6maps_db_${TS}.sql.gz"
+              DUMP_FC="gta6maps_db_${TS}.dump"
+              ALL_GZ="gta6maps_pg_dumpall_${TS}.sql.gz"
+
+              docker exec gta6maps-postgres pg_dump -U "$PG_USER" --clean --if-exists --no-owner --no-privileges "$PG_DB" | gzip -9 > "$WORK_DIR/$SQL_GZ"
+              docker exec gta6maps-postgres pg_dump -U "$PG_USER" -Fc "$PG_DB" > "$WORK_DIR/$DUMP_FC"
+              docker exec gta6maps-postgres pg_dumpall -U "$PG_USER" | gzip -9 > "$WORK_DIR/$ALL_GZ"
+              docker exec gta6maps-postgres psql -U "$PG_USER" -d "$PG_DB" -c "SELECT schemaname, relname, n_live_tup FROM pg_stat_user_tables ORDER BY n_live_tup DESC, relname;" > "$WORK_DIR/table_counts.txt"
+
+              gzip -t "$WORK_DIR/$SQL_GZ"
+              gzip -t "$WORK_DIR/$ALL_GZ"
+
+              echo "gzip_check=passed" >> "$WORK_DIR/manifest.txt"
+              ls -lh "$WORK_DIR" >> "$WORK_DIR/manifest.txt"
+            else
+              echo "postgres_status=not_running" >> "$WORK_DIR/manifest.txt"
+              mkdir -p "$WORK_DIR/preexisting_backups"
+              LATEST_BACKUPS=$(ls -1t /opt/gta6maps/backups/pg_*.sql.gz 2>/dev/null | head -n 2 || true)
+              if [ -n "$LATEST_BACKUPS" ]; then
+                for f in $LATEST_BACKUPS; do
+                  cp "$f" "$WORK_DIR/preexisting_backups/"
+                done
+                echo "preexisting_backups_copied=true" >> "$WORK_DIR/manifest.txt"
+              else
+                echo "preexisting_backups_copied=false" >> "$WORK_DIR/manifest.txt"
+              fi
+              ls -lh "$WORK_DIR" >> "$WORK_DIR/manifest.txt"
+            fi
+
+            tar -C "$WORK_DIR" -czf /tmp/gta6maps-backup-out.tar.gz .
+          ENDSSH
+
+          scp vps:/tmp/gta6maps-backup-out.tar.gz ./backup.tar.gz
+          ssh vps "rm -f /tmp/gta6maps-backup-out.tar.gz"
+          ls -lh ./backup.tar.gz
+
+      - name: Encrypt Backup Artifact
+        env:
+          PUBLIC_KEY_B64: ${{ inputs.public_key_b64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PUBLIC_KEY_B64" ]; then
+            echo "Error: public_key_b64 input is empty."
+            exit 1
+          fi
+
+          mkdir -p out
+          printf '%s' "$PUBLIC_KEY_B64" | base64 -d > pub.pem
+          openssl rand -hex 32 > sym.key
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in ./backup.tar.gz -out out/backup.tar.gz.enc -pass file:sym.key
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -in sym.key -out out/sym.key.enc
+          (cd out && sha256sum backup.tar.gz.enc sym.key.enc > sha256.txt)
+          rm -f backup.tar.gz sym.key pub.pem
+
+      - name: Upload Encrypted Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: gta6maps-db-backup-encrypted
+          path: out/
+          retention-days: 1
+          if-no-files-found: error
