@@ -800,7 +800,7 @@ export class DatabaseInitializer {
         }
       }
 
-      /* Ensure configured owner usernames (from EnvConfig OWNER_USERNAMES) hold the owner role */
+      /* Ensure configured owner usernames (from EnvConfig OWNER_USERNAMES) hold owner + admin roles */
       const ownerHandles = this.ownerUsernames;
 
       if (ownerHandles.length > 0) {
@@ -810,7 +810,18 @@ export class DatabaseInitializer {
           .where(eq(roles.code, "owner"))
           .limit(1);
 
+        const [adminRole] = await tx
+          .select({ id: roles.id })
+          .from(roles)
+          .where(eq(roles.code, "admin"))
+          .limit(1);
+
         if (ownerRole) {
+          const targetRoleIds = [
+            ownerRole.id,
+            ...(adminRole ? [adminRole.id] : []),
+          ];
+
           for (const handle of ownerHandles) {
             const [targetUser] = await tx
               .select({ id: users.id, roleId: users.roleId })
@@ -818,17 +829,33 @@ export class DatabaseInitializer {
               .where(sql`LOWER(${users.username}) = ${handle}`)
               .limit(1);
 
-            if (targetUser && targetUser.roleId !== ownerRole.id) {
+            if (!targetUser) continue;
+
+            if (targetUser.roleId !== ownerRole.id) {
               await tx
                 .update(users)
                 .set({ roleId: ownerRole.id, updatedAt: now })
                 .where(eq(users.id, targetUser.id));
+            }
+
+            const existingActiveRoles = await tx
+              .select({ roleId: userRoles.roleId })
+              .from(userRoles)
+              .where(
+                sql`${userRoles.userId} = ${targetUser.id} AND ${userRoles.status} = 'active'`
+              );
+            const activeRoleIdSet = new Set(
+              existingActiveRoles.map((r) => r.roleId)
+            );
+
+            for (const roleId of targetRoleIds) {
+              if (activeRoleIdSet.has(roleId)) continue;
 
               await tx
                 .insert(userRoles)
                 .values({
                   userId: targetUser.id,
-                  roleId: ownerRole.id,
+                  roleId,
                   status: "active",
                   grantedByUserId: null,
                   expiresAt: null,
@@ -842,7 +869,7 @@ export class DatabaseInitializer {
 
               await tx.insert(roleHistory).values({
                 userId: targetUser.id,
-                roleId: ownerRole.id,
+                roleId,
                 action: "granted",
                 actorUserId: null,
                 reason: "OWNER_USERNAMES bootstrap promotion",

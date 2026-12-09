@@ -185,6 +185,7 @@ export default function LeonidaMap({
   const mapReadyRef = useRef(false);
   const prevFoundRef = useRef<Set<number>>(new Set());
   const prevSelectedIdRef = useRef<number | null>(null);
+  const selectedIdsHistoryRef = useRef<Set<number>>(new Set());
   const prevHoveredNeighborhoodIdRef = useRef<number | null>(null);
   const prevSelectedNeighborhoodIdRef = useRef<number | null>(null);
   const onSelectPinRef = useRef(onSelectPin);
@@ -474,6 +475,7 @@ export default function LeonidaMap({
             { selected: true }
           );
           prevSelectedIdRef.current = selectedFeature.id;
+          selectedIdsHistoryRef.current.add(selectedFeature.id);
         }
       }
 
@@ -1140,18 +1142,6 @@ export default function LeonidaMap({
     for (const id of foundPinIdsRef.current) {
       map.setFeatureState({ source: "pins", id }, { found: true });
     }
-    if (latestSelectedSlugRef.current) {
-      const selectedFeature = latestFilteredPinsRef.current.find(
-        (f) => f.properties.slug === latestSelectedSlugRef.current
-      );
-      if (selectedFeature) {
-        map.setFeatureState(
-          { source: "pins", id: selectedFeature.id },
-          { selected: true }
-        );
-        prevSelectedIdRef.current = selectedFeature.id;
-      }
-    }
   }, [clusteredPinsResult]);
 
   /* 3. Fast <1ms feature-state sync for found checklist without rebuilding GeoJSON */
@@ -1178,27 +1168,31 @@ export default function LeonidaMap({
     const map = mapRef.current;
     if (!map || !mapReadyRef.current) return;
 
+    const nextFeature = selectedPinSlug
+      ? filteredPins.find((f) => f.properties.slug === selectedPinSlug) ?? null
+      : null;
+    const nextId = nextFeature ? nextFeature.id : null;
+
     if (prevSelectedIdRef.current !== null) {
-      map.setFeatureState(
-        { source: "pins", id: prevSelectedIdRef.current },
-        { selected: false }
-      );
-      prevSelectedIdRef.current = null;
+      selectedIdsHistoryRef.current.add(prevSelectedIdRef.current);
     }
 
-    if (selectedPinSlug) {
-      const found = filteredPins.find(
-        (f) => f.properties.slug === selectedPinSlug
-      );
-      if (found) {
-        map.setFeatureState(
-          { source: "pins", id: found.id },
-          { selected: true }
-        );
-        prevSelectedIdRef.current = found.id;
+    for (const prevId of Array.from(selectedIdsHistoryRef.current)) {
+      if (prevId !== nextId) {
+        map.setFeatureState({ source: "pins", id: prevId }, { selected: false });
+        map.removeFeatureState({ source: "pins", id: prevId }, "selected");
+        selectedIdsHistoryRef.current.delete(prevId);
       }
     }
-  }, [selectedPinSlug, filteredPins]);
+
+    if (nextId !== null) {
+      map.setFeatureState({ source: "pins", id: nextId }, { selected: true });
+      prevSelectedIdRef.current = nextId;
+      selectedIdsHistoryRef.current.add(nextId);
+    } else {
+      prevSelectedIdRef.current = null;
+    }
+  }, [selectedPinSlug, filteredPins, clusteredPinsResult]);
 
   /* 5. Ensure ocean background color & bilingual region labels stay synced */
   useEffect(() => {

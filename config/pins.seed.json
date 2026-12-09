@@ -938,7 +938,7 @@
       "slug": "gps-bank-jobs-1",
       "titlePt": "Gibson Brothers Bank",
       "titleEn": "Gibson Brothers Bank",
-      "descriptionPt": "Assaltos a Banco & Cofres (Bank job) localizado em Capri no mapa do GTA 6.",
+      "descriptionPt": "Banco de Pequeno Porte • Assaltos a Banco & Cofres (Bank job) localizado em Capri no mapa do GTA 6.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: -6938, Y: 279 (Capri).",
       "categorySlug": "bank-jobs",
       "regionSlug": "port-gellhorn",
@@ -952,13 +952,14 @@
       "neighborhoodSlug": "gellhorn-international-raceway",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-1"
+      "sourceExternalId": "vcg:gps-bank-jobs-1",
+      "descriptionEn": "Small Bank • Assaltos a Banco & Cofres (Bank job) localizado em Capri no mapa do GTA 6."
     },
     {
       "slug": "gps-bank-jobs-2",
       "titlePt": "Shorefront (Watson Bay)",
       "titleEn": "Shorefront (Watson Bay)",
-      "descriptionPt": "Assaltos a Banco & Cofres (Bank job) localizado em Watson Bay no mapa do GTA 6.",
+      "descriptionPt": "Banco de Pequeno Porte • Assaltos a Banco & Cofres (Bank job) localizado em Watson Bay no mapa do GTA 6.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: -5057, Y: -3283 (Watson Bay).",
       "floridaRefPt": "Island Hotel & Restaurant, 373 2nd St, Cedar Key, FL 32625, USA • Google Maps: https://www.google.com/maps?q=29.1372222,-83.0312162",
       "categorySlug": "bank-jobs",
@@ -973,13 +974,14 @@
       "neighborhoodSlug": "watson-bay",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-2"
+      "sourceExternalId": "vcg:gps-bank-jobs-2",
+      "descriptionEn": "Small Bank • Assaltos a Banco & Cofres (Bank job) localizado em Watson Bay no mapa do GTA 6."
     },
     {
       "slug": "gps-bank-jobs-3",
       "titlePt": "Fleeca (Key Lento)",
       "titleEn": "Fleeca (Key Lento)",
-      "descriptionPt": "Segurança avaliada como média. Saque estimado de $5,000–$20,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Key Lento.",
+      "descriptionPt": "Banco de Médio Porte • Segurança avaliada como média. Saque estimado de $5,000–$20,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Key Lento.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: -2697, Y: -6144 (Key Lento).",
       "categorySlug": "bank-jobs",
       "regionSlug": "leonida-keys",
@@ -993,13 +995,14 @@
       "neighborhoodSlug": "route-1",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-3"
+      "sourceExternalId": "vcg:gps-bank-jobs-3",
+      "descriptionEn": "Medium Bank • Segurança avaliada como média. Saque estimado de $5,000–$20,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Key Lento."
     },
     {
       "slug": "gps-bank-jobs-4",
       "titlePt": "Shorefront (Ambrosia)",
       "titleEn": "Shorefront (Ambrosia)",
-      "descriptionPt": "Assaltos a Banco & Cofres (Bank job) localizado em Ambrosia no mapa do GTA 6.",
+      "descriptionPt": "Banco de Pequeno Porte • Assaltos a Banco & Cofres (Bank job) localizado em Ambrosia no mapa do GTA 6.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: -2764, Y: 4375 (Ambrosia).",
       "categorySlug": "bank-jobs",
       "regionSlug": "ambrosia",
@@ -1013,13 +1016,14 @@
       "neighborhoodSlug": "allied-crystal",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-4"
+      "sourceExternalId": "vcg:gps-bank-jobs-4",
+      "descriptionEn": "Small Bank • Assaltos a Banco & Cofres (Bank job) localizado em Ambrosia no mapa do GTA 6."
     },
     {
       "slug": "gps-bank-jobs-5",
       "titlePt": "Fleeca (Vice City International Airport)",
       "titleEn": "Fleeca (Vice City International Airport)",
-      "descriptionPt": "Segurança avaliada como alta. Saque estimado de $100,000–$150,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Vice City.",
+      "descriptionPt": "Banco de Alto Porte • Segurança avaliada como alta. Saque estimado de $100,000–$150,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Vice City.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: -1731, Y: -491 (Vice City).",
       "floridaRefPt": "EB Hotel Miami, 4299 NW 36th St, Miami, FL 33166, USA • Google Maps: https://www.google.com/maps?q=25.8087899,-80.2661565",
       "categorySlug": "bank-jobs",
@@ -1034,13 +1038,14 @@
       "neighborhoodSlug": "salton",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-5"
+      "sourceExternalId": "vcg:gps-bank-jobs-5",
+      "descriptionEn": "Large Bank • Segurança avaliada como alta. Saque estimado de $100,000–$150,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Vice City."
     },
     {
       "slug": "gps-bank-jobs-6",
       "titlePt": "Druthers State Bank",
       "titleEn": "Druthers State Bank",
-      "descriptionPt": "Assaltos a Banco & Cofres (Bank job) localizado em Belville no mapa do GTA 6.",
+      "descriptionPt": "Banco de Pequeno Porte • Assaltos a Banco & Cofres (Bank job) localizado em Belville no mapa do GTA 6.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: -1396, Y: 2802 (Belville).",
       "categorySlug": "bank-jobs",
       "regionSlug": "ambrosia",
@@ -1054,13 +1059,14 @@
       "neighborhoodSlug": "belville",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-6"
+      "sourceExternalId": "vcg:gps-bank-jobs-6",
+      "descriptionEn": "Small Bank • Assaltos a Banco & Cofres (Bank job) localizado em Belville no mapa do GTA 6."
     },
     {
       "slug": "gps-bank-jobs-7",
       "titlePt": "Shorefront (Rockridge)",
       "titleEn": "Shorefront (Rockridge)",
-      "descriptionPt": "Segurança avaliada como média. Saque estimado de $5,000–$20,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Rockridge, Vice City.",
+      "descriptionPt": "Banco de Médio Porte • Segurança avaliada como média. Saque estimado de $5,000–$20,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Rockridge, Vice City.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: -1359, Y: 806 (Rockridge, Vice City).",
       "categorySlug": "bank-jobs",
       "regionSlug": "vice-city",
@@ -1074,13 +1080,14 @@
       "neighborhoodSlug": "rockridge",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-7"
+      "sourceExternalId": "vcg:gps-bank-jobs-7",
+      "descriptionEn": "Medium Bank • Segurança avaliada como média. Saque estimado de $5,000–$20,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Rockridge, Vice City."
     },
     {
       "slug": "gps-bank-jobs-8",
       "titlePt": "Lombank (Peacock Bay)",
       "titleEn": "Lombank (Peacock Bay)",
-      "descriptionPt": "Segurança avaliada como média. Saque estimado de $5,000–$20,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Peacock Bay, Vice City.",
+      "descriptionPt": "Banco de Médio Porte • Segurança avaliada como média. Saque estimado de $5,000–$20,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Peacock Bay, Vice City.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: -1321, Y: -1797 (Peacock Bay, Vice City).",
       "floridaRefPt": "3516 Main Hwy, Coconut Grove, FL 33133, USA • Google Maps: https://www.google.com/maps?q=25.7254994,-80.24496409999999",
       "categorySlug": "bank-jobs",
@@ -1095,13 +1102,14 @@
       "neighborhoodSlug": "el-joven-blvd",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-8"
+      "sourceExternalId": "vcg:gps-bank-jobs-8",
+      "descriptionEn": "Medium Bank • Segurança avaliada como média. Saque estimado de $5,000–$20,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Peacock Bay, Vice City."
     },
     {
       "slug": "gps-bank-jobs-9",
       "titlePt": "Fleeca (Peacock Bay)",
       "titleEn": "Fleeca (Peacock Bay)",
-      "descriptionPt": "Segurança avaliada como alta. Saque estimado de $5,000–$20,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Peacock Bay, Vice City.",
+      "descriptionPt": "Banco de Médio Porte • Segurança avaliada como alta. Saque estimado de $5,000–$20,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Peacock Bay, Vice City.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: -1274, Y: -1692 (Peacock Bay, Vice City).",
       "floridaRefPt": "3015 Grand Ave, Coconut Grove, FL 33133, USA • Google Maps: https://www.google.com/maps?q=25.728972,-80.24197699999999",
       "categorySlug": "bank-jobs",
@@ -1116,13 +1124,14 @@
       "neighborhoodSlug": "calderone-ave",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-9"
+      "sourceExternalId": "vcg:gps-bank-jobs-9",
+      "descriptionEn": "Medium Bank • Segurança avaliada como alta. Saque estimado de $5,000–$20,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Peacock Bay, Vice City."
     },
     {
       "slug": "gps-bank-jobs-10",
       "titlePt": "Fleeca (Tequesta)",
       "titleEn": "Fleeca (Tequesta)",
-      "descriptionPt": "Segurança avaliada como alta. Saque estimado de $65,000–$110,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Tequesta, Vice City.",
+      "descriptionPt": "Banco de Alto Porte • Segurança avaliada como alta. Saque estimado de $65,000–$110,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Tequesta, Vice City.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: -948, Y: -1097 (Tequesta, Vice City).",
       "floridaRefPt": "The Hampton Social, 900 S Miami Ave, Miami, FL 33130, USA • Google Maps: https://www.google.com/maps?q=25.7650202,-80.1936128",
       "categorySlug": "bank-jobs",
@@ -1137,13 +1146,14 @@
       "neighborhoodSlug": "tequesta",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-10"
+      "sourceExternalId": "vcg:gps-bank-jobs-10",
+      "descriptionEn": "Large Bank • Segurança avaliada como alta. Saque estimado de $65,000–$110,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Tequesta, Vice City."
     },
     {
       "slug": "gps-bank-jobs-11",
       "titlePt": "Shorefront (Downtown)",
       "titleEn": "Shorefront (Downtown)",
-      "descriptionPt": "Segurança avaliada como média. Saque estimado de $5,000–$15,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Downtown, Vice City.",
+      "descriptionPt": "Banco de Pequeno Porte • Segurança avaliada como média. Saque estimado de $5,000–$15,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Downtown, Vice City.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: -766, Y: -231 (Downtown, Vice City).",
       "floridaRefPt": "99 SE 2nd St, Miami, FL 33131, USA • Google Maps: https://www.google.com/maps?q=25.7726718,-80.1920289",
       "categorySlug": "bank-jobs",
@@ -1158,13 +1168,14 @@
       "neighborhoodSlug": "downtown",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-11"
+      "sourceExternalId": "vcg:gps-bank-jobs-11",
+      "descriptionEn": "Small Bank • Segurança avaliada como média. Saque estimado de $5,000–$15,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Downtown, Vice City."
     },
     {
       "slug": "gps-bank-jobs-12",
       "titlePt": "Fleeca (Downtown)",
       "titleEn": "Fleeca (Downtown)",
-      "descriptionPt": "Segurança avaliada como alta. Saque estimado de $100,000–$150,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Downtown, Vice City.",
+      "descriptionPt": "Banco de Alto Porte • Segurança avaliada como alta. Saque estimado de $100,000–$150,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Downtown, Vice City.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: -728, Y: -173 (Downtown, Vice City).",
       "floridaRefPt": "24 W Flagler St, Miami, FL 33130, USA • Google Maps: https://www.google.com/maps?q=25.774262,-80.19436689999999",
       "categorySlug": "bank-jobs",
@@ -1179,13 +1190,14 @@
       "neighborhoodSlug": "downtown",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-12"
+      "sourceExternalId": "vcg:gps-bank-jobs-12",
+      "descriptionEn": "Large Bank • Segurança avaliada como alta. Saque estimado de $100,000–$150,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Downtown, Vice City."
     },
     {
       "slug": "gps-bank-jobs-13",
       "titlePt": "Lombank (Downtown)",
       "titleEn": "Lombank (Downtown)",
-      "descriptionPt": "Segurança avaliada como alta. Saque estimado de $135,000–$205,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Downtown, Vice City.",
+      "descriptionPt": "Banco de Alto Porte • Segurança avaliada como alta. Saque estimado de $135,000–$205,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Downtown, Vice City.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: -594, Y: -307 (Downtown, Vice City).",
       "floridaRefPt": "265 SE 1st St, Miami, FL 33131, USA • Google Maps: https://www.google.com/maps?q=25.7736219,-80.18914459999999",
       "categorySlug": "bank-jobs",
@@ -1200,13 +1212,14 @@
       "neighborhoodSlug": "downtown",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-13"
+      "sourceExternalId": "vcg:gps-bank-jobs-13",
+      "descriptionEn": "Large Bank • Segurança avaliada como alta. Saque estimado de $135,000–$205,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Downtown, Vice City."
     },
     {
       "slug": "gps-bank-jobs-14",
       "titlePt": "Lombank (Bayside)",
       "titleEn": "Lombank (Bayside)",
-      "descriptionPt": "Segurança avaliada como média. Saque estimado de $15,000–$45,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Crosstown, Vice City.",
+      "descriptionPt": "Banco de Médio Porte • Segurança avaliada como média. Saque estimado de $15,000–$45,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Crosstown, Vice City.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: -364, Y: 1601 (Crosstown, Vice City).",
       "floridaRefPt": "2800 Biscayne Blvd, Miami, FL 33137, USA • Google Maps: https://www.google.com/maps?q=25.8037711,-80.1896424",
       "categorySlug": "bank-jobs",
@@ -1221,13 +1234,14 @@
       "neighborhoodSlug": "stockyard",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-14"
+      "sourceExternalId": "vcg:gps-bank-jobs-14",
+      "descriptionEn": "Medium Bank • Segurança avaliada como média. Saque estimado de $15,000–$45,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Crosstown, Vice City."
     },
     {
       "slug": "gps-bank-jobs-15",
       "titlePt": "Lombank (Ocean Beach)",
       "titleEn": "Lombank (Ocean Beach)",
-      "descriptionPt": "Segurança avaliada como média. Saque estimado de $75,000–$135,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Ocean Beach, Vice Beach.",
+      "descriptionPt": "Banco de Alto Porte • Segurança avaliada como média. Saque estimado de $75,000–$135,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Ocean Beach, Vice Beach.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: 1411, Y: 357 (Ocean Beach, Vice Beach).",
       "floridaRefPt": "600 Alton Rd, Miami Beach, FL 33139, USA • Google Maps: https://www.google.com/maps?q=25.775947,-80.141126",
       "categorySlug": "bank-jobs",
@@ -1242,13 +1256,14 @@
       "neighborhoodSlug": "shore-dr",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-15"
+      "sourceExternalId": "vcg:gps-bank-jobs-15",
+      "descriptionEn": "Large Bank • Segurança avaliada como média. Saque estimado de $75,000–$135,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Ocean Beach, Vice Beach."
     },
     {
       "slug": "gps-bank-jobs-16",
       "titlePt": "Fleeca (Washington Beach)",
       "titleEn": "Fleeca (Washington Beach)",
-      "descriptionPt": "Segurança avaliada como alta. Saque estimado de $10,000–$30,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Vice Beach.",
+      "descriptionPt": "Banco de Médio Porte • Segurança avaliada como alta. Saque estimado de $10,000–$30,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Vice Beach.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: 1504, Y: 1817 (Vice Beach).",
       "floridaRefPt": "First Citizens Bank, 555 Arthur Godfrey Rd, Miami Beach, FL 33140, USA • Google Maps: https://www.google.com/maps?q=25.8141423,-80.1303405",
       "categorySlug": "bank-jobs",
@@ -1263,13 +1278,14 @@
       "neighborhoodSlug": "washington-beach",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-16"
+      "sourceExternalId": "vcg:gps-bank-jobs-16",
+      "descriptionEn": "Medium Bank • Segurança avaliada como alta. Saque estimado de $10,000–$30,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Vice Beach."
     },
     {
       "slug": "gps-bank-jobs-17",
       "titlePt": "Shorefront (Ocean Beach)",
       "titleEn": "Shorefront (Ocean Beach)",
-      "descriptionPt": "Segurança avaliada como baixa. Saque estimado de $5,000–$15,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Ocean Beach, Vice Beach.",
+      "descriptionPt": "Banco de Pequeno Porte • Segurança avaliada como baixa. Saque estimado de $5,000–$15,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Ocean Beach, Vice Beach.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: 1618, Y: 238 (Ocean Beach, Vice Beach).",
       "categorySlug": "bank-jobs",
       "regionSlug": "vice-beach",
@@ -1283,13 +1299,14 @@
       "neighborhoodSlug": "shore-dr",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-17"
+      "sourceExternalId": "vcg:gps-bank-jobs-17",
+      "descriptionEn": "Small Bank • Segurança avaliada como baixa. Saque estimado de $5,000–$15,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Ocean Beach, Vice Beach."
     },
     {
       "slug": "gps-bank-jobs-18",
       "titlePt": "Lombank (Ocean Beach)",
       "titleEn": "Lombank (Ocean Beach)",
-      "descriptionPt": "Segurança avaliada como alta. Saque estimado de $135,000–$205,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Ocean Beach, Vice Beach.",
+      "descriptionPt": "Banco de Alto Porte • Segurança avaliada como alta. Saque estimado de $135,000–$205,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Ocean Beach, Vice Beach.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: 1650, Y: 39 (Ocean Beach, Vice Beach).",
       "floridaRefPt": "730 1st St, Miami Beach, FL 33139, USA • Google Maps: https://www.google.com/maps?q=25.7696861,-80.1357491",
       "categorySlug": "bank-jobs",
@@ -1304,13 +1321,14 @@
       "neighborhoodSlug": "shore-dr",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-18"
+      "sourceExternalId": "vcg:gps-bank-jobs-18",
+      "descriptionEn": "Large Bank • Segurança avaliada como alta. Saque estimado de $135,000–$205,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Ocean Beach, Vice Beach."
     },
     {
       "slug": "gps-bank-jobs-19",
       "titlePt": "Fleeca (Ocean Beach)",
       "titleEn": "Fleeca (Ocean Beach)",
-      "descriptionPt": "Segurança avaliada como alta. Saque estimado de $75,000–$135,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Ocean Beach, Vice Beach.",
+      "descriptionPt": "Banco de Alto Porte • Segurança avaliada como alta. Saque estimado de $75,000–$135,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Ocean Beach, Vice Beach.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: 1687, Y: 50 (Ocean Beach, Vice Beach).",
       "floridaRefPt": "830 5th St, Miami Beach, FL 33139, USA • Google Maps: https://www.google.com/maps?q=25.7741547,-80.1368832",
       "categorySlug": "bank-jobs",
@@ -1325,13 +1343,14 @@
       "neighborhoodSlug": "shore-dr",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-19"
+      "sourceExternalId": "vcg:gps-bank-jobs-19",
+      "descriptionEn": "Large Bank • Segurança avaliada como alta. Saque estimado de $75,000–$135,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Ocean Beach, Vice Beach."
     },
     {
       "slug": "gps-bank-jobs-20",
       "titlePt": "Lombank (Ocean Beach)",
       "titleEn": "Lombank (Ocean Beach)",
-      "descriptionPt": "Segurança avaliada como alta. Saque estimado de $15,000–$45,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Ocean Beach, Vice Beach.",
+      "descriptionPt": "Banco de Médio Porte • Segurança avaliada como alta. Saque estimado de $15,000–$45,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Ocean Beach, Vice Beach.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: 1754, Y: 1304 (Ocean Beach, Vice Beach).",
       "floridaRefPt": "Lincoln Building, 350 Lincoln Rd, Miami Beach, FL 33139, USA • Google Maps: https://www.google.com/maps?q=25.7903484,-80.1316293",
       "categorySlug": "bank-jobs",
@@ -1346,13 +1365,14 @@
       "neighborhoodSlug": "thompson-ave",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-20"
+      "sourceExternalId": "vcg:gps-bank-jobs-20",
+      "descriptionEn": "Medium Bank • Segurança avaliada como alta. Saque estimado de $15,000–$45,000. Alvos de saque incluem gavetas de caixa e cofres. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Ocean Beach, Vice Beach."
     },
     {
       "slug": "gps-bank-jobs-21",
       "titlePt": "Shorefront (Ocean Beach)",
       "titleEn": "Shorefront (Ocean Beach)",
-      "descriptionPt": "Segurança avaliada como alta. Saque estimado de $95,000–$140,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Ocean Beach, Vice Beach.",
+      "descriptionPt": "Banco de Alto Porte • Segurança avaliada como alta. Saque estimado de $95,000–$140,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Ocean Beach, Vice Beach.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: 1773, Y: 1148 (Ocean Beach, Vice Beach).",
       "floridaRefPt": "Park@420 Lincoln Rd, 420 Lincoln Rd, Miami Beach, FL 33139, USA • Google Maps: https://www.google.com/maps?q=25.7895983,-80.1327819",
       "categorySlug": "bank-jobs",
@@ -1367,13 +1387,14 @@
       "neighborhoodSlug": "thompson-ave",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-21"
+      "sourceExternalId": "vcg:gps-bank-jobs-21",
+      "descriptionEn": "Large Bank • Segurança avaliada como alta. Saque estimado de $95,000–$140,000. Alvos de saque incluem gavetas de caixa, cofres e um cofre-forte. Instalações e serviços disponíveis: caixa eletrônico. • Localizado em Ocean Beach, Vice Beach."
     },
     {
       "slug": "gps-bank-jobs-22",
       "titlePt": "Fleeca (Ocean Beach)",
       "titleEn": "Fleeca (Ocean Beach)",
-      "descriptionPt": "Segurança avaliada como média. Saque estimado de $5,000–$15,000. Alvos de saque incluem gavetas de caixa e cofres. • Localizado em Ocean Beach, Vice Beach.",
+      "descriptionPt": "Banco de Pequeno Porte • Segurança avaliada como média. Saque estimado de $5,000–$15,000. Alvos de saque incluem gavetas de caixa e cofres. • Localizado em Ocean Beach, Vice Beach.",
       "howToReachPt": "Coordenadas no mapa de Leonida: X: 1800, Y: 511 (Ocean Beach, Vice Beach).",
       "floridaRefPt": "1100 Collins Ave, Miami Beach, FL 33139, USA • Google Maps: https://www.google.com/maps?q=25.7819498,-80.1315059",
       "categorySlug": "bank-jobs",
@@ -1388,7 +1409,8 @@
       "neighborhoodSlug": "shore-dr",
       "isTrackable": true,
       "isMissable": false,
-      "sourceExternalId": "vcg:gps-bank-jobs-22"
+      "sourceExternalId": "vcg:gps-bank-jobs-22",
+      "descriptionEn": "Small Bank • Segurança avaliada como média. Saque estimado de $5,000–$15,000. Alvos de saque incluem gavetas de caixa e cofres. • Localizado em Ocean Beach, Vice Beach."
     },
     {
       "slug": "gps-bars-1",
@@ -152758,24 +152780,25 @@
     },
     {
       "slug": "place-l1555-4706",
-      "titlePt": "Hobbs Milford",
-      "titleEn": "Hobbs Milford",
-      "descriptionPt": "Local catalogado em Leonida • Área: SW 4th St, Vice Beach. Inspirado em: Wells Fargo, 750 Arthur Godfrey Rd, Miami Beach, FL 33140.",
+      "titlePt": "Hobbs Milford Bank (Washington Beach)",
+      "titleEn": "Hobbs Milford Bank (Washington Beach)",
+      "descriptionPt": "Banco de Pequeno Porte • Agência bancária de bairro catalogada em Leonida • Área: SW 4th St, Vice Beach.",
       "howToReachPt": "Coordenadas em Leonida: X: 1462, Y: 1763 (SW 4th St, Vice Beach).",
       "floridaRefPt": "Wells Fargo, 750 Arthur Godfrey Rd, Miami Beach, FL 33140",
-      "categorySlug": "clothing",
+      "categorySlug": "bank-jobs",
       "regionSlug": "vice-beach",
       "neighborhoodSlug": "thompson-ave",
       "x": 1462,
       "y": 1763,
       "elevationHint": "ground",
       "verified": true,
-      "isTrackable": false,
+      "isTrackable": true,
       "isMissable": false,
       "sourceExternalId": "gtadb-place:L1555",
       "screenshotUrl": null,
       "gamePhotoUrl": null,
-      "realPhotoUrl": null
+      "realPhotoUrl": null,
+      "descriptionEn": "Small Bank • Neighborhood bank branch cataloged in Leonida • Area: SW 4th St, Vice Beach."
     },
     {
       "slug": "place-l1556-4707",
@@ -153816,27 +153839,6 @@
       "realPhotoUrl": null
     },
     {
-      "slug": "place-l1786-4757",
-      "titlePt": "Fleeca",
-      "titleEn": "Fleeca",
-      "descriptionPt": "Local catalogado em Leonida • Área: SW 4th St, Vice Beach. Inspirado em: First Citizens Bank, 555 Arthur Godfrey Rd, Miami Beach, FL 33140.",
-      "howToReachPt": "Coordenadas em Leonida: X: 1507, Y: 1802 (SW 4th St, Vice Beach).",
-      "floridaRefPt": "First Citizens Bank, 555 Arthur Godfrey Rd, Miami Beach, FL 33140",
-      "categorySlug": "clothing",
-      "regionSlug": "vice-beach",
-      "neighborhoodSlug": "washington-beach",
-      "x": 1507,
-      "y": 1802,
-      "elevationHint": "ground",
-      "verified": true,
-      "isTrackable": false,
-      "isMissable": false,
-      "sourceExternalId": "gtadb-place:L1786",
-      "screenshotUrl": null,
-      "gamePhotoUrl": null,
-      "realPhotoUrl": null
-    },
-    {
       "slug": "place-l1790-4758",
       "titlePt": "Diamond Dawgs",
       "titleEn": "Diamond Dawgs",
@@ -154838,27 +154840,6 @@
       "isTrackable": false,
       "isMissable": false,
       "sourceExternalId": "gtadb-place:L2100",
-      "screenshotUrl": null,
-      "gamePhotoUrl": null,
-      "realPhotoUrl": null
-    },
-    {
-      "slug": "place-l2150-4807",
-      "titlePt": "Fleeca",
-      "titleEn": "Fleeca",
-      "descriptionPt": "Local catalogado em Leonida • Área: Ocean Beach, Vice Beach. Inspirado em: 830 5th St, Miami Beach, FL 33139.",
-      "howToReachPt": "Coordenadas em Leonida: X: 1696, Y: 45 (Ocean Beach, Vice Beach).",
-      "floridaRefPt": "830 5th St, Miami Beach, FL 33139",
-      "categorySlug": "clothing",
-      "regionSlug": "vice-beach",
-      "neighborhoodSlug": "shore-dr",
-      "x": 1696,
-      "y": 45,
-      "elevationHint": "ground",
-      "verified": true,
-      "isTrackable": false,
-      "isMissable": false,
-      "sourceExternalId": "gtadb-place:L2150",
       "screenshotUrl": null,
       "gamePhotoUrl": null,
       "realPhotoUrl": null

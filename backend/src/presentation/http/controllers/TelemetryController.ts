@@ -6,6 +6,7 @@ import type {
   ITelemetryService,
   ITranslationService,
 } from "../../../domain/interfaces/index.js";
+import { extractClientIp } from "../../../services/GeoIpResolver.js";
 import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
 import { parseOrThrow } from "../helpers/parseOrThrow.js";
 import { resolveRequestLang } from "../helpers/resolveRequestLang.js";
@@ -68,6 +69,7 @@ export class TelemetryController {
     const headerLat = Number(request.headers["cf-iplatitude"]);
     const headerLon = Number(request.headers["cf-iplongitude"]);
 
+    const clientIp = extractClientIp(request.headers, request.ip);
     const geo = cfCountry
       ? {
           countryCode: cfCountry,
@@ -75,7 +77,7 @@ export class TelemetryController {
           lat: Number.isFinite(headerLat) ? headerLat : null,
           lon: Number.isFinite(headerLon) ? headerLon : null,
         }
-      : await this.geoIpResolver.resolve(request.ip);
+      : await this.geoIpResolver.resolve(clientIp);
 
     const result = await this.telemetryService.ingestEvents({
       sessionKey: body.sessionKey,
