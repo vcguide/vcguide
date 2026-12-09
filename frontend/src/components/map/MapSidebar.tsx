@@ -62,7 +62,7 @@ interface MapSidebarProps {
     categoryNamePt: string
   ) => void;
   onOpenCommandPalette?: () => void;
-  onOpenAuthModal: () => void;
+  onOpenAuthModal: (tab?: "login" | "register") => void;
   onOpenMobileMenu?: () => void;
   onOpenNewMarkerModal?: () => void;
   onLogout?: () => void;
@@ -1303,7 +1303,7 @@ export function MapSidebar({
             )}
           </div>
 
-          {/* Row 4: Guest login CTA */}
+          {/* Row 4: Guest account incentive CTA */}
           {sidebarOpen && (!authHydrated || !user) && (
             <button
               type="button"
@@ -1312,27 +1312,38 @@ export function MapSidebar({
                   "sidebar_login_cta",
                   "desktop_sidebar"
                 );
-                onOpenAuthModal();
+                onOpenAuthModal("register");
               }}
-              className="flex w-full cursor-pointer items-center justify-between gap-2 rounded border border-white/15 bg-black/25 px-3 py-2 text-left text-xs transition hover:border-white/40 hover:bg-black/35"
+              className="group flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-pink-400/35 bg-gradient-to-r from-[#5b3da8]/45 via-[#1b1336]/95 to-[#ec4899]/25 px-3 py-2.5 text-left text-xs shadow-lg transition hover:border-pink-300/65 hover:brightness-110"
             >
-              <div className="flex items-center gap-2">
-                <HardDrive className="size-4 shrink-0 text-sky-300" />
-                <div>
-                  <div className="text-[11px] font-bold text-white">
-                    {t("ui.map.cloud_prompt_title", "Salvar progresso na nuvem")}
+              <div className="flex min-w-0 items-center gap-2">
+                <div className="flex size-7 shrink-0 items-center justify-center rounded-md border border-pink-400/35 bg-pink-500/20 text-pink-200">
+                  <HardDrive className="size-3.5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-white">
+                    <Sparkles className="size-3 shrink-0 text-amber-300" />
+                    <span className="truncate">
+                      {t("ui.map.cloud_prompt_title", "Salvar progresso na nuvem")}
+                    </span>
                   </div>
-                  <div className="text-[10px] text-white/60">
-                    {t(
-                      "ui.map.cloud_prompt_desc",
-                      "Sincronize locais entre PC e celular"
-                    )}
+                  <div className="truncate text-[10px] text-white/75">
+                    {foundPinIds.length > 0
+                      ? t(
+                          "ui.map.cloud_prompt_saved_count",
+                          `${foundPinIds.length} marcados só neste navegador`,
+                          { count: foundPinIds.length }
+                        )
+                      : t(
+                          "ui.map.cloud_prompt_desc",
+                          "Sincronize locais entre PC e celular"
+                        )}
                   </div>
                 </div>
               </div>
-              <span className="font-gta inline-flex shrink-0 items-center gap-1 rounded bg-white px-2.5 py-1 text-[11px] font-extrabold tracking-wider text-[#141026] uppercase">
+              <span className="font-gta inline-flex shrink-0 items-center gap-1 rounded-md bg-gradient-to-r from-[#ec4899] to-[#8b5cf6] px-2.5 py-1 text-[10px] font-extrabold tracking-wider text-white uppercase shadow">
                 <UserCircle2 className="size-3" />
-                {t("ui.auth.login_optional_cta", "Entrar")}
+                {t("ui.map.cloud_prompt_cta", "Criar Conta")}
               </span>
             </button>
           )}

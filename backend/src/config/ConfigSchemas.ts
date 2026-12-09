@@ -147,6 +147,14 @@ export const AppConfigSchema = z.object({
     xUrl: z.string().default("https://x.com/vcguidemaps"),
     xHandle: z.string().default("@vcguidemaps"),
   }),
+  announcement: z
+    .object({
+      id: z.string().min(1),
+      enabled: z.boolean().default(false),
+      startsAt: z.string().datetime(),
+      expiresAt: z.string().datetime(),
+    })
+    .optional(),
 });
 
 export const MapConfigSchema = z.object({

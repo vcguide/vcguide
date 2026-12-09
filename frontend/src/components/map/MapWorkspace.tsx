@@ -5,6 +5,7 @@ import { MapPin, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AuthModal } from "@/components/auth/AuthModal";
+import { GuestAccountNudge } from "@/components/auth/GuestAccountNudge";
 import { SyncProgressDialog } from "@/components/auth/SyncProgressDialog";
 import { WelcomeGuestModal } from "@/components/auth/WelcomeGuestModal";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
@@ -147,6 +148,8 @@ export function MapWorkspace({
     "login"
   );
   const [welcomeModalOpen, setWelcomeModalOpen] = useState(false);
+  const [announcementOpen, setAnnouncementOpen] = useState(false);
+  const [hasUserAction, setHasUserAction] = useState(false);
   const [syncDialogOpen, setSyncDialogOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -334,6 +337,24 @@ export function MapWorkspace({
     telemetry.track({ eventType: "page_view" });
   }, []);
 
+  /* Coordinate TemporaryAnnouncementModal and WelcomeGuestModal */
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const onAnnouncementVisibility = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ open?: boolean }>).detail;
+      setAnnouncementOpen(Boolean(detail?.open));
+    };
+    window.addEventListener(
+      "vcguide:announcement-visibility",
+      onAnnouncementVisibility
+    );
+    return () =>
+      window.removeEventListener(
+        "vcguide:announcement-visibility",
+        onAnnouncementVisibility
+      );
+  }, []);
+
   /* Prevent WelcomeGuestModal and CookieConsentBanner from overlapping */
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -502,23 +523,25 @@ export function MapWorkspace({
   }, [toast, clearToast]);
 
   useEffect(() => {
-    if (typeof window === "undefined" || token) return;
+    if (typeof window === "undefined" || token || announcementOpen) {
+      return undefined;
+    }
     const timer = window.setTimeout(() => {
       try {
         const dismissed = window.localStorage.getItem(
           "gta6maps-welcome-dismissed-v1"
         );
-        if (!dismissed && !useAuthStore.getState().token) {
+        if (!dismissed && !useAuthStore.getState().token && !announcementOpen) {
           setWelcomeModalOpen(true);
         }
       } catch {
-        if (!useAuthStore.getState().token) {
+        if (!useAuthStore.getState().token && !announcementOpen) {
           setWelcomeModalOpen(true);
         }
       }
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [token]);
+  }, [token, announcementOpen]);
 
   const dismissWelcomeModal = useCallback(() => {
     setWelcomeModalOpen(false);
@@ -528,6 +551,20 @@ export function MapWorkspace({
       /* Ignore storage quota/privacy errors */
     }
   }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const onOpenAuthEvent = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ tab?: "login" | "register" }>).detail;
+      ev.preventDefault();
+      dismissWelcomeModal();
+      setAuthModalTab(detail?.tab === "register" ? "register" : "login");
+      setAuthModalOpen(true);
+    };
+    window.addEventListener("vcguide:open-auth", onOpenAuthEvent);
+    return () =>
+      window.removeEventListener("vcguide:open-auth", onOpenAuthEvent);
+  }, [dismissWelcomeModal]);
 
   useMapKeyboardShortcuts({
     welcomeModalOpen,
@@ -791,6 +828,7 @@ export function MapWorkspace({
       x: pendingNoteCoords.x,
       y: pendingNoteCoords.y,
     });
+    setHasUserAction(true);
     telemetry.track({
       eventType: "marker_personal_created",
       x: pendingNoteCoords.x,
@@ -1035,11 +1073,15 @@ export function MapWorkspace({
           focusCoords(region.centerX, region.centerY, region.defaultZoom);
         }}
         onTraceRouteForCategory={(slug, label) => {
+          setHasUserAction(true);
           trackBehavior({ categorySlug: slug });
           void handleTraceRouteForCategory(slug, label);
         }}
         onOpenCommandPalette={() => setPaletteOpen(true)}
-        onOpenAuthModal={() => setAuthModalOpen(true)}
+        onOpenAuthModal={(tab) => {
+          setAuthModalTab(tab ?? "login");
+          setAuthModalOpen(true);
+        }}
         onOpenMobileMenu={() => setMobileNavOpen(true)}
         onLogout={() => void handleLogout()}
         onOpenNewMarkerModal={() => {
@@ -1246,7 +1288,7 @@ export function MapWorkspace({
       />
 
       <WelcomeGuestModal
-        open={welcomeModalOpen && !token}
+        open={welcomeModalOpen && !token && !announcementOpen}
         onCreateAccount={() => {
           dismissWelcomeModal();
           setAuthModalTab("register");
@@ -1258,6 +1300,24 @@ export function MapWorkspace({
           setAuthModalOpen(true);
         }}
         onContinueAnonymous={dismissWelcomeModal}
+      />
+
+      <GuestAccountNudge
+        foundCount={foundPinIds.length}
+        hasUserAction={hasUserAction}
+        suppressed={Boolean(
+          token ||
+            announcementOpen ||
+            welcomeModalOpen ||
+            authModalOpen ||
+            selectedPinSlug ||
+            pendingNoteCoords ||
+            paletteOpen
+        )}
+        onCreateAccount={() => {
+          setAuthModalTab("register");
+          setAuthModalOpen(true);
+        }}
       />
 
       <AuthModal

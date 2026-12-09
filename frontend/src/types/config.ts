@@ -27,6 +27,13 @@ export interface AffiliateBannerConfigDto {
   active: boolean;
 }
 
+export interface TemporaryAnnouncementConfigDto {
+  id: string;
+  enabled: boolean;
+  startsAt: string;
+  expiresAt: string;
+}
+
 export interface AppConfigDto {
   version: string;
   brand: {
@@ -85,6 +92,7 @@ export interface AppConfigDto {
     xUrl?: string;
     xHandle?: string;
   };
+  announcement?: TemporaryAnnouncementConfigDto;
 }
 
 export interface AssetIconEntryDto {

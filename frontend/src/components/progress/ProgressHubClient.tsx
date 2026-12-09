@@ -174,6 +174,7 @@ export function ProgressHubClient({
   const setShowSpoilers = useProgressStore((s) => s.setShowSpoilers);
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalTab, setAuthModalTab] = useState<"login" | "register">("login");
   const [creatingSaveOpen, setCreatingSaveOpen] = useState(false);
   const [newSaveName, setNewSaveName] = useState("");
   const [isSavingSlot, setIsSavingSlot] = useState(false);
@@ -181,6 +182,19 @@ export function ProgressHubClient({
     kind: "success" | "info" | "error";
     text: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const onOpenAuthEvent = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ tab?: "login" | "register" }>).detail;
+      ev.preventDefault();
+      setAuthModalTab(detail?.tab === "register" ? "register" : "login");
+      setAuthModalOpen(true);
+    };
+    window.addEventListener("vcguide:open-auth", onOpenAuthEvent);
+    return () =>
+      window.removeEventListener("vcguide:open-auth", onOpenAuthEvent);
+  }, []);
 
   useEffect(() => {
     telemetry.track({
@@ -620,11 +634,21 @@ export function ProgressHubClient({
                 ) : !isReadOnly ? (
                   <button
                     type="button"
-                    onClick={() => setAuthModalOpen(true)}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-sky-400/35 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-200 transition hover:bg-sky-400 hover:text-[#141026]"
+                    onClick={() => {
+                      telemetry.trackButtonClick(
+                        "progress_guest_register_cta",
+                        "progress_hub"
+                      );
+                      setAuthModalTab("register");
+                      setAuthModalOpen(true);
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-pink-400/45 bg-gradient-to-r from-[#5b3da8]/60 to-[#ec4899]/40 px-3.5 py-1.5 text-xs font-bold text-white shadow transition hover:border-pink-300 hover:brightness-110"
                   >
-                    <HardDrive className="size-3.5" />
-                    Entrar para múltiplos saves e link compartilhável na nuvem
+                    <HardDrive className="size-3.5 text-pink-200" />
+                    {t(
+                      "ui.progress.guest_cta",
+                      "Criar conta grátis para múltiplos saves na nuvem e link compartilhável"
+                    )}
                   </button>
                 ) : null}
               </div>
@@ -828,8 +852,9 @@ export function ProgressHubClient({
       <GtaFooter />
 
       <AuthModal
+        key={authModalTab}
         open={authModalOpen}
-        initialTab="login"
+        initialTab={authModalTab}
         onClose={() => setAuthModalOpen(false)}
         onAuthenticated={(_loginData, cloudPinIds) => {
           setAuthModalOpen(false);

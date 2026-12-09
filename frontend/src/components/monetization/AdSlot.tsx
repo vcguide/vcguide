@@ -62,7 +62,7 @@ function resolveHouseNetwork(
 }
 
 export function AdSlot({ slotKey, className = "" }: AdSlotProps) {
-  const { language } = useTranslation();
+  const { language, t } = useTranslation();
   const isEn = language.startsWith("en");
   const containerRef = useRef<HTMLDivElement | null>(null);
   const pushedAdRef = useRef(false);
@@ -247,10 +247,10 @@ export function AdSlot({ slotKey, className = "" }: AdSlotProps) {
             touchResetTimerRef.current = null;
           }, 1500);
         }}
-        className={`w-full overflow-hidden rounded-xl border border-white/10 bg-[#120d24]/80 p-2 text-center ${className}`}
+        className={`w-full overflow-hidden rounded-xl border border-white/15 bg-gradient-to-b from-[#17112e]/95 to-[#110c22]/95 p-2.5 text-center shadow-lg ${className}`}
         style={{ minHeight: `${minHeightPx}px` }}
       >
-        <div className="mb-1 flex items-center justify-between px-1 text-[10px] font-semibold tracking-wider text-white/40 uppercase">
+        <div className="mb-1.5 flex items-center justify-between border-b border-white/10 px-1 pb-1 text-[10px] font-semibold tracking-wider text-white/50 uppercase">
           <span>{isEn ? "Advertisement" : "Publicidade"}</span>
           <span>Google AdSense</span>
         </div>
@@ -293,7 +293,7 @@ export function AdSlot({ slotKey, className = "" }: AdSlotProps) {
 
   const cardInner = (
     <div
-      className={`group flex w-full items-center justify-between gap-3 rounded-xl border border-white/15 bg-gradient-to-r from-[#1a1335]/95 via-[#141026]/95 to-[#1f163b]/95 transition hover:border-white/30 ${
+      className={`group flex w-full items-center justify-between gap-3 rounded-xl border border-pink-400/40 bg-gradient-to-r from-[#231747]/95 via-[#181131]/95 to-[#2c1540]/95 shadow-[0_0_24px_rgba(236,72,153,0.16)] transition hover:border-pink-300/75 hover:shadow-[0_0_30px_rgba(236,72,153,0.28)] ${
         isCompact ? "flex-col items-start p-3" : "flex-col p-4 sm:flex-row"
       }`}
       style={{
@@ -304,14 +304,15 @@ export function AdSlot({ slotKey, className = "" }: AdSlotProps) {
       <div className="min-w-0 space-y-1 text-left">
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className="font-gta inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-extrabold tracking-wider text-black uppercase"
+            className="font-gta inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-[10px] font-extrabold tracking-wider text-black uppercase shadow-sm"
             style={{ backgroundColor: accentHex }}
           >
+            <span className="size-1.5 animate-pulse rounded-full bg-black/75" />
             <Megaphone className="size-3" />
             {badge}
           </span>
-          <span className="text-[10px] font-semibold tracking-wider text-white/45 uppercase">
-            {isEn ? "Ad Space" : "Espaço Publicitário"}
+          <span className="text-[10px] font-semibold tracking-wider text-pink-200/75 uppercase">
+            {t("ui.ads.featured_label", "Destaque · Espaço Publicitário")}
           </span>
         </div>
 
@@ -322,13 +323,18 @@ export function AdSlot({ slotKey, className = "" }: AdSlotProps) {
         >
           {title}
         </p>
-        {!isCompact && (
-          <p className="text-xs leading-relaxed text-white/70">{subtitle}</p>
-        )}
+        <p
+          className={`leading-relaxed text-white/75 ${
+            isCompact ? "line-clamp-2 text-[11px]" : "text-xs"
+          }`}
+        >
+          {subtitle ||
+            t("ui.ads.partner_hint", "Confira novidades e apoie o VC Guide")}
+        </p>
       </div>
 
       <span
-        className={`font-gta inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/10 font-extrabold tracking-wider text-white uppercase transition group-hover:bg-white group-hover:text-[#141026] ${
+        className={`font-gta inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[#ec4899] to-[#8b5cf6] font-extrabold tracking-wider text-white uppercase shadow-md transition group-hover:brightness-110 ${
           isCompact ? "w-full px-3 py-1.5 text-[11px]" : "px-4 py-2 text-xs"
         }`}
       >

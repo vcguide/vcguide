@@ -60,6 +60,7 @@ export function CookieConsentBanner() {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   const [welcomeOpen, setWelcomeOpen] = useState(false);
+  const [announcementOpen, setAnnouncementOpen] = useState(false);
   const [showCustomize, setShowCustomize] = useState(false);
   const [analyticsConsent, setAnalyticsConsent] = useState(false);
   const [adsConsent, setAdsConsent] = useState(false);
@@ -69,12 +70,25 @@ export function CookieConsentBanner() {
       const detail = (ev as CustomEvent<{ open?: boolean }>).detail;
       setWelcomeOpen(Boolean(detail?.open));
     };
+    const onAnnouncementVisibility = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ open?: boolean }>).detail;
+      setAnnouncementOpen(Boolean(detail?.open));
+    };
     window.addEventListener("gta6maps:welcome-visibility", onWelcomeVisibility);
-    return () =>
+    window.addEventListener(
+      "vcguide:announcement-visibility",
+      onAnnouncementVisibility
+    );
+    return () => {
       window.removeEventListener(
         "gta6maps:welcome-visibility",
         onWelcomeVisibility
       );
+      window.removeEventListener(
+        "vcguide:announcement-visibility",
+        onAnnouncementVisibility
+      );
+    };
   }, []);
 
   useEffect(() => {
@@ -130,7 +144,7 @@ export function CookieConsentBanner() {
     setVisible(false);
   };
 
-  if (!visible || welcomeOpen) return null;
+  if (!visible || welcomeOpen || announcementOpen) return null;
 
   return (
     <div
