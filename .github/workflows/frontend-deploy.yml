@@ -163,6 +163,8 @@ jobs:
               upsert_env "INDEXNOW_KEY" "\$(openssl rand -hex 16)"
             fi
 
+            sed -i -E 's|^MAIL_FROM=([^"'\''].*<.*>)|MAIL_FROM="\1"|' .env || true
+
             set -a
             . ./.env
             set +a
