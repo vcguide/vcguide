@@ -119,11 +119,10 @@ export function ChallengesTab({
               setSelectedCategories([]);
               setPage(1);
             }}
-            className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
-              selectedCategories.length === 0
-                ? "border-white bg-white text-[#141026]"
-                : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
-            }`}
+            className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${selectedCategories.length === 0
+              ? "border-white bg-white text-[#141026]"
+              : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
+              }`}
           >
             {t("ui.progress.filter_all", "Todos")} ({challenges.length})
           </button>
@@ -141,11 +140,10 @@ export function ChallengesTab({
                   );
                   setPage(1);
                 }}
-                className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${
-                  active
-                    ? "border-white bg-white text-[#141026]"
-                    : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
-                }`}
+                className={`font-gta cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition ${active
+                  ? "border-white bg-white text-[#141026]"
+                  : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white"
+                  }`}
               >
                 {cat.name} ({cat.count})
               </button>
@@ -187,11 +185,10 @@ export function ChallengesTab({
           return (
             <article
               key={ch.slug}
-              className={`flex flex-col justify-between gap-3 rounded-xl border p-4 transition ${
-                completed
-                  ? "border-emerald-400/40 bg-emerald-500/[0.08]"
-                  : "border-white/15 bg-[#141026]/85 hover:border-white/30"
-              }`}
+              className={`flex flex-col justify-between gap-3 rounded-xl border p-4 transition ${completed
+                ? "border-emerald-400/40 bg-emerald-500/[0.08]"
+                : "border-white/15 bg-[#141026]/85 hover:border-white/30"
+                }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -211,11 +208,10 @@ export function ChallengesTab({
 
                 <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-black/45">
                   <div
-                    className={`h-full transition-all duration-300 ${
-                      completed
-                        ? "bg-emerald-400"
-                        : "bg-gradient-to-r from-pink-500 to-purple-400"
-                    }`}
+                    className={`h-full transition-all duration-300 ${completed
+                      ? "bg-emerald-400"
+                      : "bg-gradient-to-r from-pink-500 to-purple-400"
+                      }`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -252,11 +248,10 @@ export function ChallengesTab({
                     onClick={() =>
                       onUpdateCount(ch, completed ? 0 : ch.targetCount)
                     }
-                    className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded border px-2 text-[11px] font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                      completed
-                        ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-200"
-                        : "border-white/15 bg-white/[0.05] text-white/80 hover:border-white/40"
-                    }`}
+                    className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded border px-2 text-[11px] font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${completed
+                      ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-200"
+                      : "border-white/15 bg-white/[0.05] text-white/80 hover:border-white/40"
+                      }`}
                   >
                     <Check className="size-3" />
                   </button>
