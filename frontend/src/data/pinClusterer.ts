@@ -17,6 +17,7 @@ export interface ClusterPinsOptions {
   enabled: boolean;
   maxClusterZoom: number;
   radiusPx: number;
+  pinnedSelectedSlug?: string | null;
 }
 
 export interface ClusteredPinsResult {
@@ -71,6 +72,15 @@ export function clusterPinsAtZoom(
   }
 
   const assigned = new Uint8Array(pins.length);
+  const pinnedIndices: number[] = [];
+  if (options.pinnedSelectedSlug) {
+    for (let i = 0; i < pins.length; i += 1) {
+      if (pins[i].properties.slug === options.pinnedSelectedSlug) {
+        assigned[i] = 1;
+        pinnedIndices.push(i);
+      }
+    }
+  }
   const features: GeoJSON.Feature[] = [];
   let clusterIdx = 0;
 
@@ -188,6 +198,10 @@ export function clusterPinsAtZoom(
         dominantCount,
       },
     });
+  }
+
+  for (const idx of pinnedIndices) {
+    features.push(pins[idx] as unknown as GeoJSON.Feature);
   }
 
   return {

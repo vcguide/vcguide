@@ -10,6 +10,7 @@ import {
   Copy,
   ExternalLink,
   KeyRound,
+  LocateFixed,
   MapPin,
   Moon,
   Navigation,
@@ -60,6 +61,7 @@ interface PinDetailDrawerProps {
   pinRarityPercent?: number | null;
   totalRarityPlayers?: number;
   onClose: () => void;
+  onFocusPin?: () => void;
   onToggleFound: (pinId: number) => void;
   onSelectPin?: (pin: PinFeatureDto) => void;
   onSelectNeighborhood?: (slug: string) => void;
@@ -85,6 +87,7 @@ export function PinDetailDrawer({
   pinRarityPercent = null,
   totalRarityPlayers = 0,
   onClose,
+  onFocusPin,
   onToggleFound,
   onSelectPin,
   onSelectNeighborhood,
@@ -506,6 +509,17 @@ export function PinDetailDrawer({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          {onFocusPin && (
+            <button
+              type="button"
+              onClick={onFocusPin}
+              title={t("ui.map.center_on_pin", "Centralizar no mapa")}
+              aria-label={t("ui.map.center_on_pin", "Centralizar no mapa")}
+              className="cursor-pointer rounded-full border border-sky-400/35 bg-sky-500/15 p-1.5 text-sky-200 transition hover:bg-sky-400 hover:text-[#141026]"
+            >
+              <LocateFixed className="size-4" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setMinimized((m) => !m)}

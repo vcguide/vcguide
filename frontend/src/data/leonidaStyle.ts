@@ -17,6 +17,33 @@ export function buildPinLayers(
 ): StyleSpecification["layers"] {
   return [
     {
+      id: "pins-selected-glow",
+      type: "circle",
+      source: "pins",
+      filter: ["!", ["boolean", ["get", "isCluster"], false]],
+      paint: {
+        "circle-radius": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          1.1,
+          26,
+          3.0,
+          34,
+          6.0,
+          42,
+        ],
+        "circle-color": "#ec4899",
+        "circle-blur": 0.7,
+        "circle-opacity": [
+          "case",
+          ["boolean", ["feature-state", "selected"], false],
+          0.45,
+          0,
+        ],
+      },
+    },
+    {
       id: "pins-selected-ring",
       type: "circle",
       source: "pins",

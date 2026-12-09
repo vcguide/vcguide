@@ -221,15 +221,20 @@ export function MapWorkspace({
     zoom: number;
     nonce: number;
   } | null>(() => {
-    if (initialSelectedPinSlug) {
+    const pinSlugParam =
+      initialSelectedPinSlug ??
+      (typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("pin")
+        : null);
+    if (pinSlugParam) {
       const match = initialPins.features.find(
-        (item) => item.properties.slug === initialSelectedPinSlug
+        (item) => item.properties.slug === pinSlugParam
       );
       if (match) {
         return {
           x: match.properties.x,
           y: match.properties.y,
-          zoom: 5.0,
+          zoom: 5.6,
           nonce: 1,
         };
       }
@@ -268,6 +273,9 @@ export function MapWorkspace({
     }
     return null;
   });
+  const pendingDeepLinkPinSlugRef = useRef<string | null>(
+    initialSelectedPinSlug
+  );
   const [zoomCommand, setZoomCommand] = useState<{
     delta: number;
     nonce: number;
@@ -375,6 +383,7 @@ export function MapWorkspace({
     const pinParam = initialSelectedPinSlug ?? params.get("pin");
     if (pinParam) {
       setSelectedPinSlug(pinParam);
+      pendingDeepLinkPinSlugRef.current = pinParam;
     }
 
     let authTimer: number | undefined;
@@ -644,6 +653,15 @@ export function MapWorkspace({
   }, [catalogSummary, liveCollection.totalCount, queryClient]);
 
   const allPins = liveCollection.features;
+
+  useEffect(() => {
+    const targetSlug = pendingDeepLinkPinSlugRef.current;
+    if (!targetSlug || allPins.length === 0) return;
+    const match = allPins.find((p) => p.properties.slug === targetSlug);
+    if (!match) return;
+    pendingDeepLinkPinSlugRef.current = null;
+    focusCoords(match.properties.x, match.properties.y, 5.6);
+  }, [allPins, focusCoords]);
 
   const handleTogglePinFound = useCallback(
     (pinId: number) => {
@@ -969,6 +987,11 @@ export function MapWorkspace({
     showToast("info", t("ui.map.session_ended", "Sessão encerrada."));
   };
 
+  const effectiveHighlightedNeighborhoodSlug =
+    selectedNeighborhoodSlug ??
+    selectedFeature?.properties.neighborhoodSlug ??
+    null;
+
   return (
     <main
       className="relative h-[100dvh] w-screen overflow-hidden overscroll-none select-none transition-colors duration-300"
@@ -986,7 +1009,7 @@ export function MapWorkspace({
         filteredPins={filteredPins}
         foundPinIds={foundPinIds}
         selectedPinSlug={selectedPinSlug}
-        selectedNeighborhoodSlug={selectedNeighborhoodSlug}
+        selectedNeighborhoodSlug={effectiveHighlightedNeighborhoodSlug}
         activeBasemap={activeBasemap}
         clusterPins={clusterPins}
         routeLineCoordinates={activeRoute?.data.lineCoordinates ?? []}
@@ -1270,6 +1293,11 @@ export function MapWorkspace({
         }
         totalRarityPlayers={pinRarityData?.totalPlayers ?? 0}
         onClose={clearSelectedPin}
+        onFocusPin={() => {
+          if (selectedFeature) {
+            focusCoords(selectedFeature.properties.x, selectedFeature.properties.y, 5.8);
+          }
+        }}
         onToggleFound={handleTogglePinFound}
         onSelectPin={(pin) => {
           setSelectedPinSlug(pin.properties.slug);

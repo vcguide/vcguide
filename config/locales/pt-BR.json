@@ -807,5 +807,6 @@
   "ui.map.cloud_prompt_saved_count": "{{count}} marcados só neste navegador",
   "ui.progress.guest_cta": "Criar conta grátis para múltiplos saves na nuvem e link compartilhável",
   "ui.ads.featured_label": "Destaque · Espaço Publicitário",
-  "ui.ads.partner_hint": "Confira novidades e apoie o VC Guide"
+  "ui.ads.partner_hint": "Confira novidades e apoie o VC Guide",
+  "ui.map.center_on_pin": "Centralizar no mapa"
 }

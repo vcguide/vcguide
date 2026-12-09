@@ -807,5 +807,6 @@
   "ui.map.cloud_prompt_saved_count": "{{count}} saved in this browser only",
   "ui.progress.guest_cta": "Create a free account for multiple cloud saves and shareable links",
   "ui.ads.featured_label": "Featured · Ad Space",
-  "ui.ads.partner_hint": "Check out offers & support VC Guide"
+  "ui.ads.partner_hint": "Check out offers & support VC Guide",
+  "ui.map.center_on_pin": "Center on map"
 }

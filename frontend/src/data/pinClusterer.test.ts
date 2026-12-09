@@ -131,4 +131,30 @@ describe("clusterPinsAtZoom", () => {
       "cluster-badge-99+"
     );
   });
+
+  it("keeps the selected pin unclustered on top while clustering remaining nearby pins", () => {
+    const pins = [
+      makePin(1, 0.1, 0.1, "mod-shops", "mod-shops", "Oficinas"),
+      makePin(2, 0.25, 0.15, "hidden-packages", "package", "Pacotes Ocultos"),
+      makePin(3, 0.2, 0.2, "hidden-packages", "package", "Pacotes Ocultos"),
+      makePin(4, 0.3, 0.1, "hidden-packages", "package", "Pacotes Ocultos"),
+    ];
+
+    const res = clusterPinsAtZoom(pins, {
+      zoom: 2.35,
+      enabled: true,
+      maxClusterZoom: 5.2,
+      radiusPx: 40,
+      pinnedSelectedSlug: "pin-1",
+    });
+
+    expect(res.collection.features).toHaveLength(2);
+    const cluster = res.collection.features.find(
+      (f) => f.properties?.isCluster === true
+    );
+    const pinned = res.collection.features.find((f) => f.id === 1);
+    expect(cluster?.properties?.clusterCount).toBe(3);
+    expect(pinned?.properties?.isCluster).not.toBe(true);
+    expect(pinned?.properties?.slug).toBe("pin-1");
+  });
 });

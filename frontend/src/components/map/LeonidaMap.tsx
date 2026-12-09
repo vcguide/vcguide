@@ -22,7 +22,11 @@ import {
   projectPointToPlanarIdentity,
   unprojectPlanarIdentityToPoint,
 } from "@/data/planarProjection";
-import type { BasemapMode, CustomMapNote } from "@/store/useMapStore";
+import {
+  useMapStore,
+  type BasemapMode,
+  type CustomMapNote,
+} from "@/store/useMapStore";
 import type {
   CategoryConfigItemDto,
   MapConfigDto,
@@ -252,6 +256,7 @@ export default function LeonidaMap({
         enabled: clusterPins,
         maxClusterZoom: mapConfig.clustering.maxClusterZoom,
         radiusPx: mapConfig.clustering.radiusPx,
+        pinnedSelectedSlug: selectedPinSlug,
       }),
     [
       filteredPins,
@@ -259,6 +264,7 @@ export default function LeonidaMap({
       clusterPins,
       mapConfig.clustering.maxClusterZoom,
       mapConfig.clustering.radiusPx,
+      selectedPinSlug,
     ]
   );
 
@@ -284,6 +290,8 @@ export default function LeonidaMap({
   const latestRouteStopsRef = useRef(routeStops);
   const latestCustomNotesRef = useRef(customNotes);
   const latestMapConfigRef = useRef(mapConfig);
+  const latestFlyTargetRef = useRef(flyTarget);
+  const lastAppliedFlyNonceRef = useRef<number | null>(null);
 
   useEffect(() => {
     latestPinsRef.current = clusteredPinsResult.collection;
@@ -298,6 +306,7 @@ export default function LeonidaMap({
     latestRouteStopsRef.current = routeStops;
     latestCustomNotesRef.current = customNotes;
     latestMapConfigRef.current = mapConfig;
+    latestFlyTargetRef.current = flyTarget;
   }, [
     clusteredPinsResult,
     neighborhoodsFeatureCollection,
@@ -310,7 +319,49 @@ export default function LeonidaMap({
     routeStops,
     customNotes,
     mapConfig,
+    flyTarget,
   ]);
+
+  const applyFlyTarget = (
+    map: MapLibreMap,
+    target: { x: number; y: number; zoom: number; nonce: number },
+    cfg: MapConfigDto
+  ) => {
+    lastAppliedFlyNonceRef.current = target.nonce;
+    const coords = projectPointToPlanarIdentity(
+      target.x,
+      target.y,
+      cfg.bounds,
+      cfg.planarExtent
+    );
+    const isDesktop =
+      typeof window !== "undefined" ? window.innerWidth >= 768 : true;
+    const hasDrawer = Boolean(
+      latestSelectedSlugRef.current || latestSelectedNeighborhoodSlugRef.current
+    );
+    const sidebarOpenNow = useMapStore.getState().sidebarOpen;
+    const padding = isDesktop
+      ? {
+          top: 24,
+          bottom: 24,
+          left: sidebarOpenNow ? 360 : 24,
+          right: hasDrawer ? 408 : 24,
+        }
+      : {
+          top: 64,
+          bottom: hasDrawer ? 260 : 24,
+          left: 16,
+          right: 16,
+        };
+
+    map.flyTo({
+      center: coords,
+      zoom: target.zoom,
+      duration: 700,
+      essential: true,
+      padding,
+    });
+  };
 
   const initialCenter = useMemo(
     () =>
@@ -542,6 +593,13 @@ export default function LeonidaMap({
           })
         );
         notesSrc.setData({ type: "FeatureCollection", features: noteFeatures });
+      }
+
+      if (
+        latestFlyTargetRef.current &&
+        lastAppliedFlyNonceRef.current !== latestFlyTargetRef.current.nonce
+      ) {
+        applyFlyTarget(map, latestFlyTargetRef.current, latestMapConfigRef.current);
       }
     });
 
@@ -1249,18 +1307,15 @@ export default function LeonidaMap({
   /* 6. Imperative Region Jump / Reset camera */
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !flyTarget) return;
-    const coords = projectPointToPlanarIdentity(
-      flyTarget.x,
-      flyTarget.y,
-      mapConfig.bounds,
-      mapConfig.planarExtent
-    );
-    map.flyTo({
-      center: coords,
-      zoom: flyTarget.zoom,
-      duration: 650,
-    });
+    if (
+      !map ||
+      !mapReadyRef.current ||
+      !flyTarget ||
+      lastAppliedFlyNonceRef.current === flyTarget.nonce
+    ) {
+      return;
+    }
+    applyFlyTarget(map, flyTarget, mapConfig);
   }, [flyTarget, mapConfig]);
 
   /* 7. Zoom +/- controls */
