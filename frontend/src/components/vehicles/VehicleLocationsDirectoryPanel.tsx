@@ -22,6 +22,7 @@ interface VehicleLocationsDirectoryPanelProps {
 type LocationCategoryFilter =
   | "all"
   | "unique-vehicles"
+  | "supercars"
   | "mod-shops"
   | "pay-n-spray"
   | "garages"
@@ -36,6 +37,11 @@ const LOCATION_CATEGORIES: Record<
     pt: "Spawns Únicos",
     en: "Unique Spawns",
     cls: "border-amber-400/35 bg-amber-500/15 text-amber-200",
+  },
+  supercars: {
+    pt: "Super Carros",
+    en: "Supercars",
+    cls: "border-red-400/35 bg-red-500/15 text-red-200",
   },
   "mod-shops": {
     pt: "Oficinas de Tuning",
@@ -108,6 +114,7 @@ export function VehicleLocationsDirectoryPanel({
     const counts: Record<LocationCategoryFilter, number> = {
       all: mapLocations.length,
       "unique-vehicles": 0,
+      supercars: 0,
       "mod-shops": 0,
       "pay-n-spray": 0,
       garages: 0,
@@ -193,6 +200,7 @@ export function VehicleLocationsDirectoryPanel({
             [
               "all",
               "unique-vehicles",
+              "supercars",
               "mod-shops",
               "pay-n-spray",
               "garages",

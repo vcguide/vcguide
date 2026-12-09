@@ -22,6 +22,7 @@ const STORE_CATEGORY_SET = new Set([
 
 const VEHICLE_PIN_CATEGORIES = new Set([
   "unique-vehicles",
+  "supercars",
   "mod-shops",
   "pay-n-spray",
   "garages",

@@ -321,6 +321,19 @@
       "groupLabelEn": "Cars & Money"
     },
     {
+      "slug": "supercars",
+      "groupKey": "cars_money",
+      "groupLabelPt": "Carros e Dinheiro",
+      "namePt": "Super Carros",
+      "nameEn": "Supercars",
+      "iconKey": "supercars",
+      "colorHex": "#ef4444",
+      "defaultVisible": true,
+      "sortOrder": 185,
+      "isTrackable": true,
+      "groupLabelEn": "Cars & Money"
+    },
+    {
       "slug": "vehicle-rentals",
       "groupKey": "cars_money",
       "groupLabelPt": "Carros e Dinheiro",

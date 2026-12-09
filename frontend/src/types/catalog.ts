@@ -179,6 +179,7 @@ export interface VehicleMapLocationDto {
   titleEn: string | null;
   categorySlug:
     | "unique-vehicles"
+    | "supercars"
     | "mod-shops"
     | "pay-n-spray"
     | "garages"

@@ -14,6 +14,7 @@ import type { PinFeatureDto } from "@/types/config";
 
 const VEHICLE_PIN_CATEGORIES = new Set([
   "unique-vehicles",
+  "supercars",
   "mod-shops",
   "garages",
   "vehicle-rentals",

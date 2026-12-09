@@ -796,5 +796,12 @@
     "width": 28,
     "height": 28,
     "pixelRatio": 1
+  },
+  "pin-supercars": {
+    "x": 168,
+    "y": 252,
+    "width": 28,
+    "height": 28,
+    "pixelRatio": 1
   }
 }

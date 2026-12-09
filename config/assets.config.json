@@ -588,6 +588,11 @@
       "path": "/assets/icons/wildlife-sightings.svg",
       "colorHex": "#84cc16",
       "labelPt": "Avistamentos de Fauna"
+    },
+    "supercars": {
+      "path": "/assets/icons/supercars.svg",
+      "colorHex": "#ef4444",
+      "labelPt": "Super Carros"
     }
   }
 }
