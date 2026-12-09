@@ -2,28 +2,52 @@
   "uid": "vcguide-seguranca-antibot",
   "title": "6. Segurança, Anti-Bot & Proteção contra Ataques",
   "description": "Detecção em tempo real de ataques HTTP, bloqueios Anti-Bot (honeypot/Turnstile), força bruta de login, rate limiting (429) e scanners maliciosos.",
-  "tags": ["vcguide", "gta6maps", "seguranca", "antibot"],
+  "tags": [
+    "vcguide",
+    "seguranca",
+    "antibot"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
   "version": 1,
   "refresh": "15s",
-  "time": { "from": "now-24h", "to": "now" },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
   "panels": [
     {
       "id": 1,
       "type": "stat",
       "title": "Bloqueios Rate Limit 429 (24h)",
       "description": "Requisições bloqueadas por excesso de chamadas ou brute force.",
-      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "fieldConfig": {
         "defaults": {
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 10 },
-              { "color": "red", "value": 50 }
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 10
+              },
+              {
+                "color": "red",
+                "value": 50
+              }
             ]
           }
         }
@@ -40,9 +64,24 @@
       "type": "stat",
       "title": "Bots / Honeypot Bloqueados (24h)",
       "description": "Tentativas bloqueadas por AntiBotGuard (honeypot, Turnstile) ou HTTP 403.",
-      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "red" } } },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -55,9 +94,24 @@
       "type": "stat",
       "title": "Falhas 401 no Login (24h)",
       "description": "Monitora possíveis ataques de credential stuffing ou força bruta.",
-      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "orange" } } },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -70,9 +124,24 @@
       "type": "stat",
       "title": "Scanners Hostis na API (24h)",
       "description": "Chamadas identificadas com assinaturas sqlmap, nikto, nuclei, nmap e scrapers agressivos.",
-      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" } } },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -85,8 +154,16 @@
       "type": "timeseries",
       "title": "Tentativas Suspeitas e Bloqueios ao Longo do Tempo (24h)",
       "description": "Série temporal de respostas 401, 403 e 429 processadas pelo Back-End.",
-      "gridPos": { "x": 0, "y": 4, "w": 16, "h": 8 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 16,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "time_series",
@@ -99,8 +176,16 @@
       "type": "piechart",
       "title": "Composição do Tráfego na API (24h)",
       "description": "Humanos vs Buscadores SEO vs Prévias Sociais vs Scripts vs Bots Hostis.",
-      "gridPos": { "x": 16, "y": 4, "w": 8, "h": 8 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -113,8 +198,16 @@
       "type": "table",
       "title": "Top Bots, Automação & Scanners Detectados (24h)",
       "description": "Agentes não-humanos que acessaram endpoints da API nas últimas 24 horas.",
-      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -127,8 +220,16 @@
       "type": "table",
       "title": "Origens com Mais Bloqueios 401/403/429 (IP Mascarado LGPD)",
       "description": "Último octeto mascarado automaticamente por conformidade com a LGPD.",
-      "gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",

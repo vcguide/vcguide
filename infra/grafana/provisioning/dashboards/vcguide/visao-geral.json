@@ -1,22 +1,44 @@
 {
-  "uid": "gta6maps-visao-geral",
+  "uid": "vcguide-visao-geral",
   "title": "1. Visão Geral & Funil de Uso",
   "description": "Resumo executivo de sessões ativas e onlines, contas, postagens da comunidade, locais encontrados, funil de engajamento e dispositivos.",
-  "tags": ["gta6maps", "vcguide", "visao-geral", "funil"],
+  "tags": [
+    "vcguide",
+    "visao-geral",
+    "funil"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
   "version": 3,
   "refresh": "30s",
-  "time": { "from": "now-7d", "to": "now" },
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
   "panels": [
     {
       "id": 1,
       "type": "stat",
       "title": "Sessões Onlines (5 min)",
       "description": "Quantidade de usuários ONLINE agora no site (sessões únicas nos últimos 5 minutos).",
-      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "green" } } },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -29,9 +51,24 @@
       "type": "stat",
       "title": "Sessões Ativas (Logados)",
       "description": "Quantidade de usuários LOGADOS com sessão ativa válida.",
-      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" } } },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -44,9 +81,24 @@
       "type": "stat",
       "title": "Visitantes Únicos (24h)",
       "description": "Quantidade de sessões distintas que abriram o site nas últimas 24 horas.",
-      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "super-light-blue" } } },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "super-light-blue"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -59,9 +111,24 @@
       "type": "stat",
       "title": "Contas Cadastradas (Total)",
       "description": "Total de jogadores que criaram conta no VC Guide.",
-      "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "blue" } } },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -74,9 +141,24 @@
       "type": "stat",
       "title": "Locais Marcados na Nuvem",
       "description": "Total de marcações de progresso salvas por jogadores logados.",
-      "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "green" } } },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -89,17 +171,34 @@
       "type": "stat",
       "title": "Velocidade da API (p95)",
       "description": "95% das requisições da API responderam abaixo deste tempo em milissegundos.",
-      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "fieldConfig": {
         "defaults": {
           "unit": "ms",
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 250 },
-              { "color": "red", "value": 800 }
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 250
+              },
+              {
+                "color": "red",
+                "value": 800
+              }
             ]
           }
         }
@@ -116,8 +215,16 @@
       "type": "table",
       "title": "Funil de Jornada — Onde os Jogadores Avançam ou Travam",
       "description": "Mostra quantas sessões únicas atingem cada etapa do aplicativo nos últimos 7 dias.",
-      "gridPos": { "x": 0, "y": 4, "w": 14, "h": 9 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 14,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -130,8 +237,16 @@
       "type": "piechart",
       "title": "Acessos por Dispositivo (7 dias)",
       "description": "Proporção de jogadores acessando pelo Celular (Segunda Tela), Computador ou Tablet.",
-      "gridPos": { "x": 14, "y": 4, "w": 10, "h": 9 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 14,
+        "y": 4,
+        "w": 10,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -144,8 +259,16 @@
       "type": "timeseries",
       "title": "Atividade no Site por Hora (Últimas 24h)",
       "description": "Evolução horária de acessos, buscas, cliques em locais, rotas, outfits, garagem e notas pessoais.",
-      "gridPos": { "x": 0, "y": 13, "w": 24, "h": 8 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "time_series",
@@ -158,8 +281,16 @@
       "type": "stat",
       "title": "Outfits Publicados",
       "description": "Total de looks da comunidade aprovados no catálogo VC Guide.",
-      "gridPos": { "x": 0, "y": 21, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -172,8 +303,16 @@
       "type": "stat",
       "title": "Veículos na Garagem",
       "description": "Veículos marcados pelos jogadores em suas garagens pessoais.",
-      "gridPos": { "x": 6, "y": 21, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 6,
+        "y": 21,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -186,8 +325,16 @@
       "type": "stat",
       "title": "Etapas Easter Eggs Marcadas",
       "description": "Passos de segredos e mistérios concluídos pelos usuários.",
-      "gridPos": { "x": 12, "y": 21, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 12,
+        "y": 21,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -200,8 +347,16 @@
       "type": "stat",
       "title": "Anotações Pessoais Salvas",
       "description": "Notas privadas salvas por usuários em pins, outfits, veículos e easter eggs.",
-      "gridPos": { "x": 18, "y": 21, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 18,
+        "y": 21,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -214,9 +369,24 @@
       "type": "stat",
       "title": "Pessoas que Postaram",
       "description": "Contas distintas que enviaram ao menos uma postagem (pinos, outfits, peças, veículos, easter eggs, vídeos ou dicas).",
-      "gridPos": { "x": 0, "y": 25, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" } } },
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -229,17 +399,34 @@
       "type": "stat",
       "title": "Taxa de Postagens Respondidas",
       "description": "Percentual de postagens da comunidade já respondidas pela moderação (aprovadas + negadas vs total).",
-      "gridPos": { "x": 6, "y": 25, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 6,
+        "y": 25,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "fieldConfig": {
         "defaults": {
           "unit": "percent",
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "red", "value": null },
-              { "color": "yellow", "value": 50 },
-              { "color": "green", "value": 80 }
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50
+              },
+              {
+                "color": "green",
+                "value": 80
+              }
             ]
           }
         }
@@ -256,9 +443,24 @@
       "type": "stat",
       "title": "Postagens em Espera",
       "description": "Total de postagens da comunidade aguardando moderação (pending).",
-      "gridPos": { "x": 12, "y": 25, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "orange" } } },
+      "gridPos": {
+        "x": 12,
+        "y": 25,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -271,9 +473,24 @@
       "type": "stat",
       "title": "Postagens Negadas",
       "description": "Total de postagens da comunidade recusadas na moderação (rejected).",
-      "gridPos": { "x": 18, "y": 25, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "red" } } },
+      "gridPos": {
+        "x": 18,
+        "y": 25,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -286,8 +503,16 @@
       "type": "table",
       "title": "Páginas Mais Visitadas (Últimos 7d)",
       "description": "Rotas do VC Guide mais acessadas pelos visitantes com consentimento.",
-      "gridPos": { "x": 0, "y": 29, "w": 12, "h": 8 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -300,8 +525,16 @@
       "type": "table",
       "title": "Origens de Tráfego / Referrers (Últimos 7d)",
       "description": "Sites de origem, buscadores, redes sociais (X) e migração de domínios antigos.",
-      "gridPos": { "x": 12, "y": 29, "w": 12, "h": 8 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 12,
+        "y": 29,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",

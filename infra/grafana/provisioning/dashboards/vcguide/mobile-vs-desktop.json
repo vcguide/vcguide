@@ -2,21 +2,45 @@
   "uid": "vcguide-mobile-vs-desktop",
   "title": "8. Mobile vs Desktop — Comportamento & Uso de Botões",
   "description": "Comparativo completo entre usuários Mobile, Desktop e Tablet: sessões ativas, ações preferidas por plataforma, clique por botão (UI telemetry), páginas mais acessadas e idioma automático.",
-  "tags": ["gta6maps", "vcguide", "mobile", "desktop", "ux", "buttons"],
+  "tags": [
+    "vcguide",
+    "mobile",
+    "desktop",
+    "ux",
+    "buttons"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
   "version": 2,
   "refresh": "30s",
-  "time": { "from": "now-7d", "to": "now" },
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
   "panels": [
     {
       "id": 1,
       "type": "stat",
       "title": "Sessões Únicas — Mobile (7d)",
       "description": "Sessões distintas acessando via smartphone nos últimos 7 dias.",
-      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "pink" } } },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "pink"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -29,9 +53,24 @@
       "type": "stat",
       "title": "Sessões Únicas — Desktop (7d)",
       "description": "Sessões distintas acessando via desktop nos últimos 7 dias.",
-      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "super-light-blue" } } },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "super-light-blue"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -44,9 +83,24 @@
       "type": "stat",
       "title": "Sessões Únicas — Tablet (7d)",
       "description": "Sessões distintas acessando via tablet nos últimos 7 dias.",
-      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" } } },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -59,9 +113,25 @@
       "type": "stat",
       "title": "Participação Mobile (%)",
       "description": "Percentual de sessões Mobile frente ao total de sessões com consentimento analítico nos últimos 7 dias.",
-      "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "unit": "percent", "color": { "mode": "fixed", "fixedColor": "orange" } } },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -74,9 +144,24 @@
       "type": "stat",
       "title": "Cliques de Botão — Mobile (7d)",
       "description": "Total de interações em botões instrumentados no Mobile.",
-      "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "green" } } },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -89,9 +174,24 @@
       "type": "stat",
       "title": "Cliques de Botão — Desktop (7d)",
       "description": "Total de interações em botões instrumentados no Desktop.",
-      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "light-blue" } } },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "light-blue"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -104,8 +204,16 @@
       "type": "timeseries",
       "title": "Sessões Ativas por Hora — Mobile vs Desktop vs Tablet",
       "description": "Evolução temporal de sessões distintas segmentadas por dispositivo.",
-      "gridPos": { "x": 0, "y": 4, "w": 16, "h": 8 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 16,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "time_series",
@@ -118,8 +226,16 @@
       "type": "piechart",
       "title": "Divisão de Dispositivos (Sessões Únicas)",
       "description": "Proporção de usuários em Mobile, Desktop e Tablet na janela selecionada.",
-      "gridPos": { "x": 16, "y": 4, "w": 8, "h": 8 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -132,8 +248,16 @@
       "type": "table",
       "title": "Ações Preferidas — Mobile vs Desktop",
       "description": "Comparativo direto de quais eventos/ações são mais executados no Mobile versus Desktop.",
-      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 10 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -146,8 +270,16 @@
       "type": "table",
       "title": "Uso de Cada Botão por Plataforma (Mobile vs Desktop)",
       "description": "Analisa quantas vezes e quantas sessões clicaram em cada botão específico para avaliar descoberta e facilidade de toque no Mobile.",
-      "gridPos": { "x": 12, "y": 12, "w": 12, "h": 10 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -160,8 +292,16 @@
       "type": "table",
       "title": "Rotas & Páginas Mais Acessadas — Mobile vs Desktop",
       "description": "Quais seções do site (Mapa, Progresso, Outfits, Veículos, História) concentram mais acessos em cada dispositivo.",
-      "gridPos": { "x": 0, "y": 22, "w": 12, "h": 9 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -174,8 +314,16 @@
       "type": "table",
       "title": "Idiomas Detectados & Preferidos — Mobile vs Desktop",
       "description": "Distribuição de idiomas (PT-BR, EN-US e outros) por dispositivo e conversões de troca de idioma.",
-      "gridPos": { "x": 12, "y": 22, "w": 12, "h": 9 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 12,
+        "y": 22,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",

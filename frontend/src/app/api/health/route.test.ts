@@ -8,7 +8,7 @@ describe("GET /api/health (frontend)", () => {
 
     const body = await response.json();
     expect(body.status).toBe("ok");
-    expect(body.service).toBe("gta6maps-frontend");
+    expect(body.service).toBe("vcguide-frontend");
     expect(typeof body.timestamp).toBe("number");
   });
 });

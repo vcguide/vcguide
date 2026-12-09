@@ -45,7 +45,7 @@ jobs:
       - name: Empacotar Front-End + Configs JSON
         run: |
           tar --exclude='frontend/node_modules' --exclude='frontend/.next' \
-            -czf gta6maps-frontend.tar.gz \
+            -czf vcguide-frontend.tar.gz \
             frontend/ \
             config/ \
             docker-compose.yml \
@@ -54,8 +54,8 @@ jobs:
       - name: Publicar Artefato Front-End
         uses: actions/upload-artifact@v4
         with:
-          name: gta6maps-frontend-artifacts
-          path: gta6maps-frontend.tar.gz
+          name: vcguide-frontend-artifacts
+          path: vcguide-frontend.tar.gz
           retention-days: 1
 
   deploy-frontend-vps:
@@ -63,14 +63,14 @@ jobs:
     needs: build-and-package
     runs-on: ubuntu-latest
     concurrency:
-      group: vps-deploy-gta6maps-frontend
+      group: vps-deploy-vcguide-frontend
       cancel-in-progress: false
 
     steps:
       - name: Baixar Artefato Front-End
         uses: actions/download-artifact@v4
         with:
-          name: gta6maps-frontend-artifacts
+          name: vcguide-frontend-artifacts
 
       - name: Configurar SSH da VPS
         env:
@@ -113,21 +113,24 @@ jobs:
           chmod 600 ~/.ssh/config
 
       - name: Enviar Pacote Front-End
-        run: scp gta6maps-frontend.tar.gz vps:/tmp/
+        run: scp vcguide-frontend.tar.gz vps:/tmp/
 
       - name: Atualizar Apenas Container do Front-End (Sem Reiniciar Back-End)
         env:
           NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'https://vcguide.com.br' }}
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://vcguide.com.br' }}
+          NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: ${{ vars.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || 'hEidh0aAaPqVJoakK-4rHXjBQKYraiU_yn0g6Zo-utM' }}
+          NEXT_PUBLIC_BING_SITE_VERIFICATION: ${{ vars.NEXT_PUBLIC_BING_SITE_VERIFICATION || 'AA69EE79AFAE6D8BDE414F58A0F481AE' }}
+          NEXT_PUBLIC_ADSENSE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-4932847183713785' }}
         run: |
           ssh vps << ENDSSH
             set -e
-            exec 9>/tmp/gta6maps-vps-deploy.lock
+            exec 9>/tmp/vcguide-vps-deploy.lock
             flock -w 300 9
-            mkdir -p /opt/gta6maps
-            tar -xzf /tmp/gta6maps-frontend.tar.gz -C /opt/gta6maps
-            rm -f /tmp/gta6maps-frontend.tar.gz
-            cd /opt/gta6maps
+            mkdir -p /opt/projects/vcguide
+            tar -xzf /tmp/vcguide-frontend.tar.gz -C /opt/projects/vcguide
+            rm -f /tmp/vcguide-frontend.tar.gz
+            cd /opt/projects/vcguide
 
             if [ ! -f .env ]; then
               cp .env.example .env
@@ -155,9 +158,9 @@ jobs:
             fi
             upsert_env "NEXT_PUBLIC_APP_URL" "\$RESOLVED_APP_URL"
             upsert_env "NEXT_PUBLIC_API_URL" "\$RESOLVED_API_URL"
-            upsert_env "NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION" "hEidh0aAaPqVJoakK-4rHXjBQKYraiU_yn0g6Zo-utM"
-            upsert_env "NEXT_PUBLIC_BING_SITE_VERIFICATION" "AA69EE79AFAE6D8BDE414F58A0F481AE"
-            upsert_env "NEXT_PUBLIC_ADSENSE_CLIENT_ID" "ca-pub-4932847183713785"
+            upsert_env "NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION" "${NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION}"
+            upsert_env "NEXT_PUBLIC_BING_SITE_VERIFICATION" "${NEXT_PUBLIC_BING_SITE_VERIFICATION}"
+            upsert_env "NEXT_PUBLIC_ADSENSE_CLIENT_ID" "${NEXT_PUBLIC_ADSENSE_CLIENT_ID}"
             CUR_INDEXNOW=\$(grep -E '^INDEXNOW_KEY=' .env | head -n1 | cut -d= -f2- || true)
             if [ -z "\$CUR_INDEXNOW" ]; then
               upsert_env "INDEXNOW_KEY" "\$(openssl rand -hex 16)"
@@ -169,13 +172,13 @@ jobs:
             . ./.env
             set +a
 
-            mkdir -p /opt/gta6maps/gtadb-assets
-            if [ ! -d /opt/gta6maps/gtadb-assets/.git ]; then
-              rm -rf /opt/gta6maps/gtadb-assets
-              git clone --depth 1 --filter=blob:none --sparse https://github.com/rolux/gtadb.org.git /opt/gta6maps/gtadb-assets
-              cd /opt/gta6maps/gtadb-assets
+            mkdir -p /opt/projects/vcguide/gtadb-assets
+            if [ ! -d /opt/projects/vcguide/gtadb-assets/.git ]; then
+              rm -rf /opt/projects/vcguide/gtadb-assets
+              git clone --depth 1 --filter=blob:none --sparse https://github.com/rolux/gtadb.org.git /opt/projects/vcguide/gtadb-assets
+              cd /opt/projects/vcguide/gtadb-assets
               git sparse-checkout set map/data/6 map/photos/6 "maps/tiles/6/day" "maps/tiles/6/dupzor,51" "maps/tiles/6/yanis,18"
-              cd /opt/gta6maps
+              cd /opt/projects/vcguide
             fi
 
             export NEXT_PUBLIC_APP_URL="\$RESOLVED_APP_URL"
@@ -194,12 +197,12 @@ jobs:
 
             if [ "\$HEALTHY" -ne 1 ]; then
               echo "Falha no healthcheck do frontend!"
-              docker logs --tail 60 gta6maps-frontend || true
+              docker logs --tail 60 vcguide-frontend || true
               exit 1
             fi
 
             curl -fsS http://127.0.0.1:3400/api/health
             echo ""
             docker image prune -f
-            docker ps --filter "name=gta6maps"
+            docker ps --filter "name=vcguide"
           ENDSSH

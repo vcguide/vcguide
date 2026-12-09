@@ -1,21 +1,37 @@
 {
-  "uid": "gta6maps-api-erros",
+  "uid": "vcguide-api-erros",
   "title": "4. API REST, Performance & Erros",
   "description": "Monitoramento técnico da API REST (latência p50/p95, gargalos, erros 4xx/5xx e falhas de JavaScript no navegador).",
-  "tags": ["gta6maps", "api", "performance", "erros"],
+  "tags": [
+    "vcguide",
+    "api",
+    "performance",
+    "erros"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
   "version": 1,
   "refresh": "15s",
-  "time": { "from": "now-24h", "to": "now" },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
   "panels": [
     {
       "id": 1,
       "type": "stat",
       "title": "Requisições API (24h)",
       "description": "Total de chamadas HTTP processadas pelo Back-End Fastify.",
-      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -28,9 +44,25 @@
       "type": "stat",
       "title": "Latência Mediana p50 (ms)",
       "description": "Metade das requisições responde abaixo deste tempo.",
-      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "unit": "ms", "color": { "mode": "fixed", "fixedColor": "green" } } },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -43,9 +75,25 @@
       "type": "stat",
       "title": "Latência p95 (ms)",
       "description": "95% das requisições respondem abaixo deste tempo.",
-      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "unit": "ms", "color": { "mode": "fixed", "fixedColor": "yellow" } } },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "yellow"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -58,15 +106,29 @@
       "type": "stat",
       "title": "Erros 5xx (24h)",
       "description": "Erros internos do servidor nas últimas 24 horas (ideal = 0).",
-      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "fieldConfig": {
         "defaults": {
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "red", "value": 1 }
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
             ]
           }
         }
@@ -83,8 +145,16 @@
       "type": "table",
       "title": "Performance por Rota da API (24h)",
       "description": "Ajuda a identificar endpoints lentos ou consultas N+1 antes que virem gargalo.",
-      "gridPos": { "x": 0, "y": 4, "w": 24, "h": 9 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -97,8 +167,16 @@
       "type": "table",
       "title": "Incidentes do Back-End (log_errors)",
       "description": "Erros auditados com incidentId RFC 9457.",
-      "gridPos": { "x": 0, "y": 13, "w": 12, "h": 8 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -111,8 +189,16 @@
       "type": "table",
       "title": "Erros de JavaScript no Navegador (Front-End)",
       "description": "Exceções capturadas automaticamente nos navegadores dos usuários.",
-      "gridPos": { "x": 12, "y": 13, "w": 12, "h": 8 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -125,9 +211,25 @@
       "type": "stat",
       "title": "Latência p99 (ms - 24h)",
       "description": "99% das requisições da API responderam abaixo deste tempo.",
-      "gridPos": { "x": 0, "y": 21, "w": 6, "h": 5 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "unit": "ms", "color": { "mode": "fixed", "fixedColor": "orange" } } },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 6,
+        "h": 5
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -140,8 +242,16 @@
       "type": "table",
       "title": "Distribuição de Status HTTP (24h)",
       "description": "Visão consolidada de respostas 2xx, 3xx, 4xx, 429 (Rate Limit) e 5xx.",
-      "gridPos": { "x": 6, "y": 21, "w": 18, "h": 5 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 6,
+        "y": 21,
+        "w": 18,
+        "h": 5
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",

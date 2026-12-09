@@ -94,6 +94,6 @@ async function bootstrap(): Promise<void> {
 }
 
 bootstrap().catch((error) => {
-  console.error("Falha fatal ao inicializar gta6maps-backend:", error);
+  console.error("Falha fatal ao inicializar vcguide-backend:", error);
   process.exit(1);
 });

@@ -1,12 +1,12 @@
 apiVersion: 1
 
 providers:
-  - name: GTA6Maps Dashboards
+  - name: VC Guide Dashboards
     orgId: 1
-    folder: GTA6 Maps
+    folder: VC Guide
     type: file
     disableDeletion: false
     updateIntervalSeconds: 30
     options:
-      path: /etc/grafana/provisioning/dashboards/gta6maps
+      path: /etc/grafana/provisioning/dashboards/vcguide
       foldersFromFilesStructure: false

@@ -47,7 +47,7 @@ export class PublicSystemController {
     const snapshot = await this.catalogService.getConfigSnapshot();
     return reply.code(200).send({
       status: "ok",
-      service: "gta6maps-backend",
+      service: "vcguide-backend",
       brand: snapshot.app.brand.name,
       version: snapshot.app.version,
       locale: snapshot.app.locale,

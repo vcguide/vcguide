@@ -721,4 +721,7 @@ BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'gta6maps_grafana_ro') THEN
     GRANT SELECT ON neighborhoods, user_save_slots, user_progress_entries TO gta6maps_grafana_ro;
   END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'vcguide_grafana_ro') THEN
+    GRANT SELECT ON neighborhoods, user_save_slots, user_progress_entries TO vcguide_grafana_ro;
+  END IF;
 END $$;

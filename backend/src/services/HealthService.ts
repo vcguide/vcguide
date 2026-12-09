@@ -19,7 +19,7 @@ export class HealthService implements IHealthService {
 
     return {
       status: allHealthy ? "ok" : "degraded",
-      service: "gta6maps-backend",
+      service: "vcguide-backend",
       timestamp: Date.now(),
       checks,
     };

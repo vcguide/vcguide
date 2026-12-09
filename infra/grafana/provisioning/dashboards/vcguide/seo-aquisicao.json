@@ -2,21 +2,43 @@
   "uid": "vcguide-seo-aquisicao",
   "title": "5. SEO, Buscadores & Aquisição de Tráfego",
   "description": "Monitoramento de indexação (Googlebot, Bingbot, IA e redes sociais), origens de tráfego (Google, X @vcguidemaps, domínios antigos), páginas acessadas e navegadores.",
-  "tags": ["vcguide", "gta6maps", "seo", "trafego"],
+  "tags": [
+    "vcguide",
+    "seo",
+    "trafego"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
   "version": 1,
   "refresh": "30s",
-  "time": { "from": "now-7d", "to": "now" },
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
   "panels": [
     {
       "id": 1,
       "type": "stat",
       "title": "Visitas de Buscadores (Google/Bing - 7d)",
       "description": "Total de varreduras realizadas por robôs de mecanismos de busca nos últimos 7 dias.",
-      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "green" } } },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -29,9 +51,24 @@
       "type": "stat",
       "title": "Prévias em Redes Sociais (7d)",
       "description": "Rastreamentos por WhatsApp, X/Twitter, Discord, Facebook, LinkedIn e Telegram.",
-      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "super-light-blue" } } },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "super-light-blue"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -44,9 +81,24 @@
       "type": "stat",
       "title": "Buscadores de IA (GPT/Claude/Perplexity - 7d)",
       "description": "Consultas realizadas por mecanismos de resposta e busca baseados em IA.",
-      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" } } },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -59,9 +111,24 @@
       "type": "stat",
       "title": "Migrados de Domínios Antigos (7d)",
       "description": "Jogadores que clicaram para explorar https://vcguide.com.br a partir da tela de aviso nos domínios antigos.",
-      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "orange" } } },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -74,8 +141,16 @@
       "type": "timeseries",
       "title": "Aparições em Buscadores & Redes Sociais por Hora (7 dias)",
       "description": "Evolução horária de acessos de crawlers de SEO, IA e cartões de compartilhamento.",
-      "gridPos": { "x": 0, "y": 4, "w": 24, "h": 8 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "time_series",
@@ -88,8 +163,16 @@
       "type": "table",
       "title": "De Onde os Visitantes Vêm (Origem / Referrer / UTM - 7d)",
       "description": "Principais sites de origem, buscas orgânicas, redes sociais (X @vcguidemaps) e links de campanha.",
-      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -102,8 +185,16 @@
       "type": "table",
       "title": "Páginas Mais Acessadas do VC Guide (7d)",
       "description": "Ranking das rotas que os usuários abrem e permanecem navegando.",
-      "gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -116,8 +207,16 @@
       "type": "piechart",
       "title": "Navegadores Mais Usados (7d)",
       "description": "Compatibilidade em Chrome, Safari, Edge, Firefox e outros navegadores.",
-      "gridPos": { "x": 0, "y": 20, "w": 8, "h": 8 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -130,8 +229,16 @@
       "type": "piechart",
       "title": "Sistemas Operacionais (7d)",
       "description": "Distribuição entre iOS, Android, Windows, macOS e Linux.",
-      "gridPos": { "x": 8, "y": 20, "w": 8, "h": 8 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 8,
+        "y": 20,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -144,8 +251,16 @@
       "type": "table",
       "title": "Rotas Mais Rastreadas por Robôs SEO (7d)",
       "description": "Endpoints mais consultados pelo Googlebot, Bingbot e redes sociais.",
-      "gridPos": { "x": 16, "y": 20, "w": 8, "h": 8 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 16,
+        "y": 20,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",

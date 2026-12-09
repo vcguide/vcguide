@@ -7,7 +7,7 @@ export async function GET(request: Request) {
   return NextResponse.json(
     {
       status: "ok",
-      service: "gta6maps-frontend",
+      service: "vcguide-frontend",
       timestamp: Date.now(),
     },
     {

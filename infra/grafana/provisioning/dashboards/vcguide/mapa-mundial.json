@@ -1,22 +1,45 @@
 {
-  "uid": "gta6maps-mapa-mundial",
+  "uid": "vcguide-mapa-mundial",
   "title": "2. Mapa Mundial, Acessos & Contas",
   "description": "Mapas Mundi separados para usuários ONLINES (agora), usuários LOGADOS (contas autenticadas) e usuários TOTAIS, além do detalhamento por país/cidade.",
-  "tags": ["gta6maps", "vcguide", "geo", "worldmap", "usuarios"],
+  "tags": [
+    "vcguide",
+    "geo",
+    "worldmap",
+    "usuarios"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
   "version": 2,
   "refresh": "30s",
-  "time": { "from": "now-30d", "to": "now" },
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
   "panels": [
     {
       "id": 1,
       "type": "stat",
       "title": "Sessões Onlines (5 min)",
       "description": "Quantidade de usuários ONLINE no site neste momento.",
-      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 3 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "green" } } },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -29,9 +52,24 @@
       "type": "stat",
       "title": "Sessões Ativas (Logados)",
       "description": "Quantidade de usuários LOGADOS com sessão ativa válida.",
-      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 3 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" } } },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -44,9 +82,24 @@
       "type": "stat",
       "title": "Usuários Logados no Mapa (30d)",
       "description": "Contas distintas com localização GeoIP registrada nos últimos 30 dias.",
-      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 3 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "pink" } } },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "pink"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -59,9 +112,24 @@
       "type": "stat",
       "title": "Usuários Totais no Mapa (30d)",
       "description": "Total de sessões únicas com localização GeoIP nos últimos 30 dias.",
-      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 3 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "super-light-blue" } } },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "super-light-blue"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -74,19 +142,45 @@
       "type": "geomap",
       "title": "Mapa Mundial — Usuários ONLINES (Últimos 5 min)",
       "description": "Sessões ativas em tempo real no mundo nos últimos 5 minutos.",
-      "gridPos": { "x": 0, "y": 3, "w": 12, "h": 11 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 12,
+        "h": 11
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "options": {
-        "view": { "id": "coords", "lat": -14.2, "lon": -51.9, "zoom": 2 },
-        "basemap": { "type": "osm-standard" },
+        "view": {
+          "id": "coords",
+          "lat": -14.2,
+          "lon": -51.9,
+          "zoom": 2
+        },
+        "basemap": {
+          "type": "osm-standard"
+        },
         "layers": [
           {
             "type": "markers",
             "name": "Usuários Onlines",
-            "location": { "mode": "coords", "latitude": "lat", "longitude": "lon" },
+            "location": {
+              "mode": "coords",
+              "latitude": "lat",
+              "longitude": "lon"
+            },
             "config": {
-              "size": { "fixed": 10, "min": 7, "max": 22, "field": "usuarios_online" },
-              "color": { "fixed": "#22c55e" },
+              "size": {
+                "fixed": 10,
+                "min": 7,
+                "max": 22,
+                "field": "usuarios_online"
+              },
+              "color": {
+                "fixed": "#22c55e"
+              },
               "fillOpacity": 0.85
             }
           }
@@ -104,19 +198,45 @@
       "type": "geomap",
       "title": "Mapa Mundial — Usuários LOGADOS (Contas Autenticadas - 30d)",
       "description": "Localização geográfica apenas dos usuários autenticados (com conta logada) nos últimos 30 dias.",
-      "gridPos": { "x": 12, "y": 3, "w": 12, "h": 11 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 12,
+        "h": 11
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "options": {
-        "view": { "id": "coords", "lat": -14.2, "lon": -51.9, "zoom": 2 },
-        "basemap": { "type": "osm-standard" },
+        "view": {
+          "id": "coords",
+          "lat": -14.2,
+          "lon": -51.9,
+          "zoom": 2
+        },
+        "basemap": {
+          "type": "osm-standard"
+        },
         "layers": [
           {
             "type": "markers",
             "name": "Usuários Logados",
-            "location": { "mode": "coords", "latitude": "lat", "longitude": "lon" },
+            "location": {
+              "mode": "coords",
+              "latitude": "lat",
+              "longitude": "lon"
+            },
             "config": {
-              "size": { "fixed": 10, "min": 7, "max": 22, "field": "usuarios_logados" },
-              "color": { "fixed": "#ec4899" },
+              "size": {
+                "fixed": 10,
+                "min": 7,
+                "max": 22,
+                "field": "usuarios_logados"
+              },
+              "color": {
+                "fixed": "#ec4899"
+              },
               "fillOpacity": 0.85
             }
           }
@@ -134,19 +254,45 @@
       "type": "geomap",
       "title": "Mapa Mundial — Usuários TOTAIS (Todos os Visitantes - 30d)",
       "description": "Distribuição global de todos os visitantes (logados + visitantes anônimos) nos últimos 30 dias.",
-      "gridPos": { "x": 0, "y": 14, "w": 24, "h": 11 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 24,
+        "h": 11
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "options": {
-        "view": { "id": "coords", "lat": -14.2, "lon": -51.9, "zoom": 2 },
-        "basemap": { "type": "osm-standard" },
+        "view": {
+          "id": "coords",
+          "lat": -14.2,
+          "lon": -51.9,
+          "zoom": 2
+        },
+        "basemap": {
+          "type": "osm-standard"
+        },
         "layers": [
           {
             "type": "markers",
             "name": "Usuários Totais",
-            "location": { "mode": "coords", "latitude": "lat", "longitude": "lon" },
+            "location": {
+              "mode": "coords",
+              "latitude": "lat",
+              "longitude": "lon"
+            },
             "config": {
-              "size": { "fixed": 9, "min": 6, "max": 24, "field": "usuarios_totais" },
-              "color": { "fixed": "#38bdf8" },
+              "size": {
+                "fixed": 9,
+                "min": 6,
+                "max": 24,
+                "field": "usuarios_totais"
+              },
+              "color": {
+                "fixed": "#38bdf8"
+              },
               "fillOpacity": 0.78
             }
           }
@@ -164,8 +310,16 @@
       "type": "table",
       "title": "Acessos, Logados e Cadastros por País & Cidade (30 dias)",
       "description": "Detalhamento geográfico de visitantes, usuários logados, contas criadas e logins.",
-      "gridPos": { "x": 0, "y": 25, "w": 12, "h": 9 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -178,8 +332,16 @@
       "type": "table",
       "title": "Jogadores Cadastrados & Progresso",
       "description": "Lista das contas criadas com progresso em Leonida, idioma preferido e último acesso.",
-      "gridPos": { "x": 12, "y": 25, "w": 12, "h": 9 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 12,
+        "y": 25,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",

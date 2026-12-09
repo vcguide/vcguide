@@ -1,34 +1,67 @@
 {
-  "uid": "gta6maps-tempo-real",
+  "uid": "vcguide-tempo-real",
   "title": "5. Usuários Online em Tempo Real",
   "description": "Monitoramento ao vivo de usuários utilizando o site agora: localização, ping (RTT), página atual, feed de ações recentes e contas logadas.",
-  "tags": ["gta6maps", "realtime", "ao-vivo", "usuarios", "ping"],
+  "tags": [
+    "vcguide",
+    "realtime",
+    "ao-vivo",
+    "usuarios",
+    "ping"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
   "version": 2,
   "refresh": "5s",
-  "time": { "from": "now-30m", "to": "now" },
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
   "panels": [
     {
       "id": 1,
       "type": "stat",
       "title": "Sessões Onlines (5 min)",
       "description": "Quantidade de usuários ONLINE neste momento (sessões únicas ativas nos últimos 5 minutos).",
-      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "text", "value": null },
-              { "color": "green", "value": 1 }
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
             ]
           }
         }
       },
-      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -41,14 +74,33 @@
       "type": "stat",
       "title": "Sessões Ativas (Logados)",
       "description": "Quantidade de usuários LOGADOS com sessão ativa válida em users_sessions.",
-      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "fixed", "fixedColor": "purple" }
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
         }
       },
-      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -61,21 +113,45 @@
       "type": "stat",
       "title": "Usuários Logados Online",
       "description": "Contas autenticadas navegando no site nos últimos 5 minutos.",
-      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "text", "value": null },
-              { "color": "light-blue", "value": 1 }
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "light-blue",
+                "value": 1
+              }
             ]
           }
         }
       },
-      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -88,23 +164,50 @@
       "type": "stat",
       "title": "Ping Médio dos Usuários",
       "description": "Latência RTT real (navegador ↔ servidor) medida nos últimos 5 minutos.",
-      "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "fieldConfig": {
         "defaults": {
           "unit": "ms",
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 150 },
-              { "color": "red", "value": 300 }
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 150
+              },
+              {
+                "color": "red",
+                "value": 300
+              }
             ]
           }
         }
       },
-      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -117,23 +220,50 @@
       "type": "stat",
       "title": "Latência API (5 min)",
       "description": "Tempo médio de resposta interno do backend Fastify.",
-      "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "fieldConfig": {
         "defaults": {
           "unit": "ms",
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 100 },
-              { "color": "red", "value": 250 }
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 100
+              },
+              {
+                "color": "red",
+                "value": 250
+              }
             ]
           }
         }
       },
-      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -146,14 +276,33 @@
       "type": "stat",
       "title": "Ações (últimos 5 min)",
       "description": "Interações reais de usuários (cliques, buscas, rotas, logins, marcações) excluindo heartbeats.",
-      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "fixed", "fixedColor": "light-blue" }
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "light-blue"
+          }
         }
       },
-      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -166,19 +315,45 @@
       "type": "geomap",
       "title": "Mapa Ao Vivo — Onde os Usuários Online Estão Agora (últimos 5 min)",
       "description": "Localização em tempo real das sessões conectadas ao VC Guide nos últimos 5 minutos.",
-      "gridPos": { "x": 0, "y": 4, "w": 14, "h": 10 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 14,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "options": {
-        "view": { "id": "coords", "lat": -14.2, "lon": -51.9, "zoom": 3 },
-        "basemap": { "type": "osm-standard" },
+        "view": {
+          "id": "coords",
+          "lat": -14.2,
+          "lon": -51.9,
+          "zoom": 3
+        },
+        "basemap": {
+          "type": "osm-standard"
+        },
         "layers": [
           {
             "type": "markers",
             "name": "Usuários Online",
-            "location": { "mode": "coords", "latitude": "lat", "longitude": "lon" },
+            "location": {
+              "mode": "coords",
+              "latitude": "lat",
+              "longitude": "lon"
+            },
             "config": {
-              "size": { "fixed": 11, "min": 8, "max": 24, "field": "sessoes" },
-              "color": { "fixed": "#22c55e" },
+              "size": {
+                "fixed": 11,
+                "min": 8,
+                "max": 24,
+                "field": "sessoes"
+              },
+              "color": {
+                "fixed": "#22c55e"
+              },
               "fillOpacity": 0.85
             }
           }
@@ -196,25 +371,62 @@
       "type": "timeseries",
       "title": "Usuários Online & Ping Médio por Minuto (últimos 30 min)",
       "description": "Evolução minuto a minuto de sessões ativas e latência RTT média dos usuários.",
-      "gridPos": { "x": 14, "y": 4, "w": 10, "h": 10 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 14,
+        "y": 4,
+        "w": 10,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "fieldConfig": {
         "defaults": {
-          "custom": { "drawStyle": "line", "lineInterpolation": "smooth", "fillOpacity": 15, "lineWidth": 2 }
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "fillOpacity": 15,
+            "lineWidth": 2
+          }
         },
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "Ping Médio (ms)" },
+            "matcher": {
+              "id": "byName",
+              "options": "Ping Médio (ms)"
+            },
             "properties": [
-              { "id": "unit", "value": "ms" },
-              { "id": "custom.axisPlacement", "value": "right" },
-              { "id": "color", "value": { "mode": "fixed", "fixedColor": "orange" } }
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
             ]
           },
           {
-            "matcher": { "id": "byName", "options": "Sessões Onlines" },
+            "matcher": {
+              "id": "byName",
+              "options": "Sessões Onlines"
+            },
             "properties": [
-              { "id": "color", "value": { "mode": "fixed", "fixedColor": "green" } }
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
             ]
           }
         ]
@@ -231,26 +443,54 @@
       "type": "table",
       "title": "Usuários Ativos Agora — Localização, Ping, Página & Última Ação (últimos 5 min)",
       "description": "Cada linha representa uma sessão ativa neste momento com localização GeoIP, ping RTT, página aberta e última interação.",
-      "gridPos": { "x": 0, "y": 14, "w": 24, "h": 9 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "fieldConfig": {
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "Ping (ms)" },
+            "matcher": {
+              "id": "byName",
+              "options": "Ping (ms)"
+            },
             "properties": [
-              { "id": "unit", "value": "ms" },
+              {
+                "id": "unit",
+                "value": "ms"
+              },
               {
                 "id": "thresholds",
                 "value": {
                   "mode": "absolute",
                   "steps": [
-                    { "color": "green", "value": null },
-                    { "color": "yellow", "value": 150 },
-                    { "color": "red", "value": 300 }
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 150
+                    },
+                    {
+                      "color": "red",
+                      "value": 300
+                    }
                   ]
                 }
               },
-              { "id": "custom.cellOptions", "value": { "type": "color-text" } }
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
             ]
           }
         ]
@@ -267,8 +507,16 @@
       "type": "table",
       "title": "Feed de Atividades Recentes (Tempo Real)",
       "description": "Últimas 60 ações feitas pelos usuários no site (cliques em locais, buscas, rotas, logins, cadastros e envios).",
-      "gridPos": { "x": 0, "y": 23, "w": 14, "h": 9 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 14,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -281,8 +529,16 @@
       "type": "table",
       "title": "Contas Logadas & Sessões Ativas",
       "description": "Sessões autenticadas atualmente ativas no sistema (JWT + PostgreSQL/Redis).",
-      "gridPos": { "x": 14, "y": 23, "w": 10, "h": 9 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 14,
+        "y": 23,
+        "w": 10,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",

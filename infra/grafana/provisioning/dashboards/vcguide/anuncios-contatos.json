@@ -4,7 +4,6 @@
   "description": "Cliques em anúncios do Google AdSense (blocos + Auto Ads), nossos banners e \"Anuncie Aqui\", impressões e CTR por espaço, funil de anunciantes, contatos (formulário + e-mail) por departamento e acessos às páginas de Créditos, Sobre e Legais. Dados anônimos condicionados ao consentimento LGPD.",
   "tags": [
     "vcguide",
-    "gta6maps",
     "ads",
     "adsense",
     "contato",
@@ -32,7 +31,7 @@
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "gta6maps-pg"
+        "uid": "vcguide-pg"
       },
       "fieldConfig": {
         "defaults": {
@@ -62,7 +61,7 @@
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "gta6maps-pg"
+        "uid": "vcguide-pg"
       },
       "fieldConfig": {
         "defaults": {
@@ -92,7 +91,7 @@
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "gta6maps-pg"
+        "uid": "vcguide-pg"
       },
       "fieldConfig": {
         "defaults": {
@@ -122,7 +121,7 @@
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "gta6maps-pg"
+        "uid": "vcguide-pg"
       },
       "fieldConfig": {
         "defaults": {
@@ -152,7 +151,7 @@
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "gta6maps-pg"
+        "uid": "vcguide-pg"
       },
       "fieldConfig": {
         "defaults": {
@@ -182,7 +181,7 @@
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "gta6maps-pg"
+        "uid": "vcguide-pg"
       },
       "fieldConfig": {
         "defaults": {
@@ -212,7 +211,7 @@
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "gta6maps-pg"
+        "uid": "vcguide-pg"
       },
       "targets": [
         {
@@ -234,7 +233,7 @@
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "gta6maps-pg"
+        "uid": "vcguide-pg"
       },
       "targets": [
         {
@@ -256,7 +255,7 @@
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "gta6maps-pg"
+        "uid": "vcguide-pg"
       },
       "targets": [
         {
@@ -278,7 +277,7 @@
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "gta6maps-pg"
+        "uid": "vcguide-pg"
       },
       "targets": [
         {
@@ -300,7 +299,7 @@
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "gta6maps-pg"
+        "uid": "vcguide-pg"
       },
       "targets": [
         {
@@ -322,7 +321,7 @@
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "gta6maps-pg"
+        "uid": "vcguide-pg"
       },
       "targets": [
         {
@@ -344,7 +343,7 @@
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "gta6maps-pg"
+        "uid": "vcguide-pg"
       },
       "targets": [
         {
@@ -366,7 +365,7 @@
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "gta6maps-pg"
+        "uid": "vcguide-pg"
       },
       "targets": [
         {

@@ -40,7 +40,7 @@ jobs:
       - name: Empacotar Back-End + Configs JSON
         run: |
           tar --exclude='backend/node_modules' --exclude='backend/dist' \
-            -czf gta6maps-backend.tar.gz \
+            -czf vcguide-backend.tar.gz \
             backend/ \
             config/ \
             docker-compose.yml \
@@ -49,8 +49,8 @@ jobs:
       - name: Publicar Artefato Back-End
         uses: actions/upload-artifact@v4
         with:
-          name: gta6maps-backend-artifacts
-          path: gta6maps-backend.tar.gz
+          name: vcguide-backend-artifacts
+          path: vcguide-backend.tar.gz
           retention-days: 1
 
   deploy-backend-vps:
@@ -58,14 +58,14 @@ jobs:
     needs: build-and-package
     runs-on: ubuntu-latest
     concurrency:
-      group: vps-deploy-gta6maps-backend
+      group: vps-deploy-vcguide-backend
       cancel-in-progress: false
 
     steps:
       - name: Baixar Artefato Back-End
         uses: actions/download-artifact@v4
         with:
-          name: gta6maps-backend-artifacts
+          name: vcguide-backend-artifacts
 
       - name: Configurar SSH da VPS
         env:
@@ -108,18 +108,18 @@ jobs:
           chmod 600 ~/.ssh/config
 
       - name: Enviar Pacote Back-End
-        run: scp gta6maps-backend.tar.gz vps:/tmp/
+        run: scp vcguide-backend.tar.gz vps:/tmp/
 
       - name: Atualizar Apenas Containers do Back-End (Sem Reiniciar Front-End)
         run: |
           ssh vps << 'ENDSSH'
             set -e
-            exec 9>/tmp/gta6maps-vps-deploy.lock
+            exec 9>/tmp/vcguide-vps-deploy.lock
             flock -w 300 9
-            mkdir -p /opt/gta6maps /opt/gta6maps/backups
-            tar -xzf /tmp/gta6maps-backend.tar.gz -C /opt/gta6maps
-            rm -f /tmp/gta6maps-backend.tar.gz
-            cd /opt/gta6maps
+            mkdir -p /opt/projects/vcguide /opt/projects/vcguide/backups
+            tar -xzf /tmp/vcguide-backend.tar.gz -C /opt/projects/vcguide
+            rm -f /tmp/vcguide-backend.tar.gz
+            cd /opt/projects/vcguide
 
             if [ ! -f .env ]; then
               cp .env.example .env
@@ -136,23 +136,23 @@ jobs:
             }
 
             CUR_JWT=$(grep -E '^JWT_SECRET=' .env | head -n1 | cut -d= -f2- || true)
-            if [ -z "$CUR_JWT" ] || [ "$CUR_JWT" = "gta6maps_dev_secret_change_in_production_32chars_min" ] || [ "${#CUR_JWT}" -lt 32 ]; then
+            if [ -z "$CUR_JWT" ] || [ "$CUR_JWT" = "gta6maps_dev_secret_change_in_production_32chars_min" ] || [ "$CUR_JWT" = "vcguide_dev_secret_change_in_production_32chars_min" ] || [ "${#CUR_JWT}" -lt 32 ]; then
               upsert_env "JWT_SECRET" "$(openssl rand -hex 32)"
             fi
             CUR_PG_PASS=$(grep -E '^POSTGRES_PASSWORD=' .env | head -n1 | cut -d= -f2- || true)
-            if [ -z "$CUR_PG_PASS" ] || [ "$CUR_PG_PASS" = "gta6maps_dev" ]; then
+            if [ -z "$CUR_PG_PASS" ] || [ "$CUR_PG_PASS" = "gta6maps_dev" ] || [ "$CUR_PG_PASS" = "vcguide_dev" ] || [ "$CUR_PG_PASS" = "vcguide_change_this_password" ]; then
               upsert_env "POSTGRES_PASSWORD" "$(openssl rand -hex 24)"
             fi
             CUR_REDIS_PASS=$(grep -E '^REDIS_PASSWORD=' .env | head -n1 | cut -d= -f2- || true)
-            if [ -z "$CUR_REDIS_PASS" ] || [ "$CUR_REDIS_PASS" = "gta6maps_redis_dev" ]; then
+            if [ -z "$CUR_REDIS_PASS" ] || [ "$CUR_REDIS_PASS" = "gta6maps_redis_dev" ] || [ "$CUR_REDIS_PASS" = "vcguide_redis_dev" ] || [ "$CUR_REDIS_PASS" = "vcguide_change_this_redis_password" ]; then
               upsert_env "REDIS_PASSWORD" "$(openssl rand -hex 24)"
             fi
             CUR_GF_DB_USER=$(grep -E '^GRAFANA_DB_USER=' .env | head -n1 | cut -d= -f2- || true)
             if [ -z "$CUR_GF_DB_USER" ]; then
-              upsert_env "GRAFANA_DB_USER" "gta6maps_grafana_ro"
+              upsert_env "GRAFANA_DB_USER" "vcguide_grafana_ro"
             fi
             CUR_GF_DB_PASS=$(grep -E '^GRAFANA_DB_PASSWORD=' .env | head -n1 | cut -d= -f2- || true)
-            if [ -z "$CUR_GF_DB_PASS" ] || [ "$CUR_GF_DB_PASS" = "gta6maps_change_this_grafana_ro_password" ]; then
+            if [ -z "$CUR_GF_DB_PASS" ] || [ "$CUR_GF_DB_PASS" = "gta6maps_change_this_grafana_ro_password" ] || [ "$CUR_GF_DB_PASS" = "vcguide_change_this_grafana_ro_password" ]; then
               upsert_env "GRAFANA_DB_PASSWORD" "$(openssl rand -hex 24)"
             fi
 
@@ -162,15 +162,15 @@ jobs:
             . ./.env
             set +a
 
-            if docker ps --format '{{.Names}}' | grep -qx 'gta6maps-postgres'; then
-              BACKUP_FILE="/opt/gta6maps/backups/pg_$(date +%Y%m%d_%H%M%S).sql.gz"
-              docker exec gta6maps-postgres pg_dump -U "${POSTGRES_USER:-gta6maps}" "${POSTGRES_DB:-gta6maps_db}" | gzip > "$BACKUP_FILE" || true
-              ls -1t /opt/gta6maps/backups/pg_*.sql.gz 2>/dev/null | tail -n +8 | xargs -r rm -f
+            if docker ps --format '{{.Names}}' | grep -qx 'vcguide-postgres'; then
+              BACKUP_FILE="/opt/projects/vcguide/backups/pg_$(date +%Y%m%d_%H%M%S).sql.gz"
+              docker exec vcguide-postgres pg_dump -U "${POSTGRES_USER:-vcguide}" "${POSTGRES_DB:-vcguide_db}" | gzip > "$BACKUP_FILE" || true
+              ls -1t /opt/projects/vcguide/backups/pg_*.sql.gz 2>/dev/null | tail -n +8 | xargs -r rm -f
             fi
 
             docker compose up -d postgres redis
             for i in $(seq 1 20); do
-              if docker exec gta6maps-postgres pg_isready -U "${POSTGRES_USER:-gta6maps}" -d "${POSTGRES_DB:-gta6maps_db}" >/dev/null 2>&1; then
+              if docker exec vcguide-postgres pg_isready -U "${POSTGRES_USER:-vcguide}" -d "${POSTGRES_DB:-vcguide_db}" >/dev/null 2>&1; then
                 break
               fi
               sleep 1
@@ -179,9 +179,9 @@ jobs:
             printf '%s\n' \
               "SELECT CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${GRAFANA_DB_USER}') THEN format('ALTER ROLE %I WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT', '${GRAFANA_DB_USER}', '${GRAFANA_DB_PASSWORD}') ELSE format('CREATE ROLE %I WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT', '${GRAFANA_DB_USER}', '${GRAFANA_DB_PASSWORD}') END;" \
               '\gexec' \
-              "GRANT CONNECT ON DATABASE \"${POSTGRES_DB:-gta6maps_db}\" TO \"${GRAFANA_DB_USER}\";" \
+              "GRANT CONNECT ON DATABASE \"${POSTGRES_DB:-vcguide_db}\" TO \"${GRAFANA_DB_USER}\";" \
               "GRANT USAGE ON SCHEMA public TO \"${GRAFANA_DB_USER}\";" \
-              | docker exec -i gta6maps-postgres psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-gta6maps}" -d "${POSTGRES_DB:-gta6maps_db}"
+              | docker exec -i vcguide-postgres psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-vcguide}" -d "${POSTGRES_DB:-vcguide_db}"
 
             docker compose up -d --build --no-deps backend
 
@@ -197,7 +197,7 @@ jobs:
 
             if [ "$HEALTHY" -ne 1 ]; then
               echo "Falha no healthcheck do backend!"
-              docker logs --tail 60 gta6maps-backend || true
+              docker logs --tail 60 vcguide-backend || true
               exit 1
             fi
 
@@ -205,10 +205,10 @@ jobs:
               "GRANT SELECT ON ALL TABLES IN SCHEMA public TO \"${GRAFANA_DB_USER}\";" \
               "REVOKE SELECT ON TABLE public.users FROM \"${GRAFANA_DB_USER}\";" \
               "GRANT SELECT (id, username, display_name, email, role_id, plan, status, first_login, last_login, first_version, last_version, first_platform, last_platform, last_session_id, preferred_language, avatar_url, registered_at, created_at, updated_at) ON TABLE public.users TO \"${GRAFANA_DB_USER}\";" \
-              | docker exec -i gta6maps-postgres psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-gta6maps}" -d "${POSTGRES_DB:-gta6maps_db}"
+              | docker exec -i vcguide-postgres psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-vcguide}" -d "${POSTGRES_DB:-vcguide_db}"
 
             curl -fsS "http://127.0.0.1:3401/v1/public/health?strict=1"
             echo ""
             docker image prune -f
-            docker ps --filter "name=gta6maps"
+            docker ps --filter "name=vcguide"
           ENDSSH

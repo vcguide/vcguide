@@ -138,7 +138,7 @@ jobs:
           ssh vps 'bash -s' <<'ENDSSH'
             set -euo pipefail
             TS=$(date -u +%Y%m%d_%H%M%S)
-            WORK_DIR=$(mktemp -d /tmp/gta6maps-backup.XXXXXX)
+            WORK_DIR=$(mktemp -d /tmp/vcguide-backup.XXXXXX)
             cleanup() {
               rm -rf "$WORK_DIR"
             }
@@ -146,13 +146,13 @@ jobs:
 
             docker ps -a --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}' > "$WORK_DIR/containers.txt" 2>&1 || true
             df -h > "$WORK_DIR/disk.txt" 2>&1 || true
-            ls -lh /opt/gta6maps/backups/ > "$WORK_DIR/existing_backups.txt" 2>&1 || true
+            ls -lh /opt/projects/vcguide/backups/ > "$WORK_DIR/existing_backups.txt" 2>&1 || true
 
-            PG_USER="gta6maps"
-            PG_DB="gta6maps_db"
-            if [ -f /opt/gta6maps/.env ]; then
-              ENV_USER=$(grep -E '^POSTGRES_USER=' /opt/gta6maps/.env | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)
-              ENV_DB=$(grep -E '^POSTGRES_DB=' /opt/gta6maps/.env | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)
+            PG_USER="vcguide"
+            PG_DB="vcguide_db"
+            if [ -f /opt/projects/vcguide/.env ]; then
+              ENV_USER=$(grep -E '^POSTGRES_USER=' /opt/projects/vcguide/.env | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)
+              ENV_DB=$(grep -E '^POSTGRES_DB=' /opt/projects/vcguide/.env | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)
               if [ -n "$ENV_USER" ]; then PG_USER="$ENV_USER"; fi
               if [ -n "$ENV_DB" ]; then PG_DB="$ENV_DB"; fi
             fi
@@ -163,16 +163,16 @@ jobs:
               echo "pg_db=${PG_DB}"
             } > "$WORK_DIR/manifest.txt"
 
-            if docker ps --format '{{.Names}}' | grep -qx 'gta6maps-postgres'; then
+            if docker ps --format '{{.Names}}' | grep -qx 'vcguide-postgres'; then
               echo "postgres_status=running" >> "$WORK_DIR/manifest.txt"
-              SQL_GZ="gta6maps_db_${TS}.sql.gz"
-              DUMP_FC="gta6maps_db_${TS}.dump"
-              ALL_GZ="gta6maps_pg_dumpall_${TS}.sql.gz"
+              SQL_GZ="vcguide_db_${TS}.sql.gz"
+              DUMP_FC="vcguide_db_${TS}.dump"
+              ALL_GZ="vcguide_pg_dumpall_${TS}.sql.gz"
 
-              docker exec gta6maps-postgres pg_dump -U "$PG_USER" --clean --if-exists --no-owner --no-privileges "$PG_DB" | gzip -9 > "$WORK_DIR/$SQL_GZ"
-              docker exec gta6maps-postgres pg_dump -U "$PG_USER" -Fc "$PG_DB" > "$WORK_DIR/$DUMP_FC"
-              docker exec gta6maps-postgres pg_dumpall -U "$PG_USER" | gzip -9 > "$WORK_DIR/$ALL_GZ"
-              docker exec gta6maps-postgres psql -U "$PG_USER" -d "$PG_DB" -c "SELECT schemaname, relname, n_live_tup FROM pg_stat_user_tables ORDER BY n_live_tup DESC, relname;" > "$WORK_DIR/table_counts.txt"
+              docker exec vcguide-postgres pg_dump -U "$PG_USER" --clean --if-exists --no-owner --no-privileges "$PG_DB" | gzip -9 > "$WORK_DIR/$SQL_GZ"
+              docker exec vcguide-postgres pg_dump -U "$PG_USER" -Fc "$PG_DB" > "$WORK_DIR/$DUMP_FC"
+              docker exec vcguide-postgres pg_dumpall -U "$PG_USER" | gzip -9 > "$WORK_DIR/$ALL_GZ"
+              docker exec vcguide-postgres psql -U "$PG_USER" -d "$PG_DB" -c "SELECT schemaname, relname, n_live_tup FROM pg_stat_user_tables ORDER BY n_live_tup DESC, relname;" > "$WORK_DIR/table_counts.txt"
 
               gzip -t "$WORK_DIR/$SQL_GZ"
               gzip -t "$WORK_DIR/$ALL_GZ"
@@ -182,7 +182,7 @@ jobs:
             else
               echo "postgres_status=not_running" >> "$WORK_DIR/manifest.txt"
               mkdir -p "$WORK_DIR/preexisting_backups"
-              LATEST_BACKUPS=$(ls -1t /opt/gta6maps/backups/pg_*.sql.gz 2>/dev/null | head -n 2 || true)
+              LATEST_BACKUPS=$(ls -1t /opt/projects/vcguide/backups/pg_*.sql.gz 2>/dev/null | head -n 2 || true)
               if [ -n "$LATEST_BACKUPS" ]; then
                 for f in $LATEST_BACKUPS; do
                   cp "$f" "$WORK_DIR/preexisting_backups/"
@@ -194,11 +194,11 @@ jobs:
               ls -lh "$WORK_DIR" >> "$WORK_DIR/manifest.txt"
             fi
 
-            tar -C "$WORK_DIR" -czf /tmp/gta6maps-backup-out.tar.gz .
+            tar -C "$WORK_DIR" -czf /tmp/vcguide-backup-out.tar.gz .
           ENDSSH
 
-          scp vps:/tmp/gta6maps-backup-out.tar.gz ./backup.tar.gz
-          ssh vps "rm -f /tmp/gta6maps-backup-out.tar.gz"
+          scp vps:/tmp/vcguide-backup-out.tar.gz ./backup.tar.gz
+          ssh vps "rm -f /tmp/vcguide-backup-out.tar.gz"
           ls -lh ./backup.tar.gz
 
       - name: Encrypt Backup Artifact
@@ -222,7 +222,7 @@ jobs:
       - name: Upload Encrypted Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: gta6maps-db-backup-encrypted
+          name: vcguide-db-backup-encrypted
           path: out/
           retention-days: 1
           if-no-files-found: error

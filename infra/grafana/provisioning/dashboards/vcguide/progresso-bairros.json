@@ -2,21 +2,44 @@
   "uid": "vcguide-progresso-bairros",
   "title": "7. Progresso 100%, Bairros & Colecionáveis",
   "description": "Telemetria de uso do Hub /progresso (checklist 100%, colecionáveis, fauna, troféus e desafios), slots de saves multi-campanha, exploração por bairros/condados e latência p50/p95.",
-  "tags": ["gta6maps", "vcguide", "progresso", "bairros", "colecionaveis"],
+  "tags": [
+    "vcguide",
+    "progresso",
+    "bairros",
+    "colecionaveis"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
   "version": 1,
   "refresh": "30s",
-  "time": { "from": "now-7d", "to": "now" },
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
   "panels": [
     {
       "id": 1,
       "type": "stat",
       "title": "Slots de Save Ativos",
       "description": "Quantidade total de slots de progresso criados pelos jogadores.",
-      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "super-light-blue" } } },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "super-light-blue"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -29,9 +52,24 @@
       "type": "stat",
       "title": "Saves Compartilhados (Públicos)",
       "description": "Slots de save com link público habilitado para compartilhamento.",
-      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "purple" } } },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -44,9 +82,24 @@
       "type": "stat",
       "title": "Registros de Progresso 100%",
       "description": "Total de marcações concluídas em checklist 100%, colecionáveis, fauna, troféus e desafios.",
-      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "green" } } },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -59,9 +112,24 @@
       "type": "stat",
       "title": "Total de Pinos no Catálogo",
       "description": "Quantidade total de pinos publicados disponíveis no mapa.",
-      "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "light-blue" } } },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "light-blue"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -74,9 +142,24 @@
       "type": "stat",
       "title": "Bairros & Condados Mapeados",
       "description": "Polígonos interativos de bairros e condados disponíveis em Leonida.",
-      "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "pink" } } },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "pink"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -89,9 +172,24 @@
       "type": "stat",
       "title": "Aberturas de Bairros (7d)",
       "description": "Cliques em polígonos de bairros no mapa nos últimos 7 dias.",
-      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "orange" } } },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        }
+      },
       "targets": [
         {
           "format": "table",
@@ -104,8 +202,16 @@
       "type": "table",
       "title": "Top Bairros por Densidade de Pinos & Exploração",
       "description": "Ranking dos bairros e condados com mais marcadores publicados e marcações de jogadores.",
-      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 9 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -118,8 +224,16 @@
       "type": "table",
       "title": "Progresso por Domínio (/progresso)",
       "description": "Distribuição de entradas salvas e concluídas por sub-aba de progresso.",
-      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 9 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -132,8 +246,16 @@
       "type": "table",
       "title": "Eventos do Hub Progresso & Bairros (7d)",
       "description": "Interações registradas nos eventos de bairros, rotas de bairro, abas 100%, saves e compartilhamento.",
-      "gridPos": { "x": 0, "y": 13, "w": 12, "h": 9 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",
@@ -146,8 +268,16 @@
       "type": "table",
       "title": "Latência p50 / p95 dos Endpoints de Mapa & Progresso (24h)",
       "description": "Desempenho das rotas REST críticas de pinos, bairros, progresso 100% e slots de save.",
-      "gridPos": { "x": 12, "y": 13, "w": 12, "h": 9 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gta6maps-pg" },
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
       "targets": [
         {
           "format": "table",

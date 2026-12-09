@@ -6,7 +6,7 @@ deleteDatasources:
 
 datasources:
   - name: VC Guide Postgres
-    uid: gta6maps-pg
+    uid: vcguide-pg
     type: grafana-postgresql-datasource
     access: proxy
     url: postgres:5432
