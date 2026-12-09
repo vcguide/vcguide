@@ -62,7 +62,7 @@ jobs:
           fi
 
           IPS=""
-          for candidate_ip in "${PRIMARY_IP:-198.89.99.42}" "${FALLBACK_IP:-}" "198.89.99.42"; do
+          for candidate_ip in "${PRIMARY_IP:-}" "${FALLBACK_IP:-}"; do
             if [ -n "$candidate_ip" ]; then
               case " $IPS " in
                 *" $candidate_ip "*) ;;
@@ -70,6 +70,11 @@ jobs:
               esac
             fi
           done
+
+          if [ -z "$IPS" ]; then
+            echo "Error: Neither DEV_RYZEN_IP nor RYZEN_IP is configured."
+            exit 1
+          fi
 
           WORKING_KEY=""
           WORKING_IP=""
@@ -88,12 +93,12 @@ jobs:
               "root@${host_ip}" true 2>/tmp/ssh_err.log
           }
 
-          if [ -f ~/.ssh/key_primary ] && test_ssh ~/.ssh/key_primary "${PRIMARY_IP:-198.89.99.42}"; then
+          if [ -f ~/.ssh/key_primary ] && [ -n "${PRIMARY_IP:-}" ] && test_ssh ~/.ssh/key_primary "${PRIMARY_IP}"; then
             WORKING_KEY=~/.ssh/key_primary
-            WORKING_IP="${PRIMARY_IP:-198.89.99.42}"
-          elif [ -f ~/.ssh/key_fallback ] && test_ssh ~/.ssh/key_fallback "${FALLBACK_IP:-${PRIMARY_IP:-198.89.99.42}}"; then
+            WORKING_IP="${PRIMARY_IP}"
+          elif [ -f ~/.ssh/key_fallback ] && [ -n "${FALLBACK_IP:-${PRIMARY_IP:-}}" ] && test_ssh ~/.ssh/key_fallback "${FALLBACK_IP:-${PRIMARY_IP:-}}"; then
             WORKING_KEY=~/.ssh/key_fallback
-            WORKING_IP="${FALLBACK_IP:-${PRIMARY_IP:-198.89.99.42}}"
+            WORKING_IP="${FALLBACK_IP:-${PRIMARY_IP:-}}"
           else
             for k in $CANDIDATE_KEYS; do
               for ip in $IPS; do

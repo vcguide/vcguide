@@ -99,7 +99,11 @@ jobs:
           echo "$SSH_KEY" > ~/.ssh/vps_key
           chmod 600 ~/.ssh/vps_key
 
-          TARGET_IP="${HOST_IP:-198.89.99.42}"
+          TARGET_IP="${HOST_IP:-}"
+          if [ -z "$TARGET_IP" ]; then
+            echo "Erro: IP da VPS (DEV_RYZEN_IP / RYZEN_IP) nao configurado nos Secrets."
+            exit 1
+          fi
           if [ -n "${{ secrets.VPS_SSH_KNOWN_HOSTS }}" ]; then
             echo "${{ secrets.VPS_SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
             chmod 600 ~/.ssh/known_hosts
@@ -129,6 +133,12 @@ jobs:
         env:
           NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'https://vcguide.com.br' }}
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://vcguide.com.br' }}
+          NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: ${{ vars.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || 'hEidh0aAaPqVJoakK-4rHXjBQKYraiU_yn0g6Zo-utM' }}
+          NEXT_PUBLIC_BING_SITE_VERIFICATION: ${{ vars.NEXT_PUBLIC_BING_SITE_VERIFICATION || 'AA69EE79AFAE6D8BDE414F58A0F481AE' }}
+          NEXT_PUBLIC_ADSENSE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-4932847183713785' }}
+          GRAFANA_ROOT_URL: ${{ vars.GRAFANA_ROOT_URL || 'https://grafana.vcguide.com.br' }}
+          GRAFANA_DOMAIN: ${{ vars.GRAFANA_DOMAIN || 'grafana.vcguide.com.br' }}
+          CERTBOT_EMAIL: ${{ vars.CERTBOT_EMAIL || 'contato@vcguide.com.br' }}
         run: |
           ssh vps << ENDSSH
             set -e
@@ -194,11 +204,12 @@ jobs:
             if [ -z "\$CUR_CORS" ] || ! echo "\$CUR_CORS" | grep -q "vcguide.com.br"; then
               upsert_env "CORS_ORIGIN" "https://vcguide.com.br,https://www.vcguide.com.br,http://localhost:3000,http://localhost:3400"
             fi
-            upsert_env "GRAFANA_ROOT_URL" "https://grafana.vcguide.com.br"
+            upsert_env "GRAFANA_ROOT_URL" "${GRAFANA_ROOT_URL}"
+            upsert_env "GRAFANA_DOMAIN" "${GRAFANA_DOMAIN}"
             upsert_env "TRUST_PROXY" "2"
-            upsert_env "NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION" "hEidh0aAaPqVJoakK-4rHXjBQKYraiU_yn0g6Zo-utM"
-            upsert_env "NEXT_PUBLIC_BING_SITE_VERIFICATION" "AA69EE79AFAE6D8BDE414F58A0F481AE"
-            upsert_env "NEXT_PUBLIC_ADSENSE_CLIENT_ID" "ca-pub-4932847183713785"
+            upsert_env "NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION" "${NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION}"
+            upsert_env "NEXT_PUBLIC_BING_SITE_VERIFICATION" "${NEXT_PUBLIC_BING_SITE_VERIFICATION}"
+            upsert_env "NEXT_PUBLIC_ADSENSE_CLIENT_ID" "${NEXT_PUBLIC_ADSENSE_CLIENT_ID}"
             CUR_INDEXNOW=\$(grep -E '^INDEXNOW_KEY=' .env | head -n1 | cut -d= -f2- || true)
             if [ -z "\$CUR_INDEXNOW" ]; then
               upsert_env "INDEXNOW_KEY" "\$(openssl rand -hex 16)"
@@ -321,16 +332,10 @@ jobs:
 
               if command -v certbot >/dev/null 2>&1; then
                 if [ ! -f /etc/letsencrypt/live/vcguide.com.br/fullchain.pem ]; then
-                  certbot --nginx -d vcguide.com.br -d www.vcguide.com.br --non-interactive --agree-tos --register-unsafely-without-email --redirect --hsts || true
+                  certbot --nginx -d vcguide.com.br -d www.vcguide.com.br --non-interactive --agree-tos --email "${CERTBOT_EMAIL}" --redirect --hsts || true
                 fi
                 if [ ! -f /etc/letsencrypt/live/grafana.vcguide.com.br/fullchain.pem ]; then
-                  certbot --nginx -d grafana.vcguide.com.br --non-interactive --agree-tos --register-unsafely-without-email --redirect --hsts || true
-                fi
-                if [ ! -f /etc/letsencrypt/live/gta6maps.198.89.99.42.sslip.io/fullchain.pem ]; then
-                  certbot --nginx -d gta6maps.198.89.99.42.sslip.io --non-interactive --agree-tos --register-unsafely-without-email --redirect || true
-                fi
-                if [ ! -f /etc/letsencrypt/live/grafana.gta6maps.198.89.99.42.sslip.io/fullchain.pem ]; then
-                  certbot --nginx -d grafana.gta6maps.198.89.99.42.sslip.io --non-interactive --agree-tos --register-unsafely-without-email --redirect || true
+                  certbot --nginx -d grafana.vcguide.com.br --non-interactive --agree-tos --email "${CERTBOT_EMAIL}" --redirect --hsts || true
                 fi
                 nginx -t && systemctl reload nginx
               fi

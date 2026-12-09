@@ -85,14 +85,27 @@ jobs:
           echo "$SSH_KEY" > ~/.ssh/vps_key
           chmod 600 ~/.ssh/vps_key
 
-          TARGET_IP="${HOST_IP:-198.89.99.42}"
+          TARGET_IP="${HOST_IP:-}"
+          if [ -z "$TARGET_IP" ]; then
+            echo "Erro: IP da VPS (DEV_RYZEN_IP / RYZEN_IP) nao configurado nos Secrets."
+            exit 1
+          fi
+          if [ -n "${{ secrets.VPS_SSH_KNOWN_HOSTS }}" ]; then
+            echo "${{ secrets.VPS_SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+            chmod 600 ~/.ssh/known_hosts
+            SSH_HOST_CHECK="yes"
+          else
+            touch ~/.ssh/known_hosts
+            chmod 600 ~/.ssh/known_hosts
+            SSH_HOST_CHECK="accept-new"
+          fi
           cat <<EOF > ~/.ssh/config
           Host vps
               HostName $TARGET_IP
               User root
               IdentityFile ~/.ssh/vps_key
-              StrictHostKeyChecking no
-              UserKnownHostsFile /dev/null
+              StrictHostKeyChecking $SSH_HOST_CHECK
+              UserKnownHostsFile ~/.ssh/known_hosts
               ConnectTimeout 20
               ServerAliveInterval 15
               ServerAliveCountMax 3

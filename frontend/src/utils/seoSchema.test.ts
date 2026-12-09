@@ -13,12 +13,12 @@ describe("resolveCanonicalBaseUrl", () => {
   });
 
   it("ignores raw IPv4 NEXT_PUBLIC_APP_URL values and falls back to canonical domain", () => {
-    process.env.NEXT_PUBLIC_APP_URL = "http://198.89.99.42:3400";
+    process.env.NEXT_PUBLIC_APP_URL = "http://203.0.113.10:3400";
     expect(resolveCanonicalBaseUrl()).toBe("https://vcguide.com.br");
   });
 
   it("ignores temporary sslip.io hosts and falls back to canonical domain", () => {
-    process.env.NEXT_PUBLIC_APP_URL = "https://gta6maps.198.89.99.42.sslip.io";
+    process.env.NEXT_PUBLIC_APP_URL = "https://gta6maps.203.0.113.10.sslip.io";
     expect(resolveCanonicalBaseUrl()).toBe("https://vcguide.com.br");
   });
 
