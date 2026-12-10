@@ -21,3 +21,14 @@ export const vehicleApi = new VehicleApiService(httpClient);
 export const easterEggApi = new EasterEggApiService(httpClient);
 export const personalNoteApi = new PersonalNoteApiService(httpClient);
 export const progressApi = new ProgressApiService(httpClient);
+
+export type {
+  AccountRecoveryConfirmPayload,
+  AccountRecoveryRequestPayload,
+  ForgotPasswordPayload,
+  LoginPayload,
+  RegisterPayload,
+  ResendVerificationPayload,
+  ResetPasswordPayload,
+  VerifyEmailPayload,
+} from "./AuthApiService";

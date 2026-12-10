@@ -8,6 +8,7 @@ export interface NormalizedUiError {
   status: number;
   incidentId?: string;
   invalidParams?: InvalidParamDto[];
+  context?: Record<string, unknown>;
 }
 
 export type TranslateFn = (
@@ -27,10 +28,26 @@ export class ErrorMapper {
   ): NormalizedUiError {
     if (error instanceof ApiProblemError) {
       const { problem } = error;
-      const detail =
+      const contextParams: Record<string, string | number> = {};
+      if (problem.context) {
+        for (const [k, v] of Object.entries(problem.context)) {
+          if (typeof v === "string" || typeof v === "number") {
+            contextParams[k] = v;
+          }
+        }
+      }
+      const hasParams = Object.keys(contextParams).length > 0;
+      const translated =
         problem.messageKey && t
-          ? t(problem.messageKey, problem.detail)
+          ? t(
+              problem.messageKey,
+              problem.detail,
+              hasParams ? contextParams : undefined
+            )
           : problem.detail;
+      const detail = /\{[a-zA-Z0-9_]+\}/.test(translated)
+        ? problem.detail
+        : translated;
 
       return {
         title: problem.title,
@@ -39,6 +56,7 @@ export class ErrorMapper {
         status: problem.status,
         incidentId: problem.incidentId,
         invalidParams: problem.invalidParams,
+        context: problem.context,
       };
     }
 

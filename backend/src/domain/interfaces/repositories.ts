@@ -1677,3 +1677,50 @@ export interface IProgressRepository {
     }>
   ): Promise<UserProgressEntryRecord[]>;
 }
+
+export type AuthVerificationPurpose =
+  | "email_verification"
+  | "password_reset"
+  | "account_recovery";
+
+export interface AuthVerificationCodeRecord {
+  id: number;
+  userId: number;
+  purpose: AuthVerificationPurpose;
+  codeHash: string;
+  attempts: number;
+  maxAttempts: number;
+  expiresAt: number;
+  consumedAt: number | null;
+  createdIp: string | null;
+  createdAt: number;
+}
+
+export interface IAuthVerificationCodeRepository {
+  createAndInvalidatePrevious(input: {
+    userId: number;
+    purpose: AuthVerificationPurpose;
+    codeHash: string;
+    maxAttempts: number;
+    expiresAt: number;
+    createdIp: string | null;
+    now: number;
+  }): Promise<AuthVerificationCodeRecord>;
+  findLatestActive(
+    userId: number,
+    purpose: AuthVerificationPurpose,
+    now: number
+  ): Promise<AuthVerificationCodeRecord | null>;
+  findLatestByUserAndPurpose(
+    userId: number,
+    purpose: AuthVerificationPurpose
+  ): Promise<AuthVerificationCodeRecord | null>;
+  incrementAttempts(id: number): Promise<number>;
+  markConsumed(id: number, consumedAt: number): Promise<boolean>;
+  invalidateAllForUser(
+    userId: number,
+    purpose: AuthVerificationPurpose,
+    consumedAt: number
+  ): Promise<number>;
+  deleteExpired(olderThanEpochMs: number): Promise<number>;
+}

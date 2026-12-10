@@ -16,9 +16,12 @@ describe("SessionService", () => {
       userRepo: deps.userRepo,
       sessionRepo: deps.sessionRepo,
       roleRepo: deps.roleRepo,
+      verificationCodeRepo: deps.verificationCodeRepo,
       cache: deps.cache,
       jwtSigner,
       passwordHasher: deps.passwordHasher,
+      mailService: deps.mailService,
+      emailTemplateRenderer: deps.emailTemplateRenderer,
       defaultVersion: "1.0.0",
       defaultHours: 24,
       fastHours: 720,
@@ -34,7 +37,7 @@ describe("SessionService", () => {
       fastHours: 720,
     });
 
-    const user = await authService.register(
+    const { user } = await authService.register(
       {
         username: "SessUser",
         email: "sess@gta6maps.com.br",
@@ -42,6 +45,7 @@ describe("SessionService", () => {
       },
       { ip: "187.1.1.1", proxy: null, version: "1.0.0", platform: "web_desktop", userAgent: "vitest" }
     );
+    await deps.userRepo.updateUserStatus(user.id, "active");
 
     const login1 = await authService.login(
       { login: "SessUser", password: "StrongPassword123!" },

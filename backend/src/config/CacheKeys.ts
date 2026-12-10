@@ -90,4 +90,7 @@ export const CacheKeys = {
   abuseLockout(scope: string, ip: string): string {
     return `${CACHE_NAMESPACE}:abuse:${scope}:${ip}`;
   },
+  authCodeCooldown(purpose: string, targetKey: string): string {
+    return `${CACHE_NAMESPACE}:auth:cooldown:${purpose}:${targetKey}`;
+  },
 } as const;

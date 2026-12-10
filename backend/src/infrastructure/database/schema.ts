@@ -1247,3 +1247,37 @@ export const userProgressEntries = pgTable(
     ),
   ]
 );
+
+export const authVerificationCodes = pgTable(
+  "auth_verification_codes",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    purpose: varchar("purpose", { length: 32 }).notNull(),
+    codeHash: varchar("code_hash", { length: 64 }).notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    maxAttempts: integer("max_attempts").notNull().default(5),
+    expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
+    consumedAt: bigint("consumed_at", { mode: "number" }),
+    createdIp: varchar("created_ip", { length: 45 }),
+    createdAt: bigint("created_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    check(
+      "chk_auth_verification_purpose",
+      sql`${table.purpose} IN ('email_verification', 'password_reset', 'account_recovery')`
+    ),
+    check("chk_auth_verification_attempts", sql`${table.attempts} >= 0`),
+    check("chk_auth_verification_max_attempts", sql`${table.maxAttempts} > 0`),
+    index("idx_auth_verification_user_purpose").on(
+      table.userId,
+      table.purpose,
+      table.createdAt.desc()
+    ),
+    index("idx_auth_verification_expires_at").on(table.expiresAt),
+  ]
+);

@@ -25,10 +25,21 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     JWT_SECRET: "vitest_super_secret_key_32_characters_long",
   });
 
-  function buildTestApp(dbOk = true) {
+  function extractLastOtp(
+    sentEmails: ReturnType<typeof createInMemoryAuthDeps>["sentEmails"]
+  ): string {
+    const last = sentEmails[sentEmails.length - 1];
+    const match = /\b(\d{6})\b/.exec(last?.text ?? "");
+    if (!match) {
+      throw new Error(`No 6-digit OTP found in email: ${last?.text}`);
+    }
+    return match[1]!;
+  }
+
+  async function buildTestApp(dbOk = true) {
     const authDeps = createInMemoryAuthDeps();
     const mapDeps = createInMemoryMapDeps(env.values.CONFIG_DIR);
-    return new FastifyAppBuilder({
+    const built = await new FastifyAppBuilder({
       env,
       database: createInMemoryDatabase(dbOk),
       cache: authDeps.cache,
@@ -36,6 +47,8 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       userRepo: authDeps.userRepo,
       sessionRepo: authDeps.sessionRepo,
       roleRepo: authDeps.roleRepo,
+      authVerificationCodeRepo: authDeps.verificationCodeRepo,
+      mailService: authDeps.mailService,
       pinRepo: mapDeps.pinRepo,
       checklistRepo: mapDeps.checklistRepo,
       cheatRepo: createInMemoryCheatRepo(mapDeps.registry),
@@ -48,6 +61,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       telemetryRepo: createInMemoryTelemetryRepo(),
       adminOpsRepo: createInMemoryAdminOpsRepo(),
     }).build();
+    return { ...built, authDeps };
   }
 
   it("serves public config, enums, assets and JSON-only translations", async () => {
@@ -86,7 +100,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
   });
 
   it("supports register -> login -> /v1/me -> RBAC 403 -> logout & localized RFC 9457", async () => {
-    const { app } = await buildTestApp(true);
+    const { app, authDeps } = await buildTestApp(true);
 
     /* 1. Unauthenticated /v1/me returns localized RFC 9457 401 */
     const unauthEn = await app.inject({
@@ -113,6 +127,17 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     expect(regRes.json().ok).toBe(true);
     expect(regRes.json().data.user.id).toBe(1);
     expect(regRes.json().data.user.username).toBe("VicePlayer");
+    expect(regRes.json().data.requiresVerification).toBe(true);
+
+    const verifyRes = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/verify-email",
+      payload: {
+        email: "player@gta6maps.com.br",
+        code: extractLastOtp(authDeps.sentEmails),
+      },
+    });
+    expect(verifyRes.statusCode).toBe(200);
 
     /* 3. Login via email */
     const loginRes = await app.inject({
@@ -179,7 +204,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
   });
 
   it("serves public Leonida pins catalog and authenticated checklist cloud sync", async () => {
-    const { app } = await buildTestApp(true);
+    const { app, authDeps } = await buildTestApp(true);
 
     const pinsRes = await app.inject({ method: "GET", url: "/v1/public/pins" });
     expect(pinsRes.statusCode).toBe(200);
@@ -213,6 +238,14 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
         username: "MapperBR",
         email: "mapper@gta6maps.com.br",
         password: "StrongPassword123!",
+      },
+    });
+    await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/verify-email",
+      payload: {
+        email: "mapper@gta6maps.com.br",
+        code: extractLastOtp(authDeps.sentEmails),
       },
     });
     const loginRes = await app.inject({
@@ -467,6 +500,8 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       userRepo: authDeps.userRepo,
       sessionRepo: authDeps.sessionRepo,
       roleRepo: authDeps.roleRepo,
+      authVerificationCodeRepo: authDeps.verificationCodeRepo,
+      mailService: authDeps.mailService,
       pinRepo: mapDeps.pinRepo,
       checklistRepo: mapDeps.checklistRepo,
       cheatRepo: createInMemoryCheatRepo(mapDeps.registry),
@@ -520,6 +555,14 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
         username: "CrudAdmin",
         email: "crud@gta6maps.com.br",
         password: "StrongPassword123!",
+      },
+    });
+    await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/verify-email",
+      payload: {
+        email: "crud@gta6maps.com.br",
+        code: extractLastOtp(authDeps.sentEmails),
       },
     });
     await authDeps.roleRepo.assignRoleToUser({
@@ -632,6 +675,8 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       userRepo: authDeps.userRepo,
       sessionRepo: authDeps.sessionRepo,
       roleRepo: authDeps.roleRepo,
+      authVerificationCodeRepo: authDeps.verificationCodeRepo,
+      mailService: authDeps.mailService,
       pinRepo: mapDeps.pinRepo,
       checklistRepo: mapDeps.checklistRepo,
       cheatRepo: createInMemoryCheatRepo(mapDeps.registry),
@@ -741,6 +786,14 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
         password: "StrongPassword123!",
       },
     });
+    await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/verify-email",
+      payload: {
+        email: "wave2@gta6maps.com.br",
+        code: extractLastOtp(authDeps.sentEmails),
+      },
+    });
     const loginRes = await app.inject({
       method: "POST",
       url: "/v1/public/auth/login",
@@ -830,6 +883,14 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
         username: "SocialAdmin",
         email: "social-admin@gta6maps.com.br",
         password: "StrongPassword123!",
+      },
+    });
+    await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/verify-email",
+      payload: {
+        email: "social-admin@gta6maps.com.br",
+        code: extractLastOtp(authDeps.sentEmails),
       },
     });
     const adminUserId = adminRegRes.json().data.user.id as number;
@@ -1092,7 +1153,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
   });
 
   it("serves neighborhoods GeoJSON, pin rarity, and authenticated multi-save 100% progress routes", async () => {
-    const { app } = await buildTestApp(true);
+    const { app, authDeps } = await buildTestApp(true);
 
     const nbhRes = await app.inject({ method: "GET", url: "/v1/public/neighborhoods" });
     expect(nbhRes.statusCode).toBe(200);
@@ -1112,6 +1173,14 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       },
     });
     expect(regRes.statusCode).toBe(201);
+    await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/verify-email",
+      payload: {
+        email: "progress_tester@example.com",
+        code: extractLastOtp(authDeps.sentEmails),
+      },
+    });
 
     const loginRes = await app.inject({
       method: "POST",
@@ -1142,6 +1211,130 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     });
     expect(entryRes.statusCode).toBe(200);
     expect(entryRes.json().data.entries).toHaveLength(1);
+
+    await app.close();
+  });
+
+  it("enforces email verification, resend cooldown, forgot/reset password session revocation, and account recovery endpoints", async () => {
+    const { app, authDeps } = await buildTestApp(true);
+
+    const regRes = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/register",
+      headers: { "x-language": "pt-BR" },
+      payload: {
+        username: "MailFlowUser",
+        email: "mailflow@vcguide.com.br",
+        password: "StrongPassword123!",
+        passwordConfirmation: "StrongPassword123!",
+      },
+    });
+    expect(regRes.statusCode).toBe(201);
+    expect(regRes.json().data.requiresVerification).toBe(true);
+    expect(regRes.json().data.user.status).toBe("pending_verification");
+    expect(authDeps.sentEmails).toHaveLength(1);
+
+    /* Login while unverified returns 403 EMAIL_NOT_VERIFIED with email context */
+    const blockedLogin = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/login",
+      payload: {
+        login: "MailFlowUser",
+        password: "StrongPassword123!",
+      },
+    });
+    expect(blockedLogin.statusCode).toBe(403);
+    expect(blockedLogin.json().code).toBe("EMAIL_NOT_VERIFIED");
+    expect(blockedLogin.json().context).toMatchObject({
+      email: "mailflow@vcguide.com.br",
+      requiresVerification: true,
+    });
+
+    /* Immediate resend returns 429 cooldown with seconds */
+    const resendCooldown = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/resend-verification",
+      payload: { email: "mailflow@vcguide.com.br" },
+    });
+    expect(resendCooldown.statusCode).toBe(429);
+    expect(resendCooldown.json().messageKey).toBe("auth.error.code_cooldown");
+    expect(resendCooldown.json().context.seconds).toBeGreaterThan(0);
+
+    /* Verify email with 6-digit code -> activates account, returns JWT, sends welcome email */
+    const verifyCode = extractLastOtp(authDeps.sentEmails);
+    const verifyRes = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/verify-email",
+      payload: {
+        email: "mailflow@vcguide.com.br",
+        code: verifyCode,
+      },
+    });
+    expect(verifyRes.statusCode).toBe(200);
+    const token1 = verifyRes.json().data.token as string;
+    expect(verifyRes.json().data.user.status).toBe("active");
+
+    await new Promise((r) => setTimeout(r, 15));
+    expect(authDeps.sentEmails.length).toBeGreaterThanOrEqual(2);
+    expect(authDeps.sentEmails[1]?.html).toContain("Bem-vindo(a)");
+
+    /* Forgot password -> Reset password revokes token1 */
+    const forgotRes = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/forgot-password",
+      headers: { "x-language": "en-US" },
+      payload: { email: "mailflow@vcguide.com.br" },
+    });
+    expect(forgotRes.statusCode).toBe(200);
+    const resetCode = extractLastOtp(authDeps.sentEmails);
+
+    const resetRes = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/reset-password",
+      payload: {
+        email: "mailflow@vcguide.com.br",
+        code: resetCode,
+        newPassword: "ResetPassword999!",
+        newPasswordConfirmation: "ResetPassword999!",
+      },
+    });
+    expect(resetRes.statusCode).toBe(200);
+    expect(resetRes.json().data.revokedSessionsCount).toBe(1);
+
+    const oldTokenCheck = await app.inject({
+      method: "GET",
+      url: "/v1/me",
+      headers: { authorization: `Bearer ${token1}` },
+    });
+    expect(oldTokenCheck.statusCode).toBe(401);
+
+    /* Account recovery request + confirm */
+    const recReq = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/recover-account/request",
+      payload: { identifier: "@mailflowuser" },
+    });
+    expect(recReq.statusCode).toBe(200);
+    const recCode = extractLastOtp(authDeps.sentEmails);
+
+    const recConfirm = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/recover-account/confirm",
+      payload: {
+        identifier: "@mailflowuser",
+        code: recCode,
+        newPassword: "RecoveredPassword777!",
+        newPasswordConfirmation: "RecoveredPassword777!",
+      },
+    });
+    expect(recConfirm.statusCode).toBe(200);
+    const token2 = recConfirm.json().data.token as string;
+    const meOk = await app.inject({
+      method: "GET",
+      url: "/v1/me",
+      headers: { authorization: `Bearer ${token2}` },
+    });
+    expect(meOk.statusCode).toBe(200);
 
     await app.close();
   });

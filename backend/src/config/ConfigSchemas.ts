@@ -83,6 +83,23 @@ export const AppConfigSchema = z.object({
     voteWindowSeconds: z.number().int().positive().default(60),
     voteMaxRequests: z.number().int().positive().default(3),
   }),
+  authVerification: z
+    .object({
+      codeLength: z.number().int().min(4).max(10).default(6),
+      ttlSeconds: z.number().int().min(60).max(3600).default(900),
+      maxAttempts: z.number().int().min(1).max(20).default(5),
+      resendCooldownSeconds: z.number().int().min(10).max(600).default(60),
+      rateLimitWindowSeconds: z.number().int().min(60).max(86400).default(900),
+      rateLimitMaxRequests: z.number().int().min(1).max(50).default(5),
+    })
+    .default({
+      codeLength: 6,
+      ttlSeconds: 900,
+      maxAttempts: 5,
+      resendCooldownSeconds: 60,
+      rateLimitWindowSeconds: 900,
+      rateLimitMaxRequests: 5,
+    }),
   telemetry: z
     .object({
       analyticsRetentionDays: z.number().int().positive().default(90),

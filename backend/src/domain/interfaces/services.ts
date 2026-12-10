@@ -144,6 +144,19 @@ export interface AuthLoginResult {
   permissions: string[];
 }
 
+export interface AuthRegisterResult {
+  user: SafeUserDto;
+  requiresVerification: boolean;
+  verificationExpiresInSeconds: number;
+  resendCooldownSeconds: number;
+}
+
+export interface VerificationCodeDispatchResult {
+  sent: boolean;
+  expiresInSeconds: number;
+  resendCooldownSeconds: number;
+}
+
 export interface IAuthService {
   register(
     input: {
@@ -155,7 +168,7 @@ export interface IAuthService {
       fastLogin?: boolean;
     },
     meta: RequestClientMeta
-  ): Promise<SafeUserDto>;
+  ): Promise<AuthRegisterResult>;
   login(
     input: {
       login: string;
@@ -164,6 +177,53 @@ export interface IAuthService {
     },
     meta: RequestClientMeta
   ): Promise<AuthLoginResult>;
+  verifyEmail(
+    input: {
+      email: string;
+      code: string;
+      fastLogin?: boolean;
+    },
+    meta: RequestClientMeta
+  ): Promise<AuthLoginResult>;
+  resendVerificationCode(
+    input: {
+      email: string;
+      preferredLanguage?: string;
+    },
+    meta: RequestClientMeta
+  ): Promise<VerificationCodeDispatchResult>;
+  requestPasswordReset(
+    input: {
+      email: string;
+      preferredLanguage?: string;
+    },
+    meta: RequestClientMeta
+  ): Promise<VerificationCodeDispatchResult>;
+  resetPassword(
+    input: {
+      email: string;
+      code: string;
+      newPassword: string;
+    },
+    meta: RequestClientMeta
+  ): Promise<{ reset: boolean; revokedSessionsCount: number }>;
+  requestAccountRecovery(
+    input: {
+      identifier: string;
+      preferredLanguage?: string;
+    },
+    meta: RequestClientMeta
+  ): Promise<VerificationCodeDispatchResult>;
+  confirmAccountRecovery(
+    input: {
+      identifier: string;
+      code: string;
+      newPassword?: string;
+      fastLogin?: boolean;
+    },
+    meta: RequestClientMeta
+  ): Promise<AuthLoginResult>;
+  pruneExpiredVerificationCodes(): Promise<number>;
   logout(sessionUuid: string): Promise<boolean>;
   validateSession(sessionUuid: string): Promise<AuthenticatedUser | null>;
 }
@@ -1199,20 +1259,58 @@ export type ContactDepartment = "support" | "commercial" | "privacy" | "dmca";
 
 export interface SendMailInput {
   to: string;
+  from?: string;
   replyTo?: string;
   subject: string;
   text: string;
+  html?: string;
 }
 
 export interface SendMailResult {
   delivered: boolean;
-  provider: "resend" | "noop";
+  provider: "smtp" | "resend" | "noop";
   messageId?: string;
 }
 
 export interface IMailService {
   isConfigured(): boolean;
   send(input: SendMailInput): Promise<SendMailResult>;
+  close?(): Promise<void>;
+}
+
+export interface RenderedEmailTemplate {
+  subject: string;
+  text: string;
+  html: string;
+}
+
+export interface IEmailTemplateRenderer {
+  renderEmailVerification(input: {
+    lang?: string;
+    username: string;
+    displayName?: string | null;
+    code: string;
+    expiresInMinutes: number;
+  }): RenderedEmailTemplate;
+  renderWelcome(input: {
+    lang?: string;
+    username: string;
+    displayName?: string | null;
+  }): RenderedEmailTemplate;
+  renderPasswordReset(input: {
+    lang?: string;
+    username: string;
+    displayName?: string | null;
+    code: string;
+    expiresInMinutes: number;
+  }): RenderedEmailTemplate;
+  renderAccountRecovery(input: {
+    lang?: string;
+    username: string;
+    displayName?: string | null;
+    code: string;
+    expiresInMinutes: number;
+  }): RenderedEmailTemplate;
 }
 
 export interface ContactMessageInput {

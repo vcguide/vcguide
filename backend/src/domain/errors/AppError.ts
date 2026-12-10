@@ -111,15 +111,19 @@ export class ValidationError extends AppError {
   constructor(
     detail = DEFAULT_VALIDATION_DETAIL,
     invalidParams?: InvalidParam[],
-    messageKey = "error.validation.detail"
+    messageKey = "error.validation.detail",
+    messageParams?: Record<string, string | number>,
+    context?: Record<string, unknown>
   ) {
     super({
       statusCode: 400,
       code: "VALIDATION_ERROR",
       titleKey: "error.validation.title",
       messageKey,
+      messageParams,
       detail,
       invalidParams,
+      context,
       preserveExplicitDetail:
         detail !== DEFAULT_VALIDATION_DETAIL &&
         messageKey === "error.validation.detail",
@@ -175,14 +179,34 @@ export class UnauthorizedError extends AppError {
 export class ForbiddenError extends AppError {
   constructor(
     messageKey = "auth.error.forbidden",
-    detail = "Você não possui permissão ou cargo suficiente para esta ação."
+    detail = "Você não possui permissão ou cargo suficiente para esta ação.",
+    messageParams?: Record<string, string | number>,
+    context?: Record<string, unknown>
   ) {
     super({
       statusCode: 403,
       code: "FORBIDDEN",
       titleKey: "error.forbidden.title",
       messageKey,
+      messageParams,
       detail,
+      context,
+    });
+  }
+}
+
+export class EmailNotVerifiedError extends AppError {
+  constructor(email: string) {
+    super({
+      statusCode: 403,
+      code: "EMAIL_NOT_VERIFIED",
+      titleKey: "error.forbidden.title",
+      messageKey: "auth.error.email_not_verified",
+      detail: "Confirme seu e-mail com o código de 6 dígitos enviado antes de entrar.",
+      context: {
+        email,
+        requiresVerification: true,
+      },
     });
   }
 }
@@ -254,14 +278,18 @@ export class IdempotencyKeyReusedError extends AppError {
 export class RateLimitError extends AppError {
   constructor(
     messageKey = "error.rate_limit.detail",
-    detail = "Limite de requisições excedido. Aguarde alguns segundos e tente novamente."
+    detail = "Limite de requisições excedido. Aguarde alguns segundos e tente novamente.",
+    messageParams?: Record<string, string | number>,
+    context?: Record<string, unknown>
   ) {
     super({
       statusCode: 429,
       code: "RATE_LIMIT_EXCEEDED",
       titleKey: "error.rate_limit.title",
       messageKey,
+      messageParams,
       detail,
+      context,
     });
   }
 }

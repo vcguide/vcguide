@@ -38,11 +38,12 @@ export class ResendMailService implements IMailService {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: this.defaultFrom,
+        from: input.from ?? this.defaultFrom,
         to: [input.to],
         reply_to: input.replyTo,
         subject: input.subject,
         text: input.text,
+        ...(input.html ? { html: input.html } : {}),
       }),
       signal: AbortSignal.timeout(8000),
     });

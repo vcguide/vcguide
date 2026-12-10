@@ -10,6 +10,7 @@ import type {
   AdminUserDetailRecord,
   AdminUserItem,
   AnalyticsEventInput,
+  AuthVerificationCodeRecord,
   CategoryCountRecord,
   CharacterCode,
   CheatCodeRecord,
@@ -19,6 +20,7 @@ import type {
   EasterEggStepRecord,
   GarageEntryRecord,
   IAdminOpsRepository,
+  IAuthVerificationCodeRepository,
   ICacheService,
   ICheatRepository,
   IChecklistRepository,
@@ -26,6 +28,7 @@ import type {
   IDatabaseClient,
   IEasterEggRepository,
   IFashionRepository,
+  IMailService,
   IPasswordHasher,
   IPersonalNoteRepository,
   IPinRepository,
@@ -45,6 +48,7 @@ import type {
   PinSubmissionRecord,
   PinSummaryRecord,
   SaveSlotRecord,
+  SendMailInput,
   UserProgressEntryRecord,
   PinTipRecord,
   PinVideoRecord,
@@ -59,6 +63,8 @@ import type {
   UserRecord,
   VehicleRecord,
 } from "../domain/interfaces/index.js";
+import { EmailTemplateRenderer } from "../infrastructure/mail/EmailTemplateRenderer.js";
+import { TranslationService } from "../shared/translations/TranslationService.js";
 
 export function createInMemoryCache(): {
   cache: ICacheService;
@@ -124,6 +130,141 @@ export function createRealPasswordHasher(): IPasswordHasher {
       await bcrypt.compare(plain, dummyHash);
     },
   };
+}
+
+export function createInMemoryAuthVerificationCodeRepo(): {
+  verificationCodeRepo: IAuthVerificationCodeRepository;
+  verificationCodesData: AuthVerificationCodeRecord[];
+} {
+  const verificationCodesData: AuthVerificationCodeRecord[] = [];
+  let nextId = 1;
+
+  const verificationCodeRepo: IAuthVerificationCodeRepository = {
+    createAndInvalidatePrevious: async (input) => {
+      for (const item of verificationCodesData) {
+        if (
+          item.userId === input.userId &&
+          item.purpose === input.purpose &&
+          item.consumedAt === null
+        ) {
+          item.consumedAt = input.now;
+        }
+      }
+      const record: AuthVerificationCodeRecord = {
+        id: nextId++,
+        userId: input.userId,
+        purpose: input.purpose,
+        codeHash: input.codeHash,
+        attempts: 0,
+        maxAttempts: input.maxAttempts,
+        expiresAt: input.expiresAt,
+        consumedAt: null,
+        createdIp: input.createdIp,
+        createdAt: input.now,
+      };
+      verificationCodesData.push(record);
+      return { ...record };
+    },
+    findLatestActive: async (userId, purpose, now) => {
+      const match = [...verificationCodesData]
+        .reverse()
+        .find(
+          (x) =>
+            x.userId === userId &&
+            x.purpose === purpose &&
+            x.consumedAt === null &&
+            x.expiresAt > now
+        );
+      return match ? { ...match } : null;
+    },
+    findLatestByUserAndPurpose: async (userId, purpose) => {
+      const match = [...verificationCodesData]
+        .reverse()
+        .find((x) => x.userId === userId && x.purpose === purpose);
+      return match ? { ...match } : null;
+    },
+    incrementAttempts: async (id) => {
+      const match = verificationCodesData.find((x) => x.id === id);
+      if (!match) return 0;
+      match.attempts += 1;
+      return match.attempts;
+    },
+    markConsumed: async (id, consumedAt) => {
+      const match = verificationCodesData.find(
+        (x) => x.id === id && x.consumedAt === null
+      );
+      if (!match) return false;
+      match.consumedAt = consumedAt;
+      return true;
+    },
+    invalidateAllForUser: async (userId, purpose, consumedAt) => {
+      let count = 0;
+      for (const item of verificationCodesData) {
+        if (
+          item.userId === userId &&
+          item.purpose === purpose &&
+          item.consumedAt === null
+        ) {
+          item.consumedAt = consumedAt;
+          count += 1;
+        }
+      }
+      return count;
+    },
+    deleteExpired: async (olderThanEpochMs) => {
+      let count = 0;
+      for (let i = verificationCodesData.length - 1; i >= 0; i -= 1) {
+        if (verificationCodesData[i]!.expiresAt < olderThanEpochMs) {
+          verificationCodesData.splice(i, 1);
+          count += 1;
+        }
+      }
+      return count;
+    },
+  };
+
+  return { verificationCodeRepo, verificationCodesData };
+}
+
+export function createInMemoryMailService(options?: {
+  configured?: boolean;
+  failNextSend?: boolean;
+}) {
+  const sentEmails: Array<SendMailInput & { messageId: string }> = [];
+  let seq = 1;
+  let configured = options?.configured ?? true;
+  let failNextSend = options?.failNextSend ?? false;
+
+  const mailService: IMailService & {
+    setConfigured: (next: boolean) => void;
+    setFailNextSend: (next: boolean) => void;
+  } = {
+    isConfigured: () => configured,
+    setConfigured: (next: boolean) => {
+      configured = next;
+    },
+    setFailNextSend: (next: boolean) => {
+      failNextSend = next;
+    },
+    send: async (input) => {
+      if (!configured) {
+        return { delivered: false, provider: "noop" };
+      }
+      if (failNextSend) {
+        failNextSend = false;
+        throw new Error("Simulated SMTP transport failure");
+      }
+      const messageId = `test-msg-${seq++}@vcguide.com.br`;
+      sentEmails.push({ ...input, messageId });
+      return {
+        delivered: true,
+        provider: "smtp",
+        messageId,
+      };
+    },
+  };
+
+  return { mailService, sentEmails };
 }
 
 export function createInMemoryAuthDeps() {
@@ -763,10 +904,26 @@ export function createInMemoryAuthDeps() {
     },
   };
 
+  const { verificationCodeRepo, verificationCodesData } =
+    createInMemoryAuthVerificationCodeRepo();
+  const { mailService, sentEmails } = createInMemoryMailService();
+  const configDir = path.resolve(import.meta.dirname, "../../../config");
+  const configRegistry = new ConfigRegistry(configDir);
+  const translator = new TranslationService(configDir, "pt-BR");
+  const emailTemplateRenderer = new EmailTemplateRenderer(
+    configRegistry,
+    translator
+  );
+
   return {
     userRepo,
     sessionRepo,
     roleRepo,
+    verificationCodeRepo,
+    verificationCodesData,
+    mailService,
+    sentEmails,
+    emailTemplateRenderer,
     cache,
     redisMap,
     usersData,

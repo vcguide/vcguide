@@ -2,8 +2,14 @@ import type { FastifyInstance } from "fastify";
 import type { AppConfig } from "../../../config/ConfigSchemas.js";
 import type { AuthController } from "../controllers/AuthController.js";
 import {
+  AccountRecoveryConfirmBodySchema,
+  AccountRecoveryRequestBodySchema,
+  ForgotPasswordBodySchema,
   LoginBodySchema,
   RegisterBodySchema,
+  ResendVerificationBodySchema,
+  ResetPasswordBodySchema,
+  VerifyEmailBodySchema,
 } from "../controllers/AuthController.js";
 import {
   CheatSlugParamSchema,
@@ -268,6 +274,108 @@ export function registerPublicRoutes(
       },
     },
     authController.login
+  );
+
+  app.post(
+    "/v1/public/auth/verify-email",
+    {
+      schema: {
+        tags: ["Autenticação"],
+        summary:
+          "Confirma e-mail com código de 6 dígitos, ativa a conta, envia boas-vindas e abre sessão",
+        body: zodToOpenApi(VerifyEmailBodySchema),
+        response: {
+          200: apiEnvelopeSchema("E-mail confirmado e sessão iniciada"),
+          ...errorResponses(400, 403, 409, 429),
+        },
+      },
+    },
+    authController.verifyEmail
+  );
+
+  app.post(
+    "/v1/public/auth/resend-verification",
+    {
+      schema: {
+        tags: ["Autenticação"],
+        summary:
+          "Reenvia código de confirmação de 6 dígitos (cooldown 60s + rate limit)",
+        body: zodToOpenApi(ResendVerificationBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Solicitação de reenvio processada"),
+          ...errorResponses(400, 429, 503),
+        },
+      },
+    },
+    authController.resendVerification
+  );
+
+  app.post(
+    "/v1/public/auth/forgot-password",
+    {
+      schema: {
+        tags: ["Autenticação"],
+        summary:
+          "Envia código de 6 dígitos para redefinição de senha (cooldown 60s + anti-enumeração)",
+        body: zodToOpenApi(ForgotPasswordBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Solicitação de redefinição processada"),
+          ...errorResponses(400, 429, 503),
+        },
+      },
+    },
+    authController.forgotPassword
+  );
+
+  app.post(
+    "/v1/public/auth/reset-password",
+    {
+      schema: {
+        tags: ["Autenticação"],
+        summary:
+          "Valida código de 6 dígitos, redefine senha e revoga todas as sessões anteriores",
+        body: zodToOpenApi(ResetPasswordBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Senha redefinida com sucesso"),
+          ...errorResponses(400, 403, 429),
+        },
+      },
+    },
+    authController.resetPassword
+  );
+
+  app.post(
+    "/v1/public/auth/recover-account/request",
+    {
+      schema: {
+        tags: ["Autenticação"],
+        summary:
+          "Envia código de recuperação com lembrete do @usuário para o e-mail cadastrado",
+        body: zodToOpenApi(AccountRecoveryRequestBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Solicitação de recuperação processada"),
+          ...errorResponses(400, 429, 503),
+        },
+      },
+    },
+    authController.requestAccountRecovery
+  );
+
+  app.post(
+    "/v1/public/auth/recover-account/confirm",
+    {
+      schema: {
+        tags: ["Autenticação"],
+        summary:
+          "Confirma recuperação de conta com código de 6 dígitos, revoga sessões antigas e abre nova sessão",
+        body: zodToOpenApi(AccountRecoveryConfirmBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Conta recuperada e sessão iniciada"),
+          ...errorResponses(400, 403, 429),
+        },
+      },
+    },
+    authController.confirmAccountRecovery
   );
 
   app.get(

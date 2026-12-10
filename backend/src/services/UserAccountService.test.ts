@@ -15,9 +15,12 @@ describe("UserAccountService", () => {
       userRepo: deps.userRepo,
       sessionRepo: deps.sessionRepo,
       roleRepo: deps.roleRepo,
+      verificationCodeRepo: deps.verificationCodeRepo,
       cache: deps.cache,
       jwtSigner,
       passwordHasher: deps.passwordHasher,
+      mailService: deps.mailService,
+      emailTemplateRenderer: deps.emailTemplateRenderer,
       defaultVersion: "1.0.0",
       defaultHours: 24,
       fastHours: 720,
@@ -30,7 +33,7 @@ describe("UserAccountService", () => {
       passwordHasher: deps.passwordHasher,
     });
 
-    const user = await authService.register(
+    const { user } = await authService.register(
       {
         username: "AccountUser",
         email: "acc@gta6maps.com.br",
@@ -38,6 +41,7 @@ describe("UserAccountService", () => {
       },
       { ip: "187.1.1.1", proxy: null, version: "1.0.0", platform: "web_desktop", userAgent: "vitest" }
     );
+    await deps.userRepo.updateUserStatus(user.id, "active");
 
     const prefs = await service.getUserPreferences(user.id);
     expect(prefs.defaultMapLayer).toBe("satellite");
@@ -84,9 +88,12 @@ describe("UserAccountService", () => {
       userRepo: deps.userRepo,
       sessionRepo: deps.sessionRepo,
       roleRepo: deps.roleRepo,
+      verificationCodeRepo: deps.verificationCodeRepo,
       cache: deps.cache,
       jwtSigner,
       passwordHasher: deps.passwordHasher,
+      mailService: deps.mailService,
+      emailTemplateRenderer: deps.emailTemplateRenderer,
       defaultVersion: "1.0.0",
       defaultHours: 24,
       fastHours: 720,
@@ -99,7 +106,7 @@ describe("UserAccountService", () => {
       passwordHasher: deps.passwordHasher,
     });
 
-    const user1 = await authService.register(
+    const { user: user1 } = await authService.register(
       {
         username: "PlayerOne",
         email: "one@vcguide.com.br",
@@ -107,6 +114,7 @@ describe("UserAccountService", () => {
       },
       { ip: "187.1.1.2", proxy: null, version: "1.0.0", platform: "web_desktop", userAgent: "vitest" }
     );
+    await deps.userRepo.updateUserStatus(user1.id, "active");
     await authService.register(
       {
         username: "PlayerTwo",

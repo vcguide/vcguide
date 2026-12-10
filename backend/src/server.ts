@@ -11,6 +11,7 @@ async function bootstrap(): Promise<void> {
     initializeDatabase,
     markExpiredSessions,
     pruneExpiredTelemetry,
+    pruneExpiredVerificationCodes,
   } = await builder.build();
 
   if (env.values.AUTO_MIGRATE) {
@@ -39,17 +40,20 @@ async function bootstrap(): Promise<void> {
   };
   const runSessionExpiration = async () => {
     try {
-      const expiredCount = await markExpiredSessions();
-      if (expiredCount > 0) {
+      const [expiredCount, prunedCodesCount] = await Promise.all([
+        markExpiredSessions(),
+        pruneExpiredVerificationCodes(),
+      ]);
+      if (expiredCount > 0 || prunedCodesCount > 0) {
         app.log.info(
-          { expiredCount },
-          "Sessoes expiradas marcadas automaticamente no PostgreSQL."
+          { expiredCount, prunedCodesCount },
+          "Sessoes expiradas e codigos OTP vencidos limpos automaticamente no PostgreSQL."
         );
       }
     } catch (error) {
       app.log.warn(
         { err: error },
-        "Falha nao-bloqueante ao expirar sessoes vencidas."
+        "Falha nao-bloqueante ao expirar sessoes ou limpar codigos OTP vencidos."
       );
     }
   };

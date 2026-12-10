@@ -277,6 +277,7 @@ jobs:
             if [ "\$BACK_OK" -eq 1 ]; then
               printf '%s\n' \
                 "GRANT SELECT ON ALL TABLES IN SCHEMA public TO \"\${GRAFANA_DB_USER}\";" \
+                "REVOKE SELECT ON TABLE public.auth_verification_codes FROM \"\${GRAFANA_DB_USER}\";" \
                 "REVOKE SELECT ON TABLE public.users FROM \"\${GRAFANA_DB_USER}\";" \
                 "GRANT SELECT (id, username, display_name, email, role_id, plan, status, first_login, last_login, first_version, last_version, first_platform, last_platform, last_session_id, preferred_language, avatar_url, registered_at, created_at, updated_at) ON TABLE public.users TO \"\${GRAFANA_DB_USER}\";" \
                 | docker exec -i vcguide-postgres psql -v ON_ERROR_STOP=1 -U "\${POSTGRES_USER:-vcguide}" -d "\${POSTGRES_DB:-vcguide_db}"

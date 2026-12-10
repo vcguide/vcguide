@@ -14,6 +14,7 @@ import { ErrorAuditor } from "./domain/errors/ErrorAuditor.js";
 import type {
   IAdminOpsRepository,
   IAppDatabase,
+  IAuthVerificationCodeRepository,
   ICacheService,
   ICheatRepository,
   IChecklistRepository,
@@ -21,9 +22,11 @@ import type {
   IConfigProvider,
   IDatabaseClient,
   IEasterEggRepository,
+  IEmailTemplateRenderer,
   IErrorAuditor,
   IErrorLogRepository,
   IFashionRepository,
+  IMailService,
   IPasswordHasher,
   IPersonalNoteRepository,
   IPinRepository,
@@ -42,7 +45,8 @@ import { DatabaseInitializer } from "./infrastructure/database/DatabaseInitializ
 import { PostgresDatabase } from "./infrastructure/database/PostgresDatabase.js";
 import { IdempotencyService } from "./infrastructure/http/IdempotencyService.js";
 import { JwtTokenVerifier } from "./infrastructure/http/JwtTokenVerifier.js";
-import { ResendMailService } from "./infrastructure/mail/ResendMailService.js";
+import { EmailTemplateRenderer } from "./infrastructure/mail/EmailTemplateRenderer.js";
+import { MailServiceFactory } from "./infrastructure/mail/MailServiceFactory.js";
 import { AntiBotGuard } from "./infrastructure/security/AntiBotGuard.js";
 import { BcryptPasswordHasher } from "./infrastructure/security/BcryptPasswordHasher.js";
 import { AdminOpsController } from "./presentation/http/controllers/AdminOpsController.js";
@@ -71,6 +75,7 @@ import { AuthGuard } from "./presentation/http/middlewares/AuthGuard.js";
 import { registerPrivateRoutes } from "./presentation/http/routes/privateRoutes.js";
 import { registerPublicRoutes } from "./presentation/http/routes/publicRoutes.js";
 import { AdminOpsRepository } from "./repositories/AdminOpsRepository.js";
+import { AuthVerificationCodeRepository } from "./repositories/AuthVerificationCodeRepository.js";
 import { CheatRepository } from "./repositories/CheatRepository.js";
 import { ChecklistRepository } from "./repositories/ChecklistRepository.js";
 import { CommunityRepository } from "./repositories/CommunityRepository.js";
@@ -154,6 +159,9 @@ export interface AppBuilderDependencies {
   personalNoteRepo?: IPersonalNoteRepository;
   progressRepo?: IProgressRepository;
   telemetryRepo?: ITelemetryRepository;
+  authVerificationCodeRepo?: IAuthVerificationCodeRepository;
+  mailService?: IMailService;
+  emailTemplateRenderer?: IEmailTemplateRenderer;
   tokenVerifier?: ITokenVerifier;
 }
 
@@ -169,6 +177,7 @@ export interface BuiltApp {
     deletedAnalytics: number;
     deletedApiLogs: number;
   }>;
+  pruneExpiredVerificationCodes: () => Promise<number>;
 }
 
 /**
@@ -342,6 +351,108 @@ export class FastifyAppBuilder {
           });
     const telemetryRepo =
       this.deps.telemetryRepo ?? new TelemetryRepository(appDb!);
+    const authVerificationCodeRepo: IAuthVerificationCodeRepository =
+      this.deps.authVerificationCodeRepo ??
+      (appDb
+        ? new AuthVerificationCodeRepository(appDb)
+        : (() => {
+            const items: Array<{
+              id: number;
+              userId: number;
+              purpose: "email_verification" | "password_reset" | "account_recovery";
+              codeHash: string;
+              attempts: number;
+              maxAttempts: number;
+              expiresAt: number;
+              consumedAt: number | null;
+              createdIp: string | null;
+              createdAt: number;
+            }> = [];
+            let seq = 1;
+            return {
+              createAndInvalidatePrevious: async (input) => {
+                for (const item of items) {
+                  if (
+                    item.userId === input.userId &&
+                    item.purpose === input.purpose &&
+                    item.consumedAt === null
+                  ) {
+                    item.consumedAt = input.now;
+                  }
+                }
+                const record = {
+                  id: seq++,
+                  userId: input.userId,
+                  purpose: input.purpose,
+                  codeHash: input.codeHash,
+                  attempts: 0,
+                  maxAttempts: input.maxAttempts,
+                  expiresAt: input.expiresAt,
+                  consumedAt: null,
+                  createdIp: input.createdIp,
+                  createdAt: input.now,
+                };
+                items.push(record);
+                return { ...record };
+              },
+              findLatestActive: async (userId, purpose, now) => {
+                const match = [...items]
+                  .reverse()
+                  .find(
+                    (x) =>
+                      x.userId === userId &&
+                      x.purpose === purpose &&
+                      x.consumedAt === null &&
+                      x.expiresAt > now
+                  );
+                return match ? { ...match } : null;
+              },
+              findLatestByUserAndPurpose: async (userId, purpose) => {
+                const match = [...items]
+                  .reverse()
+                  .find((x) => x.userId === userId && x.purpose === purpose);
+                return match ? { ...match } : null;
+              },
+              incrementAttempts: async (id) => {
+                const match = items.find((x) => x.id === id);
+                if (!match) return 0;
+                match.attempts += 1;
+                return match.attempts;
+              },
+              markConsumed: async (id, consumedAt) => {
+                const match = items.find(
+                  (x) => x.id === id && x.consumedAt === null
+                );
+                if (!match) return false;
+                match.consumedAt = consumedAt;
+                return true;
+              },
+              invalidateAllForUser: async (userId, purpose, consumedAt) => {
+                let count = 0;
+                for (const item of items) {
+                  if (
+                    item.userId === userId &&
+                    item.purpose === purpose &&
+                    item.consumedAt === null
+                  ) {
+                    item.consumedAt = consumedAt;
+                    count += 1;
+                  }
+                }
+                return count;
+              },
+              deleteExpired: async (olderThanEpochMs) => {
+                let count = 0;
+                for (let i = items.length - 1; i >= 0; i -= 1) {
+                  if (items[i]!.expiresAt < olderThanEpochMs) {
+                    items.splice(i, 1);
+                    count += 1;
+                  }
+                }
+                return count;
+              },
+            };
+          })());
     const adminOpsRepo =
       this.deps.adminOpsRepo ?? (appDb ? new AdminOpsRepository(appDb) : null);
 
@@ -439,6 +550,11 @@ export class FastifyAppBuilder {
       }
     });
 
+    const mailService = this.deps.mailService ?? MailServiceFactory.create(env);
+    const emailTemplateRenderer =
+      this.deps.emailTemplateRenderer ??
+      new EmailTemplateRenderer(configProvider, translator);
+
     const passwordHasher =
       this.deps.passwordHasher ?? new BcryptPasswordHasher();
     const jwtSigner = {
@@ -452,9 +568,14 @@ export class FastifyAppBuilder {
       userRepo,
       sessionRepo,
       roleRepo,
+      verificationCodeRepo: authVerificationCodeRepo,
       cache,
       jwtSigner,
       passwordHasher,
+      mailService,
+      emailTemplateRenderer,
+      codeHmacSecret: env.values.JWT_SECRET,
+      verificationConfig: appConfig.authVerification,
       defaultVersion: env.values.APP_VERSION,
       defaultHours: env.values.JWT_EXPIRES_HOURS_DEFAULT,
       fastHours: env.values.JWT_EXPIRES_HOURS_FAST,
@@ -672,10 +793,6 @@ export class FastifyAppBuilder {
       translator,
       messageBuilder
     );
-    const mailService = new ResendMailService({
-      apiKey: env.values.RESEND_API_KEY,
-      defaultFrom: env.values.MAIL_FROM,
-    });
     const contactService = new ContactService({
       mailService,
       recipients: {
@@ -697,6 +814,7 @@ export class FastifyAppBuilder {
 
     app.addHook("onClose", async () => {
       await telemetryService.flushApiRequestLogs();
+      await mailService.close?.();
     });
 
     registerPublicRoutes(app, {
@@ -765,6 +883,8 @@ export class FastifyAppBuilder {
       initializeDatabase,
       markExpiredSessions: () => sessionService.markExpiredSessions(),
       pruneExpiredTelemetry: () => telemetryService.pruneExpiredTelemetry(),
+      pruneExpiredVerificationCodes: () =>
+        authService.pruneExpiredVerificationCodes(),
     };
   }
 }

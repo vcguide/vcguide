@@ -455,6 +455,24 @@ export interface LoginResponseDto {
   permissions?: string[];
 }
 
+export interface RegisterResponseDto {
+  user: AuthUserDto;
+  requiresVerification: boolean;
+  verificationExpiresInSeconds: number;
+  resendCooldownSeconds: number;
+}
+
+export interface VerificationCodeDispatchDto {
+  sent: boolean;
+  expiresInSeconds: number;
+  resendCooldownSeconds: number;
+}
+
+export interface ResetPasswordResponseDto {
+  reset: boolean;
+  revokedSessionsCount: number;
+}
+
 export interface ChecklistPayloadDto {
   pinIds: number[];
   updatedAt: number;
@@ -620,6 +638,7 @@ export interface ProblemDetailsDto {
   incidentId: string;
   timestamp: number;
   invalidParams?: InvalidParamDto[];
+  context?: Record<string, unknown>;
   errors?: unknown;
 }
 

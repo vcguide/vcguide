@@ -716,12 +716,31 @@ BEGIN
     CHECK (domain_type IN ('track', 'collectible_set', 'vehicle_collection', 'wildlife', 'trophy', 'challenge', 'story_mission', 'ending'));
 END $$;
 
+-- 19. AUTH_VERIFICATION_CODES (Códigos OTP de 6 dígitos hasheados: verificação, redefinição de senha e recuperação)
+CREATE TABLE IF NOT EXISTS auth_verification_codes (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    purpose VARCHAR(32) NOT NULL
+        CHECK (purpose IN ('email_verification', 'password_reset', 'account_recovery')),
+    code_hash VARCHAR(64) NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+    max_attempts INTEGER NOT NULL DEFAULT 5 CHECK (max_attempts > 0),
+    expires_at BIGINT NOT NULL,
+    consumed_at BIGINT,
+    created_ip VARCHAR(45),
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_auth_verification_user_purpose ON auth_verification_codes(user_id, purpose, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_auth_verification_expires_at ON auth_verification_codes(expires_at);
+
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'gta6maps_grafana_ro') THEN
     GRANT SELECT ON neighborhoods, user_save_slots, user_progress_entries TO gta6maps_grafana_ro;
+    REVOKE SELECT ON TABLE auth_verification_codes FROM gta6maps_grafana_ro;
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'vcguide_grafana_ro') THEN
     GRANT SELECT ON neighborhoods, user_save_slots, user_progress_entries TO vcguide_grafana_ro;
+    REVOKE SELECT ON TABLE auth_verification_codes FROM vcguide_grafana_ro;
   END IF;
 END $$;

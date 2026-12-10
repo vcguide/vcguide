@@ -3,8 +3,11 @@ import type {
   AuthUserDto,
   LoginResponseDto,
   PaginationMetaDto,
+  RegisterResponseDto,
+  ResetPasswordResponseDto,
   UserPreferencesDto,
   UserSessionDto,
+  VerificationCodeDispatchDto,
 } from "@/types/config";
 import { HttpClient } from "./HttpClient";
 
@@ -28,6 +31,54 @@ export interface LoginPayload {
   turnstileToken?: string;
 }
 
+export interface VerifyEmailPayload {
+  email: string;
+  code: string;
+  fastLogin?: boolean;
+  website?: string;
+  turnstileToken?: string;
+}
+
+export interface ResendVerificationPayload {
+  email: string;
+  preferredLanguage?: string;
+  website?: string;
+  turnstileToken?: string;
+}
+
+export interface ForgotPasswordPayload {
+  email: string;
+  preferredLanguage?: string;
+  website?: string;
+  turnstileToken?: string;
+}
+
+export interface ResetPasswordPayload {
+  email: string;
+  code: string;
+  newPassword: string;
+  newPasswordConfirmation?: string;
+  website?: string;
+  turnstileToken?: string;
+}
+
+export interface AccountRecoveryRequestPayload {
+  identifier: string;
+  preferredLanguage?: string;
+  website?: string;
+  turnstileToken?: string;
+}
+
+export interface AccountRecoveryConfirmPayload {
+  identifier: string;
+  code: string;
+  newPassword?: string;
+  newPasswordConfirmation?: string;
+  fastLogin?: boolean;
+  website?: string;
+  turnstileToken?: string;
+}
+
 /**
  * POO REST API service for optional user authentication & session lifecycle.
  */
@@ -41,13 +92,13 @@ export class AuthApiService {
   public async register(
     payload: RegisterPayload,
     lang?: string
-  ): Promise<AuthUserDto> {
-    const res = await this.httpClient.post<ApiEnvelopeDto<{ user: AuthUserDto }>>(
+  ): Promise<RegisterResponseDto> {
+    const res = await this.httpClient.post<ApiEnvelopeDto<RegisterResponseDto>>(
       "/v1/public/auth/register",
       payload,
       lang ? { headers: { "x-language": lang } } : undefined
     );
-    return res.data.user;
+    return res.data;
   }
 
   public async login(
@@ -56,6 +107,86 @@ export class AuthApiService {
   ): Promise<LoginResponseDto> {
     const res = await this.httpClient.post<ApiEnvelopeDto<LoginResponseDto>>(
       "/v1/public/auth/login",
+      payload,
+      lang ? { headers: { "x-language": lang } } : undefined
+    );
+    return res.data;
+  }
+
+  public async verifyEmail(
+    payload: VerifyEmailPayload,
+    lang?: string
+  ): Promise<LoginResponseDto> {
+    const res = await this.httpClient.post<ApiEnvelopeDto<LoginResponseDto>>(
+      "/v1/public/auth/verify-email",
+      payload,
+      lang ? { headers: { "x-language": lang } } : undefined
+    );
+    return res.data;
+  }
+
+  public async resendVerification(
+    payload: ResendVerificationPayload,
+    lang?: string
+  ): Promise<VerificationCodeDispatchDto> {
+    const res = await this.httpClient.post<
+      ApiEnvelopeDto<VerificationCodeDispatchDto>
+    >(
+      "/v1/public/auth/resend-verification",
+      payload,
+      lang ? { headers: { "x-language": lang } } : undefined
+    );
+    return res.data;
+  }
+
+  public async forgotPassword(
+    payload: ForgotPasswordPayload,
+    lang?: string
+  ): Promise<VerificationCodeDispatchDto> {
+    const res = await this.httpClient.post<
+      ApiEnvelopeDto<VerificationCodeDispatchDto>
+    >(
+      "/v1/public/auth/forgot-password",
+      payload,
+      lang ? { headers: { "x-language": lang } } : undefined
+    );
+    return res.data;
+  }
+
+  public async resetPassword(
+    payload: ResetPasswordPayload,
+    lang?: string
+  ): Promise<ResetPasswordResponseDto> {
+    const res = await this.httpClient.post<
+      ApiEnvelopeDto<ResetPasswordResponseDto>
+    >(
+      "/v1/public/auth/reset-password",
+      payload,
+      lang ? { headers: { "x-language": lang } } : undefined
+    );
+    return res.data;
+  }
+
+  public async requestAccountRecovery(
+    payload: AccountRecoveryRequestPayload,
+    lang?: string
+  ): Promise<VerificationCodeDispatchDto> {
+    const res = await this.httpClient.post<
+      ApiEnvelopeDto<VerificationCodeDispatchDto>
+    >(
+      "/v1/public/auth/recover-account/request",
+      payload,
+      lang ? { headers: { "x-language": lang } } : undefined
+    );
+    return res.data;
+  }
+
+  public async confirmAccountRecovery(
+    payload: AccountRecoveryConfirmPayload,
+    lang?: string
+  ): Promise<LoginResponseDto> {
+    const res = await this.httpClient.post<ApiEnvelopeDto<LoginResponseDto>>(
+      "/v1/public/auth/recover-account/confirm",
       payload,
       lang ? { headers: { "x-language": lang } } : undefined
     );

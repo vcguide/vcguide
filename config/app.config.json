@@ -60,6 +60,14 @@
     "voteWindowSeconds": 60,
     "voteMaxRequests": 3
   },
+  "authVerification": {
+    "codeLength": 6,
+    "ttlSeconds": 900,
+    "maxAttempts": 5,
+    "resendCooldownSeconds": 60,
+    "rateLimitWindowSeconds": 900,
+    "rateLimitMaxRequests": 5
+  },
   "telemetry": {
     "analyticsRetentionDays": 90,
     "apiLogsRetentionDays": 30

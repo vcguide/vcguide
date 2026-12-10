@@ -104,8 +104,16 @@ services:
       CORS_ORIGIN: ${CORS_ORIGIN:-https://vcguide.com.br,http://localhost:3400}
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       INDEXNOW_KEY: ${INDEXNOW_KEY:-}
+      MAIL_PROVIDER: ${MAIL_PROVIDER:-smtp}
+      SMTP_HOST: ${SMTP_HOST:-mail.vcguide.com.br}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_SECURE: ${SMTP_SECURE:-true}
+      SMTP_USER: ${SMTP_USER:-noreply@vcguide.com.br}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_POOL: ${SMTP_POOL:-true}
+      SMTP_CONNECTION_TIMEOUT_MS: ${SMTP_CONNECTION_TIMEOUT_MS:-10000}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
-      MAIL_FROM: ${MAIL_FROM:-VC Guide <contato@vcguide.com.br>}
+      MAIL_FROM: ${MAIL_FROM:-VC Guide <noreply@vcguide.com.br>}
       MAIL_CONTACT_TO: ${MAIL_CONTACT_TO:-contato@vcguide.com.br}
       MAIL_COMMERCIAL_TO: ${MAIL_COMMERCIAL_TO:-comercial@vcguide.com.br}
       MAIL_PRIVACY_TO: ${MAIL_PRIVACY_TO:-privacidade@vcguide.com.br}

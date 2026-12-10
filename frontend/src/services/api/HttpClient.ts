@@ -158,6 +158,7 @@ export class HttpClient {
           incidentId: parsed.incidentId ?? "unknown",
           timestamp: parsed.timestamp ?? Date.now(),
           invalidParams: parsed.invalidParams,
+          context: parsed.context,
           errors: parsed.errors,
         };
       } else {
