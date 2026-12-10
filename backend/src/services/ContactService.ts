@@ -78,6 +78,10 @@ export class ContactService implements IContactService {
       replyTo: input.email.trim(),
       subject: `[VC Guide • ${deptLabel}] ${cleanSubject}`,
       text,
+      audit: {
+        category: "contact_form",
+        department: input.department,
+      },
     });
 
     if (!result.delivered) {

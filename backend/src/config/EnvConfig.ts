@@ -50,6 +50,15 @@ const EnvSchema = z
     MAIL_COMMERCIAL_TO: z.string().default("comercial@vcguide.com.br"),
     MAIL_PRIVACY_TO: z.string().default("privacidade@vcguide.com.br"),
     MAIL_DMCA_TO: z.string().default("dmca@vcguide.com.br"),
+    STALWART_JMAP_URL: z.string().default(""),
+    STALWART_ADMIN_USER: z.string().default(""),
+    STALWART_ADMIN_PASS: z.string().default(""),
+    STALWART_SYNC_INTERVAL_MS: z.coerce
+      .number()
+      .int()
+      .min(30_000)
+      .max(3_600_000)
+      .default(300_000),
   })
   .superRefine((val, ctx) => {
     if (val.NODE_ENV === "production") {

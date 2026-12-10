@@ -739,14 +739,84 @@ CREATE TABLE IF NOT EXISTS auth_verification_codes (
 CREATE INDEX IF NOT EXISTS idx_auth_verification_user_purpose ON auth_verification_codes(user_id, purpose, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_auth_verification_expires_at ON auth_verification_codes(expires_at);
 
+-- 20. MAIL_DELIVERY_LOGS (Auditoria de e-mails transacionais, contato e campanhas — sem PII/corpo/OTP)
+CREATE TABLE IF NOT EXISTS mail_delivery_logs (
+    id BIGSERIAL PRIMARY KEY,
+    direction VARCHAR(16) NOT NULL DEFAULT 'outbound'
+        CHECK (direction IN ('outbound', 'inbound')),
+    category VARCHAR(48) NOT NULL
+        CHECK (category IN ('email_verification', 'welcome', 'password_reset', 'account_recovery', 'verification_invite', 'contact_form', 'system_other')),
+    provider VARCHAR(24) NOT NULL
+        CHECK (provider IN ('smtp', 'resend', 'noop')),
+    status VARCHAR(16) NOT NULL
+        CHECK (status IN ('delivered', 'failed', 'skipped')),
+    user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    from_mailbox VARCHAR(160),
+    recipient_domain VARCHAR(160),
+    recipient_hash VARCHAR(64),
+    department VARCHAR(32),
+    language VARCHAR(16),
+    message_id VARCHAR(255),
+    latency_ms INTEGER NOT NULL DEFAULT 0 CHECK (latency_ms >= 0),
+    error_message VARCHAR(500),
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_mail_delivery_logs_created_at ON mail_delivery_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_mail_delivery_logs_cat_status ON mail_delivery_logs(category, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_mail_delivery_logs_user_id ON mail_delivery_logs(user_id, created_at DESC);
+
+-- 21. MAIL_MAILBOX_SNAPSHOTS (Resumo ao vivo por caixa @vcguide.com.br sincronizado do Stalwart via JMAP)
+CREATE TABLE IF NOT EXISTS mail_mailbox_snapshots (
+    id BIGSERIAL PRIMARY KEY,
+    stalwart_account_id VARCHAR(64) NOT NULL,
+    account_email VARCHAR(160) NOT NULL UNIQUE,
+    inbox_total INTEGER NOT NULL DEFAULT 0 CHECK (inbox_total >= 0),
+    inbox_unread INTEGER NOT NULL DEFAULT 0 CHECK (inbox_unread >= 0),
+    sent_total INTEGER NOT NULL DEFAULT 0 CHECK (sent_total >= 0),
+    junk_total INTEGER NOT NULL DEFAULT 0 CHECK (junk_total >= 0),
+    trash_total INTEGER NOT NULL DEFAULT 0 CHECK (trash_total >= 0),
+    drafts_total INTEGER NOT NULL DEFAULT 0 CHECK (drafts_total >= 0),
+    total_emails INTEGER NOT NULL DEFAULT 0 CHECK (total_emails >= 0),
+    last_sync_ok BOOLEAN NOT NULL DEFAULT true,
+    last_error VARCHAR(500),
+    synced_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_mail_mailbox_snapshots_synced_at ON mail_mailbox_snapshots(synced_at DESC);
+
+-- 22. MAIL_SERVER_MESSAGES (Metadados deduplicados de e-mails recebidos/enviados no Stalwart — sem assunto/corpo)
+CREATE TABLE IF NOT EXISTS mail_server_messages (
+    id BIGSERIAL PRIMARY KEY,
+    stalwart_account_id VARCHAR(64) NOT NULL,
+    stalwart_email_id VARCHAR(128) NOT NULL,
+    account_email VARCHAR(160) NOT NULL,
+    direction VARCHAR(16) NOT NULL
+        CHECK (direction IN ('inbound', 'outbound')),
+    folder_role VARCHAR(32) NOT NULL DEFAULT 'inbox'
+        CHECK (folder_role IN ('inbox', 'sent', 'junk', 'trash', 'drafts', 'other')),
+    from_domain VARCHAR(160),
+    to_domain VARCHAR(160),
+    is_unread BOOLEAN NOT NULL DEFAULT false,
+    is_junk BOOLEAN NOT NULL DEFAULT false,
+    size_bytes INTEGER NOT NULL DEFAULT 0 CHECK (size_bytes >= 0),
+    received_at BIGINT NOT NULL,
+    synced_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    CONSTRAINT uq_mail_server_messages_acc_email UNIQUE (stalwart_account_id, stalwart_email_id)
+);
+CREATE INDEX IF NOT EXISTS idx_mail_server_messages_dir_received ON mail_server_messages(direction, received_at DESC);
+CREATE INDEX IF NOT EXISTS idx_mail_server_messages_account_dir ON mail_server_messages(account_email, direction, received_at DESC);
+
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'gta6maps_grafana_ro') THEN
-    GRANT SELECT ON neighborhoods, user_save_slots, user_progress_entries TO gta6maps_grafana_ro;
+    GRANT SELECT ON neighborhoods, user_save_slots, user_progress_entries, mail_delivery_logs, mail_mailbox_snapshots, mail_server_messages TO gta6maps_grafana_ro;
     REVOKE SELECT ON TABLE auth_verification_codes FROM gta6maps_grafana_ro;
+    GRANT SELECT (id, user_id, purpose, attempts, max_attempts, expires_at, consumed_at, created_at) ON TABLE auth_verification_codes TO gta6maps_grafana_ro;
+    GRANT SELECT (email_verified_at, welcome_email_sent_at, verification_nudge_sent_at) ON TABLE users TO gta6maps_grafana_ro;
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'vcguide_grafana_ro') THEN
-    GRANT SELECT ON neighborhoods, user_save_slots, user_progress_entries TO vcguide_grafana_ro;
+    GRANT SELECT ON neighborhoods, user_save_slots, user_progress_entries, mail_delivery_logs, mail_mailbox_snapshots, mail_server_messages TO vcguide_grafana_ro;
     REVOKE SELECT ON TABLE auth_verification_codes FROM vcguide_grafana_ro;
+    GRANT SELECT (id, user_id, purpose, attempts, max_attempts, expires_at, consumed_at, created_at) ON TABLE auth_verification_codes TO vcguide_grafana_ro;
+    GRANT SELECT (email_verified_at, welcome_email_sent_at, verification_nudge_sent_at) ON TABLE users TO vcguide_grafana_ro;
   END IF;
 END $$;

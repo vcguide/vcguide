@@ -1,0 +1,643 @@
+{
+  "uid": "vcguide-emails-verificacao",
+  "title": "10. E-mails & Verificação de Contas",
+  "description": "Observabilidade completa de e-mails enviados (transacionais SMTP, contato e webmail), e-mails recebidos nas caixas @vcguide.com.br (Stalwart), taxa de entrega, latência SMTP, contas com e-mail verificado e funil de códigos OTP.",
+  "tags": [
+    "vcguide",
+    "emails",
+    "verificacao",
+    "stalwart"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "E-mails Enviados (Total)",
+      "description": "Total de e-mails entregues pelo VC Guide (SMTP transacional/contato) somados aos envios registrados no Stalwart.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT (SELECT COUNT(*) FROM mail_delivery_logs WHERE status = 'delivered') + (SELECT COUNT(*) FROM mail_server_messages WHERE direction = 'outbound') AS \"Enviados\";"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "E-mails Recebidos (Total)",
+      "description": "Total de e-mails recebidos nas caixas oficiais @vcguide.com.br no servidor Stalwart (Entrada + Spam sincronizados).",
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "super-light-blue"
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT GREATEST((SELECT COUNT(*) FROM mail_server_messages WHERE direction = 'inbound'), (SELECT COALESCE(SUM(inbox_total + junk_total), 0) FROM mail_mailbox_snapshots)) AS \"Recebidos\";"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Taxa de Entrega SMTP (%)",
+      "description": "Percentual de e-mails transacionais entregues com sucesso versus falhas de envio SMTP.",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 85
+              },
+              {
+                "color": "green",
+                "value": 95
+              }
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT CASE WHEN COUNT(*) FILTER (WHERE status IN ('delivered', 'failed')) = 0 THEN 100.0 ELSE ROUND(100.0 * COUNT(*) FILTER (WHERE status = 'delivered') / COUNT(*) FILTER (WHERE status IN ('delivered', 'failed')), 1) END AS \"Taxa de Entrega (%)\" FROM mail_delivery_logs;"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Contas com E-mail Verificado",
+      "description": "Quantidade total de contas que confirmaram seu endereço de e-mail via código OTP.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Contas Verificadas\" FROM users WHERE email_verified_at IS NOT NULL AND status <> 'deleted';"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Taxa de Verificação (%)",
+      "description": "Percentual de contas ativas/pendentes que já estão com o e-mail verificado.",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50
+              },
+              {
+                "color": "green",
+                "value": 80
+              }
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT CASE WHEN COUNT(*) = 0 THEN 0.0 ELSE ROUND(100.0 * COUNT(*) FILTER (WHERE email_verified_at IS NOT NULL) / COUNT(*), 1) END AS \"Verificadas (%)\" FROM users WHERE status <> 'deleted';"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Contas Não Verificadas",
+      "description": "Contas existentes ou recém-criadas que ainda não concluíram a verificação do e-mail.",
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Não Verificadas\" FROM users WHERE email_verified_at IS NULL AND status <> 'deleted';"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Enviados (Últimas 24h)",
+      "description": "E-mails entregues nas últimas 24 horas.",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT (SELECT COUNT(*) FROM mail_delivery_logs WHERE status = 'delivered' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint) + (SELECT COUNT(*) FROM mail_server_messages WHERE direction = 'outbound' AND received_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint) AS \"Enviados 24h\";"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Recebidos (Últimas 24h)",
+      "description": "E-mails recebidos no Stalwart nas últimas 24 horas.",
+      "gridPos": {
+        "x": 4,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "semi-dark-blue"
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Recebidos 24h\" FROM mail_server_messages WHERE direction = 'inbound' AND received_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '24 hours') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Não Lidos nas Caixas (@vcguide)",
+      "description": "Quantidade atual de e-mails não lidos na Caixa de Entrada das contas @vcguide.com.br.",
+      "gridPos": {
+        "x": 8,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "yellow"
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COALESCE(SUM(inbox_unread), 0) AS \"Não Lidos\" FROM mail_mailbox_snapshots;"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Boas-vindas Enviadas",
+      "description": "Contas que já receberam o e-mail HTML de boas-vindas após confirmação.",
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Boas-vindas\" FROM users WHERE welcome_email_sent_at IS NOT NULL AND status <> 'deleted';"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Convites de Verificação Enviados",
+      "description": "Contas legadas notificadas para verificar o endereço de e-mail.",
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "light-blue"
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Convites Enviados\" FROM users WHERE verification_nudge_sent_at IS NOT NULL AND status <> 'deleted';"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "Falhas de Envio SMTP (30d)",
+      "description": "Tentativas de envio que falharam nos últimos 30 dias.",
+      "gridPos": {
+        "x": 20,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS \"Falhas SMTP\" FROM mail_delivery_logs WHERE status = 'failed' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint;"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Evolução Diária: E-mails Enviados vs Recebidos (30d)",
+      "description": "Volume diário de e-mails enviados (transacionais SMTP e webmail/IMAP), e-mails recebidos nas caixas @vcguide.com.br e eventuais falhas.",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 14,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "targets": [
+        {
+          "format": "time_series",
+          "rawSql": "WITH events AS (SELECT date_trunc('day', to_timestamp(created_at / 1000.0)) AS time, CASE WHEN status = 'failed' THEN 'Falhas SMTP' ELSE 'Enviados (Transacionais)' END AS metric FROM mail_delivery_logs WHERE status IN ('delivered', 'failed') AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint UNION ALL SELECT date_trunc('day', to_timestamp(received_at / 1000.0)) AS time, CASE WHEN direction = 'outbound' THEN 'Enviados (Stalwart/Webmail)' ELSE 'Recebidos (Stalwart)' END AS metric FROM mail_server_messages WHERE received_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint) SELECT time, metric, COUNT(*) AS value FROM events GROUP BY 1, 2 ORDER BY 1;"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "piechart",
+      "title": "E-mails Enviados por Categoria (30d)",
+      "description": "Distribuição dos e-mails entregues pelo VC Guide por tipo (verificação, boas-vindas, reset de senha, recuperação, campanha e contato).",
+      "gridPos": {
+        "x": 14,
+        "y": 8,
+        "w": 10,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT CASE category WHEN 'email_verification' THEN 'Verificação de E-mail (OTP)' WHEN 'welcome' THEN 'Boas-vindas' WHEN 'password_reset' THEN 'Redefinição de Senha' WHEN 'account_recovery' THEN 'Recuperação de Conta' WHEN 'verification_invite' THEN 'Convite para Verificar' WHEN 'contact_form' THEN 'Formulário de Contato' ELSE 'Outros do Sistema' END AS \"Categoria\", COUNT(*) AS \"Enviados\" FROM mail_delivery_logs WHERE status = 'delivered' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint GROUP BY category ORDER BY \"Enviados\" DESC;"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "table",
+      "title": "Caixas @vcguide.com.br (Stalwart — Tempo Real)",
+      "description": "Totais por pasta sincronizados automaticamente via JMAP de todas as caixas oficiais no servidor Stalwart.",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT account_email AS \"Caixa\", inbox_total AS \"Entrada\", inbox_unread AS \"Não Lidos\", sent_total AS \"Enviados\", junk_total AS \"Spam\", trash_total AS \"Lixeira\", total_emails AS \"Total\", CASE WHEN last_sync_ok THEN 'OK' ELSE 'Erro: ' || COALESCE(last_error, 'desconhecido') END AS \"Sync\", to_char(to_timestamp(synced_at / 1000.0), 'DD/MM HH24:MI') AS \"Atualizado Em\" FROM mail_mailbox_snapshots ORDER BY total_emails DESC, account_email ASC;"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "table",
+      "title": "Funil de Verificação de Contas & E-mails",
+      "description": "Progressão do cadastro e verificação de e-mail entre contas, convites, códigos OTP emitidos e e-mails de boas-vindas.",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT '1. Contas Cadastradas (Ativas/Pendentes)' AS \"Etapa\", COUNT(*) AS \"Quantidade\" FROM users WHERE status <> 'deleted' UNION ALL SELECT '2. Convite de Verificação Enviado', COUNT(*) FROM users WHERE verification_nudge_sent_at IS NOT NULL AND status <> 'deleted' UNION ALL SELECT '3. Códigos OTP Emitidos', COUNT(*) FROM auth_verification_codes WHERE purpose = 'email_verification' UNION ALL SELECT '4. Códigos OTP Confirmados', COUNT(*) FROM auth_verification_codes WHERE purpose = 'email_verification' AND consumed_at IS NOT NULL UNION ALL SELECT '5. Contas com E-mail Verificado', COUNT(*) FROM users WHERE email_verified_at IS NOT NULL AND status <> 'deleted' UNION ALL SELECT '6. E-mails de Boas-vindas Enviados', COUNT(*) FROM users WHERE welcome_email_sent_at IS NOT NULL AND status <> 'deleted' ORDER BY 1;"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "table",
+      "title": "Códigos OTP por Finalidade",
+      "description": "Estatísticas agregadas de emissão, confirmação, expiração e tentativas de códigos de 6 dígitos (sem expor hashes ou códigos).",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT CASE purpose WHEN 'email_verification' THEN 'Verificação de E-mail' WHEN 'password_reset' THEN 'Redefinição de Senha' WHEN 'account_recovery' THEN 'Recuperação de Conta' ELSE purpose END AS \"Finalidade\", COUNT(*) AS \"Emitidos\", COUNT(*) FILTER (WHERE consumed_at IS NOT NULL) AS \"Confirmados\", COUNT(*) FILTER (WHERE consumed_at IS NULL AND expires_at < (EXTRACT(EPOCH FROM NOW()) * 1000)::bigint) AS \"Expirados sem Uso\", ROUND(100.0 * COUNT(*) FILTER (WHERE consumed_at IS NOT NULL) / NULLIF(COUNT(*), 0), 1) AS \"Taxa Confirm. (%)\", ROUND(AVG(attempts)::numeric, 2) AS \"Média Tentativas\" FROM auth_verification_codes GROUP BY purpose ORDER BY \"Emitidos\" DESC;"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "table",
+      "title": "Top Domínios (Recebidos & Destinatários — 30d)",
+      "description": "Domínios com maior volume de e-mails enviados pelo VC Guide e recebidos pelo Stalwart nos últimos 30 dias.",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "WITH combined AS (SELECT 'Saída (Transacional)' AS direcao, COALESCE(recipient_domain, 'desconhecido') AS dominio FROM mail_delivery_logs WHERE status = 'delivered' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint UNION ALL SELECT CASE WHEN direction = 'inbound' THEN 'Entrada (Stalwart)' ELSE 'Saída (Webmail)' END AS direcao, COALESCE(CASE WHEN direction = 'inbound' THEN from_domain ELSE to_domain END, 'desconhecido') AS dominio FROM mail_server_messages WHERE received_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint) SELECT direcao AS \"Direção\", dominio AS \"Domínio / Caixa\", COUNT(*) AS \"E-mails\" FROM combined GROUP BY 1, 2 ORDER BY \"E-mails\" DESC LIMIT 20;"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "type": "table",
+      "title": "Status de Verificação das Contas",
+      "description": "Visão individual sem expor senhas ou endereços pessoais: status da conta, verificação de e-mail, envio de convite e boas-vindas.",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT '@' || username AS \"Usuário\", CASE status WHEN 'active' THEN 'Ativa' WHEN 'pending_verification' THEN 'Aguardando Verificação' WHEN 'suspended' THEN 'Suspensa' WHEN 'banned' THEN 'Banida' ELSE status END AS \"Status\", CASE WHEN email_verified_at IS NOT NULL THEN 'Sim' ELSE 'Não' END AS \"Verificado?\", COALESCE(to_char(to_timestamp(email_verified_at / 1000.0), 'DD/MM/YY HH24:MI'), '—') AS \"Verificado Em\", COALESCE(to_char(to_timestamp(verification_nudge_sent_at / 1000.0), 'DD/MM/YY HH24:MI'), '—') AS \"Convite Enviado\", COALESCE(to_char(to_timestamp(welcome_email_sent_at / 1000.0), 'DD/MM/YY HH24:MI'), '—') AS \"Boas-vindas\", preferred_language AS \"Idioma\", to_char(to_timestamp(registered_at / 1000.0), 'DD/MM/YY HH24:MI') AS \"Cadastro\" FROM users WHERE status <> 'deleted' ORDER BY (email_verified_at IS NOT NULL) DESC, registered_at DESC LIMIT 100;"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "table",
+      "title": "Últimos Envios Transacionais & Latência SMTP",
+      "description": "Histórico recente dos últimos 50 disparos feitos pelo VC Guide (sem conteúdo ou e-mail pessoal).",
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT to_char(to_timestamp(created_at / 1000.0), 'DD/MM HH24:MI:SS') AS \"Data/Hora\", CASE category WHEN 'email_verification' THEN 'Verificação OTP' WHEN 'welcome' THEN 'Boas-vindas' WHEN 'password_reset' THEN 'Reset Senha' WHEN 'account_recovery' THEN 'Recuperação' WHEN 'verification_invite' THEN 'Convite Verificação' WHEN 'contact_form' THEN 'Contato' ELSE category END AS \"Categoria\", CASE status WHEN 'delivered' THEN 'Entregue' WHEN 'failed' THEN 'Falhou' ELSE status END AS \"Status\", COALESCE(recipient_domain, '—') AS \"Destino/Domínio\", provider AS \"Provedor\", latency_ms AS \"Latência (ms)\", COALESCE(error_message, '—') AS \"Erro\" FROM mail_delivery_logs ORDER BY created_at DESC LIMIT 50;"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "type": "table",
+      "title": "Últimos E-mails Recebidos no Stalwart (Metadados)",
+      "description": "Últimos 50 e-mails recebidos nas caixas @vcguide.com.br (apenas domínio remetente, pasta, status de leitura e tamanho).",
+      "gridPos": {
+        "x": 0,
+        "y": 41,
+        "w": 14,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT to_char(to_timestamp(received_at / 1000.0), 'DD/MM/YY HH24:MI') AS \"Recebido Em\", account_email AS \"Caixa\", COALESCE(from_domain, 'desconhecido') AS \"Domínio Remetente\", folder_role AS \"Pasta\", CASE WHEN is_unread THEN 'Não Lido' ELSE 'Lido' END AS \"Leitura\", ROUND(size_bytes / 1024.0, 1) AS \"Tamanho (KB)\" FROM mail_server_messages WHERE direction = 'inbound' ORDER BY received_at DESC LIMIT 50;"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "Latência de Envio SMTP — Média & p95 (ms)",
+      "description": "Tempo de resposta do servidor Stalwart SMTP para envios transacionais e de contato nos últimos 30 dias.",
+      "gridPos": {
+        "x": 14,
+        "y": 41,
+        "w": 10,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vcguide-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        }
+      },
+      "targets": [
+        {
+          "format": "time_series",
+          "rawSql": "SELECT date_trunc('day', to_timestamp(created_at / 1000.0)) AS time, 'Latência Média' AS metric, ROUND(AVG(latency_ms)) AS value FROM mail_delivery_logs WHERE status = 'delivered' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint GROUP BY 1 UNION ALL SELECT date_trunc('day', to_timestamp(created_at / 1000.0)) AS time, 'Latência p95' AS metric, ROUND(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY latency_ms)) AS value FROM mail_delivery_logs WHERE status = 'delivered' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint GROUP BY 1 ORDER BY 1;"
+        }
+      ]
+    }
+  ]
+}

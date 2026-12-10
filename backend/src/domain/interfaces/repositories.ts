@@ -1735,3 +1735,65 @@ export interface IAuthVerificationCodeRepository {
   ): Promise<number>;
   deleteExpired(olderThanEpochMs: number): Promise<number>;
 }
+
+export type MailLogCategory =
+  | "email_verification"
+  | "welcome"
+  | "password_reset"
+  | "account_recovery"
+  | "verification_invite"
+  | "contact_form"
+  | "system_other";
+
+export interface MailDeliveryLogInput {
+  direction?: "outbound" | "inbound";
+  category: MailLogCategory;
+  provider: "smtp" | "resend" | "noop";
+  status: "delivered" | "failed" | "skipped";
+  userId?: number | null;
+  fromMailbox?: string | null;
+  recipientDomain?: string | null;
+  recipientHash?: string | null;
+  department?: string | null;
+  language?: string | null;
+  messageId?: string | null;
+  latencyMs: number;
+  errorMessage?: string | null;
+  createdAt?: number;
+}
+
+export interface MailMailboxSnapshotInput {
+  stalwartAccountId: string;
+  accountEmail: string;
+  inboxTotal: number;
+  inboxUnread: number;
+  sentTotal: number;
+  junkTotal: number;
+  trashTotal: number;
+  draftsTotal: number;
+  totalEmails: number;
+  lastSyncOk: boolean;
+  lastError?: string | null;
+  syncedAt: number;
+}
+
+export interface MailServerMessageInput {
+  stalwartAccountId: string;
+  stalwartEmailId: string;
+  accountEmail: string;
+  direction: "inbound" | "outbound";
+  folderRole: "inbox" | "sent" | "junk" | "trash" | "drafts" | "other";
+  fromDomain?: string | null;
+  toDomain?: string | null;
+  isUnread: boolean;
+  isJunk: boolean;
+  sizeBytes: number;
+  receivedAt: number;
+  syncedAt: number;
+}
+
+export interface IMailObservabilityRepository {
+  recordDeliveryLog(input: MailDeliveryLogInput): Promise<void>;
+  upsertMailboxSnapshot(input: MailMailboxSnapshotInput): Promise<void>;
+  upsertServerMessagesBatch(messages: MailServerMessageInput[]): Promise<number>;
+}

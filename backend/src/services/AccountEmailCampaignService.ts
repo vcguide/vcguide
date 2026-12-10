@@ -157,6 +157,11 @@ export class AccountEmailCampaignService {
             subject: rendered.subject,
             text: rendered.text,
             html: rendered.html,
+            audit: {
+              category: kind === "invite" ? "verification_invite" : "welcome",
+              userId: user.id,
+              language: user.preferredLanguage,
+            },
           });
 
           if (!sendResult.delivered) {

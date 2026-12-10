@@ -1,8 +1,10 @@
 import { ConfigRegistry } from "../config/ConfigRegistry.js";
 import { EnvConfig } from "../config/EnvConfig.js";
 import { PostgresDatabase } from "../infrastructure/database/PostgresDatabase.js";
+import { AuditedMailService } from "../infrastructure/mail/AuditedMailService.js";
 import { EmailTemplateRenderer } from "../infrastructure/mail/EmailTemplateRenderer.js";
 import { MailServiceFactory } from "../infrastructure/mail/MailServiceFactory.js";
+import { MailObservabilityRepository } from "../repositories/MailObservabilityRepository.js";
 import { UserRepository } from "../repositories/UserRepository.js";
 import {
   AccountEmailCampaignService,
@@ -74,7 +76,12 @@ async function main(): Promise<void> {
     appConfig.locale
   );
   const database = new PostgresDatabase(env.values.DATABASE_URL);
-  const mailService = MailServiceFactory.create(env);
+  const mailObservabilityRepo = new MailObservabilityRepository(database);
+  const mailService = new AuditedMailService({
+    inner: MailServiceFactory.create(env),
+    repo: mailObservabilityRepo,
+    defaultFrom: env.values.MAIL_FROM,
+  });
   const templateRenderer = new EmailTemplateRenderer(configProvider, translator);
   const userRepo = new UserRepository(database);
 

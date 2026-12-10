@@ -12,6 +12,7 @@ async function bootstrap(): Promise<void> {
     markExpiredSessions,
     pruneExpiredTelemetry,
     pruneExpiredVerificationCodes,
+    syncStalwartMetrics,
   } = await builder.build();
 
   if (env.values.AUTO_MIGRATE) {
@@ -77,11 +78,58 @@ async function bootstrap(): Promise<void> {
   );
   hourlySessionExpireTimer.unref();
 
+  let loggedFirstStalwartSync = false;
+  const runStalwartSync = async () => {
+    try {
+      const result = await syncStalwartMetrics();
+      if (!result.configured) return;
+      if (!loggedFirstStalwartSync || result.errors.length > 0) {
+        loggedFirstStalwartSync = true;
+        if (result.errors.length > 0) {
+          app.log.warn(
+            {
+              accountsSynced: result.accountsSynced,
+              messagesSynced: result.messagesSynced,
+              errors: result.errors,
+            },
+            "Sincronizacao parcial de metricas do Stalwart JMAP concluida com avisos."
+          );
+        } else {
+          app.log.info(
+            {
+              accountsSynced: result.accountsSynced,
+              messagesSynced: result.messagesSynced,
+            },
+            "Metricas de caixas e e-mails do Stalwart sincronizadas com sucesso."
+          );
+        }
+      }
+    } catch (error) {
+      app.log.warn(
+        { err: error },
+        "Falha nao-bloqueante na sincronizacao de metricas do Stalwart."
+      );
+    }
+  };
+
+  const initialStalwartSyncTimer = setTimeout(
+    () => void runStalwartSync(),
+    45_000
+  );
+  initialStalwartSyncTimer.unref();
+  const stalwartSyncInterval = setInterval(
+    () => void runStalwartSync(),
+    env.values.STALWART_SYNC_INTERVAL_MS
+  );
+  stalwartSyncInterval.unref();
+
   const shutdown = async (signal: string) => {
     clearTimeout(initialPruneTimer);
     clearInterval(dailyPruneTimer);
     clearTimeout(initialSessionExpireTimer);
     clearInterval(hourlySessionExpireTimer);
+    clearTimeout(initialStalwartSyncTimer);
+    clearInterval(stalwartSyncInterval);
     app.log.info(`Recebido ${signal}, encerrando servidor com segurança...`);
     await app.close();
     await Promise.allSettled([database.close(), cache.close()]);

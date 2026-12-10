@@ -1284,3 +1284,133 @@ export const authVerificationCodes = pgTable(
     index("idx_auth_verification_expires_at").on(table.expiresAt),
   ]
 );
+
+export const mailDeliveryLogs = pgTable(
+  "mail_delivery_logs",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    direction: varchar("direction", { length: 16 }).notNull().default("outbound"),
+    category: varchar("category", { length: 48 }).notNull(),
+    provider: varchar("provider", { length: 24 }).notNull(),
+    status: varchar("status", { length: 16 }).notNull(),
+    userId: bigint("user_id", { mode: "number" }).references(() => users.id, {
+      onDelete: "set null",
+    }),
+    fromMailbox: varchar("from_mailbox", { length: 160 }),
+    recipientDomain: varchar("recipient_domain", { length: 160 }),
+    recipientHash: varchar("recipient_hash", { length: 64 }),
+    department: varchar("department", { length: 32 }),
+    language: varchar("language", { length: 16 }),
+    messageId: varchar("message_id", { length: 255 }),
+    latencyMs: integer("latency_ms").notNull().default(0),
+    errorMessage: varchar("error_message", { length: 500 }),
+    createdAt: bigint("created_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    check(
+      "chk_mail_delivery_logs_direction",
+      sql`${table.direction} IN ('outbound', 'inbound')`
+    ),
+    check(
+      "chk_mail_delivery_logs_category",
+      sql`${table.category} IN ('email_verification', 'welcome', 'password_reset', 'account_recovery', 'verification_invite', 'contact_form', 'system_other')`
+    ),
+    check(
+      "chk_mail_delivery_logs_provider",
+      sql`${table.provider} IN ('smtp', 'resend', 'noop')`
+    ),
+    check(
+      "chk_mail_delivery_logs_status",
+      sql`${table.status} IN ('delivered', 'failed', 'skipped')`
+    ),
+    check("chk_mail_delivery_logs_latency", sql`${table.latencyMs} >= 0`),
+    index("idx_mail_delivery_logs_created_at").on(table.createdAt.desc()),
+    index("idx_mail_delivery_logs_cat_status").on(
+      table.category,
+      table.status,
+      table.createdAt.desc()
+    ),
+    index("idx_mail_delivery_logs_user_id").on(
+      table.userId,
+      table.createdAt.desc()
+    ),
+  ]
+);
+
+export const mailMailboxSnapshots = pgTable(
+  "mail_mailbox_snapshots",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    stalwartAccountId: varchar("stalwart_account_id", { length: 64 }).notNull(),
+    accountEmail: varchar("account_email", { length: 160 }).notNull().unique(),
+    inboxTotal: integer("inbox_total").notNull().default(0),
+    inboxUnread: integer("inbox_unread").notNull().default(0),
+    sentTotal: integer("sent_total").notNull().default(0),
+    junkTotal: integer("junk_total").notNull().default(0),
+    trashTotal: integer("trash_total").notNull().default(0),
+    draftsTotal: integer("drafts_total").notNull().default(0),
+    totalEmails: integer("total_emails").notNull().default(0),
+    lastSyncOk: boolean("last_sync_ok").notNull().default(true),
+    lastError: varchar("last_error", { length: 500 }),
+    syncedAt: bigint("synced_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    check("chk_mail_mailbox_inbox_total", sql`${table.inboxTotal} >= 0`),
+    check("chk_mail_mailbox_inbox_unread", sql`${table.inboxUnread} >= 0`),
+    check("chk_mail_mailbox_sent_total", sql`${table.sentTotal} >= 0`),
+    check("chk_mail_mailbox_junk_total", sql`${table.junkTotal} >= 0`),
+    check("chk_mail_mailbox_trash_total", sql`${table.trashTotal} >= 0`),
+    check("chk_mail_mailbox_drafts_total", sql`${table.draftsTotal} >= 0`),
+    check("chk_mail_mailbox_total_emails", sql`${table.totalEmails} >= 0`),
+    index("idx_mail_mailbox_snapshots_synced_at").on(table.syncedAt.desc()),
+  ]
+);
+
+export const mailServerMessages = pgTable(
+  "mail_server_messages",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    stalwartAccountId: varchar("stalwart_account_id", { length: 64 }).notNull(),
+    stalwartEmailId: varchar("stalwart_email_id", { length: 128 }).notNull(),
+    accountEmail: varchar("account_email", { length: 160 }).notNull(),
+    direction: varchar("direction", { length: 16 }).notNull(),
+    folderRole: varchar("folder_role", { length: 32 }).notNull().default("inbox"),
+    fromDomain: varchar("from_domain", { length: 160 }),
+    toDomain: varchar("to_domain", { length: 160 }),
+    isUnread: boolean("is_unread").notNull().default(false),
+    isJunk: boolean("is_junk").notNull().default(false),
+    sizeBytes: integer("size_bytes").notNull().default(0),
+    receivedAt: bigint("received_at", { mode: "number" }).notNull(),
+    syncedAt: bigint("synced_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    check(
+      "chk_mail_server_messages_direction",
+      sql`${table.direction} IN ('inbound', 'outbound')`
+    ),
+    check(
+      "chk_mail_server_messages_folder_role",
+      sql`${table.folderRole} IN ('inbox', 'sent', 'junk', 'trash', 'drafts', 'other')`
+    ),
+    check("chk_mail_server_messages_size_bytes", sql`${table.sizeBytes} >= 0`),
+    unique("uq_mail_server_messages_acc_email").on(
+      table.stalwartAccountId,
+      table.stalwartEmailId
+    ),
+    index("idx_mail_server_messages_dir_received").on(
+      table.direction,
+      table.receivedAt.desc()
+    ),
+    index("idx_mail_server_messages_account_dir").on(
+      table.accountEmail,
+      table.direction,
+      table.receivedAt.desc()
+    ),
+  ]
+);

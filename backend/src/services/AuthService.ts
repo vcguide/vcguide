@@ -328,6 +328,11 @@ export class AuthService implements IAuthService {
       subject: rendered.subject,
       text: rendered.text,
       html: rendered.html,
+      audit: {
+        category: input.purpose,
+        userId: input.user.id,
+        language: lang,
+      },
     });
 
     if (!result.delivered) {
@@ -353,6 +358,11 @@ export class AuthService implements IAuthService {
         subject: rendered.subject,
         text: rendered.text,
         html: rendered.html,
+        audit: {
+          category: "welcome",
+          userId: user.id,
+          language: user.preferredLanguage,
+        },
       });
       if (result.delivered) {
         await this.userRepo.markWelcomeEmailSent(user.id, Date.now());

@@ -1269,6 +1269,22 @@ export interface IProgressService {
 
 export type ContactDepartment = "support" | "commercial" | "privacy" | "dmca";
 
+export type MailCategory =
+  | "email_verification"
+  | "welcome"
+  | "password_reset"
+  | "account_recovery"
+  | "verification_invite"
+  | "contact_form"
+  | "system_other";
+
+export interface SendMailAuditMeta {
+  category: MailCategory;
+  userId?: number | null;
+  department?: ContactDepartment | null;
+  language?: string | null;
+}
+
 export interface SendMailInput {
   to: string;
   from?: string;
@@ -1276,6 +1292,7 @@ export interface SendMailInput {
   subject: string;
   text: string;
   html?: string;
+  audit?: SendMailAuditMeta;
 }
 
 export interface SendMailResult {
@@ -1288,6 +1305,18 @@ export interface IMailService {
   isConfigured(): boolean;
   send(input: SendMailInput): Promise<SendMailResult>;
   close?(): Promise<void>;
+}
+
+export interface StalwartSyncResult {
+  configured: boolean;
+  accountsSynced: number;
+  messagesSynced: number;
+  errors: string[];
+}
+
+export interface IStalwartMetricsSyncService {
+  isConfigured(): boolean;
+  syncNow(): Promise<StalwartSyncResult>;
 }
 
 export interface RenderedEmailTemplate {

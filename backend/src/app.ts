@@ -27,6 +27,7 @@ import type {
   IErrorAuditor,
   IErrorLogRepository,
   IFashionRepository,
+  IMailObservabilityRepository,
   IMailService,
   IPasswordHasher,
   IPersonalNoteRepository,
@@ -35,11 +36,13 @@ import type {
   IRedisInspector,
   IRoleRepository,
   ISessionRepository,
+  IStalwartMetricsSyncService,
   ITelemetryRepository,
   ITokenVerifier,
   ITranslationService,
   IUserRepository,
   IVehicleRepository,
+  StalwartSyncResult,
 } from "./domain/interfaces/index.js";
 import { RedisCacheService } from "./infrastructure/cache/RedisCacheService.js";
 import { DatabaseInitializer } from "./infrastructure/database/DatabaseInitializer.js";
@@ -47,8 +50,10 @@ import { PostgresDatabase } from "./infrastructure/database/PostgresDatabase.js"
 import { AuthCookieManager } from "./infrastructure/http/AuthCookieManager.js";
 import { IdempotencyService } from "./infrastructure/http/IdempotencyService.js";
 import { JwtTokenVerifier } from "./infrastructure/http/JwtTokenVerifier.js";
+import { AuditedMailService } from "./infrastructure/mail/AuditedMailService.js";
 import { EmailTemplateRenderer } from "./infrastructure/mail/EmailTemplateRenderer.js";
 import { MailServiceFactory } from "./infrastructure/mail/MailServiceFactory.js";
+import { StalwartMetricsSyncService } from "./infrastructure/mail/StalwartMetricsSyncService.js";
 import { AntiBotGuard } from "./infrastructure/security/AntiBotGuard.js";
 import { BcryptPasswordHasher } from "./infrastructure/security/BcryptPasswordHasher.js";
 import { AdminOpsController } from "./presentation/http/controllers/AdminOpsController.js";
@@ -86,6 +91,7 @@ import { EasterEggRepository } from "./repositories/EasterEggRepository.js";
 import { ErrorLogRepository } from "./repositories/ErrorLogRepository.js";
 import { FashionRepository } from "./repositories/FashionRepository.js";
 import { HealthRepository } from "./repositories/HealthRepository.js";
+import { MailObservabilityRepository } from "./repositories/MailObservabilityRepository.js";
 import { PersonalNoteRepository } from "./repositories/PersonalNoteRepository.js";
 import { PinRepository } from "./repositories/PinRepository.js";
 import { ProgressRepository } from "./repositories/ProgressRepository.js";
@@ -163,7 +169,9 @@ export interface AppBuilderDependencies {
   progressRepo?: IProgressRepository;
   telemetryRepo?: ITelemetryRepository;
   authVerificationCodeRepo?: IAuthVerificationCodeRepository;
+  mailObservabilityRepo?: IMailObservabilityRepository;
   mailService?: IMailService;
+  stalwartMetricsSyncService?: IStalwartMetricsSyncService;
   emailTemplateRenderer?: IEmailTemplateRenderer;
   tokenVerifier?: ITokenVerifier;
 }
@@ -181,6 +189,7 @@ export interface BuiltApp {
     deletedApiLogs: number;
   }>;
   pruneExpiredVerificationCodes: () => Promise<number>;
+  syncStalwartMetrics: () => Promise<StalwartSyncResult>;
 }
 
 /**
@@ -574,7 +583,26 @@ export class FastifyAppBuilder {
       }
     });
 
-    const mailService = this.deps.mailService ?? MailServiceFactory.create(env);
+    const mailObservabilityRepo =
+      this.deps.mailObservabilityRepo ??
+      (appDb ? new MailObservabilityRepository(appDb) : null);
+    const mailService =
+      this.deps.mailService ??
+      new AuditedMailService({
+        inner: MailServiceFactory.create(env),
+        repo: mailObservabilityRepo,
+        defaultFrom: env.values.MAIL_FROM,
+      });
+    const stalwartSyncService =
+      this.deps.stalwartMetricsSyncService ??
+      (mailObservabilityRepo
+        ? new StalwartMetricsSyncService({
+            jmapUrl: env.values.STALWART_JMAP_URL,
+            adminUser: env.values.STALWART_ADMIN_USER,
+            adminPass: env.values.STALWART_ADMIN_PASS,
+            repo: mailObservabilityRepo,
+          })
+        : null);
     const emailTemplateRenderer =
       this.deps.emailTemplateRenderer ??
       new EmailTemplateRenderer(configProvider, translator);
@@ -915,6 +943,15 @@ export class FastifyAppBuilder {
       pruneExpiredTelemetry: () => telemetryService.pruneExpiredTelemetry(),
       pruneExpiredVerificationCodes: () =>
         authService.pruneExpiredVerificationCodes(),
+      syncStalwartMetrics: () =>
+        stalwartSyncService
+          ? stalwartSyncService.syncNow()
+          : Promise.resolve({
+              configured: false,
+              accountsSynced: 0,
+              messagesSynced: 0,
+              errors: [],
+            }),
     };
   }
 }
