@@ -107,6 +107,8 @@ export interface SafeUserDto {
   displayNameUpdatedAt?: number | null;
   usernameUpdatedAt?: number | null;
   emailUpdatedAt?: number | null;
+  emailVerified: boolean;
+  emailVerifiedAt: number | null;
   registeredAt: number;
 }
 
@@ -223,6 +225,16 @@ export interface IAuthService {
     },
     meta: RequestClientMeta
   ): Promise<AuthLoginResult>;
+  requestAuthenticatedEmailVerification(
+    userId: number,
+    meta: RequestClientMeta,
+    preferredLanguage?: string
+  ): Promise<VerificationCodeDispatchResult>;
+  confirmAuthenticatedEmailVerification(
+    userId: number,
+    code: string,
+    meta: RequestClientMeta
+  ): Promise<{ user: SafeUserDto; welcomeEmailSent: boolean }>;
   pruneExpiredVerificationCodes(): Promise<number>;
   logout(sessionUuid: string): Promise<boolean>;
   validateSession(sessionUuid: string): Promise<AuthenticatedUser | null>;
@@ -1310,6 +1322,12 @@ export interface IEmailTemplateRenderer {
     displayName?: string | null;
     code: string;
     expiresInMinutes: number;
+  }): RenderedEmailTemplate;
+  renderExistingAccountVerificationInvite(input: {
+    lang?: string;
+    username: string;
+    displayName?: string | null;
+    verifyUrl: string;
   }): RenderedEmailTemplate;
 }
 

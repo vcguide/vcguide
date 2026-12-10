@@ -155,7 +155,7 @@ export function ProgressHubClient({
 
   const shareSlugParam = searchParams.get("share")?.trim() || null;
 
-  const token = useAuthStore((s) => s.token);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const authUser = useAuthStore((s) => s.user);
   const authHydrated = useAuthStore((s) => s.hasHydrated);
 
@@ -220,8 +220,8 @@ export function ProgressHubClient({
   const { data: userProgressBundle } = useQuery<UserProgressBundleDto>({
     queryKey: ["user-progress", authUser?.id, activeSaveSlotId],
     queryFn: () =>
-      progressApi.getUserProgress(token!, activeSaveSlotId ?? undefined),
-    enabled: Boolean(token && authHydrated && !shareSlugParam),
+      progressApi.getUserProgress(undefined, activeSaveSlotId ?? undefined),
+    enabled: Boolean(isAuthenticated && authHydrated && !shareSlugParam),
     retry: 1,
   });
 
@@ -308,7 +308,7 @@ export function ProgressHubClient({
     completedCount: number,
     completed: boolean
   ) => {
-    if (!token || isReadOnly) return;
+    if (!isAuthenticated || isReadOnly) return;
     try {
       await progressApi.upsertEntry(
         {
@@ -317,8 +317,7 @@ export function ProgressHubClient({
           itemSlug,
           completedCount,
           completed,
-        },
-        token
+        }
       );
       await queryClient.invalidateQueries({ queryKey: ["user-progress"] });
     } catch (err) {
@@ -378,12 +377,11 @@ export function ProgressHubClient({
 
   const handleCreateSaveSlot = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token || !newSaveName.trim()) return;
+    if (!isAuthenticated || !newSaveName.trim()) return;
     setIsSavingSlot(true);
     try {
       const created = await progressApi.createSaveSlot(
-        { name: newSaveName.trim(), isPublic: true },
-        token
+        { name: newSaveName.trim(), isPublic: true }
       );
       telemetry.track({
         eventType: "save_slot_created",
@@ -406,10 +404,10 @@ export function ProgressHubClient({
   };
 
   const handleDeleteActiveSlot = async () => {
-    if (!token || !activeSlot || saveSlots.length <= 1) return;
+    if (!isAuthenticated || !activeSlot || saveSlots.length <= 1) return;
     setIsSavingSlot(true);
     try {
-      await progressApi.deleteSaveSlot(activeSlot.id, token);
+      await progressApi.deleteSaveSlot(activeSlot.id);
       const remaining = saveSlots.filter((s) => s.id !== activeSlot.id);
       setSaveSlots(remaining);
       setActiveSaveSlotId(remaining[0]?.id ?? null);
@@ -576,7 +574,7 @@ export function ProgressHubClient({
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                {authHydrated && token && !isReadOnly ? (
+                {authHydrated && isAuthenticated && !isReadOnly ? (
                   <>
                     <div className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-black/35 px-2.5 py-1.5 text-xs">
                       <Cloud className="size-3.5 text-emerald-400" />

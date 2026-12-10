@@ -163,6 +163,9 @@ export interface UserRecord {
   displayNameUpdatedAt?: number | null;
   usernameUpdatedAt?: number | null;
   emailUpdatedAt?: number | null;
+  emailVerifiedAt?: number | null;
+  welcomeEmailSentAt?: number | null;
+  verificationNudgeSentAt?: number | null;
   registeredAt: number;
   createdAt: number;
   updatedAt: number;
@@ -484,9 +487,17 @@ export interface IUserRepository {
     usernameUpdatedAt?: number | null;
     email?: string;
     emailUpdatedAt?: number | null;
+    emailVerifiedAt?: number | null;
     avatarUrl?: string | null;
     updatedAt: number;
   }): Promise<UserRecord>;
+  markEmailVerified(userId: number, verifiedAt: number): Promise<UserRecord>;
+  markWelcomeEmailSent(userId: number, sentAt: number): Promise<void>;
+  markVerificationNudgeSent(userId: number, sentAt: number): Promise<void>;
+  listActiveUsersForEmailCampaign(filter?: {
+    onlyUsername?: string;
+    onlyUnverified?: boolean;
+  }): Promise<UserRecord[]>;
   updatePasswordHash(input: {
     userId: number;
     passwordHash: string;

@@ -93,7 +93,7 @@ export class MapApiService {
       realPhotoUrl?: string | null;
       screenshotUrl?: string | null;
     },
-    token: string
+    token?: string
   ): Promise<PinDetailDto> {
     const response = await this.httpClient.patch<
       ApiEnvelopeDto<{ pin: PinDetailDto }>
@@ -143,7 +143,7 @@ export class MapApiService {
       creatorChannelUrl?: string | null;
       startSeconds?: number;
     },
-    token: string
+    token?: string
   ): Promise<{
     video: PinVideoDto;
     submissionId: number;
@@ -174,7 +174,7 @@ export class MapApiService {
       creatorChannelUrl?: string | null;
       startSeconds?: number;
     },
-    token: string
+    token?: string
   ): Promise<PinVideoDto> {
     const response = await this.httpClient.patch<
       ApiEnvelopeDto<{ video: PinVideoDto }>
@@ -182,7 +182,7 @@ export class MapApiService {
     return response.data.video;
   }
 
-  public async deleteVideo(videoId: number, token: string): Promise<void> {
+  public async deleteVideo(videoId: number, token?: string): Promise<void> {
     await this.httpClient.delete(`/v1/videos/${videoId}`, {
       bearerToken: token,
     });
@@ -190,7 +190,7 @@ export class MapApiService {
 
   public async voteVideo(
     videoId: number,
-    token: string
+    token?: string
   ): Promise<{ videoId: number; votesCount: number }> {
     const response = await this.httpClient.post<
       ApiEnvelopeDto<{ videoId: number; votesCount: number }>
@@ -200,7 +200,7 @@ export class MapApiService {
 
   public async unvoteVideo(
     videoId: number,
-    token: string
+    token?: string
   ): Promise<{ videoId: number; votesCount: number }> {
     const response = await this.httpClient.delete<
       ApiEnvelopeDto<{ videoId: number; votesCount: number }>
@@ -229,7 +229,7 @@ export class MapApiService {
   }
 
   public async listSubmissions(
-    token: string,
+    token?: string,
     status?: string
   ): Promise<PinSubmissionDto[]> {
     const qs = status ? `?status=${encodeURIComponent(status)}` : "";
@@ -240,7 +240,7 @@ export class MapApiService {
   }
 
   public async listSubmissionsPaged(
-    token: string,
+    token?: string,
     options?: { status?: string; page?: number; limit?: number }
   ): Promise<{
     submissions: PinSubmissionDto[];
@@ -263,7 +263,7 @@ export class MapApiService {
 
   public async getSubmissionById(
     submissionId: number,
-    token: string
+    token?: string
   ): Promise<PinSubmissionDto> {
     const response = await this.httpClient.get<
       ApiEnvelopeDto<{ submission: PinSubmissionDto }>
@@ -277,7 +277,7 @@ export class MapApiService {
       payload?: Record<string, unknown>;
       moderatorNotes?: string | null;
     },
-    token: string
+    token?: string
   ): Promise<PinSubmissionDto> {
     const response = await this.httpClient.patch<
       ApiEnvelopeDto<{ submission: PinSubmissionDto }>
@@ -289,14 +289,14 @@ export class MapApiService {
 
   public async deleteSubmissionAdmin(
     submissionId: number,
-    token: string
+    token?: string
   ): Promise<void> {
     await this.httpClient.delete(`/v1/admin/submissions/${submissionId}`, {
       bearerToken: token,
     });
   }
 
-  public async listMySubmissions(token: string): Promise<PinSubmissionDto[]> {
+  public async listMySubmissions(token?: string): Promise<PinSubmissionDto[]> {
     const response = await this.httpClient.get<
       ApiEnvelopeDto<{ submissions: PinSubmissionDto[] }>
     >("/v1/me/submissions", { bearerToken: token });
@@ -305,7 +305,7 @@ export class MapApiService {
 
   public async cancelMySubmission(
     submissionId: number,
-    token: string
+    token?: string
   ): Promise<void> {
     await this.httpClient.delete(`/v1/me/submissions/${submissionId}`, {
       bearerToken: token,
@@ -315,7 +315,7 @@ export class MapApiService {
   public async reviewSubmission(
     submissionId: number,
     payload: { decision: "approved" | "rejected"; moderatorNotes?: string },
-    token: string
+    token?: string
   ): Promise<PinSubmissionDto> {
     const response = await this.httpClient.post<
       ApiEnvelopeDto<{ submission: PinSubmissionDto }>
@@ -328,7 +328,7 @@ export class MapApiService {
   public async submitPinPhoto(
     slug: string,
     payload: { kind: "game" | "real"; photoUrl: string },
-    token: string
+    token?: string
   ): Promise<{
     submissionId: number;
     status: "approved" | "pending";
@@ -361,7 +361,7 @@ export class MapApiService {
       x: number;
       y: number;
     },
-    token: string
+    token?: string
   ): Promise<{
     submissionId: number;
     status: "pending" | "published";
@@ -416,7 +416,7 @@ export class MapApiService {
   public async submitPinTip(
     slug: string,
     content: string,
-    token: string
+    token?: string
   ): Promise<PinTipDto> {
     const response = await this.httpClient.post<
       ApiEnvelopeDto<{ tip: PinTipDto }>
@@ -431,7 +431,7 @@ export class MapApiService {
   public async updatePinTip(
     tipId: number,
     content: string,
-    token: string
+    token?: string
   ): Promise<PinTipDto> {
     const response = await this.httpClient.patch<
       ApiEnvelopeDto<{ tip: PinTipDto }>
@@ -439,13 +439,13 @@ export class MapApiService {
     return response.data.tip;
   }
 
-  public async deletePinTip(tipId: number, token: string): Promise<void> {
+  public async deletePinTip(tipId: number, token?: string): Promise<void> {
     await this.httpClient.delete(`/v1/tips/${tipId}`, { bearerToken: token });
   }
 
   public async votePinTip(
     tipId: number,
-    token: string
+    token?: string
   ): Promise<{ tipId: number; votesCount: number }> {
     const response = await this.httpClient.post<
       ApiEnvelopeDto<{ tipId: number; votesCount: number }>
@@ -455,7 +455,7 @@ export class MapApiService {
 
   public async unvotePinTip(
     tipId: number,
-    token: string
+    token?: string
   ): Promise<{ tipId: number; votesCount: number }> {
     const response = await this.httpClient.delete<
       ApiEnvelopeDto<{ tipId: number; votesCount: number }>

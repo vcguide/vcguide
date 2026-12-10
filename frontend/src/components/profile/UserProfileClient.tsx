@@ -106,7 +106,7 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
   const router = useRouter();
 
   const authUser = useAuthStore((s) => s.user);
-  const token = useAuthStore((s) => s.token);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const setUser = useAuthStore((s) => s.setUser);
   const clearSession = useAuthStore((s) => s.clearSession);
 
@@ -148,7 +148,7 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
   });
 
   const isOwnProfile = Boolean(
-    token &&
+    isAuthenticated &&
       authUser &&
       profile &&
       authUser.username.toLowerCase() === profile.username.toLowerCase()
@@ -158,7 +158,7 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
     PinSubmissionDto[]
   >({
     queryKey: ["my-submissions", authUser?.id],
-    queryFn: () => mapApi.listMySubmissions(token!),
+    queryFn: () => mapApi.listMySubmissions(),
     enabled: isOwnProfile && activeTab === "submissions",
   });
 
@@ -166,33 +166,33 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
     sessions: UserSessionDto[];
   }>({
     queryKey: ["my-sessions", authUser?.id],
-    queryFn: () => authApi.listSessions(token!, { page: 1, limit: 15 }),
+    queryFn: () => authApi.listSessions(undefined, { page: 1, limit: 15 }),
     enabled: isOwnProfile && activeTab === "settings",
   });
 
   const { data: myOutfitsData } = useQuery({
     queryKey: ["profile-my-outfits", authUser?.id],
-    queryFn: () => fashionApi.listMyOutfits(token!),
+    queryFn: () => fashionApi.listMyOutfits(),
     enabled: isOwnProfile && activeTab === "collection",
   });
 
   const { data: myGarageData } = useQuery({
     queryKey: ["profile-my-garage", authUser?.id],
-    queryFn: () => vehicleApi.listGarage(token!),
+    queryFn: () => vehicleApi.listGarage(),
     enabled: isOwnProfile && activeTab === "collection",
   });
 
   const { data: myEasterEggData } = useQuery({
     queryKey: ["profile-my-easter-eggs", authUser?.id],
-    queryFn: () => easterEggApi.listMyProgress(token!),
+    queryFn: () => easterEggApi.listMyProgress(),
     enabled: isOwnProfile && activeTab === "collection",
   });
 
   const handleCancelSubmission = async (submissionId: number) => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     setFeedback(null);
     try {
-      await mapApi.cancelMySubmission(submissionId, token);
+      await mapApi.cancelMySubmission(submissionId);
       await queryClient.invalidateQueries({
         queryKey: ["my-submissions", authUser?.id],
       });
@@ -206,10 +206,10 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
   };
 
   const handleRevokeSession = async (sessionId: number) => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     setFeedback(null);
     try {
-      await authApi.revokeSession(token, sessionId);
+      await authApi.revokeSession(undefined, sessionId);
       await queryClient.invalidateQueries({
         queryKey: ["my-sessions", authUser?.id],
       });
@@ -223,10 +223,10 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
   };
 
   const handleRevokeOtherSessions = async () => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     setFeedback(null);
     try {
-      const res = await authApi.revokeOtherSessions(token);
+      const res = await authApi.revokeOtherSessions();
       await queryClient.invalidateQueries({
         queryKey: ["my-sessions", authUser?.id],
       });
@@ -243,11 +243,11 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
   };
 
   const handleExportMyData = async () => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     setExportingData(true);
     setFeedback(null);
     try {
-      const data = await authApi.exportMyData(token);
+      const data = await authApi.exportMyData();
       const blob = new Blob([JSON.stringify(data, null, 2)], {
         type: "application/json",
       });
@@ -279,10 +279,10 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
   const noteScope = getNoteScope(authUser?.id);
 
   useEffect(() => {
-    if (isOwnProfile && token && authUser?.id) {
-      void hydrateFromCloud(token, authUser.id);
+    if (isOwnProfile && isAuthenticated && authUser?.id) {
+      void hydrateFromCloud(undefined, authUser.id);
     }
-  }, [isOwnProfile, token, authUser?.id, hydrateFromCloud]);
+  }, [isOwnProfile, isAuthenticated, authUser?.id, hydrateFromCloud]);
 
   const personalNotes = useMemo(() => {
     const prefix = `${noteScope}:`;
@@ -298,14 +298,14 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
 
   const handleDeleteAccount = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token || !authUser) return;
+    if (!isAuthenticated || !authUser) return;
     const cleanUsername = deleteUsernameConfirm.trim().replace(/^@/, "");
     const cleanEmail = deleteEmailConfirm.trim();
     if (!cleanUsername || !cleanEmail || !deletePassword) return;
     setDeletingAccount(true);
     setFeedback(null);
     try {
-      await authApi.deleteMyAccount(token, {
+      await authApi.deleteMyAccount(undefined, {
         username: cleanUsername,
         email: cleanEmail,
         password: deletePassword,
@@ -327,11 +327,11 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
 
   const handleSaveDisplayName = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token || displayNameInput.trim().length < 2) return;
+    if (!isAuthenticated || displayNameInput.trim().length < 2) return;
     setSavingProfile(true);
     setFeedback(null);
     try {
-      const updated = await authApi.updateProfile(token, {
+      const updated = await authApi.updateProfile(undefined, {
         displayName: displayNameInput.trim(),
       });
       setUser(updated);
@@ -351,13 +351,13 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
 
   const handleSaveUsername = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token) return;
+    if (!isAuthenticated) return;
     const normalized = usernameInput.trim().replace(/^@/, "").toLowerCase();
     if (normalized.length < 3) return;
     setSavingUsername(true);
     setFeedback(null);
     try {
-      const updated = await authApi.updateProfile(token, {
+      const updated = await authApi.updateProfile(undefined, {
         username: normalized,
       });
       setUser(updated);
@@ -381,13 +381,13 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
 
   const handleSaveEmail = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token) return;
+    if (!isAuthenticated) return;
     const normalized = emailInput.trim().toLowerCase();
     if (!normalized.includes("@")) return;
     setSavingEmail(true);
     setFeedback(null);
     try {
-      const updated = await authApi.updateProfile(token, {
+      const updated = await authApi.updateProfile(undefined, {
         email: normalized,
       });
       setUser(updated);
@@ -405,11 +405,11 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token || !currentPassword || newPassword.length < 8) return;
+    if (!isAuthenticated || !currentPassword || newPassword.length < 8) return;
     setSavingPassword(true);
     setFeedback(null);
     try {
-      await authApi.changePassword(token, {
+      await authApi.changePassword(undefined, {
         currentPassword,
         newPassword,
       });
@@ -1390,19 +1390,44 @@ export function UserProfileClient({ username }: UserProfileClientProps) {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="font-gta flex items-center gap-2 text-lg font-extrabold tracking-wider text-white uppercase">
                       <Mail className="size-4 text-sky-300" />
-                      E-mail da Conta
+                      {isEn ? "Account Email" : "E-mail da Conta"}
                     </h2>
-                    <span
-                      className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
-                        emailCooldown.allowed
-                          ? "border-emerald-400/35 bg-emerald-500/15 text-emerald-200"
-                          : "border-amber-400/35 bg-amber-500/15 text-amber-200"
-                      }`}
-                    >
-                      {emailCooldown.allowed
-                        ? "Disponível (a cada 30d)"
-                        : `Disponível em ${emailCooldown.remainingDays} dia(s)`}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {authUser?.emailVerified ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-200">
+                          <Check className="size-3" />
+                          {isEn ? "Email verified" : "E-mail verificado"}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (typeof window !== "undefined") {
+                              window.dispatchEvent(
+                                new Event("vcguide:open-email-verify")
+                              );
+                            }
+                          }}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-bold text-amber-200 transition hover:bg-amber-400/30"
+                        >
+                          <ShieldCheck className="size-3" />
+                          {isEn
+                            ? "Pending verification • Verify now"
+                            : "Pendente • Verificar agora"}
+                        </button>
+                      )}
+                      <span
+                        className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                          emailCooldown.allowed
+                            ? "border-emerald-400/35 bg-emerald-500/15 text-emerald-200"
+                            : "border-amber-400/35 bg-amber-500/15 text-amber-200"
+                        }`}
+                      >
+                        {emailCooldown.allowed
+                          ? "Disponível (a cada 30d)"
+                          : `Disponível em ${emailCooldown.remainingDays} dia(s)`}
+                      </span>
+                    </div>
                   </div>
                   <label className="text-xs text-white/70">
                     Usado para login e recuperação (1 alteração a cada 30 dias)

@@ -59,7 +59,6 @@ vi.mock("@/context/TranslationContext", () => ({
 
 vi.mock("@/services/analytics/TelemetryClient", () => ({
   telemetry: {
-    setBearerToken: vi.fn(),
     track: vi.fn(),
     flush: vi.fn(),
   },
@@ -262,7 +261,6 @@ describe("AuthModal flows (login, register -> 6-digit verify, forgot password, a
     });
 
     vi.mocked(authApi.verifyEmail).mockResolvedValueOnce({
-      token: "jwt-verified",
       expiresAt: Date.now() + 60_000,
       user: {
         id: 1,
@@ -448,7 +446,6 @@ describe("AuthModal flows (login, register -> 6-digit verify, forgot password, a
     });
 
     vi.mocked(authApi.confirmAccountRecovery).mockResolvedValueOnce({
-      token: "jwt-recovered",
       expiresAt: Date.now() + 60_000,
       user: {
         id: 2,

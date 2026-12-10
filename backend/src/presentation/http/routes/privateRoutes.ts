@@ -93,8 +93,10 @@ import {
 } from "../controllers/PinTipController.js";
 import {
   ChangePasswordBodySchema,
+  ConfirmEmailVerificationBodySchema,
   DeleteAccountBodySchema,
   type PrivateSystemController,
+  RequestEmailVerificationBodySchema,
   UpdatePreferencesBodySchema,
   UpdateProfileBodySchema,
 } from "../controllers/PrivateSystemController.js";
@@ -254,6 +256,44 @@ export function registerPrivateRoutes(
       },
     },
     privateController.updateProfile
+  );
+
+  app.post(
+    "/v1/me/email/request-verification",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Privado"],
+        summary:
+          "Solicita código de 6 dígitos para confirmar o e-mail da conta autenticada",
+        security: [{ bearerAuth: [] }],
+        body: zodToOpenApi(RequestEmailVerificationBodySchema),
+        response: {
+          200: apiEnvelopeSchema("Código de confirmação enviado"),
+          ...errorResponses(400, 401, 409, 429, 503),
+        },
+      },
+    },
+    privateController.requestMyEmailVerification
+  );
+
+  app.post(
+    "/v1/me/email/confirm-verification",
+    {
+      preHandler: [authGuard.requireAuth],
+      schema: {
+        tags: ["Privado"],
+        summary:
+          "Confirma o e-mail da conta autenticada via código de 6 dígitos e dispara boas-vindas",
+        security: [{ bearerAuth: [] }],
+        body: zodToOpenApi(ConfirmEmailVerificationBodySchema),
+        response: {
+          200: apiEnvelopeSchema("E-mail confirmado"),
+          ...errorResponses(400, 401, 403, 409, 429),
+        },
+      },
+    },
+    privateController.confirmMyEmailVerification
   );
 
   app.patch(

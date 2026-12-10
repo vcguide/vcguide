@@ -13,7 +13,7 @@ export class PersonalNoteApiService {
   }
 
   public async listNotes(
-    token: string,
+    token?: string,
     targetType?: PersonalNoteTargetType
   ): Promise<PersonalNoteDto[]> {
     const qs = targetType ? `?targetType=${encodeURIComponent(targetType)}` : "";
@@ -27,7 +27,7 @@ export class PersonalNoteApiService {
     targetType: PersonalNoteTargetType,
     targetSlug: string,
     payload: { content: string; targetTitle?: string | null },
-    token: string
+    token?: string
   ): Promise<PersonalNoteDto> {
     const response = await this.httpClient.put<
       ApiEnvelopeDto<{ note: PersonalNoteDto }>
@@ -42,7 +42,7 @@ export class PersonalNoteApiService {
   public async deleteNote(
     targetType: PersonalNoteTargetType,
     targetSlug: string,
-    token: string
+    token?: string
   ): Promise<void> {
     await this.httpClient.delete(
       `/v1/me/notes/${encodeURIComponent(targetType)}/${encodeURIComponent(targetSlug)}`,

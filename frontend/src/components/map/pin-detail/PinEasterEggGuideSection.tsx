@@ -34,7 +34,7 @@ interface PinEasterEggGuideSectionProps {
   pinSlug: string;
   categorySlug: string;
   allPins: PinFeatureDto[];
-  token: string | null;
+  isAuthenticated: boolean;
   onSelectPin?: (pin: PinFeatureDto) => void;
   onTracePinsRoute?: (pinIds: number[], label: string) => void;
   onOpenAuthModal?: () => void;
@@ -46,7 +46,7 @@ export function PinEasterEggGuideSection({
   pinSlug,
   categorySlug,
   allPins,
-  token,
+  isAuthenticated,
   onSelectPin,
   onTracePinsRoute,
   onOpenAuthModal,
@@ -76,9 +76,9 @@ export function PinEasterEggGuideSection({
   });
 
   const { data: progressData } = useQuery({
-    queryKey: ["my-easter-eggs", token],
-    queryFn: () => easterEggApi.listMyProgress(token!),
-    enabled: isGuideCategory && Boolean(token) && Boolean(guide),
+    queryKey: ["my-easter-eggs", isAuthenticated],
+    queryFn: () => easterEggApi.listMyProgress(),
+    enabled: isGuideCategory && isAuthenticated && Boolean(guide),
     staleTime: 60 * 1000,
   });
 
@@ -117,7 +117,7 @@ export function PinEasterEggGuideSection({
     language === "en-US" && guide.titleEn ? guide.titleEn : guide.titlePt;
 
   const handleToggleStep = async (stepId: number) => {
-    if (!token) {
+    if (!isAuthenticated) {
       onOpenAuthModal?.();
       return;
     }
@@ -125,8 +125,8 @@ export function PinEasterEggGuideSection({
     setBusyStepId(stepId);
     try {
       const res = alreadyDone
-        ? await easterEggApi.unmarkStepCompleted(guide.id, stepId, token)
-        : await easterEggApi.markStepCompleted(guide.id, stepId, token);
+        ? await easterEggApi.unmarkStepCompleted(guide.id, stepId)
+        : await easterEggApi.markStepCompleted(guide.id, stepId);
 
       telemetry.track({
         eventType: "easter_egg_step_toggled",
@@ -140,7 +140,7 @@ export function PinEasterEggGuideSection({
         },
       });
       await queryClient.invalidateQueries({
-        queryKey: ["my-easter-eggs", token],
+        queryKey: ["my-easter-eggs"],
       });
       onNotify?.(
         "success",

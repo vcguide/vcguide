@@ -97,7 +97,7 @@ export function OutfitsClient({
   const { language, t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const token = useAuthStore((s) => s.token);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const role = useAuthStore((s) => s.role);
   const user = useAuthStore((s) => s.user);
   const effectiveRole = role ?? user?.role ?? null;
@@ -108,7 +108,7 @@ export function OutfitsClient({
     effectiveRole
   );
   const canAdminEdit =
-    Boolean(token) &&
+    isAuthenticated &&
     canAdminEditClient(effectivePermissions, "outfits:moderate", effectiveRole);
   const notesByKey = usePersonalNotesStore((s) => s.notesByKey);
   const noteScope = getNoteScope(user?.id);
@@ -353,9 +353,9 @@ export function OutfitsClient({
   });
 
   const { data: myOutfits } = useQuery({
-    queryKey: ["my-outfits", token],
-    queryFn: () => fashionApi.listMyOutfits(token!),
-    enabled: Boolean(token),
+    queryKey: ["my-outfits", user?.id],
+    queryFn: () => fashionApi.listMyOutfits(),
+    enabled: isAuthenticated,
     retry: false,
   });
 
@@ -459,15 +459,15 @@ export function OutfitsClient({
   };
 
   const handleToggleVote = async (slug: string) => {
-    if (!token) {
+    if (!isAuthenticated) {
       router.push("/?auth=login");
       return;
     }
     try {
-      await fashionApi.toggleVote(slug, token);
+      await fashionApi.toggleVote(slug);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["outfits-catalog"] }),
-        queryClient.invalidateQueries({ queryKey: ["my-outfits", token] }),
+        queryClient.invalidateQueries({ queryKey: ["my-outfits"] }),
         queryClient.invalidateQueries({ queryKey: ["outfit-detail", slug] }),
       ]);
     } catch (err) {
@@ -479,18 +479,18 @@ export function OutfitsClient({
   };
 
   const handleToggleSave = async (slug: string) => {
-    if (!token) {
+    if (!isAuthenticated) {
       router.push("/?auth=login");
       return;
     }
     try {
       if (savedSlugSet.has(slug)) {
-        await fashionApi.unsaveOutfit(slug, token);
+        await fashionApi.unsaveOutfit(slug);
       } else {
-        await fashionApi.saveOutfit(slug, token);
+        await fashionApi.saveOutfit(slug);
       }
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["my-outfits", token] }),
+        queryClient.invalidateQueries({ queryKey: ["my-outfits"] }),
         queryClient.invalidateQueries({ queryKey: ["outfits-catalog"] }),
       ]);
     } catch (err) {
@@ -576,7 +576,7 @@ export function OutfitsClient({
             <button
               type="button"
               onClick={() => {
-                if (!token) {
+                if (!isAuthenticated) {
                   router.push("/?auth=login");
                   return;
                 }
@@ -1093,12 +1093,11 @@ export function OutfitsClient({
         }
       />
 
-      {token && (
+      {isAuthenticated && (
         <OutfitBuilderModal
           open={builderOpen}
           meta={initialMeta}
           items={approvedItems}
-          token={token}
           isStaffAutoApprove={isStaffAutoApprove}
           onClose={() => setBuilderOpen(false)}
           onCreated={(created) => {
@@ -1108,7 +1107,7 @@ export function OutfitsClient({
             void Promise.all([
               queryClient.invalidateQueries({ queryKey: ["outfits-catalog"] }),
               queryClient.invalidateQueries({ queryKey: ["fashion-items-approved"] }),
-              queryClient.invalidateQueries({ queryKey: ["my-outfits", token] }),
+              queryClient.invalidateQueries({ queryKey: ["my-outfits"] }),
             ]);
           }}
           onNotify={(kind, text) => setFeedback({ kind, text })}
@@ -1117,7 +1116,7 @@ export function OutfitsClient({
 
       <AdminEntityEditorModal
         target={adminEditTarget}
-        token={token}
+        isAuthenticated={isAuthenticated}
         onClose={() => setAdminEditTarget(null)}
         onSaved={async () => {
           await Promise.all([

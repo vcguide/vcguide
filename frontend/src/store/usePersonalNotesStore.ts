@@ -37,7 +37,7 @@ interface PersonalNotesState {
   isHydrating: boolean;
 
   hydrateFromCloud: (
-    token: string,
+    token: string | undefined,
     userId: number,
     force?: boolean
   ) => Promise<void>;
@@ -47,12 +47,14 @@ interface PersonalNotesState {
     targetSlug: string;
     targetTitle?: string | null;
     content: string;
+    isAuthenticated?: boolean;
     token?: string | null;
   }) => Promise<StoredPersonalNote | null>;
   deleteNote: (params: {
     scope: string;
     targetType: PersonalNoteTargetType;
     targetSlug: string;
+    isAuthenticated?: boolean;
     token?: string | null;
   }) => Promise<void>;
   getNote: (
@@ -87,7 +89,7 @@ export const usePersonalNotesStore = create<PersonalNotesState>()(
 
       hydrateFromCloud: async (token, userId, force = false) => {
         const scope = getNoteScope(userId);
-        if (!token || (!force && get().hydratedScopes[scope])) {
+        if (!userId || (!force && get().hydratedScopes[scope])) {
           return;
         }
         set({ isHydrating: true });
@@ -125,11 +127,18 @@ export const usePersonalNotesStore = create<PersonalNotesState>()(
         targetSlug,
         targetTitle = null,
         content,
+        isAuthenticated,
         token,
       }) => {
         const trimmed = content.trim();
         if (!trimmed) {
-          await get().deleteNote({ scope, targetType, targetSlug, token });
+          await get().deleteNote({
+            scope,
+            targetType,
+            targetSlug,
+            isAuthenticated,
+            token,
+          });
           return null;
         }
 
@@ -153,7 +162,7 @@ export const usePersonalNotesStore = create<PersonalNotesState>()(
           },
         }));
 
-        if (token) {
+        if (isAuthenticated || token) {
           try {
             const saved = await personalNoteApi.upsertNote(
               targetType,
@@ -162,7 +171,7 @@ export const usePersonalNotesStore = create<PersonalNotesState>()(
                 content: trimmed,
                 targetTitle: targetTitle ?? previous?.targetTitle ?? null,
               },
-              token
+              token ?? undefined
             );
             const authoritative = fromCloudDto(saved);
             set((state) => ({
@@ -189,7 +198,13 @@ export const usePersonalNotesStore = create<PersonalNotesState>()(
         return optimistic;
       },
 
-      deleteNote: async ({ scope, targetType, targetSlug, token }) => {
+      deleteNote: async ({
+        scope,
+        targetType,
+        targetSlug,
+        isAuthenticated,
+        token,
+      }) => {
         const key = buildNoteScopeKey(scope, targetType, targetSlug);
         const previous = get().notesByKey[key];
 
@@ -199,9 +214,13 @@ export const usePersonalNotesStore = create<PersonalNotesState>()(
           return { notesByKey: next };
         });
 
-        if (token) {
+        if (isAuthenticated || token) {
           try {
-            await personalNoteApi.deleteNote(targetType, targetSlug, token);
+            await personalNoteApi.deleteNote(
+              targetType,
+              targetSlug,
+              token ?? undefined
+            );
           } catch (error) {
             if (previous) {
               set((state) => ({

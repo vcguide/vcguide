@@ -5,11 +5,14 @@ import {
   ValidationError,
 } from "../../../domain/errors/AppError.js";
 import type {
+  IAuthService,
   IMessageResponseBuilder,
   ITranslationService,
   IUserAccountService,
 } from "../../../domain/interfaces/index.js";
+import type { AuthCookieManager } from "../../../infrastructure/http/AuthCookieManager.js";
 import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
+import { ClientMetadataParser } from "../helpers/ClientMetadataParser.js";
 import { parseOrThrow } from "../helpers/parseOrThrow.js";
 import { resolveRequestLang } from "../helpers/resolveRequestLang.js";
 
@@ -47,25 +50,54 @@ export const DeleteAccountBodySchema = z.object({
   password: z.string().min(1).max(128),
 });
 
+export const RequestEmailVerificationBodySchema = z.object({
+  preferredLanguage: z.string().trim().min(2).max(16).optional(),
+});
+
+export const ConfirmEmailVerificationBodySchema = z.object({
+  code: z.string().trim().regex(/^\d{6}$/, "validation.code.invalid"),
+});
+
 export class PrivateSystemController {
   private readonly accountService: IUserAccountService;
   private readonly translator: ITranslationService;
   private readonly messages: IMessageResponseBuilder;
+  private readonly authService?: Pick<
+    IAuthService,
+    | "requestAuthenticatedEmailVerification"
+    | "confirmAuthenticatedEmailVerification"
+  >;
+  private readonly cookieManager?: AuthCookieManager;
+  private readonly defaultVersion: string;
 
   constructor(
     accountService: IUserAccountService,
     translator: ITranslationService,
-    messages?: IMessageResponseBuilder
+    messages?: IMessageResponseBuilder,
+    options?: {
+      authService?: Pick<
+        IAuthService,
+        | "requestAuthenticatedEmailVerification"
+        | "confirmAuthenticatedEmailVerification"
+      >;
+      cookieManager?: AuthCookieManager;
+      defaultVersion?: string;
+    }
   ) {
     this.accountService = accountService;
     this.translator = translator;
     this.messages = messages ?? new MessageResponseBuilder(translator);
+    this.authService = options?.authService;
+    this.cookieManager = options?.cookieManager;
+    this.defaultVersion = options?.defaultVersion ?? "1.0.0";
   }
 
   public getMe = async (request: FastifyRequest, reply: FastifyReply) => {
     if (!request.authUser) {
       throw new UnauthorizedError("auth.error.unauthorized");
     }
+
+    this.cookieManager?.ensureCsrfCookie(reply, request);
 
     const lang = resolveRequestLang(request, this.translator);
     const profile = await this.accountService.getProfile(
@@ -202,6 +234,7 @@ export class PrivateSystemController {
       lang
     );
     await this.accountService.changePassword(request.authUser.id, body);
+    this.cookieManager?.clearSessionCookie(reply, request);
     return reply.code(200).send(
       this.messages.build({
         code: "USER_PASSWORD_UPDATED",
@@ -246,12 +279,87 @@ export class PrivateSystemController {
       email: body.email,
       password: body.password,
     });
+    this.cookieManager?.clearSessionCookie(reply, request);
     return reply.code(200).send(
       this.messages.build({
         code: "ACCOUNT_DELETED",
         messageKey: "account.deleted.success",
         lang,
         data: { deleted: true },
+      })
+    );
+  };
+
+  public requestMyEmailVerification = async (
+    request: FastifyRequest,
+    reply: FastifyReply
+  ) => {
+    if (!request.authUser) {
+      throw new UnauthorizedError("auth.error.unauthorized");
+    }
+    if (!this.authService) {
+      throw new Error("AuthService is not wired for authenticated email verification.");
+    }
+    const lang = resolveRequestLang(request, this.translator);
+    const body = parseOrThrow(
+      RequestEmailVerificationBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
+    const meta = ClientMetadataParser.extractClientMeta(
+      request,
+      this.defaultVersion
+    );
+    const result = await this.authService.requestAuthenticatedEmailVerification(
+      request.authUser.id,
+      meta,
+      body.preferredLanguage ?? lang
+    );
+
+    return reply.code(200).send(
+      this.messages.build({
+        code: "AUTH_ME_VERIFICATION_SENT",
+        messageKey: "auth.me_verify.requested",
+        lang,
+        data: result,
+      })
+    );
+  };
+
+  public confirmMyEmailVerification = async (
+    request: FastifyRequest,
+    reply: FastifyReply
+  ) => {
+    if (!request.authUser) {
+      throw new UnauthorizedError("auth.error.unauthorized");
+    }
+    if (!this.authService) {
+      throw new Error("AuthService is not wired for authenticated email verification.");
+    }
+    const lang = resolveRequestLang(request, this.translator);
+    const body = parseOrThrow(
+      ConfirmEmailVerificationBodySchema,
+      request.body ?? {},
+      this.translator,
+      lang
+    );
+    const meta = ClientMetadataParser.extractClientMeta(
+      request,
+      this.defaultVersion
+    );
+    const result = await this.authService.confirmAuthenticatedEmailVerification(
+      request.authUser.id,
+      body.code,
+      meta
+    );
+
+    return reply.code(200).send(
+      this.messages.build({
+        code: "AUTH_ME_EMAIL_VERIFIED",
+        messageKey: "auth.me_verify.confirmed",
+        lang,
+        data: result,
       })
     );
   };

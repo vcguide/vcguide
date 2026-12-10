@@ -425,6 +425,8 @@ export interface AuthUserDto {
   displayNameUpdatedAt?: number | null;
   usernameUpdatedAt?: number | null;
   emailUpdatedAt?: number | null;
+  emailVerified?: boolean;
+  emailVerifiedAt?: number | null;
   lastLogin: number | null;
 }
 
@@ -447,7 +449,7 @@ export interface PersonalNoteDto {
 }
 
 export interface LoginResponseDto {
-  token: string;
+  token?: string;
   expiresAt?: number;
   session?: { expiresAt: number };
   user: AuthUserDto;

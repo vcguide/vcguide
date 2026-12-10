@@ -173,4 +173,29 @@ describe("HttpClient", () => {
     ).rejects.toMatchObject({ name: "TimeoutError" });
     expect(unauthorizedHandler).not.toHaveBeenCalled();
   });
+
+  it("sends credentials=include, X-Requested-With, and X-CSRF-Token in browser mutations", async () => {
+    vi.stubGlobal("window", {
+      location: { protocol: "https:" },
+    });
+    vi.stubGlobal("document", {
+      cookie: "__Host-vcg_csrf=csrf_secret_token_123456; other=val",
+    });
+    const mockFetch = vi.fn(async () =>
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })
+    );
+    vi.stubGlobal("fetch", mockFetch);
+
+    const client = new HttpClient("https://vcguide.com.br");
+    await client.patch("/v1/me/preferences", { hideFoundPins: true });
+
+    const [, init] = mockFetch.mock.calls[0] as unknown as [string, RequestInit];
+    const headers = init.headers as Headers;
+    expect(init.credentials).toBe("include");
+    expect(headers.get("X-Requested-With")).toBe("VCGuide");
+    expect(headers.get("X-CSRF-Token")).toBe("csrf_secret_token_123456");
+  });
 });

@@ -1,23 +1,28 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LoginResponseDto } from "@/types/config";
-import { useAuthStore } from "./useAuthStore";
+import {
+  LEGACY_AUTH_STORAGE_KEY,
+  purgeLegacyAuthStorage,
+  useAuthStore,
+} from "./useAuthStore";
 
-describe("useAuthStore", () => {
+describe("useAuthStore (Zero-Token In-Memory Auth)", () => {
   beforeEach(() => {
-    useAuthStore.getState().clearSession();
+    useAuthStore.getState().clearSession({ broadcast: false });
   });
 
   const sampleLogin: LoginResponseDto = {
-    token: "jwt-sample-token",
     expiresAt: Date.now() + 3_600_000,
     user: {
       id: 7,
       username: "LuciaCaminos",
       displayName: "Lucia",
-      email: "lucia@gta6maps.com.br",
+      email: "lucia@vcguide.com.br",
       plan: "vip",
       status: "active",
       preferredLanguage: "pt-BR",
+      emailVerified: true,
+      emailVerifiedAt: Date.now(),
       lastLogin: Date.now(),
       role: {
         id: 5,
@@ -32,13 +37,15 @@ describe("useAuthStore", () => {
     permissions: ["pins:submit", "tips:submit"],
   };
 
-  it("stores session tokens/roles, updates user metadata, toggles syncMode, and clears session", () => {
+  it("stores zero tokens in state/storage, updates user metadata, toggles syncMode, and clears session", () => {
     const store = useAuthStore.getState();
-    expect(store.token).toBeNull();
+    expect(store.isAuthenticated).toBe(false);
+    expect("token" in store).toBe(false);
 
-    store.setSession(sampleLogin, "synced");
+    store.setSession(sampleLogin, "synced", { broadcast: false });
     let state = useAuthStore.getState();
-    expect(state.token).toBe("jwt-sample-token");
+    expect(state.isAuthenticated).toBe(true);
+    expect("token" in state).toBe(false);
     expect(state.user?.username).toBe("LuciaCaminos");
     expect(state.role?.code).toBe("vip");
     expect(state.syncMode).toBe("synced");
@@ -56,10 +63,25 @@ describe("useAuthStore", () => {
     expect(state.syncMode).toBe("local_only");
     expect(state.lastSyncedAt).toBeNull();
 
-    store.clearSession();
+    store.clearSession({ broadcast: false });
     state = useAuthStore.getState();
-    expect(state.token).toBeNull();
+    expect(state.isAuthenticated).toBe(false);
     expect(state.user).toBeNull();
     expect(state.role).toBeNull();
+  });
+
+  it("purges legacy localStorage and sessionStorage auth tokens", () => {
+    const removeLocal = vi.fn();
+    const removeSession = vi.fn();
+    vi.stubGlobal("window", {
+      localStorage: { removeItem: removeLocal },
+      sessionStorage: { removeItem: removeSession },
+    });
+
+    purgeLegacyAuthStorage();
+
+    expect(removeLocal).toHaveBeenCalledWith(LEGACY_AUTH_STORAGE_KEY);
+    expect(removeSession).toHaveBeenCalledWith(LEGACY_AUTH_STORAGE_KEY);
+    vi.unstubAllGlobals();
   });
 });

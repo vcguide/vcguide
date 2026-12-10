@@ -521,4 +521,95 @@ export class EmailTemplateRenderer implements IEmailTemplateRenderer {
 
     return { subject, text, html };
   }
+
+  public renderExistingAccountVerificationInvite(input: {
+    lang?: string;
+    username: string;
+    displayName?: string | null;
+    verifyUrl: string;
+  }): RenderedEmailTemplate {
+    const lang = this.translator.resolveLanguage(input.lang);
+    const { brandName, supportEmail } = this.getBrandContext();
+    const rawGreetingName = this.resolveGreetingName(
+      input.username,
+      input.displayName
+    );
+    const safeGreetingName = escapeHtml(rawGreetingName);
+    const safeUsername = escapeHtml(input.username);
+
+    const subject = this.translator.t(
+      "email.existing_verification.subject",
+      lang,
+      { brandName, username: input.username }
+    );
+    const badge = this.translator.t("email.existing_verification.badge", lang);
+    const heading = this.translator.t(
+      "email.existing_verification.heading",
+      lang,
+      { brandName }
+    );
+    const greeting = this.translator.t(
+      "email.existing_verification.greeting",
+      lang,
+      { greetingName: safeGreetingName }
+    );
+    const bodyRegistered = this.translator.t(
+      "email.existing_verification.body_registered",
+      lang,
+      { brandName, username: safeUsername }
+    );
+    const bodyVerify = this.translator.t(
+      "email.existing_verification.body_verify",
+      lang
+    );
+    const featureItems = [
+      this.translator.t("email.existing_verification.feature_1", lang),
+      this.translator.t("email.existing_verification.feature_2", lang),
+      this.translator.t("email.existing_verification.feature_3", lang),
+    ];
+    const ctaLabel = this.translator.t("email.existing_verification.cta", lang);
+    const ignoreNote = this.translator.t(
+      "email.existing_verification.ignore_note",
+      lang
+    );
+
+    const html = this.renderHtmlShell({
+      lang,
+      preheader: this.translator.t(
+        "email.existing_verification.body_registered",
+        lang,
+        { brandName, username: input.username }
+      ),
+      badge,
+      heading,
+      greeting,
+      bodyParagraphs: [bodyRegistered, bodyVerify],
+      featureItems,
+      ctaLabel,
+      ctaHref: input.verifyUrl,
+      ignoreNote,
+    });
+
+    const text = [
+      `${brandName} — ${badge}`,
+      "",
+      this.translator.t("email.existing_verification.greeting", lang, {
+        greetingName: rawGreetingName,
+      }),
+      this.translator.t("email.existing_verification.body_registered", lang, {
+        brandName,
+        username: input.username,
+      }),
+      bodyVerify,
+      "",
+      ...featureItems.map((f) => `- ${f}`),
+      "",
+      `${ctaLabel}: ${input.verifyUrl}`,
+      "",
+      ignoreNote,
+      supportEmail,
+    ].join("\n");
+
+    return { subject, text, html };
+  }
 }

@@ -21,7 +21,7 @@ export function useChecklistController() {
   const { t } = useTranslation();
   const toggleFoundPinLocal = useMapStore((s) => s.toggleFoundPinLocal);
   const setFoundPinIds = useMapStore((s) => s.setFoundPinIds);
-  const token = useAuthStore((s) => s.token);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const syncMode = useAuthStore((s) => s.syncMode);
 
   const [toast, setToast] = useState<ChecklistToastMessage | null>(null);
@@ -42,15 +42,15 @@ export function useChecklistController() {
     async (pinId: number) => {
       const nowFound = toggleFoundPinLocal(pinId);
 
-      if (!token || syncMode !== "synced") {
+      if (!isAuthenticated || syncMode !== "synced") {
         return;
       }
 
       setIsSyncingPin(true);
       try {
         const res = nowFound
-          ? await checklistApi.markPinFound(token, pinId)
-          : await checklistApi.unmarkPinFound(token, pinId);
+          ? await checklistApi.markPinFound(undefined, pinId)
+          : await checklistApi.unmarkPinFound(undefined, pinId);
         setFoundPinIds(res.pinIds);
       } catch (err) {
         /* Revert optimistic change when cloud persistence fails */
@@ -62,12 +62,12 @@ export function useChecklistController() {
       }
     },
     [
+      isAuthenticated,
       setFoundPinIds,
       showToast,
       syncMode,
       t,
       toggleFoundPinLocal,
-      token,
     ]
   );
 

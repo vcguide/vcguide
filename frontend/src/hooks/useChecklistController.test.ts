@@ -101,18 +101,18 @@ describe("useChecklistController", () => {
   });
 
   it("syncs authenticated checklist changes and reverts optimistic update on error", async () => {
-    useAuthStore.setState({ token: "jwt-123", syncMode: "synced" });
+    useAuthStore.setState({ isAuthenticated: true, syncMode: "synced" });
     mockMarkPinFound.mockResolvedValueOnce({ pinIds: [10] });
     mockUnmarkPinFound.mockRejectedValueOnce(new Error("Network offline"));
 
     const ctrl = useChecklistController();
     await ctrl.togglePin(10);
-    expect(mockMarkPinFound).toHaveBeenCalledWith("jwt-123", 10);
+    expect(mockMarkPinFound).toHaveBeenCalledWith(undefined, 10);
     expect(useMapStore.getState().foundPinIds).toEqual([10]);
 
     /* Removing fails -> should revert back to [10] and set error toast */
     await ctrl.togglePin(10);
-    expect(mockUnmarkPinFound).toHaveBeenCalledWith("jwt-123", 10);
+    expect(mockUnmarkPinFound).toHaveBeenCalledWith(undefined, 10);
     expect(useMapStore.getState().foundPinIds).toEqual([10]);
     const latestToast = stateSlots[0] as { kind: string; text: string } | null;
     expect(latestToast?.kind).toBe("error");

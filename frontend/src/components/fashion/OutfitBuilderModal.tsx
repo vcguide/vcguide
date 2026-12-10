@@ -21,7 +21,6 @@ interface OutfitBuilderModalProps {
   open: boolean;
   meta: FashionMetaDto;
   items: StoreItemDto[];
-  token: string;
   isStaffAutoApprove?: boolean;
   onClose: () => void;
   onCreated: (outfit: OutfitDetailDto) => void;
@@ -41,7 +40,6 @@ export function OutfitBuilderModal({
   open,
   meta,
   items,
-  token,
   isStaffAutoApprove = false,
   onClose,
   onCreated,
@@ -170,8 +168,7 @@ const handleSubmit = async (e: React.FormEvent) => {
         videoUrl: videoUrl.trim() || null,
         items: selectedIds.map((storeItemId) => ({ storeItemId })),
         customItems: customItems.length > 0 ? customItems : undefined,
-      },
-      token
+      }
     );
     telemetry.track({
       eventType: "outfit_created",

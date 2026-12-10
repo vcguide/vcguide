@@ -64,7 +64,7 @@ export default function AdminOperationsPage() {
   const queryClient = useQueryClient();
 
   const hasHydrated = useAuthStore((s) => s.hasHydrated);
-  const token = useAuthStore((s) => s.token);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const storedRole = useAuthStore((s) => s.role);
   const user = useAuthStore((s) => s.user);
   const role = storedRole ?? user?.role ?? null;
@@ -72,7 +72,7 @@ export default function AdminOperationsPage() {
 
   const permissions = role?.permissions ?? [];
   const isAuthorized = Boolean(
-    token &&
+    isAuthenticated &&
       role &&
       (permissions.includes("*") ||
         permissions.includes("admin:ops") ||
@@ -80,7 +80,7 @@ export default function AdminOperationsPage() {
         (permissions.length === 0 && (role.weight ?? 0) >= 60))
   );
   const isFullAdmin = Boolean(
-    token &&
+    isAuthenticated &&
       role &&
       (permissions.includes("*") ||
         permissions.includes("roles:manage") ||
@@ -146,7 +146,7 @@ export default function AdminOperationsPage() {
     refetch: refetchOverview,
   } = useQuery<AdminOverviewDto>({
     queryKey: ["admin-overview"],
-    queryFn: () => adminApi.getOverview(token!),
+    queryFn: () => adminApi.getOverview(),
     enabled: isAuthorized,
     refetchInterval: activeTab === "overview" ? 15_000 : false,
   });
@@ -154,7 +154,7 @@ export default function AdminOperationsPage() {
   const { data: subsPaged, isLoading: loadingSubs } = useQuery({
     queryKey: ["admin-submissions", statusFilter, subsPage],
     queryFn: () =>
-      mapApi.listSubmissionsPaged(token!, {
+      mapApi.listSubmissionsPaged(undefined, {
         status: statusFilter,
         page: subsPage,
         limit: 20,
@@ -166,7 +166,7 @@ export default function AdminOperationsPage() {
     queryKey: ["admin-fashion-items", statusFilter],
     queryFn: () =>
       fashionApi.listModerationStoreItems(
-        token!,
+        undefined,
         statusFilter as "pending" | "approved" | "rejected"
       ),
     enabled: isAuthorized && activeTab === "moderation",
@@ -176,7 +176,7 @@ export default function AdminOperationsPage() {
     queryKey: ["admin-outfits", statusFilter],
     queryFn: () =>
       fashionApi.listModerationOutfits(
-        token!,
+        undefined,
         statusFilter as "pending" | "approved" | "rejected"
       ),
     enabled: isAuthorized && activeTab === "moderation",
@@ -186,7 +186,7 @@ export default function AdminOperationsPage() {
     queryKey: ["admin-vehicles", statusFilter],
     queryFn: () =>
       vehicleApi.listModerationVehicles(
-        token!,
+        undefined,
         statusFilter as "pending" | "approved" | "rejected"
       ),
     enabled: isAuthorized && activeTab === "moderation",
@@ -196,7 +196,7 @@ export default function AdminOperationsPage() {
     queryKey: ["admin-easter-eggs", statusFilter],
     queryFn: () =>
       easterEggApi.listModerationGuides(
-        token!,
+        undefined,
         statusFilter as "pending" | "approved" | "rejected"
       ),
     enabled: isAuthorized && activeTab === "moderation",
@@ -209,7 +209,7 @@ export default function AdminOperationsPage() {
   } = useQuery({
     queryKey: ["admin-pins", pinStatusFilter, debouncedPinSearch, pinsPage],
     queryFn: () =>
-      adminApi.listAdminPins(token!, {
+      adminApi.listAdminPins(undefined, {
         status: pinStatusFilter,
         q: debouncedPinSearch || undefined,
         page: pinsPage,
@@ -224,7 +224,7 @@ export default function AdminOperationsPage() {
     refetch: refetchRedis,
   } = useQuery<AdminRedisInspectorDto>({
     queryKey: ["admin-redis", debouncedRedisPattern],
-    queryFn: () => adminApi.getRedis(token!, debouncedRedisPattern),
+    queryFn: () => adminApi.getRedis(undefined, debouncedRedisPattern),
     enabled: isAuthorized && activeTab === "redis",
   });
 
@@ -234,7 +234,7 @@ export default function AdminOperationsPage() {
     refetch: refetchDb,
   } = useQuery<AdminDatabaseDto>({
     queryKey: ["admin-database"],
-    queryFn: () => adminApi.getDatabase(token!),
+    queryFn: () => adminApi.getDatabase(),
     enabled: isAuthorized && activeTab === "database",
   });
 
@@ -245,7 +245,7 @@ export default function AdminOperationsPage() {
   } = useQuery({
     queryKey: ["admin-errors", errorFilter, errorsPage],
     queryFn: () =>
-      adminApi.listErrorsPaged(token!, {
+      adminApi.listErrorsPaged(undefined, {
         status: errorFilter,
         page: errorsPage,
         limit: 20,
@@ -260,7 +260,7 @@ export default function AdminOperationsPage() {
   } = useQuery({
     queryKey: ["admin-users", debouncedUserSearch, usersPage],
     queryFn: () =>
-      adminApi.listUsersPaged(token!, {
+      adminApi.listUsersPaged(undefined, {
         q: debouncedUserSearch || undefined,
         page: usersPage,
         limit: 20,
@@ -270,7 +270,7 @@ export default function AdminOperationsPage() {
 
   const { data: dynamicRoles = [], refetch: refetchRoles } = useQuery({
     queryKey: ["admin-roles"],
-    queryFn: () => adminApi.listRoles(token!),
+    queryFn: () => adminApi.listRoles(),
     enabled: isFullAdmin && (activeTab === "users" || activeTab === "roles"),
     staleTime: 300_000,
   });
@@ -290,7 +290,7 @@ export default function AdminOperationsPage() {
   const { data: roleHistoryPaged } = useQuery({
     queryKey: ["admin-role-history", roleHistoryPage],
     queryFn: () =>
-      adminApi.listRoleHistory(token!, { page: roleHistoryPage, limit: 20 }),
+      adminApi.listRoleHistory(undefined, { page: roleHistoryPage, limit: 20 }),
     enabled: isFullAdmin && activeTab === "roles",
   });
 
@@ -313,13 +313,12 @@ export default function AdminOperationsPage() {
     id: number,
     decision: "approved" | "rejected"
   ) => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     setBusyKey(`sub-${id}`);
     try {
       await mapApi.reviewSubmission(
         id,
-        { decision, moderatorNotes: modNotes[id]?.trim() || undefined },
-        token
+        { decision, moderatorNotes: modNotes[id]?.trim() || undefined }
       );
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["admin-submissions"] }),
@@ -342,10 +341,10 @@ export default function AdminOperationsPage() {
     id: number,
     decision: "approved" | "rejected"
   ) => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     setBusyKey(`fashion-${id}`);
     try {
-      await fashionApi.reviewStoreItem(id, decision, token);
+      await fashionApi.reviewStoreItem(id, decision);
       await queryClient.invalidateQueries({
         queryKey: ["admin-fashion-items"],
       });
@@ -366,10 +365,10 @@ export default function AdminOperationsPage() {
     id: number,
     decision: "approved" | "rejected"
   ) => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     setBusyKey(`outfit-${id}`);
     try {
-      await fashionApi.reviewOutfit(id, decision, token);
+      await fashionApi.reviewOutfit(id, decision);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["admin-outfits"] }),
         queryClient.invalidateQueries({ queryKey: ["outfits-catalog"] }),
@@ -391,10 +390,10 @@ export default function AdminOperationsPage() {
     id: number,
     decision: "approved" | "rejected"
   ) => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     setBusyKey(`vehicle-${id}`);
     try {
-      await vehicleApi.reviewVehicle(id, decision, token);
+      await vehicleApi.reviewVehicle(id, decision);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["admin-vehicles"] }),
         queryClient.invalidateQueries({ queryKey: ["vehicles-catalog"] }),
@@ -416,10 +415,10 @@ export default function AdminOperationsPage() {
     id: number,
     decision: "approved" | "rejected"
   ) => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     setBusyKey(`easteregg-${id}`);
     try {
-      await easterEggApi.reviewGuide(id, decision, token);
+      await easterEggApi.reviewGuide(id, decision);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["admin-easter-eggs"] }),
         queryClient.invalidateQueries({ queryKey: ["easter-eggs-catalog"] }),
@@ -455,12 +454,15 @@ export default function AdminOperationsPage() {
   };
 
   const handleDeleteSubmissionAdmin = async (id: number) => {
-    if (!token || !window.confirm(`Confirmar exclusão definitiva do envio #${id}?`)) {
+    if (
+      !isAuthenticated ||
+      !window.confirm(`Confirmar exclusão definitiva do envio #${id}?`)
+    ) {
       return;
     }
     setBusyKey(`sub-${id}`);
     try {
-      await mapApi.deleteSubmissionAdmin(id, token);
+      await mapApi.deleteSubmissionAdmin(id);
       await invalidateAdminCatalogQueries();
       notify("ok", `Envio #${id} removido permanentemente.`);
     } catch (err) {
@@ -471,12 +473,15 @@ export default function AdminOperationsPage() {
   };
 
   const handleDeleteFashionItemAdmin = async (id: number) => {
-    if (!token || !window.confirm(`Confirmar exclusão definitiva da peça #${id}?`)) {
+    if (
+      !isAuthenticated ||
+      !window.confirm(`Confirmar exclusão definitiva da peça #${id}?`)
+    ) {
       return;
     }
     setBusyKey(`fashion-${id}`);
     try {
-      await fashionApi.deleteAdminStoreItem(id, token);
+      await fashionApi.deleteAdminStoreItem(id);
       await invalidateAdminCatalogQueries();
       notify("ok", `Peça #${id} removida permanentemente.`);
     } catch (err) {
@@ -487,12 +492,15 @@ export default function AdminOperationsPage() {
   };
 
   const handleDeleteOutfitAdmin = async (id: number) => {
-    if (!token || !window.confirm(`Confirmar exclusão definitiva do outfit #${id}?`)) {
+    if (
+      !isAuthenticated ||
+      !window.confirm(`Confirmar exclusão definitiva do outfit #${id}?`)
+    ) {
       return;
     }
     setBusyKey(`outfit-${id}`);
     try {
-      await fashionApi.deleteAdminOutfit(id, token);
+      await fashionApi.deleteAdminOutfit(id);
       await invalidateAdminCatalogQueries();
       notify("ok", `Outfit #${id} removido permanentemente.`);
     } catch (err) {
@@ -503,12 +511,15 @@ export default function AdminOperationsPage() {
   };
 
   const handleDeleteVehicleAdmin = async (id: number) => {
-    if (!token || !window.confirm(`Confirmar exclusão definitiva do veículo #${id}?`)) {
+    if (
+      !isAuthenticated ||
+      !window.confirm(`Confirmar exclusão definitiva do veículo #${id}?`)
+    ) {
       return;
     }
     setBusyKey(`vehicle-${id}`);
     try {
-      await vehicleApi.deleteAdminVehicle(id, token);
+      await vehicleApi.deleteAdminVehicle(id);
       await invalidateAdminCatalogQueries();
       notify("ok", `Veículo #${id} removido permanentemente.`);
     } catch (err) {
@@ -519,12 +530,15 @@ export default function AdminOperationsPage() {
   };
 
   const handleDeleteEasterEggAdmin = async (id: number) => {
-    if (!token || !window.confirm(`Confirmar exclusão definitiva do Easter Egg #${id}?`)) {
+    if (
+      !isAuthenticated ||
+      !window.confirm(`Confirmar exclusão definitiva do Easter Egg #${id}?`)
+    ) {
       return;
     }
     setBusyKey(`easteregg-${id}`);
     try {
-      await easterEggApi.deleteAdminGuide(id, token);
+      await easterEggApi.deleteAdminGuide(id);
       await invalidateAdminCatalogQueries();
       notify("ok", `Easter Egg #${id} removido permanentemente.`);
     } catch (err) {
@@ -535,10 +549,10 @@ export default function AdminOperationsPage() {
   };
 
   const handleDeleteRedisKey = async (key: string) => {
-    if (!token || !isFullAdmin) return;
+    if (!isAuthenticated || !isFullAdmin) return;
     setBusyKey(`rk-${key}`);
     try {
-      await adminApi.deleteRedisKey(token, key);
+      await adminApi.deleteRedisKey(undefined, key);
       await refetchRedis();
       notify("ok", `Chave ${key} removida do Redis.`);
     } catch (err) {
@@ -549,10 +563,10 @@ export default function AdminOperationsPage() {
   };
 
   const handleFlushPrefix = async (prefix: string, label: string) => {
-    if (!token || !isFullAdmin) return;
+    if (!isAuthenticated || !isFullAdmin) return;
     setBusyKey(`rf-${prefix}`);
     try {
-      const res = await adminApi.flushRedisPrefix(token, prefix);
+      const res = await adminApi.flushRedisPrefix(undefined, prefix);
       await refetchRedis();
       notify("ok", `${label}: ${res.deletedCount} chave(s) removida(s).`);
     } catch (err) {
@@ -566,10 +580,10 @@ export default function AdminOperationsPage() {
     id: number,
     status: "OPEN" | "RESOLVED" | "IGNORED"
   ) => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     setBusyKey(`err-${id}`);
     try {
-      await adminApi.updateErrorStatus(token, id, status);
+      await adminApi.updateErrorStatus(undefined, id, status);
       await Promise.all([refetchErrors(), refetchOverview()]);
       notify("ok", `Incidente #${id} atualizado para ${status}.`);
     } catch (err) {
@@ -580,10 +594,10 @@ export default function AdminOperationsPage() {
   };
 
   const handleAssignRole = async (targetUser: AdminUserDto, roleCode: string) => {
-    if (!token || !isFullAdmin) return;
+    if (!isAuthenticated || !isFullAdmin) return;
     setBusyKey(`usr-${targetUser.id}`);
     try {
-      await adminApi.assignRole(token, targetUser.id, roleCode);
+      await adminApi.assignRole(undefined, targetUser.id, roleCode);
       await refetchUsers();
       notify(
         "ok",
@@ -600,10 +614,10 @@ export default function AdminOperationsPage() {
     targetUser: AdminUserDto,
     status: "active" | "pending_verification" | "suspended" | "banned"
   ) => {
-    if (!token || !isFullAdmin) return;
+    if (!isAuthenticated || !isFullAdmin) return;
     setBusyKey(`usr-${targetUser.id}`);
     try {
-      await adminApi.updateUserStatus(token, targetUser.id, status);
+      await adminApi.updateUserStatus(undefined, targetUser.id, status);
       await refetchUsers();
       notify("ok", `Status de @${targetUser.username} alterado para ${status}.`);
     } catch (err) {
@@ -617,10 +631,10 @@ export default function AdminOperationsPage() {
     targetUser: AdminUserDto,
     plan: "free" | "vip" | "administration"
   ) => {
-    if (!token || !isFullAdmin) return;
+    if (!isAuthenticated || !isFullAdmin) return;
     setBusyKey(`usr-${targetUser.id}`);
     try {
-      await adminApi.updateUserPlan(token, targetUser.id, plan);
+      await adminApi.updateUserPlan(undefined, targetUser.id, plan);
       await refetchUsers();
       notify("ok", `Plano de @${targetUser.username} alterado para ${plan}.`);
     } catch (err) {
@@ -638,10 +652,10 @@ export default function AdminOperationsPage() {
     y: number;
     verified: boolean;
   }) => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     setBusyKey("pin-create");
     try {
-      await adminApi.createAdminPin(token, payload);
+      await adminApi.createAdminPin(undefined, payload);
       await Promise.all([refetchPins(), refetchOverview()]);
       notify("ok", `Pino "${payload.titlePt}" criado no catálogo.`);
     } catch (err) {
@@ -652,10 +666,12 @@ export default function AdminOperationsPage() {
   };
 
   const handleToggleVerifyPin = async (pin: AdminPinDto) => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     setBusyKey(`pin-${pin.id}`);
     try {
-      await adminApi.updateAdminPin(token, pin.id, { verified: !pin.verified });
+      await adminApi.updateAdminPin(undefined, pin.id, {
+        verified: !pin.verified,
+      });
       await refetchPins();
       notify("ok", `Pino #${pin.id} atualizado.`);
     } catch (err) {
@@ -666,10 +682,10 @@ export default function AdminOperationsPage() {
   };
 
   const handleArchiveAdminPin = async (id: number, hard = false) => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     setBusyKey(`pin-${id}`);
     try {
-      await adminApi.deleteAdminPin(token, id, hard);
+      await adminApi.deleteAdminPin(undefined, id, hard);
       await Promise.all([refetchPins(), refetchOverview()]);
       notify("ok", hard ? `Pino #${id} excluído.` : `Pino #${id} arquivado.`);
     } catch (err) {
@@ -686,10 +702,10 @@ export default function AdminOperationsPage() {
     weight: number;
     permissions: string[];
   }) => {
-    if (!token || !isFullAdmin) return;
+    if (!isAuthenticated || !isFullAdmin) return;
     setBusyKey("role-create");
     try {
-      await adminApi.createRole(token, payload);
+      await adminApi.createRole(undefined, payload);
       await refetchRoles();
       notify("ok", `Cargo "${payload.code}" criado.`);
     } catch (err) {
@@ -700,10 +716,10 @@ export default function AdminOperationsPage() {
   };
 
   const handleDeleteRole = async (id: number) => {
-    if (!token || !isFullAdmin) return;
+    if (!isAuthenticated || !isFullAdmin) return;
     setBusyKey(`role-del-${id}`);
     try {
-      await adminApi.deleteRole(token, id);
+      await adminApi.deleteRole(undefined, id);
       await refetchRoles();
       notify("ok", `Cargo #${id} removido.`);
     } catch (err) {
@@ -1000,7 +1016,7 @@ export default function AdminOperationsPage() {
 
       <AdminEntityEditorModal
         target={adminEditTarget}
-        token={token}
+        isAuthenticated={isAuthenticated}
         onClose={() => setAdminEditTarget(null)}
         onSaved={invalidateAdminCatalogQueries}
         onNotify={notify}

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
 import type {
   AdminUserDetailRecord,
   CreateUserRepoInput,
@@ -413,6 +413,7 @@ export class UserRepository implements IUserRepository {
     usernameUpdatedAt?: number | null;
     email?: string;
     emailUpdatedAt?: number | null;
+    emailVerifiedAt?: number | null;
     avatarUrl?: string | null;
     updatedAt: number;
   }): Promise<UserRecord> {
@@ -437,6 +438,9 @@ export class UserRepository implements IUserRepository {
     if (input.emailUpdatedAt !== undefined) {
       updateSet.emailUpdatedAt = input.emailUpdatedAt;
     }
+    if (input.emailVerifiedAt !== undefined) {
+      updateSet.emailVerifiedAt = input.emailVerifiedAt;
+    }
     if (input.avatarUrl !== undefined) {
       updateSet.avatarUrl = input.avatarUrl;
     }
@@ -453,6 +457,77 @@ export class UserRepository implements IUserRepository {
       throw new Error(`User ${input.userId} not found during profile update.`);
     }
     return row;
+  }
+
+  public async markEmailVerified(
+    userId: number,
+    verifiedAt: number
+  ): Promise<UserRecord> {
+    const updated = await this.database
+      .getDb()
+      .update(users)
+      .set({
+        status: "active",
+        emailVerifiedAt: sql`COALESCE(${users.emailVerifiedAt}, ${verifiedAt})`,
+        updatedAt: verifiedAt,
+      })
+      .where(eq(users.id, userId))
+      .returning();
+
+    const row = updated[0];
+    if (!row) {
+      throw new Error(`User ${userId} not found during email verification.`);
+    }
+    return row;
+  }
+
+  public async markWelcomeEmailSent(
+    userId: number,
+    sentAt: number
+  ): Promise<void> {
+    await this.database
+      .getDb()
+      .update(users)
+      .set({
+        welcomeEmailSentAt: sql`COALESCE(${users.welcomeEmailSentAt}, ${sentAt})`,
+        updatedAt: sentAt,
+      })
+      .where(eq(users.id, userId));
+  }
+
+  public async markVerificationNudgeSent(
+    userId: number,
+    sentAt: number
+  ): Promise<void> {
+    await this.database
+      .getDb()
+      .update(users)
+      .set({
+        verificationNudgeSentAt: sql`COALESCE(${users.verificationNudgeSentAt}, ${sentAt})`,
+        updatedAt: sentAt,
+      })
+      .where(eq(users.id, userId));
+  }
+
+  public async listActiveUsersForEmailCampaign(filter?: {
+    onlyUsername?: string;
+    onlyUnverified?: boolean;
+  }): Promise<UserRecord[]> {
+    const conditions = [eq(users.status, "active")];
+    const onlyUsername = filter?.onlyUsername?.trim().replace(/^@+/, "").toLowerCase();
+    if (onlyUsername) {
+      conditions.push(sql`LOWER(${users.username}) = ${onlyUsername}`);
+    }
+    if (filter?.onlyUnverified) {
+      conditions.push(isNull(users.emailVerifiedAt));
+    }
+
+    return this.database
+      .getDb()
+      .select()
+      .from(users)
+      .where(and(...conditions))
+      .orderBy(asc(users.id));
   }
 
   public async updatePasswordHash(input: {

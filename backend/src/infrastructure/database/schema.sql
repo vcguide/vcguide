@@ -53,6 +53,9 @@ CREATE TABLE IF NOT EXISTS users (
     display_name_updated_at BIGINT,
     username_updated_at BIGINT,
     email_updated_at BIGINT,
+    email_verified_at BIGINT,
+    welcome_email_sent_at BIGINT,
+    verification_nudge_sent_at BIGINT,
     registered_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
     created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
     updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
@@ -60,6 +63,9 @@ CREATE TABLE IF NOT EXISTS users (
 ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name_updated_at BIGINT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS username_updated_at BIGINT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email_updated_at BIGINT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at BIGINT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS welcome_email_sent_at BIGINT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS verification_nudge_sent_at BIGINT;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_users_username_lower ON users (LOWER(username));
 CREATE UNIQUE INDEX IF NOT EXISTS uq_users_email_lower ON users (LOWER(email));
 CREATE INDEX IF NOT EXISTS idx_users_role_id ON users(role_id);

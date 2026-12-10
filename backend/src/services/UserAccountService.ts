@@ -294,6 +294,7 @@ export class UserAccountService implements IUserAccountService {
       usernameUpdatedAt: nextUsernameUpdatedAt,
       email: nextEmail,
       emailUpdatedAt: nextEmailUpdatedAt,
+      ...(nextEmail !== undefined ? { emailVerifiedAt: null } : {}),
       avatarUrl: safeAvatarUrl,
       updatedAt: now,
     });

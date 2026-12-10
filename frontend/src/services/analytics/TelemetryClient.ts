@@ -112,7 +112,6 @@ export class TelemetryClient {
   private flushTimer: number | null = null;
   private heartbeatTimer: number | null = null;
   private initialHeartbeatTimer: number | null = null;
-  private bearerToken: string | null = null;
   private initialized = false;
   private consentListenerAttached = false;
   private lifecycleListenersAttached = false;
@@ -123,10 +122,6 @@ export class TelemetryClient {
       /\/+$/,
       ""
     );
-  }
-
-  public setBearerToken(token: string | null): void {
-    this.bearerToken = token;
   }
 
   public trackButtonClick(
@@ -315,14 +310,12 @@ export class TelemetryClient {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
     };
-    if (this.bearerToken) {
-      headers.Authorization = `Bearer ${this.bearerToken}`;
-    }
 
     void fetch(endpoint, {
       method: "POST",
       headers,
       body,
+      credentials: "include",
       keepalive: true,
     }).catch(() => {
       /* Never disrupt UX on telemetry network failure */

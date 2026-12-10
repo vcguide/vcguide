@@ -143,7 +143,6 @@ export function AuthModal({
     eventType: "auth_register" | "auth_login"
   ) => {
     setSession(loginResult, "local_only");
-    telemetry.setBearerToken(loginResult.token);
     telemetry.track({
       eventType,
       language,
@@ -152,7 +151,7 @@ export function AuthModal({
 
     let cloudPinIds: number[] = [];
     try {
-      const cloud = await checklistApi.getChecklist(loginResult.token);
+      const cloud = await checklistApi.getChecklist();
       cloudPinIds = cloud.pinIds;
     } catch {
       cloudPinIds = [];

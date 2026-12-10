@@ -139,13 +139,14 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     });
     expect(verifyRes.statusCode).toBe(200);
 
-    /* 3. Login via email */
+    /* 3. Login via email (API platform to obtain Bearer token) */
     const loginRes = await app.inject({
       method: "POST",
       url: "/v1/public/auth/login",
       payload: {
         login: "player@gta6maps.com.br",
         password: "Password123!",
+        platform: "api",
       },
     });
     expect(loginRes.statusCode).toBe(200);
@@ -254,6 +255,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       payload: {
         login: "mapper@gta6maps.com.br",
         password: "StrongPassword123!",
+        platform: "api",
       },
     });
     const token = loginRes.json().data.token as string;
@@ -574,7 +576,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     const loginRes = await app.inject({
       method: "POST",
       url: "/v1/public/auth/login",
-      payload: { login: "CrudAdmin", password: "StrongPassword123!" },
+      payload: { login: "CrudAdmin", password: "StrongPassword123!", platform: "api" },
     });
     const token = loginRes.json().data.token as string;
 
@@ -800,6 +802,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       payload: {
         login: "Wave2Explorer",
         password: "StrongPassword123!",
+        platform: "api",
       },
     });
     const token = loginRes.json().data.token as string;
@@ -903,7 +906,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
     const adminLoginRes = await app.inject({
       method: "POST",
       url: "/v1/public/auth/login",
-      payload: { login: "SocialAdmin", password: "StrongPassword123!" },
+      payload: { login: "SocialAdmin", password: "StrongPassword123!", platform: "api" },
     });
     const adminHeaders = {
       authorization: `Bearer ${adminLoginRes.json().data.token as string}`,
@@ -1188,6 +1191,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       payload: {
         login: "progress_tester",
         password: "StrongPassword123!",
+        platform: "api",
       },
     });
     expect(loginRes.statusCode).toBe(200);
@@ -1268,6 +1272,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       payload: {
         email: "mailflow@vcguide.com.br",
         code: verifyCode,
+        platform: "api",
       },
     });
     expect(verifyRes.statusCode).toBe(200);
@@ -1325,6 +1330,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
         code: recCode,
         newPassword: "RecoveredPassword777!",
         newPasswordConfirmation: "RecoveredPassword777!",
+        platform: "api",
       },
     });
     expect(recConfirm.statusCode).toBe(200);
@@ -1335,6 +1341,175 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
       headers: { authorization: `Bearer ${token2}` },
     });
     expect(meOk.statusCode).toBe(200);
+
+    await app.close();
+  });
+
+  it("hardens browser sessions via HttpOnly + __Host- cookies, omits token from JSON, enforces CsrfGuard, and supports authenticated /v1/me/email verification", async () => {
+    const { app, authDeps } = await buildTestApp(true);
+
+    const defaultRole = await authDeps.roleRepo.findDefaultRole();
+    const passwordHash = await authDeps.passwordHasher.hash("ExistingUser123!");
+    /* Legacy existing user: status='active' with emailVerifiedAt=null */
+    await authDeps.userRepo.createWithDefaults({
+      username: "LegacyHero",
+      displayName: "Legacy Hero",
+      email: "legacy@vcguide.com.br",
+      passwordHash,
+      roleId: defaultRole!.id,
+      plan: "free",
+      status: "active",
+      ip: "127.0.0.1",
+      proxy: null,
+      version: "1.0.0",
+      platform: "web_desktop",
+      preferredLanguage: "pt-BR",
+      fastLogin: true,
+    });
+
+    /* 1. HTTPS browser login sets __Host-vcg_session HttpOnly Secure cookie & omits token */
+    const loginRes = await app.inject({
+      method: "POST",
+      url: "/v1/public/auth/login",
+      headers: { "x-forwarded-proto": "https", host: "vcguide.com.br" },
+      payload: {
+        login: "LegacyHero",
+        password: "ExistingUser123!",
+      },
+    });
+    expect(loginRes.statusCode).toBe(200);
+    expect(loginRes.json().data.token).toBeUndefined();
+    expect(loginRes.json().data.user.emailVerified).toBe(false);
+    expect(loginRes.headers["cache-control"]).toContain("no-store");
+    expect(loginRes.headers["vary"]).toContain("Cookie");
+
+    const setCookies = loginRes.cookies;
+    const sessionCookie = setCookies.find((c) => c.name === "__Host-vcg_session");
+    const csrfCookie = setCookies.find((c) => c.name === "__Host-vcg_csrf");
+    expect(sessionCookie).toBeDefined();
+    expect(sessionCookie?.httpOnly).toBe(true);
+    expect(sessionCookie?.secure).toBe(true);
+    expect(sessionCookie?.sameSite).toBe("Lax");
+    expect(csrfCookie).toBeDefined();
+    expect(csrfCookie?.httpOnly).toBeFalsy();
+
+    const cookieMap = {
+      "__Host-vcg_session": sessionCookie!.value,
+      "__Host-vcg_csrf": csrfCookie!.value,
+    };
+
+    /* 2. Cookie-authenticated GET /v1/me succeeds without Authorization header */
+    const meRes = await app.inject({
+      method: "GET",
+      url: "/v1/me",
+      cookies: cookieMap,
+    });
+    expect(meRes.statusCode).toBe(200);
+    expect(meRes.json().data.user.username).toBe("LegacyHero");
+    expect(meRes.json().data.user.emailVerified).toBe(false);
+    expect(meRes.headers["cache-control"]).toContain("no-store");
+
+    /* 3. Cookie-authenticated mutation without CSRF headers is blocked with 403 */
+    const blockedPref = await app.inject({
+      method: "PATCH",
+      url: "/v1/me/preferences",
+      cookies: cookieMap,
+      payload: { hideFoundPins: true },
+    });
+    expect(blockedPref.statusCode).toBe(403);
+    expect(blockedPref.json().code).toBe("FORBIDDEN");
+
+    /* 4. With X-Requested-With + X-CSRF-Token + allowed Origin, mutation succeeds */
+    const okPref = await app.inject({
+      method: "PATCH",
+      url: "/v1/me/preferences",
+      headers: {
+        origin: "https://vcguide.com.br",
+        host: "vcguide.com.br",
+        "x-requested-with": "VCGuide",
+        "x-csrf-token": csrfCookie!.value,
+      },
+      cookies: cookieMap,
+      payload: { hideFoundPins: true },
+    });
+    expect(okPref.statusCode).toBe(200);
+
+    /* 5. Authenticated /v1/me/email request -> confirm sets emailVerified=true & sends Welcome */
+    const reqVerifyRes = await app.inject({
+      method: "POST",
+      url: "/v1/me/email/request-verification",
+      headers: {
+        origin: "https://vcguide.com.br",
+        host: "vcguide.com.br",
+        "x-requested-with": "VCGuide",
+        "x-csrf-token": csrfCookie!.value,
+      },
+      cookies: cookieMap,
+      payload: { preferredLanguage: "pt-BR" },
+    });
+    expect(reqVerifyRes.statusCode).toBe(200);
+    const otpCode = extractLastOtp(authDeps.sentEmails);
+
+    const confirmVerifyRes = await app.inject({
+      method: "POST",
+      url: "/v1/me/email/confirm-verification",
+      headers: {
+        origin: "https://vcguide.com.br",
+        host: "vcguide.com.br",
+        "x-requested-with": "VCGuide",
+        "x-csrf-token": csrfCookie!.value,
+      },
+      cookies: cookieMap,
+      payload: { code: otpCode },
+    });
+    expect(confirmVerifyRes.statusCode).toBe(200);
+    expect(confirmVerifyRes.json().data.user.emailVerified).toBe(true);
+    expect(confirmVerifyRes.json().data.welcomeEmailSent).toBe(true);
+    expect(authDeps.sentEmails.length).toBe(2);
+    expect(authDeps.sentEmails[1]?.html).toContain("Bem-vindo(a)");
+
+    /* 6. Changing email via PATCH /v1/me/profile resets emailVerified=false */
+    const changeEmailRes = await app.inject({
+      method: "PATCH",
+      url: "/v1/me/profile",
+      headers: {
+        origin: "https://vcguide.com.br",
+        host: "vcguide.com.br",
+        "x-requested-with": "VCGuide",
+        "x-csrf-token": csrfCookie!.value,
+      },
+      cookies: cookieMap,
+      payload: { email: "legacy-new@vcguide.com.br" },
+    });
+    expect(changeEmailRes.statusCode).toBe(200);
+    expect(changeEmailRes.json().data.user.email).toBe("legacy-new@vcguide.com.br");
+    expect(changeEmailRes.json().data.user.emailVerified).toBe(false);
+
+    /* 7. Logout clears HttpOnly session cookie */
+    const logoutRes = await app.inject({
+      method: "POST",
+      url: "/v1/auth/logout",
+      headers: {
+        "x-forwarded-proto": "https",
+        origin: "https://vcguide.com.br",
+        host: "vcguide.com.br",
+        "x-requested-with": "VCGuide",
+        "x-csrf-token": csrfCookie!.value,
+      },
+      cookies: cookieMap,
+    });
+    expect(logoutRes.statusCode).toBe(200);
+    const clearedSessionCookie = logoutRes.cookies.find(
+      (c) => c.name === "__Host-vcg_session"
+    );
+    expect(clearedSessionCookie?.value).toBe("");
+
+    const meAfterLogout = await app.inject({
+      method: "GET",
+      url: "/v1/me",
+      cookies: cookieMap,
+    });
+    expect(meAfterLogout.statusCode).toBe(401);
 
     await app.close();
   });

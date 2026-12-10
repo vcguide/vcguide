@@ -24,13 +24,10 @@ export class JwtTokenVerifier implements ITokenVerifier {
     this.sessionValidator = sessionValidator;
   }
 
-  public async verifyRequest(
-    authorizationHeader?: string
+  public async verifyToken(
+    rawToken: string
   ): Promise<AuthenticatedUser | null> {
-    if (!authorizationHeader || !authorizationHeader.startsWith("Bearer ")) {
-      return null;
-    }
-    const token = authorizationHeader.slice(7).trim();
+    const token = rawToken.trim();
     if (!token) return null;
 
     try {
@@ -40,5 +37,14 @@ export class JwtTokenVerifier implements ITokenVerifier {
     } catch {
       return null;
     }
+  }
+
+  public async verifyRequest(
+    authorizationHeader?: string
+  ): Promise<AuthenticatedUser | null> {
+    if (!authorizationHeader || !authorizationHeader.startsWith("Bearer ")) {
+      return null;
+    }
+    return this.verifyToken(authorizationHeader.slice(7));
   }
 }

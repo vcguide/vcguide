@@ -677,6 +677,9 @@ export function createInMemoryAuthDeps() {
         displayNameUpdatedAt: null,
         usernameUpdatedAt: null,
         emailUpdatedAt: null,
+        emailVerifiedAt: null,
+        welcomeEmailSentAt: null,
+        verificationNudgeSentAt: null,
         registeredAt: ts,
         createdAt: ts,
         updatedAt: ts,
@@ -777,9 +780,44 @@ export function createInMemoryAuthDeps() {
       if (input.emailUpdatedAt !== undefined) {
         u.emailUpdatedAt = input.emailUpdatedAt;
       }
+      if (input.emailVerifiedAt !== undefined) {
+        u.emailVerifiedAt = input.emailVerifiedAt;
+      }
       if (input.avatarUrl !== undefined) u.avatarUrl = input.avatarUrl;
       u.updatedAt = input.updatedAt;
       return u;
+    },
+    markEmailVerified: async (userId, verifiedAt) => {
+      const u = usersData.find((item) => item.id === userId)!;
+      u.status = "active";
+      u.emailVerifiedAt = u.emailVerifiedAt ?? verifiedAt;
+      u.updatedAt = verifiedAt;
+      return u;
+    },
+    markWelcomeEmailSent: async (userId, sentAt) => {
+      const u = usersData.find((item) => item.id === userId);
+      if (u) {
+        u.welcomeEmailSentAt = u.welcomeEmailSentAt ?? sentAt;
+        u.updatedAt = sentAt;
+      }
+    },
+    markVerificationNudgeSent: async (userId, sentAt) => {
+      const u = usersData.find((item) => item.id === userId);
+      if (u) {
+        u.verificationNudgeSentAt = u.verificationNudgeSentAt ?? sentAt;
+        u.updatedAt = sentAt;
+      }
+    },
+    listActiveUsersForEmailCampaign: async (filter) => {
+      const onlyUsername = filter?.onlyUsername?.trim().replace(/^@+/, "").toLowerCase();
+      return usersData
+        .filter((u) => {
+          if (u.status !== "active") return false;
+          if (onlyUsername && u.username.toLowerCase() !== onlyUsername) return false;
+          if (filter?.onlyUnverified && u.emailVerifiedAt != null) return false;
+          return true;
+        })
+        .sort((a, b) => a.id - b.id);
     },
     updatePasswordHash: async (input) => {
       const u = usersData.find((item) => item.id === input.userId);

@@ -58,7 +58,7 @@ export function GtaTopBar({
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const role = useAuthStore((s) => s.role);
-  const token = useAuthStore((s) => s.token);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const setUser = useAuthStore((s) => s.setUser);
 
   const [hovered, setHovered] = useState(false);
@@ -80,7 +80,7 @@ export function GtaTopBar({
   const effectiveRole = role ?? user?.role ?? null;
   const effectivePermissions = effectiveRole?.permissions ?? [];
   const isStaff = Boolean(
-    token &&
+    isAuthenticated &&
       effectiveRole &&
       (effectivePermissions.includes("*") ||
         effectivePermissions.includes("admin:ops") ||
@@ -91,9 +91,9 @@ export function GtaTopBar({
 
   /* Auto-sync latest role/profile from /v1/me via shared TanStack Query cache */
   const { data: freshUser } = useQuery({
-    queryKey: ["me", token],
-    queryFn: () => authApi.getMe(token!),
-    enabled: Boolean(token),
+    queryKey: ["me", user?.id],
+    queryFn: () => authApi.getMe(),
+    enabled: isAuthenticated,
     staleTime: 60_000,
     retry: false,
   });

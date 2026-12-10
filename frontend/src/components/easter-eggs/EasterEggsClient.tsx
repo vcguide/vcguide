@@ -82,7 +82,7 @@ export function EasterEggsClient({
   const { language, t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const token = useAuthStore((s) => s.token);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const role = useAuthStore((s) => s.role);
   const user = useAuthStore((s) => s.user);
   const effectiveRole = role ?? user?.role ?? null;
@@ -93,7 +93,7 @@ export function EasterEggsClient({
     effectiveRole
   );
   const canAdminEdit =
-    Boolean(token) &&
+    isAuthenticated &&
     canAdminEditClient(
       effectivePermissions,
       "easter_eggs:moderate",
@@ -269,9 +269,9 @@ export function EasterEggsClient({
   });
 
   const { data: progressData } = useQuery({
-    queryKey: ["my-easter-eggs", token],
-    queryFn: () => easterEggApi.listMyProgress(token!),
-    enabled: Boolean(token),
+    queryKey: ["my-easter-eggs", user?.id],
+    queryFn: () => easterEggApi.listMyProgress(),
+    enabled: isAuthenticated,
     retry: false,
   });
 
@@ -286,16 +286,16 @@ export function EasterEggsClient({
   );
 
   const handleToggleGuideVote = async (slug: string) => {
-    if (!token) {
+    if (!isAuthenticated) {
       router.push("/?auth=login");
       return;
     }
     setFeedback(null);
     try {
-      await easterEggApi.toggleVote(slug, token);
+      await easterEggApi.toggleVote(slug);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["easter-eggs-catalog"] }),
-        queryClient.invalidateQueries({ queryKey: ["my-easter-eggs", token] }),
+        queryClient.invalidateQueries({ queryKey: ["my-easter-eggs"] }),
         queryClient.invalidateQueries({ queryKey: ["profile-my-easter-eggs"] }),
       ]);
     } catch (err) {
@@ -423,7 +423,7 @@ export function EasterEggsClient({
   };
 
   const handleToggleStep = async (guideId: number, stepId: number) => {
-    if (!token) {
+    if (!isAuthenticated) {
       router.push("/?auth=login");
       return;
     }
@@ -432,8 +432,8 @@ export function EasterEggsClient({
     setBusyStepId(stepId);
     try {
       const res = done
-        ? await easterEggApi.unmarkStepCompleted(guideId, stepId, token)
-        : await easterEggApi.markStepCompleted(guideId, stepId, token);
+        ? await easterEggApi.unmarkStepCompleted(guideId, stepId)
+        : await easterEggApi.markStepCompleted(guideId, stepId);
 
       telemetry.track({
         eventType: "easter_egg_step_toggled",
@@ -445,7 +445,7 @@ export function EasterEggsClient({
         },
       });
       await queryClient.invalidateQueries({
-        queryKey: ["my-easter-eggs", token],
+        queryKey: ["my-easter-eggs"],
       });
     } catch (err) {
       setFeedback({
@@ -508,7 +508,7 @@ export function EasterEggsClient({
             <button
               type="button"
               onClick={() => {
-                if (!token) {
+                if (!isAuthenticated) {
                   router.push("/?auth=login");
                   return;
                 }
@@ -1103,11 +1103,10 @@ export function EasterEggsClient({
         </nav>
       </main>
 
-      {token && (
+      {isAuthenticated && (
         <EasterEggSubmitModal
           open={submitOpen}
           meta={initialMeta}
-          token={token}
           isStaffAutoApprove={isStaffAutoApprove}
           onClose={() => setSubmitOpen(false)}
           onCreated={(created) => {
@@ -1127,7 +1126,7 @@ export function EasterEggsClient({
 
       <AdminEntityEditorModal
         target={adminEditTarget}
-        token={token}
+        isAuthenticated={isAuthenticated}
         onClose={() => setAdminEditTarget(null)}
         onSaved={async () => {
           await queryClient.invalidateQueries({

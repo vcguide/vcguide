@@ -14,6 +14,7 @@ export interface AuthenticatedUser {
 }
 
 export interface ITokenVerifier {
+  verifyToken(rawToken: string): Promise<AuthenticatedUser | null>;
   verifyRequest(authorizationHeader?: string): Promise<AuthenticatedUser | null>;
 }
 

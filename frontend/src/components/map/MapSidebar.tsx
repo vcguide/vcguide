@@ -120,7 +120,7 @@ export function MapSidebar({
   const setClusterPins = useMapStore((s) => s.setClusterPins);
   const mapHydrated = useMapStore((s) => s.hasHydrated);
 
-  const token = useAuthStore((s) => s.token);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
   const authHydrated = useAuthStore((s) => s.hasHydrated);
 
@@ -148,9 +148,9 @@ export function MapSidebar({
     telemetry.trackButtonClick(`lang_${nextLang}`, "map_sidebar");
     setLanguage(nextLang);
     setLangMenuOpen(false);
-    if (token && (nextLang === "pt-BR" || nextLang === "en-US")) {
+    if (isAuthenticated && (nextLang === "pt-BR" || nextLang === "en-US")) {
       try {
-        await authApi.updatePreferences(token, {
+        await authApi.updatePreferences(undefined, {
           preferredLanguage: nextLang,
         });
       } catch {

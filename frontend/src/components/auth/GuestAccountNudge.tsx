@@ -28,7 +28,7 @@ export function GuestAccountNudge({
   onCreateAccount,
 }: GuestAccountNudgeProps) {
   const { t } = useTranslation();
-  const token = useAuthStore((s) => s.token);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const authHydrated = useAuthStore((s) => s.hasHydrated);
 
   const [dismissed, setDismissed] = useState(true);
@@ -65,7 +65,7 @@ export function GuestAccountNudge({
 
   const triggered = foundCount >= 2 || hasUserAction || dwellReached;
   const visible =
-    authHydrated && !token && !dismissed && !suppressed && triggered;
+    authHydrated && !isAuthenticated && !dismissed && !suppressed && triggered;
 
   if (!visible) return null;
 

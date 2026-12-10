@@ -21,7 +21,7 @@ const FASHION_STORE_CATEGORIES = new Set([
 interface PinStoreCatalogSectionProps {
   pinSlug: string;
   categorySlug: string;
-  token: string | null;
+  isAuthenticated: boolean;
   onOpenAuthModal?: () => void;
   onNotify?: (kind: "success" | "info" | "error", text: string) => void;
 }
@@ -29,7 +29,7 @@ interface PinStoreCatalogSectionProps {
 export function PinStoreCatalogSection({
   pinSlug,
   categorySlug,
-  token,
+  isAuthenticated,
   onOpenAuthModal,
   onNotify,
 }: PinStoreCatalogSectionProps) {
@@ -128,7 +128,7 @@ export function PinStoreCatalogSection({
 
   const handleSubmitItem = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token) {
+    if (!isAuthenticated) {
       onOpenAuthModal?.();
       return;
     }
@@ -145,8 +145,7 @@ export function PinStoreCatalogSection({
           brandName: brandInput.trim() || null,
           priceUsd: Math.max(0, Number(priceInput) || 0),
           colorNamePt: colorInput.trim() || null,
-        },
-        token
+        }
       );
       telemetry.track({
         eventType: "store_item_submitted",
@@ -202,7 +201,7 @@ export function PinStoreCatalogSection({
           <button
             type="button"
             onClick={() => {
-              if (!token) {
+              if (!isAuthenticated) {
                 onOpenAuthModal?.();
                 return;
               }

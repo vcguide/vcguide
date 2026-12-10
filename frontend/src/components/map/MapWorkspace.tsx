@@ -128,13 +128,13 @@ export function MapWorkspace({
   const sidebarOpen = useMapStore((s) => s.sidebarOpen);
   const setSidebarOpen = useMapStore((s) => s.setSidebarOpen);
 
-  const token = useAuthStore((s) => s.token);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
   const storedRole = useAuthStore((s) => s.role);
   const effectiveRole = storedRole ?? user?.role ?? null;
   const effectivePermissions = effectiveRole?.permissions ?? [];
   const isAdminDirect = Boolean(
-    token &&
+    isAuthenticated &&
       effectiveRole &&
       (effectivePermissions.includes("*") ||
         effectivePermissions.includes("pins:publish") ||
@@ -338,10 +338,6 @@ export function MapWorkspace({
   }, [categories, ensureCategoryDefaults]);
 
   useEffect(() => {
-    telemetry.setBearerToken(token);
-  }, [token]);
-
-  useEffect(() => {
     telemetry.track({ eventType: "page_view" });
   }, []);
 
@@ -368,10 +364,10 @@ export function MapWorkspace({
     if (typeof window === "undefined") return;
     window.dispatchEvent(
       new CustomEvent("gta6maps:welcome-visibility", {
-        detail: { open: welcomeModalOpen && !token },
+        detail: { open: welcomeModalOpen && !isAuthenticated },
       })
     );
-  }, [welcomeModalOpen, token]);
+  }, [welcomeModalOpen, isAuthenticated]);
 
   /* Hydrate URL params (?pin=, ?c=, ?route=, ?auth=login|register) and mobile sidebar state */
   useEffect(() => {
@@ -388,7 +384,10 @@ export function MapWorkspace({
 
     let authTimer: number | undefined;
     const authParam = params.get("auth");
-    if ((authParam === "login" || authParam === "register") && !useAuthStore.getState().token) {
+    if (
+      (authParam === "login" || authParam === "register") &&
+      !useAuthStore.getState().isAuthenticated
+    ) {
       params.delete("auth");
       window.history.replaceState(
         null,
@@ -532,7 +531,7 @@ export function MapWorkspace({
   }, [toast, clearToast]);
 
   useEffect(() => {
-    if (typeof window === "undefined" || token || announcementOpen) {
+    if (typeof window === "undefined" || isAuthenticated || announcementOpen) {
       return undefined;
     }
     const timer = window.setTimeout(() => {
@@ -540,17 +539,21 @@ export function MapWorkspace({
         const dismissed = window.localStorage.getItem(
           "gta6maps-welcome-dismissed-v1"
         );
-        if (!dismissed && !useAuthStore.getState().token && !announcementOpen) {
+        if (
+          !dismissed &&
+          !useAuthStore.getState().isAuthenticated &&
+          !announcementOpen
+        ) {
           setWelcomeModalOpen(true);
         }
       } catch {
-        if (!useAuthStore.getState().token && !announcementOpen) {
+        if (!useAuthStore.getState().isAuthenticated && !announcementOpen) {
           setWelcomeModalOpen(true);
         }
       }
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [token, announcementOpen]);
+  }, [isAuthenticated, announcementOpen]);
 
   const dismissWelcomeModal = useCallback(() => {
     setWelcomeModalOpen(false);
@@ -861,7 +864,7 @@ export function MapWorkspace({
   const handleSubmitPublicPin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!pendingNoteCoords) return;
-    if (!token) {
+    if (!isAuthenticated) {
       setPendingNoteCoords(null);
       setAuthModalOpen(true);
       telemetry.track({
@@ -884,8 +887,7 @@ export function MapWorkspace({
           descriptionPt: noteBodyInput.trim() || null,
           x: pendingNoteCoords.x,
           y: pendingNoteCoords.y,
-        },
-        token
+        }
       );
       telemetry.track({
         eventType: "marker_public_submitted",
@@ -941,7 +943,7 @@ export function MapWorkspace({
   const handleConfirmSyncChoice = async (
     mode: "merge" | "replace_cloud" | "cloud_only" | "keep_local_only"
   ) => {
-    if (!token) {
+    if (!isAuthenticated) {
       setSyncDialogOpen(false);
       return;
     }
@@ -957,7 +959,7 @@ export function MapWorkspace({
     }
 
     try {
-      const result = await checklistApi.syncChecklist(token, foundPinIds, mode);
+      const result = await checklistApi.syncChecklist(undefined, foundPinIds, mode);
       setFoundPinIds(result.pinIds);
       setSyncMode("synced", result.syncedAt);
       setSyncDialogOpen(false);
@@ -976,11 +978,11 @@ export function MapWorkspace({
   };
 
   const handleLogout = async () => {
-    if (token) {
+    if (isAuthenticated) {
       try {
-        await authApi.logout(token);
+        await authApi.logout();
       } catch {
-        /* Clear client session cleanly even if network token already expired */
+        /* Clear client session cleanly even if network session already expired */
       }
     }
     clearSession();
@@ -1316,7 +1318,7 @@ export function MapWorkspace({
       />
 
       <WelcomeGuestModal
-        open={welcomeModalOpen && !token && !announcementOpen}
+        open={welcomeModalOpen && !isAuthenticated && !announcementOpen}
         onCreateAccount={() => {
           dismissWelcomeModal();
           setAuthModalTab("register");
@@ -1334,7 +1336,7 @@ export function MapWorkspace({
         foundCount={foundPinIds.length}
         hasUserAction={hasUserAction}
         suppressed={Boolean(
-          token ||
+          isAuthenticated ||
             announcementOpen ||
             welcomeModalOpen ||
             authModalOpen ||

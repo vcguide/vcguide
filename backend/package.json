@@ -7,8 +7,9 @@
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsup src/server.ts --format esm --sourcemap --clean && mkdir -p dist/infrastructure/database && cp src/infrastructure/database/schema.sql dist/infrastructure/database/schema.sql",
+    "build": "tsup src/server.ts src/scripts/notifyExistingUsers.ts --format esm --sourcemap --clean && mkdir -p dist/infrastructure/database && cp src/infrastructure/database/schema.sql dist/infrastructure/database/schema.sql",
     "start": "node dist/server.js",
+    "mail:notify-existing": "tsx src/scripts/notifyExistingUsers.ts",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -18,6 +19,7 @@
   },
   "dependencies": {
     "@fastify/compress": "^9.3.0",
+    "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^10.0.2",
     "@fastify/helmet": "^13.0.1",
     "@fastify/jwt": "^9.0.4",

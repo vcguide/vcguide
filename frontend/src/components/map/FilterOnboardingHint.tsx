@@ -26,11 +26,11 @@ export function FilterOnboardingHint({
   onOpenFilters,
 }: FilterOnboardingHintProps) {
   const { t } = useTranslation();
-  const token = useAuthStore((s) => s.token);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (typeof window === "undefined" || token) return;
+    if (typeof window === "undefined" || isAuthenticated) return;
     const timer = window.setTimeout(() => {
       try {
         const dismissed =
@@ -43,7 +43,7 @@ export function FilterOnboardingHint({
       }
     }, 900);
     return () => window.clearTimeout(timer);
-  }, [token]);
+  }, [isAuthenticated]);
 
   const dismiss = () => {
     setOpen(false);
@@ -54,7 +54,7 @@ export function FilterOnboardingHint({
     }
   };
 
-  if (!open || token) return null;
+  if (!open || isAuthenticated) return null;
 
   return (
     <aside

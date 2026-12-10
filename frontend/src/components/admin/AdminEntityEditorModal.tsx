@@ -72,7 +72,7 @@ export type AdminEditorTarget =
 
 interface AdminEntityEditorModalProps {
   target: AdminEditorTarget | null;
-  token: string | null;
+  isAuthenticated: boolean;
   onClose: () => void;
   onSaved: () => Promise<void> | void;
   onDeleted?: () => Promise<void> | void;
@@ -92,12 +92,11 @@ function mergeInitialImages(
 }
 
 export function AdminEntityEditorModal(props: AdminEntityEditorModalProps) {
-  if (!props.target || !props.token) return null;
+  if (!props.target || !props.isAuthenticated) return null;
   return (
     <AdminEntityEditorDialog
       key={`${props.target.kind}-${props.target.data.id}`}
       target={props.target}
-      token={props.token}
       onClose={props.onClose}
       onSaved={props.onSaved}
       onDeleted={props.onDeleted}
@@ -108,14 +107,12 @@ export function AdminEntityEditorModal(props: AdminEntityEditorModalProps) {
 
 function AdminEntityEditorDialog({
   target,
-  token,
   onClose,
   onSaved,
   onDeleted,
   onNotify,
 }: {
   target: AdminEditorTarget;
-  token: string;
   onClose: () => void;
   onSaved: () => Promise<void> | void;
   onDeleted?: () => Promise<void> | void;
@@ -397,7 +394,7 @@ function AdminEntityEditorDialog({
     try {
       switch (target.kind) {
         case "pin": {
-          await adminApi.updateAdminPin(token, target.data.id, {
+          await adminApi.updateAdminPin(undefined, target.data.id, {
             titlePt: pinTitlePt.trim(),
             titleEn: pinTitleEn.trim() || null,
             descriptionPt: pinDescPt.trim() || null,
@@ -431,8 +428,7 @@ function AdminEntityEditorDialog({
               featured: outfitFeatured,
               verified: outfitVerified,
               status: outfitStatus,
-            },
-            token
+            }
           );
           break;
         }
@@ -450,8 +446,7 @@ function AdminEntityEditorDialog({
               imageUrl: itemImageUrl.trim() || null,
               verified: itemVerified,
               status: itemStatus,
-            },
-            token
+            }
           );
           break;
         }
@@ -475,8 +470,7 @@ function AdminEntityEditorDialog({
               videoUrl: videoUrl.trim() || null,
               verified: vehVerified,
               status: vehStatus,
-            },
-            token
+            }
           );
           break;
         }
@@ -498,8 +492,7 @@ function AdminEntityEditorDialog({
               spoilerWarning: eggSpoiler,
               verified: eggVerified,
               status: eggStatus,
-            },
-            token
+            }
           );
           break;
         }
@@ -512,8 +505,7 @@ function AdminEntityEditorDialog({
               creatorName: vidCreator.trim(),
               creatorChannelUrl: vidChannelUrl.trim() || null,
               startSeconds: Math.max(0, Number(vidStartSec) || 0),
-            },
-            token
+            }
           );
           break;
         }
@@ -577,8 +569,7 @@ function AdminEntityEditorDialog({
             {
               payload: parsedPayload,
               moderatorNotes: subModNotes.trim() || null,
-            },
-            token
+            }
           );
           break;
         }
@@ -612,25 +603,25 @@ function AdminEntityEditorDialog({
     try {
       switch (target.kind) {
         case "pin":
-          await adminApi.deleteAdminPin(token, target.data.id, true);
+          await adminApi.deleteAdminPin(undefined, target.data.id, true);
           break;
         case "submission":
-          await mapApi.deleteSubmissionAdmin(target.data.id, token);
+          await mapApi.deleteSubmissionAdmin(target.data.id);
           break;
         case "outfit":
-          await fashionApi.deleteAdminOutfit(target.data.id, token);
+          await fashionApi.deleteAdminOutfit(target.data.id);
           break;
         case "store_item":
-          await fashionApi.deleteAdminStoreItem(target.data.id, token);
+          await fashionApi.deleteAdminStoreItem(target.data.id);
           break;
         case "vehicle":
-          await vehicleApi.deleteAdminVehicle(target.data.id, token);
+          await vehicleApi.deleteAdminVehicle(target.data.id);
           break;
         case "easter_egg":
-          await easterEggApi.deleteAdminGuide(target.data.id, token);
+          await easterEggApi.deleteAdminGuide(target.data.id);
           break;
         case "video":
-          await mapApi.deleteVideo(target.data.id, token);
+          await mapApi.deleteVideo(target.data.id);
           break;
       }
       onNotify?.(

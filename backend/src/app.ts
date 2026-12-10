@@ -1,5 +1,6 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import compress from "@fastify/compress";
+import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import fastifyJwt from "@fastify/jwt";
@@ -43,6 +44,7 @@ import type {
 import { RedisCacheService } from "./infrastructure/cache/RedisCacheService.js";
 import { DatabaseInitializer } from "./infrastructure/database/DatabaseInitializer.js";
 import { PostgresDatabase } from "./infrastructure/database/PostgresDatabase.js";
+import { AuthCookieManager } from "./infrastructure/http/AuthCookieManager.js";
 import { IdempotencyService } from "./infrastructure/http/IdempotencyService.js";
 import { JwtTokenVerifier } from "./infrastructure/http/JwtTokenVerifier.js";
 import { EmailTemplateRenderer } from "./infrastructure/mail/EmailTemplateRenderer.js";
@@ -72,6 +74,7 @@ import { VehicleController } from "./presentation/http/controllers/VehicleContro
 import { VideoGuideController } from "./presentation/http/controllers/VideoGuideController.js";
 import { registerGlobalErrorHandlers } from "./presentation/http/errorHandler.js";
 import { AuthGuard } from "./presentation/http/middlewares/AuthGuard.js";
+import { CsrfGuard } from "./presentation/http/middlewares/CsrfGuard.js";
 import { registerPrivateRoutes } from "./presentation/http/routes/privateRoutes.js";
 import { registerPublicRoutes } from "./presentation/http/routes/publicRoutes.js";
 import { AdminOpsRepository } from "./repositories/AdminOpsRepository.js";
@@ -221,6 +224,7 @@ export class FastifyAppBuilder {
       origin: env.corsOrigins,
       credentials: true,
     });
+    await app.register(cookie);
     await app.register(rateLimit, {
       max: appConfig.rateLimits.publicMaxRequests,
       timeWindow: appConfig.rateLimits.publicWindowSeconds * 1000,
@@ -481,9 +485,29 @@ export class FastifyAppBuilder {
       },
     });
 
-    /* Global REST API Observability Hook: X-API-Version + non-blocking latency/status logging */
-    app.addHook("onSend", async (_request, reply, payload) => {
+    const cookieManager = new AuthCookieManager(env);
+    const csrfGuard = new CsrfGuard({
+      cookieManager,
+      allowedOrigins: env.corsOrigins,
+    });
+    app.addHook("preHandler", csrfGuard.enforce);
+
+    /* Global REST API Observability Hook + anti-cache hardening for authenticated/auth routes */
+    app.addHook("onSend", async (request, reply, payload) => {
       reply.header("X-API-Version", "1.0");
+      const routePath =
+        request.routeOptions?.url ?? request.url.split("?")[0] ?? "/";
+      if (
+        (routePath.startsWith("/v1/") && !routePath.startsWith("/v1/public/")) ||
+        routePath.startsWith("/v1/public/auth/")
+      ) {
+        reply.header(
+          "Cache-Control",
+          "no-store, no-cache, must-revalidate, private"
+        );
+        reply.header("Pragma", "no-cache");
+        reply.header("Vary", "Cookie, Authorization, Origin");
+      }
       return payload;
     });
     app.addHook("onResponse", async (request, reply) => {
@@ -673,7 +697,7 @@ export class FastifyAppBuilder {
 
     const idempotencyService = new IdempotencyService(cache);
     const messageBuilder = new MessageResponseBuilder(translator);
-    const authGuard = new AuthGuard(tokenVerifier);
+    const authGuard = new AuthGuard(tokenVerifier, cookieManager);
 
     const systemController = new PublicSystemController(
       healthService,
@@ -695,7 +719,12 @@ export class FastifyAppBuilder {
     const privateController = new PrivateSystemController(
       userAccountService,
       translator,
-      messageBuilder
+      messageBuilder,
+      {
+        authService,
+        cookieManager,
+        defaultVersion: env.values.APP_VERSION,
+      }
     );
     const authController = new AuthController(
       authService,
@@ -703,7 +732,8 @@ export class FastifyAppBuilder {
       translator,
       env.values.APP_VERSION,
       messageBuilder,
-      antiBotGuard
+      antiBotGuard,
+      cookieManager
     );
     const roleController = new RoleController(
       roleService,

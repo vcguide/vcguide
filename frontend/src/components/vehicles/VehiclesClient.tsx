@@ -116,7 +116,7 @@ export function VehiclesClient({
   const { language, t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const token = useAuthStore((s) => s.token);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const role = useAuthStore((s) => s.role);
   const user = useAuthStore((s) => s.user);
   const effectiveRole = role ?? user?.role ?? null;
@@ -127,7 +127,7 @@ export function VehiclesClient({
     effectiveRole
   );
   const canAdminEdit =
-    Boolean(token) &&
+    isAuthenticated &&
     canAdminEditClient(effectivePermissions, "vehicles:moderate", effectiveRole);
   const notesByKey = usePersonalNotesStore((s) => s.notesByKey);
   const noteScope = getNoteScope(user?.id);
@@ -322,9 +322,9 @@ export function VehiclesClient({
   });
 
   const { data: garage } = useQuery({
-    queryKey: ["my-garage", token],
-    queryFn: () => vehicleApi.listGarage(token!),
-    enabled: Boolean(token),
+    queryKey: ["my-garage", user?.id],
+    queryFn: () => vehicleApi.listGarage(),
+    enabled: isAuthenticated,
     retry: false,
   });
 
@@ -461,16 +461,16 @@ export function VehiclesClient({
     initialMeta.acquisitionMethods.find((m) => m.code === code);
 
   const handleToggleVote = async (slug: string) => {
-    if (!token) {
+    if (!isAuthenticated) {
       router.push("/?auth=login");
       return;
     }
     setFeedback(null);
     try {
-      await vehicleApi.toggleVote(slug, token);
+      await vehicleApi.toggleVote(slug);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["vehicles-catalog"] }),
-        queryClient.invalidateQueries({ queryKey: ["my-garage", token] }),
+        queryClient.invalidateQueries({ queryKey: ["my-garage"] }),
         queryClient.invalidateQueries({ queryKey: ["profile-my-garage"] }),
       ]);
     } catch (err) {
@@ -482,7 +482,7 @@ export function VehiclesClient({
   };
 
   const handleToggleGarage = async (vehicle: VehicleDto) => {
-    if (!token) {
+    if (!isAuthenticated) {
       router.push("/?auth=login");
       return;
     }
@@ -491,15 +491,15 @@ export function VehiclesClient({
     setBusyId(vehicle.id);
     try {
       if (owned) {
-        await vehicleApi.removeFromGarage(vehicle.id, token);
+        await vehicleApi.removeFromGarage(vehicle.id);
       } else {
-        await vehicleApi.addToGarage(vehicle.id, token);
+        await vehicleApi.addToGarage(vehicle.id);
       }
       telemetry.track({
         eventType: "vehicle_garage_toggled",
         metadata: { vehicleId: vehicle.id, owned: !owned },
       });
-      await queryClient.invalidateQueries({ queryKey: ["my-garage", token] });
+      await queryClient.invalidateQueries({ queryKey: ["my-garage"] });
     } catch (err) {
       setFeedback({
         kind: "error",
@@ -539,7 +539,7 @@ export function VehiclesClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {token && (
+            {isAuthenticated && (
               <div className="rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-200">
                 {t("ui.vehicles.garage_badge", "Garagem")}:{" "}
                 <span className="font-mono">{ownedSet.size}</span>/
@@ -551,7 +551,7 @@ export function VehiclesClient({
               type="button"
               onClick={() => {
                 telemetry.trackButtonClick("vehicle_submit_open", "vehicles");
-                if (!token) {
+                if (!isAuthenticated) {
                   router.push("/?auth=login");
                   return;
                 }
@@ -768,7 +768,7 @@ export function VehiclesClient({
                   {t("ui.vehicles.key_cloner_required", "Key Cloner")}
                 </button>
 
-                {token && (
+                {isAuthenticated && (
                   <button
                     type="button"
                     aria-pressed={onlyOwned}
@@ -1267,11 +1267,10 @@ export function VehiclesClient({
         onAdminEdit={(v) => setAdminEditTarget({ kind: "vehicle", data: v })}
       />
 
-      {token && (
+      {isAuthenticated && (
         <VehicleSubmitModal
           open={submitOpen}
           meta={initialMeta}
-          token={token}
           isStaffAutoApprove={isStaffAutoApprove}
           onClose={() => setSubmitOpen(false)}
           onCreated={() => {
@@ -1283,7 +1282,7 @@ export function VehiclesClient({
 
       <AdminEntityEditorModal
         target={adminEditTarget}
-        token={token}
+        isAuthenticated={isAuthenticated}
         onClose={() => setAdminEditTarget(null)}
         onSaved={async () => {
           await queryClient.invalidateQueries({

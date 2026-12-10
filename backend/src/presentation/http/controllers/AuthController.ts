@@ -2,11 +2,13 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { UnauthorizedError, ValidationError } from "../../../domain/errors/AppError.js";
 import type {
+  AuthLoginResult,
   IAuthService,
   IMessageResponseBuilder,
   ISessionService,
   ITranslationService,
 } from "../../../domain/interfaces/index.js";
+import type { AuthCookieManager } from "../../../infrastructure/http/AuthCookieManager.js";
 import type { AntiBotGuard } from "../../../infrastructure/security/AntiBotGuard.js";
 import { MessageResponseBuilder } from "../../../shared/messages/MessageResponse.js";
 import { ClientMetadataParser } from "../helpers/ClientMetadataParser.js";
@@ -152,6 +154,7 @@ export class AuthController {
   private readonly messages: IMessageResponseBuilder;
   private readonly defaultVersion: string;
   private readonly antiBotGuard?: AntiBotGuard;
+  private readonly cookieManager?: AuthCookieManager;
 
   constructor(
     authService: IAuthService,
@@ -159,7 +162,8 @@ export class AuthController {
     translator: ITranslationService,
     defaultVersion: string,
     messages?: IMessageResponseBuilder,
-    antiBotGuard?: AntiBotGuard
+    antiBotGuard?: AntiBotGuard,
+    cookieManager?: AuthCookieManager
   ) {
     this.authService = authService;
     this.sessionService = sessionService;
@@ -167,7 +171,44 @@ export class AuthController {
     this.messages = messages ?? new MessageResponseBuilder(translator);
     this.defaultVersion = defaultVersion;
     this.antiBotGuard = antiBotGuard;
+    this.cookieManager = cookieManager;
   }
+
+  private applySessionCookiesAndShapeResult(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    result: AuthLoginResult,
+    platform?: string
+  ): AuthLoginResult | Omit<AuthLoginResult, "token"> {
+    this.cookieManager?.setSessionCookie(
+      reply,
+      request,
+      result.token,
+      result.expiresInSeconds
+    );
+    this.cookieManager?.ensureCsrfCookie(reply, request);
+
+    if (this.cookieManager && this.cookieManager.isBrowserClient(platform)) {
+      const { token: _omitted, ...browserSafeResult } = result;
+      void _omitted;
+      return browserSafeResult;
+    }
+    return result;
+  }
+
+  public getCsrf = async (request: FastifyRequest, reply: FastifyReply) => {
+    const lang = resolveRequestLang(request, this.translator);
+    const csrfToken = this.cookieManager?.ensureCsrfCookie(reply, request) ?? "";
+    return reply.code(200).send(
+      this.messages.build({
+        code: "AUTH_CSRF_READY",
+        messageKey: "auth.csrf.ready",
+        fallback: "CSRF token ready.",
+        lang,
+        data: { csrfToken },
+      })
+    );
+  };
 
   public register = async (request: FastifyRequest, reply: FastifyReply) => {
     const lang = resolveRequestLang(request, this.translator);
@@ -249,13 +290,20 @@ export class AuthController {
       throw err;
     }
 
+    const responseData = this.applySessionCookiesAndShapeResult(
+      request,
+      reply,
+      result,
+      meta.platform
+    );
+
     return reply.code(200).send(
       this.messages.build({
         code: "AUTH_LOGGED_IN",
         messageKey: "auth.login.success",
         messageParams: { username: result.user.username },
         lang,
-        data: result,
+        data: responseData,
       })
     );
   };
@@ -292,13 +340,20 @@ export class AuthController {
       meta
     );
 
+    const responseData = this.applySessionCookiesAndShapeResult(
+      request,
+      reply,
+      result,
+      meta.platform
+    );
+
     return reply.code(200).send(
       this.messages.build({
         code: "AUTH_EMAIL_VERIFIED",
         messageKey: "auth.verify_email.success",
         messageParams: { username: result.user.username },
         lang,
-        data: result,
+        data: responseData,
       })
     );
   };
@@ -417,6 +472,8 @@ export class AuthController {
       meta
     );
 
+    this.cookieManager?.clearSessionCookie(reply, request);
+
     return reply.code(200).send(
       this.messages.build({
         code: "AUTH_PASSWORD_RESET_DONE",
@@ -503,13 +560,20 @@ export class AuthController {
       meta
     );
 
+    const responseData = this.applySessionCookiesAndShapeResult(
+      request,
+      reply,
+      result,
+      meta.platform
+    );
+
     return reply.code(200).send(
       this.messages.build({
         code: "AUTH_ACCOUNT_RECOVERED",
         messageKey: "auth.account_recovery.confirmed",
         messageParams: { username: result.user.username },
         lang,
-        data: result,
+        data: responseData,
       })
     );
   };
@@ -521,6 +585,7 @@ export class AuthController {
 
     const lang = resolveRequestLang(request, this.translator);
     await this.authService.logout(request.authUser.sessionUuid);
+    this.cookieManager?.clearSessionCookie(reply, request);
 
     return reply.code(200).send(
       this.messages.build({
@@ -542,12 +607,28 @@ export class AuthController {
       request.authUser.sessionUuid
     );
 
+    this.cookieManager?.setSessionCookie(
+      reply,
+      request,
+      renewed.token,
+      renewed.expiresInSeconds
+    );
+    this.cookieManager?.ensureCsrfCookie(reply, request);
+
+    const responseData =
+      request.authTransport === "cookie"
+        ? {
+            expiresInSeconds: renewed.expiresInSeconds,
+            expiresAt: renewed.expiresAt,
+          }
+        : renewed;
+
     return reply.code(200).send(
       this.messages.build({
         code: "AUTH_REFRESHED",
         messageKey: "auth.refresh.success",
         lang,
-        data: renewed,
+        data: responseData,
       })
     );
   };

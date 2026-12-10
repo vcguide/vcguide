@@ -123,7 +123,7 @@ export class FashionApiService {
 
   public async createOutfit(
     payload: CreateOutfitPayload,
-    token: string
+    token?: string
   ): Promise<OutfitDetailDto> {
     const response = await this.httpClient.post<
       ApiEnvelopeDto<{ outfit: OutfitDetailDto }>
@@ -133,7 +133,7 @@ export class FashionApiService {
 
   public async toggleVote(
     slug: string,
-    token: string
+    token?: string
   ): Promise<{
     outfitId: number;
     slug: string;
@@ -155,7 +155,7 @@ export class FashionApiService {
 
   public async saveOutfit(
     slug: string,
-    token: string
+    token?: string
   ): Promise<{
     outfitId: number;
     slug: string;
@@ -177,7 +177,7 @@ export class FashionApiService {
 
   public async unsaveOutfit(
     slug: string,
-    token: string
+    token?: string
   ): Promise<{
     outfitId: number;
     slug: string;
@@ -197,7 +197,7 @@ export class FashionApiService {
     return response.data;
   }
 
-  public async listMyOutfits(token: string): Promise<{
+  public async listMyOutfits(token?: string): Promise<{
     created: OutfitSummaryDto[];
     saved: OutfitSummaryDto[];
     liked?: OutfitSummaryDto[];
@@ -218,7 +218,7 @@ export class FashionApiService {
 
   public async submitStoreItem(
     payload: SubmitStoreItemPayload,
-    token: string
+    token?: string
   ): Promise<StoreItemDto> {
     const response = await this.httpClient.post<
       ApiEnvelopeDto<{ item: StoreItemDto }>
@@ -227,7 +227,7 @@ export class FashionApiService {
   }
 
   public async listModerationStoreItems(
-    token: string,
+    token?: string,
     status: "pending" | "approved" | "rejected" = "pending"
   ): Promise<StoreItemDto[]> {
     const response = await this.httpClient.get<
@@ -241,7 +241,7 @@ export class FashionApiService {
   public async reviewStoreItem(
     id: number,
     decision: "approved" | "rejected",
-    token: string
+    token?: string
   ): Promise<StoreItemDto> {
     const response = await this.httpClient.post<
       ApiEnvelopeDto<{ item: StoreItemDto }>
@@ -254,7 +254,7 @@ export class FashionApiService {
   }
 
   public async listModerationOutfits(
-    token: string,
+    token?: string,
     status: "pending" | "approved" | "rejected" = "pending"
   ): Promise<OutfitSummaryDto[]> {
     const response = await this.httpClient.get<
@@ -268,7 +268,7 @@ export class FashionApiService {
   public async reviewOutfit(
     id: number,
     decision: "approved" | "rejected",
-    token: string
+    token?: string
   ): Promise<OutfitSummaryDto> {
     const response = await this.httpClient.post<
       ApiEnvelopeDto<{ outfit: OutfitSummaryDto }>
@@ -283,7 +283,7 @@ export class FashionApiService {
   public async updateAdminStoreItem(
     id: number,
     payload: Record<string, unknown>,
-    token: string
+    token?: string
   ): Promise<StoreItemDto> {
     const response = await this.httpClient.patch<
       ApiEnvelopeDto<{ item: StoreItemDto }>
@@ -291,7 +291,7 @@ export class FashionApiService {
     return response.data.item;
   }
 
-  public async deleteAdminStoreItem(id: number, token: string): Promise<void> {
+  public async deleteAdminStoreItem(id: number, token?: string): Promise<void> {
     await this.httpClient.delete(`/v1/admin/fashion/items/${id}`, {
       bearerToken: token,
     });
@@ -300,7 +300,7 @@ export class FashionApiService {
   public async updateAdminOutfit(
     id: number,
     payload: Record<string, unknown>,
-    token: string
+    token?: string
   ): Promise<OutfitDetailDto> {
     const response = await this.httpClient.patch<
       ApiEnvelopeDto<{ outfit: OutfitDetailDto }>
@@ -308,7 +308,7 @@ export class FashionApiService {
     return response.data.outfit;
   }
 
-  public async deleteAdminOutfit(id: number, token: string): Promise<void> {
+  public async deleteAdminOutfit(id: number, token?: string): Promise<void> {
     await this.httpClient.delete(`/v1/admin/outfits/${id}`, {
       bearerToken: token,
     });

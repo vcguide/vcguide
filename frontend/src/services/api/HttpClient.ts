@@ -1,4 +1,4 @@
-import type { ProblemDetailsDto } from "@/types/config";
+import type { ApiEnvelopeDto, ProblemDetailsDto } from "@/types/config";
 
 export class ApiProblemError extends Error {
   public readonly problem: ProblemDetailsDto;
@@ -14,19 +14,46 @@ export interface HttpRequestOptions extends Omit<RequestInit, "body"> {
   body?: unknown;
   bearerToken?: string;
   timeoutMs?: number;
+  suppressUnauthorizedHandler?: boolean;
 }
 
 const DEFAULT_TIMEOUT_MS = 15_000;
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const CSRF_COOKIE_NAMES = ["__Host-vcg_csrf", "vcg_csrf"] as const;
+
+export function readBrowserCookie(name: string): string | null {
+  if (typeof document === "undefined" || typeof document.cookie !== "string") {
+    return null;
+  }
+  const cookies = document.cookie.split(";");
+  for (const part of cookies) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const eqIndex = trimmed.indexOf("=");
+    if (eqIndex <= 0) continue;
+    const key = trimmed.slice(0, eqIndex).trim();
+    if (key === name) {
+      const rawValue = trimmed.slice(eqIndex + 1).trim();
+      try {
+        return decodeURIComponent(rawValue);
+      } catch {
+        return rawValue;
+      }
+    }
+  }
+  return null;
+}
 
 /**
  * POO REST client shared between Server Components and Client Components.
- * Enforces strict separation between Frontend and Backend APIs, request timeouts,
- * and centralized authenticated 401 session expiration handling.
+ * Enforces HttpOnly cookie transport (`credentials: "include"`), Double-Submit
+ * CSRF headers on mutating requests, request timeouts, and centralized 401 cleanup.
  */
 export class HttpClient {
   private readonly baseUrl: string;
   private onUnauthorizedHandler: ((problem: ProblemDetailsDto) => void) | null =
     null;
+  private csrfBootstrapPromise: Promise<string | null> | null = null;
 
   constructor(baseUrl?: string) {
     const resolved =
@@ -59,6 +86,46 @@ export class HttpClient {
 
   public getBaseUrl(): string {
     return this.baseUrl;
+  }
+
+  public getCsrfTokenFromCookie(): string | null {
+    for (const cookieName of CSRF_COOKIE_NAMES) {
+      const val = readBrowserCookie(cookieName);
+      if (val) return val;
+    }
+    return null;
+  }
+
+  private async ensureCsrfToken(): Promise<string | null> {
+    const existing = this.getCsrfTokenFromCookie();
+    if (existing) return existing;
+    if (typeof window === "undefined") return null;
+
+    if (!this.csrfBootstrapPromise) {
+      this.csrfBootstrapPromise = (async () => {
+        try {
+          const res = await fetch(`${this.baseUrl}/v1/public/auth/csrf`, {
+            method: "GET",
+            credentials: "include",
+          });
+          const fromCookie = this.getCsrfTokenFromCookie();
+          if (fromCookie) return fromCookie;
+          if (res.ok) {
+            const body = (await res.json()) as ApiEnvelopeDto<{
+              csrfToken?: string;
+            }>;
+            return body?.data?.csrfToken ?? null;
+          }
+          return null;
+        } catch {
+          return null;
+        } finally {
+          this.csrfBootstrapPromise = null;
+        }
+      })();
+    }
+
+    return this.csrfBootstrapPromise;
   }
 
   public async get<T>(path: string, options: HttpRequestOptions = {}): Promise<T> {
@@ -106,17 +173,35 @@ export class HttpClient {
       body,
       bearerToken,
       timeoutMs = DEFAULT_TIMEOUT_MS,
+      suppressUnauthorizedHandler = false,
       signal: userSignal,
       headers: userHeaders,
+      credentials: userCredentials,
       ...restInit
     } = options;
 
+    const method = (restInit.method ?? "GET").toUpperCase();
+    const isBrowser = typeof window !== "undefined";
     const headers = new Headers(userHeaders);
+
     if (body !== undefined && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
     if (bearerToken) {
       headers.set("Authorization", `Bearer ${bearerToken}`);
+    } else if (isBrowser && MUTATING_METHODS.has(method)) {
+      if (!headers.has("X-Requested-With")) {
+        headers.set("X-Requested-With", "VCGuide");
+      }
+      if (!headers.has("X-CSRF-Token")) {
+        let csrfToken = this.getCsrfTokenFromCookie();
+        if (!csrfToken && !normalizedPath.startsWith("/v1/public/")) {
+          csrfToken = await this.ensureCsrfToken();
+        }
+        if (csrfToken) {
+          headers.set("X-CSRF-Token", csrfToken);
+        }
+      }
     }
 
     const timeoutSignal =
@@ -137,8 +222,14 @@ export class HttpClient {
 
     const response = await fetch(url, {
       ...restInit,
+      method,
       headers,
       signal,
+      ...(isBrowser
+        ? { credentials: userCredentials ?? "include" }
+        : userCredentials
+          ? { credentials: userCredentials }
+          : {}),
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
 
@@ -174,7 +265,11 @@ export class HttpClient {
         };
       }
 
-      if (problem.status === 401 && Boolean(bearerToken)) {
+      if (
+        problem.status === 401 &&
+        !suppressUnauthorizedHandler &&
+        !normalizedPath.startsWith("/v1/public/")
+      ) {
         this.onUnauthorizedHandler?.(problem);
       }
 

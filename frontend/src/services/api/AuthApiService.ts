@@ -193,19 +193,67 @@ export class AuthApiService {
     return res.data;
   }
 
-  public async logout(bearerToken: string): Promise<void> {
+  public async getCsrfToken(): Promise<string> {
+    const res = await this.httpClient.get<ApiEnvelopeDto<{ csrfToken: string }>>(
+      "/v1/public/auth/csrf"
+    );
+    return res.data.csrfToken;
+  }
+
+  public async requestMyEmailVerification(
+    lang?: string,
+    bearerToken?: string
+  ): Promise<VerificationCodeDispatchDto> {
+    const res = await this.httpClient.post<
+      ApiEnvelopeDto<VerificationCodeDispatchDto>
+    >(
+      "/v1/me/email/request-verification",
+      lang ? { preferredLanguage: lang } : {},
+      {
+        ...(bearerToken ? { bearerToken } : {}),
+        ...(lang ? { headers: { "x-language": lang } } : {}),
+      }
+    );
+    return res.data;
+  }
+
+  public async confirmMyEmailVerification(
+    code: string,
+    lang?: string,
+    bearerToken?: string
+  ): Promise<{ user: AuthUserDto; welcomeEmailSent: boolean }> {
+    const res = await this.httpClient.post<
+      ApiEnvelopeDto<{ user: AuthUserDto; welcomeEmailSent: boolean }>
+    >(
+      "/v1/me/email/confirm-verification",
+      { code },
+      {
+        ...(bearerToken ? { bearerToken } : {}),
+        ...(lang ? { headers: { "x-language": lang } } : {}),
+      }
+    );
+    return res.data;
+  }
+
+  public async logout(bearerToken?: string): Promise<void> {
     await this.httpClient.post("/v1/auth/logout", undefined, { bearerToken });
   }
 
-  public async getMe(bearerToken: string): Promise<AuthUserDto> {
+  public async getMe(
+    bearerToken?: string,
+    options?: { suppressUnauthorizedHandler?: boolean }
+  ): Promise<AuthUserDto> {
     const res = await this.httpClient.get<ApiEnvelopeDto<{ user: AuthUserDto }>>(
       "/v1/me",
-      { bearerToken }
+      {
+        bearerToken,
+        suppressUnauthorizedHandler: options?.suppressUnauthorizedHandler,
+      }
     );
     return res.data.user;
   }
 
-  public async getPreferences(bearerToken: string): Promise<{
+  public async getPreferences(bearerToken?: string): Promise<{
     preferences: UserPreferencesDto;
     preferredLanguage: string;
   }> {
@@ -219,7 +267,7 @@ export class AuthApiService {
   }
 
   public async updatePreferences(
-    bearerToken: string,
+    bearerToken: string | undefined,
     payload: {
       preferredLanguage?: "pt-BR" | "en-US";
       hideFoundPins?: boolean;
@@ -234,7 +282,7 @@ export class AuthApiService {
   }
 
   public async updateProfile(
-    bearerToken: string,
+    bearerToken: string | undefined,
     payload: {
       displayName?: string;
       username?: string;
@@ -249,14 +297,14 @@ export class AuthApiService {
   }
 
   public async changePassword(
-    bearerToken: string,
+    bearerToken: string | undefined,
     payload: { currentPassword: string; newPassword: string }
   ): Promise<void> {
     await this.httpClient.patch("/v1/me/password", payload, { bearerToken });
   }
 
   public async listSessions(
-    bearerToken: string,
+    bearerToken?: string,
     options?: { page?: number; limit?: number }
   ): Promise<{
     sessions: UserSessionDto[];
@@ -276,7 +324,7 @@ export class AuthApiService {
   }
 
   public async revokeSession(
-    bearerToken: string,
+    bearerToken: string | undefined,
     sessionId: number
   ): Promise<void> {
     await this.httpClient.delete(`/v1/me/sessions/${sessionId}`, {
@@ -285,7 +333,7 @@ export class AuthApiService {
   }
 
   public async revokeOtherSessions(
-    bearerToken: string
+    bearerToken?: string
   ): Promise<{ revokedCount: number }> {
     const res = await this.httpClient.delete<
       ApiEnvelopeDto<{ revokedCount: number }>
@@ -294,7 +342,7 @@ export class AuthApiService {
   }
 
   public async exportMyData(
-    bearerToken: string
+    bearerToken?: string
   ): Promise<Record<string, unknown>> {
     const res = await this.httpClient.get<
       ApiEnvelopeDto<{ exportData: Record<string, unknown> }>
@@ -303,7 +351,7 @@ export class AuthApiService {
   }
 
   public async deleteMyAccount(
-    bearerToken: string,
+    bearerToken: string | undefined,
     confirmation: { username: string; email: string; password: string }
   ): Promise<void> {
     await this.httpClient.post(

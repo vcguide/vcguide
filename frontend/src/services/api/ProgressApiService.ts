@@ -35,7 +35,7 @@ export class ProgressApiService {
     return response.data;
   }
 
-  public async listSaveSlots(token: string): Promise<SaveSlotDto[]> {
+  public async listSaveSlots(token?: string): Promise<SaveSlotDto[]> {
     const response = await this.httpClient.get<
       ApiEnvelopeDto<{ saveSlots: SaveSlotDto[] }>
     >("/v1/saves", { bearerToken: token });
@@ -44,7 +44,7 @@ export class ProgressApiService {
 
   public async createSaveSlot(
     payload: { name: string; isPublic?: boolean },
-    token: string
+    token?: string
   ): Promise<SaveSlotDto> {
     const response = await this.httpClient.post<
       ApiEnvelopeDto<{ saveSlot: SaveSlotDto }>
@@ -55,7 +55,7 @@ export class ProgressApiService {
   public async updateSaveSlot(
     slotId: number,
     payload: { name?: string; isDefault?: boolean; isPublic?: boolean },
-    token: string
+    token?: string
   ): Promise<SaveSlotDto> {
     const response = await this.httpClient.patch<
       ApiEnvelopeDto<{ saveSlot: SaveSlotDto }>
@@ -63,14 +63,14 @@ export class ProgressApiService {
     return response.data.saveSlot;
   }
 
-  public async deleteSaveSlot(slotId: number, token: string): Promise<void> {
+  public async deleteSaveSlot(slotId: number, token?: string): Promise<void> {
     await this.httpClient.delete(`/v1/saves/${slotId}`, {
       bearerToken: token,
     });
   }
 
   public async getUserProgress(
-    token: string,
+    token?: string,
     saveSlotId?: number
   ): Promise<UserProgressBundleDto> {
     const qs = saveSlotId ? `?saveSlotId=${saveSlotId}` : "";
@@ -82,7 +82,7 @@ export class ProgressApiService {
 
   public async upsertEntry(
     payload: ProgressEntryInputDto & { saveSlotId?: number },
-    token: string
+    token?: string
   ): Promise<UserProgressBundleDto> {
     const response = await this.httpClient.put<
       ApiEnvelopeDto<UserProgressBundleDto>
@@ -92,7 +92,7 @@ export class ProgressApiService {
 
   public async syncProgress(
     payload: { saveSlotId?: number; entries: ProgressEntryInputDto[] },
-    token: string
+    token?: string
   ): Promise<UserProgressBundleDto> {
     const response = await this.httpClient.post<
       ApiEnvelopeDto<UserProgressBundleDto>

@@ -17,7 +17,6 @@ import type {
 interface EasterEggSubmitModalProps {
   open: boolean;
   meta: EasterEggsMetaDto;
-  token: string;
   isStaffAutoApprove?: boolean;
   onClose: () => void;
   onCreated: (guide: EasterEggGuideDetailDto) => void;
@@ -37,7 +36,6 @@ const ACTION_VERBS = [
 export function EasterEggSubmitModal({
   open,
   meta,
-  token,
   isStaffAutoApprove = false,
   onClose,
   onCreated,
@@ -139,8 +137,7 @@ export function EasterEggSubmitModal({
             requiredItemPt: step.requiredItemPt?.trim() || null,
             pinSlug: step.pinSlug?.trim() || null,
           })),
-        },
-        token
+        }
       );
 
       telemetry.track({

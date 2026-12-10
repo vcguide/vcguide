@@ -25,10 +25,14 @@ export default function CookiesPolicyPage() {
         </h2>
         <p>
           Cookies são pequenos identificadores salvos pelo navegador quando você
-          visita um site. Além deles, o <strong>{brandName}</strong> utiliza o{" "}
-          <code>localStorage</code> para preservar seu checklist de locais
-          encontrados, filtros, idioma e sessão autenticada sem exigir cookies
-          de rastreamento publicitário.
+          visita um site. O <strong>{brandName}</strong> utiliza cookies
+          estritamente necessários com proteção <code>HttpOnly</code>,{" "}
+          <code>Secure</code> e <code>SameSite=Lax</code> (
+          <code>__Host-vcg_session</code> e <code>__Host-vcg_csrf</code>) para
+          manter sua sessão autenticada sem nunca expor tokens de login ao
+          JavaScript ou ao <code>localStorage</code>. O{" "}
+          <code>localStorage</code> armazena apenas preferências não sensíveis
+          como checklist offline, filtros, idioma e escolha de privacidade.
         </p>
       </section>
 
@@ -38,9 +42,11 @@ export default function CookiesPolicyPage() {
         </h2>
         <ul className="list-disc space-y-2 pl-5 text-white/80">
           <li>
-            <strong>Essenciais (sempre ativos):</strong> mantêm sua sessão
-            autenticada, idioma selecionado, marcadores pessoais, progresso do
-            mapa e o registro da sua preferência de privacidade.
+            <strong>Essenciais (sempre ativos):</strong> cookies de segurança (
+            <code>__Host-vcg_session</code> HttpOnly e{" "}
+            <code>__Host-vcg_csrf</code> anti-CSRF), além do armazenamento local
+            para idioma selecionado, marcadores pessoais, progresso do mapa e
+            registro da sua preferência de privacidade.
           </li>
           <li>
             <strong>Análise e desempenho (opt-in — <code>analytics_storage</code>):</strong>{" "}

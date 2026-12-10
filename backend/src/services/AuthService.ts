@@ -94,6 +94,8 @@ export function toSafeUserDto(
     displayNameUpdatedAt: user.displayNameUpdatedAt ?? null,
     usernameUpdatedAt: user.usernameUpdatedAt ?? null,
     emailUpdatedAt: user.emailUpdatedAt ?? null,
+    emailVerified: Boolean(user.emailVerifiedAt),
+    emailVerifiedAt: user.emailVerifiedAt ?? null,
     registeredAt: user.registeredAt,
   };
 }
@@ -336,9 +338,9 @@ export class AuthService implements IAuthService {
     }
   }
 
-  private async sendWelcomeEmailNonBlocking(user: UserRecord): Promise<void> {
+  private async sendWelcomeEmailNonBlocking(user: UserRecord): Promise<boolean> {
     if (!this.mailService.isConfigured() || !this.emailTemplateRenderer) {
-      return;
+      return false;
     }
     try {
       const rendered = this.emailTemplateRenderer.renderWelcome({
@@ -346,14 +348,19 @@ export class AuthService implements IAuthService {
         username: user.username,
         displayName: user.displayName,
       });
-      await this.mailService.send({
+      const result = await this.mailService.send({
         to: user.email,
         subject: rendered.subject,
         text: rendered.text,
         html: rendered.html,
       });
+      if (result.delivered) {
+        await this.userRepo.markWelcomeEmailSent(user.id, Date.now());
+      }
+      return result.delivered;
     } catch {
       /* Non-blocking: welcome email failure must not block a verified sign-in */
+      return false;
     }
   }
 
@@ -713,16 +720,17 @@ export class AuthService implements IAuthService {
     }
 
     await this.verifyCodeOrThrow(user.id, "email_verification", input.code);
-    await this.userRepo.updateUserStatus(user.id, "active");
-
-    const activatedUser: UserRecord = { ...user, status: "active" };
+    const verifiedAt = Date.now();
+    const activatedUser = await this.userRepo.markEmailVerified(user.id, verifiedAt);
     const loginResult = await this.createAuthenticatedSession(
       activatedUser,
       input.fastLogin,
       meta
     );
 
-    void this.sendWelcomeEmailNonBlocking(activatedUser);
+    if (!activatedUser.welcomeEmailSentAt) {
+      void this.sendWelcomeEmailNonBlocking(activatedUser);
+    }
     return loginResult;
   }
 
@@ -854,8 +862,8 @@ export class AuthService implements IAuthService {
       updatedAt: now,
     });
 
-    if (user.status === "pending_verification") {
-      await this.userRepo.updateUserStatus(user.id, "active");
+    if (user.status === "pending_verification" || user.emailVerifiedAt == null) {
+      await this.userRepo.markEmailVerified(user.id, now);
     }
 
     const revokedUuids = await this.sessionRepo.revokeAllForUser(user.id, now);
@@ -975,10 +983,14 @@ export class AuthService implements IAuthService {
       activeUser = { ...activeUser, passwordHash: newHash };
     }
 
-    if (user.status === "pending_verification") {
-      await this.userRepo.updateUserStatus(user.id, "active");
-      activeUser = { ...activeUser, status: "active" };
-      activatedNow = true;
+    if (user.status === "pending_verification" || user.emailVerifiedAt == null) {
+      const verified = await this.userRepo.markEmailVerified(user.id, now);
+      activeUser = {
+        ...activeUser,
+        status: verified.status,
+        emailVerifiedAt: verified.emailVerifiedAt,
+      };
+      activatedNow = user.status === "pending_verification";
     }
 
     const revokedUuids = await this.sessionRepo.revokeAllForUser(user.id, now);
@@ -992,11 +1004,114 @@ export class AuthService implements IAuthService {
       meta
     );
 
-    if (activatedNow) {
+    if (activatedNow || !activeUser.welcomeEmailSentAt) {
       void this.sendWelcomeEmailNonBlocking(activeUser);
     }
 
     return result;
+  }
+
+  public async requestAuthenticatedEmailVerification(
+    userId: number,
+    meta: RequestClientMeta,
+    preferredLanguage?: string
+  ): Promise<VerificationCodeDispatchResult> {
+    const user = await this.userRepo.findById(userId);
+    if (!user || user.status !== "active") {
+      throw new ForbiddenError(
+        "auth.error.account_inactive",
+        "Sua conta está bloqueada, suspensa ou inativa."
+      );
+    }
+
+    if (user.emailVerifiedAt != null) {
+      throw new ConflictError(
+        "auth.error.email_already_verified",
+        "Este e-mail já foi verificado anteriormente."
+      );
+    }
+
+    const cleanEmail = user.email.trim().toLowerCase();
+    await this.enforceSendRateAndCooldown(
+      "email_verification",
+      cleanEmail,
+      meta.ip || "unknown",
+      user.id
+    );
+
+    await this.issueAndSendCode({
+      user,
+      purpose: "email_verification",
+      lang: preferredLanguage ?? user.preferredLanguage,
+      ip: meta.ip || null,
+      cooldownKey: cleanEmail,
+    });
+
+    return {
+      sent: true,
+      expiresInSeconds: this.verificationConfig.ttlSeconds,
+      resendCooldownSeconds: this.verificationConfig.resendCooldownSeconds,
+    };
+  }
+
+  public async confirmAuthenticatedEmailVerification(
+    userId: number,
+    code: string,
+    meta: RequestClientMeta
+  ): Promise<{ user: SafeUserDto; welcomeEmailSent: boolean }> {
+    const user = await this.userRepo.findById(userId);
+    if (!user || user.status !== "active") {
+      throw new ForbiddenError(
+        "auth.error.account_inactive",
+        "Sua conta está bloqueada, suspensa ou inativa."
+      );
+    }
+
+    if (user.emailVerifiedAt != null) {
+      throw new ConflictError(
+        "auth.error.email_already_verified",
+        "Este e-mail já foi verificado anteriormente."
+      );
+    }
+
+    const cleanEmail = user.email.trim().toLowerCase();
+    const [ipRate, emailRate] = await Promise.all([
+      this.cache.checkRateLimit(
+        "auth_verify_ip",
+        meta.ip || "unknown",
+        20,
+        900
+      ),
+      this.cache.checkRateLimit(
+        "auth_verify_email",
+        cleanEmail || "unknown",
+        10,
+        900
+      ),
+    ]);
+    if (!ipRate.allowed || !emailRate.allowed) {
+      throw new RateLimitError();
+    }
+
+    await this.verifyCodeOrThrow(user.id, "email_verification", code);
+
+    const now = Date.now();
+    const updatedUser = await this.userRepo.markEmailVerified(user.id, now);
+    const effective = await this.roleRepo.getUserEffectivePermissions(user.id);
+
+    let welcomeEmailSent = false;
+    if (!updatedUser.welcomeEmailSentAt) {
+      welcomeEmailSent = await this.sendWelcomeEmailNonBlocking(updatedUser);
+    }
+
+    return {
+      user: toSafeUserDto(
+        updatedUser,
+        effective.primaryRole,
+        effective.permissions
+      ),
+      welcomeEmailSent,
+    };
   }
 
   public async pruneExpiredVerificationCodes(): Promise<number> {

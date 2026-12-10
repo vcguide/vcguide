@@ -18,7 +18,7 @@ export class ChecklistApiService {
     this.httpClient = httpClient;
   }
 
-  public async getChecklist(bearerToken: string): Promise<ChecklistPayloadDto> {
+  public async getChecklist(bearerToken?: string): Promise<ChecklistPayloadDto> {
     const res = await this.httpClient.get<ApiEnvelopeDto<ChecklistPayloadDto>>(
       "/v1/checklist",
       { bearerToken }
@@ -27,7 +27,7 @@ export class ChecklistApiService {
   }
 
   public async syncChecklist(
-    bearerToken: string,
+    bearerToken: string | undefined,
     localPinIds: number[],
     mode: CloudSyncMode
   ): Promise<ChecklistSyncResponseDto> {
@@ -41,7 +41,7 @@ export class ChecklistApiService {
   }
 
   public async markPinFound(
-    bearerToken: string,
+    bearerToken: string | undefined,
     pinId: number
   ): Promise<ChecklistPayloadDto> {
     const res = await this.httpClient.put<ApiEnvelopeDto<ChecklistPayloadDto>>(
@@ -53,7 +53,7 @@ export class ChecklistApiService {
   }
 
   public async unmarkPinFound(
-    bearerToken: string,
+    bearerToken: string | undefined,
     pinId: number
   ): Promise<ChecklistPayloadDto> {
     const res =
@@ -65,7 +65,7 @@ export class ChecklistApiService {
   }
 
   public async clearChecklist(
-    bearerToken: string
+    bearerToken?: string
   ): Promise<ChecklistPayloadDto> {
     const res = await this.httpClient.delete<
       ApiEnvelopeDto<ChecklistPayloadDto>

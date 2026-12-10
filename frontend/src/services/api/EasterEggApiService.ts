@@ -71,7 +71,7 @@ export class EasterEggApiService {
     return response.data.guide;
   }
 
-  public async listMyProgress(token: string): Promise<{
+  public async listMyProgress(token?: string): Promise<{
     entries: UserEasterEggStepProgressDto[];
     completedStepIds: number[];
     totalCount: number;
@@ -94,7 +94,7 @@ export class EasterEggApiService {
 
   public async toggleVote(
     slug: string,
-    token: string
+    token?: string
   ): Promise<{
     guideId: number;
     slug: string;
@@ -117,7 +117,7 @@ export class EasterEggApiService {
   public async markStepCompleted(
     guideId: number,
     stepId: number,
-    token: string
+    token?: string
   ): Promise<{
     progress: UserEasterEggStepProgressDto;
     summary: GuideCompletionSummaryDto;
@@ -136,7 +136,7 @@ export class EasterEggApiService {
   public async unmarkStepCompleted(
     guideId: number,
     stepId: number,
-    token: string
+    token?: string
   ): Promise<{
     guideId: number;
     stepId: number;
@@ -157,7 +157,7 @@ export class EasterEggApiService {
   public async submitStep(
     guideId: number,
     payload: SubmitEasterEggStepPayload,
-    token: string
+    token?: string
   ): Promise<EasterEggStepDto> {
     const response = await this.httpClient.post<
       ApiEnvelopeDto<{ step: EasterEggStepDto }>
@@ -167,7 +167,7 @@ export class EasterEggApiService {
 
   public async submitGuide(
     payload: SubmitEasterEggGuidePayload,
-    token: string
+    token?: string
   ): Promise<EasterEggGuideDetailDto> {
     const response = await this.httpClient.post<
       ApiEnvelopeDto<{ guide: EasterEggGuideDetailDto }>
@@ -176,7 +176,7 @@ export class EasterEggApiService {
   }
 
   public async listModerationGuides(
-    token: string,
+    token?: string,
     status: "pending" | "approved" | "rejected" = "pending"
   ): Promise<EasterEggGuideSummaryDto[]> {
     const response = await this.httpClient.get<
@@ -190,7 +190,7 @@ export class EasterEggApiService {
   public async reviewGuide(
     id: number,
     decision: "approved" | "rejected",
-    token: string
+    token?: string
   ): Promise<EasterEggGuideSummaryDto> {
     const response = await this.httpClient.post<
       ApiEnvelopeDto<{ guide: EasterEggGuideSummaryDto }>
@@ -205,7 +205,7 @@ export class EasterEggApiService {
   public async updateAdminGuide(
     id: number,
     payload: Record<string, unknown>,
-    token: string
+    token?: string
   ): Promise<EasterEggGuideDetailDto> {
     const response = await this.httpClient.patch<
       ApiEnvelopeDto<{ guide: EasterEggGuideDetailDto }>
@@ -213,7 +213,7 @@ export class EasterEggApiService {
     return response.data.guide;
   }
 
-  public async deleteAdminGuide(id: number, token: string): Promise<void> {
+  public async deleteAdminGuide(id: number, token?: string): Promise<void> {
     await this.httpClient.delete(`/v1/admin/easter-eggs/${id}`, {
       bearerToken: token,
     });

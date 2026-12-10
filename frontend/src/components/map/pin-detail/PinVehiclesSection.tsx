@@ -25,7 +25,7 @@ interface PinVehiclesSectionProps {
   pinSlug: string;
   categorySlug: string;
   allPins: PinFeatureDto[];
-  token: string | null;
+  isAuthenticated: boolean;
   onSelectPin?: (pin: PinFeatureDto) => void;
   onTracePinsRoute?: (pinIds: number[], label: string) => void;
   onOpenAuthModal?: () => void;
@@ -37,7 +37,7 @@ export function PinVehiclesSection({
   pinSlug,
   categorySlug,
   allPins,
-  token,
+  isAuthenticated,
   onSelectPin,
   onTracePinsRoute,
   onOpenAuthModal,
@@ -65,9 +65,9 @@ export function PinVehiclesSection({
   });
 
   const { data: garage } = useQuery({
-    queryKey: ["my-garage", token],
-    queryFn: () => vehicleApi.listGarage(token!),
-    enabled: isVehiclePin && Boolean(token),
+    queryKey: ["my-garage", isAuthenticated],
+    queryFn: () => vehicleApi.listGarage(),
+    enabled: isVehiclePin && isAuthenticated,
     staleTime: 60 * 1000,
   });
 
@@ -77,7 +77,7 @@ export function PinVehiclesSection({
   const ownedVehicleIds = new Set(garage?.vehicleIds ?? []);
 
   const handleToggleGarage = async (vehicle: VehicleDto) => {
-    if (!token) {
+    if (!isAuthenticated) {
       onOpenAuthModal?.();
       return;
     }
@@ -85,9 +85,9 @@ export function PinVehiclesSection({
     setBusyVehicleId(vehicle.id);
     try {
       if (currentlyOwned) {
-        await vehicleApi.removeFromGarage(vehicle.id, token);
+        await vehicleApi.removeFromGarage(vehicle.id);
       } else {
-        await vehicleApi.addToGarage(vehicle.id, token);
+        await vehicleApi.addToGarage(vehicle.id);
       }
       telemetry.track({
         eventType: "vehicle_garage_toggled",
@@ -95,7 +95,7 @@ export function PinVehiclesSection({
         categorySlug,
         metadata: { vehicleId: vehicle.id, owned: !currentlyOwned },
       });
-      await queryClient.invalidateQueries({ queryKey: ["my-garage", token] });
+      await queryClient.invalidateQueries({ queryKey: ["my-garage"] });
       onNotify?.(
         "success",
         currentlyOwned

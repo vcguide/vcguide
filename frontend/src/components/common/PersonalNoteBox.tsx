@@ -29,7 +29,7 @@ export function PersonalNoteBox({
 }: PersonalNoteBoxProps) {
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
-  const token = useAuthStore((s) => s.token);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const scope = getNoteScope(user?.id);
   const scopeKey = buildNoteScopeKey(scope, targetType, targetSlug);
 
@@ -44,10 +44,10 @@ export function PersonalNoteBox({
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (token && user?.id) {
-      void hydrateFromCloud(token, user.id);
+    if (isAuthenticated && user?.id) {
+      void hydrateFromCloud(undefined, user.id);
     }
-  }, [token, user?.id, hydrateFromCloud]);
+  }, [isAuthenticated, user?.id, hydrateFromCloud]);
 
   const handleOpenEditor = () => {
     setDraft(note?.content ?? "");
@@ -66,7 +66,7 @@ export function PersonalNoteBox({
         targetSlug,
         targetTitle,
         content: draft,
-        token,
+        isAuthenticated,
       });
       setIsEditing(false);
     } catch (error) {
@@ -88,7 +88,7 @@ export function PersonalNoteBox({
         scope,
         targetType,
         targetSlug,
-        token,
+        isAuthenticated,
       });
       setDraft("");
       setIsEditing(false);
@@ -178,7 +178,7 @@ export function PersonalNoteBox({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[10px] text-white/45">
               {draft.length}/{MAX_NOTE_LENGTH} •{" "}
-              {token
+              {isAuthenticated
                 ? t("ui.notes.sync_account", "Sincronizado na conta")
                 : t("ui.notes.sync_local", "Salvo neste navegador")}
             </span>

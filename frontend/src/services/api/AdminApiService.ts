@@ -169,7 +169,7 @@ export class AdminApiService {
     this.httpClient = httpClient;
   }
 
-  public async getOverview(token: string): Promise<AdminOverviewDto> {
+  public async getOverview(token?: string): Promise<AdminOverviewDto> {
     const res = await this.httpClient.get<ApiEnvelopeDto<AdminOverviewDto>>(
       "/v1/admin/overview",
       { bearerToken: token }
@@ -178,7 +178,7 @@ export class AdminApiService {
   }
 
   public async getRedis(
-    token: string,
+    token?: string,
     pattern?: string
   ): Promise<AdminRedisInspectorDto> {
     const qs = pattern ? `?pattern=${encodeURIComponent(pattern)}` : "";
@@ -188,7 +188,7 @@ export class AdminApiService {
     return res.data;
   }
 
-  public async deleteRedisKey(token: string, key: string): Promise<void> {
+  public async deleteRedisKey(token: string | undefined, key: string): Promise<void> {
     await this.httpClient.delete(
       `/v1/admin/redis/key?key=${encodeURIComponent(key)}`,
       { bearerToken: token }
@@ -196,7 +196,7 @@ export class AdminApiService {
   }
 
   public async flushRedisPrefix(
-    token: string,
+    token: string | undefined,
     prefix: string
   ): Promise<{ deletedCount: number }> {
     const res = await this.httpClient.post<
@@ -205,7 +205,7 @@ export class AdminApiService {
     return res.data;
   }
 
-  public async getDatabase(token: string): Promise<AdminDatabaseDto> {
+  public async getDatabase(token?: string): Promise<AdminDatabaseDto> {
     const res = await this.httpClient.get<ApiEnvelopeDto<AdminDatabaseDto>>(
       "/v1/admin/database",
       { bearerToken: token }
@@ -214,7 +214,7 @@ export class AdminApiService {
   }
 
   public async listErrors(
-    token: string,
+    token?: string,
     status?: string
   ): Promise<AdminErrorLogDto[]> {
     const qs = status ? `?status=${encodeURIComponent(status)}` : "";
@@ -225,7 +225,7 @@ export class AdminApiService {
   }
 
   public async listErrorsPaged(
-    token: string,
+    token?: string,
     options?: { status?: string; page?: number; limit?: number }
   ): Promise<{
     errors: AdminErrorLogDto[];
@@ -246,7 +246,7 @@ export class AdminApiService {
     return res.data;
   }
 
-  public async resolveError(token: string, id: number): Promise<void> {
+  public async resolveError(token: string | undefined, id: number): Promise<void> {
     await this.httpClient.patch(
       `/v1/admin/errors/${id}/resolve`,
       {},
@@ -255,7 +255,7 @@ export class AdminApiService {
   }
 
   public async updateErrorStatus(
-    token: string,
+    token: string | undefined,
     id: number,
     status: "OPEN" | "RESOLVED" | "IGNORED"
   ): Promise<void> {
@@ -266,7 +266,7 @@ export class AdminApiService {
     );
   }
 
-  public async listUsers(token: string, q?: string): Promise<AdminUserDto[]> {
+  public async listUsers(token?: string, q?: string): Promise<AdminUserDto[]> {
     const qs = q ? `?q=${encodeURIComponent(q)}` : "";
     const res = await this.httpClient.get<
       ApiEnvelopeDto<{ users: AdminUserDto[] }>
@@ -275,7 +275,7 @@ export class AdminApiService {
   }
 
   public async listUsersPaged(
-    token: string,
+    token?: string,
     options?: {
       q?: string;
       status?: string;
@@ -305,7 +305,7 @@ export class AdminApiService {
   }
 
   public async getUserDetail(
-    token: string,
+    token: string | undefined,
     userId: number
   ): Promise<AdminUserDetailDto> {
     const res = await this.httpClient.get<
@@ -315,7 +315,7 @@ export class AdminApiService {
   }
 
   public async updateUserStatus(
-    token: string,
+    token: string | undefined,
     userId: number,
     status: "active" | "pending_verification" | "suspended" | "banned" | "deleted"
   ): Promise<void> {
@@ -327,7 +327,7 @@ export class AdminApiService {
   }
 
   public async updateUserPlan(
-    token: string,
+    token: string | undefined,
     userId: number,
     plan: "free" | "vip" | "administration"
   ): Promise<void> {
@@ -338,7 +338,7 @@ export class AdminApiService {
     );
   }
 
-  public async listRoles(token: string): Promise<AdminRoleDto[]> {
+  public async listRoles(token?: string): Promise<AdminRoleDto[]> {
     const res = await this.httpClient.get<
       ApiEnvelopeDto<{ roles: AdminRoleDto[] }>
     >("/v1/admin/roles", { bearerToken: token });
@@ -346,7 +346,7 @@ export class AdminApiService {
   }
 
   public async createRole(
-    token: string,
+    token: string | undefined,
     payload: {
       code: string;
       namePt: string;
@@ -364,7 +364,7 @@ export class AdminApiService {
   }
 
   public async updateRole(
-    token: string,
+    token: string | undefined,
     id: number,
     payload: Partial<{
       namePt: string;
@@ -382,14 +382,14 @@ export class AdminApiService {
     return res.data.role;
   }
 
-  public async deleteRole(token: string, id: number): Promise<void> {
+  public async deleteRole(token: string | undefined, id: number): Promise<void> {
     await this.httpClient.delete(`/v1/admin/roles/${id}`, {
       bearerToken: token,
     });
   }
 
   public async assignRole(
-    token: string,
+    token: string | undefined,
     userId: number,
     roleCode: string
   ): Promise<void> {
@@ -401,7 +401,7 @@ export class AdminApiService {
   }
 
   public async revokeUserRole(
-    token: string,
+    token: string | undefined,
     userId: number,
     roleCode: string
   ): Promise<void> {
@@ -412,7 +412,7 @@ export class AdminApiService {
   }
 
   public async listRoleHistory(
-    token: string,
+    token?: string,
     options?: { userId?: number; page?: number; limit?: number }
   ): Promise<{
     history: RoleHistoryDto[];
@@ -434,7 +434,7 @@ export class AdminApiService {
   }
 
   public async listAdminPins(
-    token: string,
+    token?: string,
     options?: {
       status?: string;
       category?: string;
@@ -466,7 +466,7 @@ export class AdminApiService {
   }
 
   public async createAdminPin(
-    token: string,
+    token: string | undefined,
     payload: {
       slug?: string;
       titlePt: string;
@@ -489,7 +489,7 @@ export class AdminApiService {
   }
 
   public async updateAdminPin(
-    token: string,
+    token: string | undefined,
     id: number,
     payload: Record<string, unknown>
   ): Promise<PinDetailDto> {
@@ -502,7 +502,7 @@ export class AdminApiService {
   }
 
   public async deleteAdminPin(
-    token: string,
+    token: string | undefined,
     id: number,
     hard = false
   ): Promise<void> {
@@ -513,7 +513,7 @@ export class AdminApiService {
   }
 
   public async createCheat(
-    token: string,
+    token: string | undefined,
     payload: Omit<CheatCodeDto, "id">
   ): Promise<CheatCodeDto> {
     const res = await this.httpClient.post<
@@ -523,7 +523,7 @@ export class AdminApiService {
   }
 
   public async updateCheat(
-    token: string,
+    token: string | undefined,
     slug: string,
     payload: Partial<Omit<CheatCodeDto, "id" | "slug">>
   ): Promise<CheatCodeDto> {
@@ -535,7 +535,7 @@ export class AdminApiService {
     return res.data.cheat;
   }
 
-  public async deleteCheat(token: string, slug: string): Promise<void> {
+  public async deleteCheat(token: string | undefined, slug: string): Promise<void> {
     await this.httpClient.delete(
       `/v1/admin/cheats/${encodeURIComponent(slug)}`,
       { bearerToken: token }

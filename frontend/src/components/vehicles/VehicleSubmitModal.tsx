@@ -13,7 +13,6 @@ import type { VehicleDto, VehiclesMetaDto } from "@/types/catalog";
 interface VehicleSubmitModalProps {
   open: boolean;
   meta: VehiclesMetaDto;
-  token: string;
   isStaffAutoApprove?: boolean;
   onClose: () => void;
   onCreated: (vehicle: VehicleDto) => void;
@@ -37,7 +36,6 @@ const SPAWN_TYPES: Array<SpawnDraft["spawnType"]> = [
 export function VehicleSubmitModal({
   open,
   meta,
-  token,
   isStaffAutoApprove = false,
   onClose,
   onCreated,
@@ -141,8 +139,7 @@ export function VehicleSubmitModal({
             spawnType: loc.spawnType,
             conditionPt: loc.conditionPt.trim() || null,
           })),
-        },
-        token
+        }
       );
 
       telemetry.track({

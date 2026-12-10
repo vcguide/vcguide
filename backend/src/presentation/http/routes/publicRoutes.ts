@@ -242,6 +242,20 @@ export function registerPublicRoutes(
     systemController.getTranslationDictionary
   );
 
+  app.get(
+    "/v1/public/auth/csrf",
+    {
+      schema: {
+        tags: ["Autenticação"],
+        summary: "Emite cookie anti-CSRF Double-Submit para clientes browser",
+        response: {
+          200: apiEnvelopeSchema("Token anti-CSRF emitido"),
+        },
+      },
+    },
+    authController.getCsrf
+  );
+
   app.post(
     "/v1/public/auth/register",
     {

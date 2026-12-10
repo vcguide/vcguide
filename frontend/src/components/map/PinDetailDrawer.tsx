@@ -98,18 +98,18 @@ export function PinDetailDrawer({
 }: PinDetailDrawerProps) {
   const { language, t } = useTranslation();
   const queryClient = useQueryClient();
-  const token = useAuthStore((s) => s.token);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const authUser = useAuthStore((s) => s.user);
   const storedRole = useAuthStore((s) => s.role);
   const effectiveRole = storedRole ?? authUser?.role ?? null;
   const effectivePermissions = effectiveRole?.permissions ?? [];
   const canModerate = Boolean(
-    token &&
+    isAuthenticated &&
       (canAdminEditClient(effectivePermissions, "tips:manage", effectiveRole) ||
         effectivePermissions.includes("videos:manage"))
   );
   const canAdminEditPin =
-    Boolean(token) &&
+    isAuthenticated &&
     canAdminEditClient(effectivePermissions, "pins:manage", effectiveRole);
 
   const customPinPhotos = useMapStore((s) => s.customPinPhotos);
@@ -173,13 +173,13 @@ export function PinDetailDrawer({
   const handleSubmitTip = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!slug || !tipContentInput.trim()) return;
-    if (!token) {
+    if (!isAuthenticated) {
       onOpenAuthModal?.();
       return;
     }
     setIsSubmittingTip(true);
     try {
-      await mapApi.submitPinTip(slug, tipContentInput.trim(), token);
+      await mapApi.submitPinTip(slug, tipContentInput.trim());
       setTipContentInput("");
       setShowTipForm(false);
       await queryClient.invalidateQueries({ queryKey: ["pin-tips", slug] });
@@ -192,20 +192,20 @@ export function PinDetailDrawer({
   };
 
   const handleToggleVoteTip = async (tipId: number) => {
-    if (!token) {
+    if (!isAuthenticated) {
       onOpenAuthModal?.();
       return;
     }
     try {
       if (votedTipIds.has(tipId)) {
-        await mapApi.unvotePinTip(tipId, token);
+        await mapApi.unvotePinTip(tipId);
         setVotedTipIds((prev) => {
           const next = new Set(prev);
           next.delete(tipId);
           return next;
         });
       } else {
-        await mapApi.votePinTip(tipId, token);
+        await mapApi.votePinTip(tipId);
         setVotedTipIds((prev) => new Set(prev).add(tipId));
       }
       await queryClient.invalidateQueries({ queryKey: ["pin-tips", slug] });
@@ -215,9 +215,9 @@ export function PinDetailDrawer({
   };
 
   const handleUpdateTip = async (tipId: number, content: string) => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     try {
-      await mapApi.updatePinTip(tipId, content, token);
+      await mapApi.updatePinTip(tipId, content);
       await queryClient.invalidateQueries({ queryKey: ["pin-tips", slug] });
       onNotify?.("success", t("pin.tip.updated", "Dica atualizada com sucesso."));
     } catch (err) {
@@ -226,9 +226,9 @@ export function PinDetailDrawer({
   };
 
   const handleDeleteTip = async (tipId: number) => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     try {
-      await mapApi.deletePinTip(tipId, token);
+      await mapApi.deletePinTip(tipId);
       await queryClient.invalidateQueries({ queryKey: ["pin-tips", slug] });
       onNotify?.("success", t("pin.tip.deleted", "Dica removida com sucesso."));
     } catch (err) {
@@ -306,7 +306,7 @@ export function PinDetailDrawer({
   });
 
   const handleOpenPhotoEditor = () => {
-    if (!token) {
+    if (!isAuthenticated) {
       onOpenAuthModal?.();
       return;
     }
@@ -316,7 +316,7 @@ export function PinDetailDrawer({
 
   const handleSubmitPhoto = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token) {
+    if (!isAuthenticated) {
       onOpenAuthModal?.();
       return;
     }
@@ -330,8 +330,7 @@ export function PinDetailDrawer({
         {
           kind: photoKind === "ig" ? "game" : "real",
           photoUrl: trimmed,
-        },
-        token
+        }
       );
       setPhotoUrlInput("");
       setIsEditingPhoto(false);
@@ -348,7 +347,7 @@ export function PinDetailDrawer({
 
   const handleSubmitVideoGuide = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token) {
+    if (!isAuthenticated) {
       onOpenAuthModal?.();
       return;
     }
@@ -361,8 +360,7 @@ export function PinDetailDrawer({
           titlePt: videoTitleInput.trim(),
           creatorName: videoCreatorInput.trim(),
           startSeconds: Math.max(0, Number(videoStartSecInput) || 0),
-        },
-        token
+        }
       );
       setVideoUrlInput("");
       setVideoTitleInput("");
@@ -381,12 +379,12 @@ export function PinDetailDrawer({
   };
 
   const handleVoteVideo = async (videoId: number) => {
-    if (!token) {
+    if (!isAuthenticated) {
       onOpenAuthModal?.();
       return;
     }
     try {
-      await mapApi.voteVideo(videoId, token);
+      await mapApi.voteVideo(videoId);
       setVotedVideoIds((prev) => new Set(prev).add(videoId));
       await queryClient.invalidateQueries({
         queryKey: ["pin-detail", props.slug],
@@ -398,9 +396,9 @@ export function PinDetailDrawer({
   };
 
   const handleUnvoteVideo = async (videoId: number) => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     try {
-      await mapApi.unvoteVideo(videoId, token);
+      await mapApi.unvoteVideo(videoId);
       setVotedVideoIds((prev) => {
         const next = new Set(prev);
         next.delete(videoId);
@@ -416,9 +414,9 @@ export function PinDetailDrawer({
   };
 
   const handleDeleteVideo = async (videoId: number) => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     try {
-      await mapApi.deleteVideo(videoId, token);
+      await mapApi.deleteVideo(videoId);
       await queryClient.invalidateQueries({
         queryKey: ["pin-detail", props.slug],
       });
@@ -820,7 +818,7 @@ export function PinDetailDrawer({
                 <PinStoreCatalogSection
                   pinSlug={props.slug}
                   categorySlug={props.categorySlug}
-                  token={token}
+                  isAuthenticated={isAuthenticated}
                   onOpenAuthModal={onOpenAuthModal}
                   onNotify={onNotify}
                 />
@@ -830,7 +828,7 @@ export function PinDetailDrawer({
                   pinSlug={props.slug}
                   categorySlug={props.categorySlug}
                   allPins={allPins}
-                  token={token}
+                  isAuthenticated={isAuthenticated}
                   onSelectPin={onSelectPin}
                   onTracePinsRoute={onTracePinsRoute}
                   onOpenAuthModal={onOpenAuthModal}
@@ -842,7 +840,7 @@ export function PinDetailDrawer({
                   pinSlug={props.slug}
                   categorySlug={props.categorySlug}
                   allPins={allPins}
-                  token={token}
+                  isAuthenticated={isAuthenticated}
                   onSelectPin={onSelectPin}
                   onTracePinsRoute={onTracePinsRoute}
                   onOpenAuthModal={onOpenAuthModal}
@@ -869,7 +867,7 @@ export function PinDetailDrawer({
                   startSecInput={videoStartSecInput}
                   isSubmitting={isSubmittingVideo}
                   onToggleForm={() => {
-                    if (!token) {
+                    if (!isAuthenticated) {
                       onOpenAuthModal?.();
                       return;
                     }
@@ -897,7 +895,7 @@ export function PinDetailDrawer({
                   contentInput={tipContentInput}
                   isSubmitting={isSubmittingTip}
                   onToggleForm={() => {
-                    if (!token) {
+                    if (!isAuthenticated) {
                       onOpenAuthModal?.();
                       return;
                     }
@@ -919,7 +917,7 @@ export function PinDetailDrawer({
 
       <AdminEntityEditorModal
         target={adminEditTarget}
-        token={token}
+        isAuthenticated={isAuthenticated}
         onClose={() => setAdminEditTarget(null)}
         onSaved={async () => {
           await Promise.all([

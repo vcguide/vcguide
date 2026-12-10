@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
+import { EmailVerificationBanner } from "@/components/auth/EmailVerificationBanner";
 import { CookieConsentBanner } from "@/components/common/CookieConsentBanner";
 import { LanguageSuggestionBanner } from "@/components/common/LanguageSuggestionBanner";
 import { RouteTelemetryTracker } from "@/components/common/RouteTelemetryTracker";
@@ -306,6 +307,9 @@ export default function RootLayout({
                 <TemporaryAnnouncementModal
                   announcement={appConfig.announcement}
                 />
+                <Suspense fallback={null}>
+                  <EmailVerificationBanner />
+                </Suspense>
                 <LanguageSuggestionBanner />
                 <CookieConsentBanner />
               </TranslationProvider>

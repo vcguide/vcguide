@@ -79,7 +79,7 @@ export class VehicleApiService {
     return response.data.vehicles;
   }
 
-  public async listGarage(token: string): Promise<{
+  public async listGarage(token?: string): Promise<{
     entries: GarageEntryDto[];
     vehicleIds: number[];
     totalCount: number;
@@ -104,7 +104,7 @@ export class VehicleApiService {
 
   public async toggleVote(
     slug: string,
-    token: string
+    token?: string
   ): Promise<{
     vehicleId: number;
     slug: string;
@@ -126,7 +126,7 @@ export class VehicleApiService {
 
   public async addToGarage(
     vehicleId: number,
-    token: string,
+    token?: string,
     nickname?: string | null
   ): Promise<GarageEntryDto> {
     const response = await this.httpClient.put<
@@ -141,7 +141,7 @@ export class VehicleApiService {
 
   public async removeFromGarage(
     vehicleId: number,
-    token: string
+    token?: string
   ): Promise<void> {
     await this.httpClient.delete(`/v1/garage/${vehicleId}`, {
       bearerToken: token,
@@ -150,7 +150,7 @@ export class VehicleApiService {
 
   public async submitVehicle(
     payload: SubmitVehiclePayload,
-    token: string
+    token?: string
   ): Promise<VehicleDto> {
     const response = await this.httpClient.post<
       ApiEnvelopeDto<{ vehicle: VehicleDto }>
@@ -159,7 +159,7 @@ export class VehicleApiService {
   }
 
   public async listModerationVehicles(
-    token: string,
+    token?: string,
     status: "pending" | "approved" | "rejected" = "pending"
   ): Promise<VehicleDto[]> {
     const response = await this.httpClient.get<
@@ -173,7 +173,7 @@ export class VehicleApiService {
   public async reviewVehicle(
     id: number,
     decision: "approved" | "rejected",
-    token: string
+    token?: string
   ): Promise<VehicleDto> {
     const response = await this.httpClient.post<
       ApiEnvelopeDto<{ vehicle: VehicleDto }>
@@ -188,7 +188,7 @@ export class VehicleApiService {
   public async updateAdminVehicle(
     id: number,
     payload: Record<string, unknown>,
-    token: string
+    token?: string
   ): Promise<VehicleDto> {
     const response = await this.httpClient.patch<
       ApiEnvelopeDto<{ vehicle: VehicleDto }>
@@ -196,7 +196,7 @@ export class VehicleApiService {
     return response.data.vehicle;
   }
 
-  public async deleteAdminVehicle(id: number, token: string): Promise<void> {
+  public async deleteAdminVehicle(id: number, token?: string): Promise<void> {
     await this.httpClient.delete(`/v1/admin/vehicles/${id}`, {
       bearerToken: token,
     });

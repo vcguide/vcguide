@@ -82,6 +82,9 @@ export const users = pgTable(
     displayNameUpdatedAt: bigint("display_name_updated_at", { mode: "number" }),
     usernameUpdatedAt: bigint("username_updated_at", { mode: "number" }),
     emailUpdatedAt: bigint("email_updated_at", { mode: "number" }),
+    emailVerifiedAt: bigint("email_verified_at", { mode: "number" }),
+    welcomeEmailSentAt: bigint("welcome_email_sent_at", { mode: "number" }),
+    verificationNudgeSentAt: bigint("verification_nudge_sent_at", { mode: "number" }),
     registeredAt: bigint("registered_at", { mode: "number" })
       .notNull()
       .default(epochMsNowDefault),
