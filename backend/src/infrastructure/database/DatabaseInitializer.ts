@@ -2,7 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { and, eq, sql } from "drizzle-orm";
 import type { IAppDatabase, IConfigProvider } from "../../domain/interfaces/index.js";
+import { DEFAULT_AUTOMATED_EMAIL_TEMPLATES } from "../mail/DefaultAutomatedEmailTemplates.js";
 import {
+  automatedEmailTemplates,
   categories,
   cheatCodes,
   easterEggGuides,
@@ -878,6 +880,23 @@ export class DatabaseInitializer {
             }
           }
         }
+      }
+
+      for (const tpl of DEFAULT_AUTOMATED_EMAIL_TEMPLATES) {
+        await tx
+          .insert(automatedEmailTemplates)
+          .values({
+            slug: tpl.slug,
+            name: tpl.name,
+            description: tpl.description,
+            subject: tpl.subject,
+            htmlBody: tpl.htmlBody,
+            enabled: true,
+            scheduleCron: tpl.scheduleCron,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .onConflictDoNothing({ target: automatedEmailTemplates.slug });
       }
     });
   }

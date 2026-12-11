@@ -1276,6 +1276,7 @@ export type MailCategory =
   | "account_recovery"
   | "verification_invite"
   | "contact_form"
+  | "automated_campaign"
   | "system_other";
 
 export interface SendMailAuditMeta {
@@ -1381,4 +1382,76 @@ export interface IContactService {
   submitContactMessage(
     input: ContactMessageInput
   ): Promise<ContactMessageResult>;
+}
+
+export interface AutomatedEmailTemplateDto {
+  id: number;
+  slug: string;
+  name: string;
+  description: string;
+  subject: string;
+  htmlBody: string;
+  enabled: boolean;
+  scheduleCron: string | null;
+  lastTestSentAt: number | null;
+  lastBroadcastAt: number | null;
+  lastBroadcastCount: number;
+  updatedByUserId: number | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface AutomatedEmailTemplateVariableDto {
+  token: string;
+  label: string;
+  example: string;
+}
+
+export interface AutomatedEmailListResultDto {
+  templates: AutomatedEmailTemplateDto[];
+  totalRecipients: number;
+  totalPublishedPins: number;
+  testRecipient: string;
+  mailConfigured: boolean;
+  variables: AutomatedEmailTemplateVariableDto[];
+}
+
+export interface AutomatedEmailTestResultDto {
+  sent: boolean;
+  slug: string;
+  to: string;
+  subject: string;
+  messageId?: string;
+  sentAt: number;
+}
+
+export interface AutomatedEmailBroadcastResultDto {
+  slug: string;
+  totalRecipients: number;
+  sentCount: number;
+  failedCount: number;
+  sentAt: number;
+  failures: Array<{ username: string; error: string }>;
+}
+
+export interface IAutomatedEmailService {
+  listTemplates(): Promise<AutomatedEmailListResultDto>;
+  updateTemplate(
+    slug: string,
+    input: {
+      name?: string;
+      description?: string;
+      subject: string;
+      htmlBody: string;
+      enabled?: boolean;
+    },
+    actorUserId: number
+  ): Promise<AutomatedEmailTemplateDto>;
+  resetTemplate(slug: string, actorUserId: number): Promise<AutomatedEmailTemplateDto>;
+  sendTestEmail(
+    slug: string,
+    actor: { id: number; username: string; displayName: string | null },
+    draft?: { subject?: string; htmlBody?: string }
+  ): Promise<AutomatedEmailTestResultDto>;
+  sendBroadcast(slug: string): Promise<AutomatedEmailBroadcastResultDto>;
 }

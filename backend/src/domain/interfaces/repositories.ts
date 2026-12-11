@@ -1743,6 +1743,7 @@ export type MailLogCategory =
   | "account_recovery"
   | "verification_invite"
   | "contact_form"
+  | "automated_campaign"
   | "system_other";
 
 export interface MailDeliveryLogInput {
@@ -1796,4 +1797,57 @@ export interface IMailObservabilityRepository {
   recordDeliveryLog(input: MailDeliveryLogInput): Promise<void>;
   upsertMailboxSnapshot(input: MailMailboxSnapshotInput): Promise<void>;
   upsertServerMessagesBatch(messages: MailServerMessageInput[]): Promise<number>;
+}
+
+export interface AutomatedEmailTemplateRecord {
+  id: number;
+  slug: string;
+  name: string;
+  description: string;
+  subject: string;
+  htmlBody: string;
+  enabled: boolean;
+  scheduleCron: string | null;
+  lastTestSentAt: number | null;
+  lastBroadcastAt: number | null;
+  lastBroadcastCount: number;
+  updatedByUserId: number | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface AutomatedEmailRecipientRow {
+  userId: number;
+  username: string;
+  displayName: string | null;
+  email: string;
+  preferredLanguage: string;
+  pinsFound: number;
+}
+
+export interface IAutomatedEmailRepository {
+  listTemplates(): Promise<AutomatedEmailTemplateRecord[]>;
+  findBySlug(slug: string): Promise<AutomatedEmailTemplateRecord | null>;
+  updateTemplate(
+    slug: string,
+    input: {
+      name?: string;
+      description?: string;
+      subject: string;
+      htmlBody: string;
+      enabled?: boolean;
+      updatedByUserId: number;
+      updatedAt: number;
+    }
+  ): Promise<AutomatedEmailTemplateRecord | null>;
+  markTestSent(slug: string, sentAt: number): Promise<void>;
+  markBroadcastSent(
+    slug: string,
+    sentAt: number,
+    sentCount: number
+  ): Promise<void>;
+  getPublishedPinsCount(): Promise<number>;
+  getUserPinsFound(userId: number): Promise<number>;
+  countBroadcastRecipients(): Promise<number>;
+  listBroadcastRecipients(): Promise<AutomatedEmailRecipientRow[]>;
 }

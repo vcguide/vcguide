@@ -57,6 +57,7 @@ import { StalwartMetricsSyncService } from "./infrastructure/mail/StalwartMetric
 import { AntiBotGuard } from "./infrastructure/security/AntiBotGuard.js";
 import { BcryptPasswordHasher } from "./infrastructure/security/BcryptPasswordHasher.js";
 import { AdminOpsController } from "./presentation/http/controllers/AdminOpsController.js";
+import { AdminEmailController } from "./presentation/http/controllers/AdminEmailController.js";
 import { AdminPinController } from "./presentation/http/controllers/AdminPinController.js";
 import { AuthController } from "./presentation/http/controllers/AuthController.js";
 import { CheatController } from "./presentation/http/controllers/CheatController.js";
@@ -83,6 +84,7 @@ import { CsrfGuard } from "./presentation/http/middlewares/CsrfGuard.js";
 import { registerPrivateRoutes } from "./presentation/http/routes/privateRoutes.js";
 import { registerPublicRoutes } from "./presentation/http/routes/publicRoutes.js";
 import { AdminOpsRepository } from "./repositories/AdminOpsRepository.js";
+import { AutomatedEmailRepository } from "./repositories/AutomatedEmailRepository.js";
 import { AuthVerificationCodeRepository } from "./repositories/AuthVerificationCodeRepository.js";
 import { CheatRepository } from "./repositories/CheatRepository.js";
 import { ChecklistRepository } from "./repositories/ChecklistRepository.js";
@@ -102,6 +104,7 @@ import { UserRepository } from "./repositories/UserRepository.js";
 import { VehicleRepository } from "./repositories/VehicleRepository.js";
 import { AdminOpsService } from "./services/AdminOpsService.js";
 import { AuthService } from "./services/AuthService.js";
+import { AutomatedEmailService } from "./services/AutomatedEmailService.js";
 import { CheatService } from "./services/CheatService.js";
 import { ChecklistService } from "./services/ChecklistService.js";
 import { ContactService } from "./services/ContactService.js";
@@ -815,6 +818,26 @@ export class FastifyAppBuilder {
       translator,
       messageBuilder
     );
+    const automatedEmailRepo = appDb
+      ? new AutomatedEmailRepository(appDb)
+      : null;
+    const automatedEmailService = automatedEmailRepo
+      ? new AutomatedEmailService({
+          repo: automatedEmailRepo,
+          mailService,
+          cache,
+          configProvider,
+          testRecipient:
+            env.values.MAIL_CONTACT_TO || appConfig.contact.supportEmail,
+        })
+      : null;
+    const adminEmailController = automatedEmailService
+      ? new AdminEmailController(
+          automatedEmailService,
+          translator,
+          messageBuilder
+        )
+      : undefined;
     const adminPinController = new AdminPinController(
       pinService,
       translator,
@@ -902,6 +925,7 @@ export class FastifyAppBuilder {
       pinTipController,
       moderationController,
       adminOpsController,
+      adminEmailController,
       adminPinController,
       cheatController,
       fashionController,

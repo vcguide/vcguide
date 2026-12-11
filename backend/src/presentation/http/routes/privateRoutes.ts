@@ -9,6 +9,12 @@ import {
   UpdateUserStatusBodySchema,
 } from "../controllers/AdminOpsController.js";
 import {
+  type AdminEmailController,
+  SendBroadcastAutomatedEmailBodySchema,
+  SendTestAutomatedEmailBodySchema,
+  UpdateAutomatedEmailBodySchema,
+} from "../controllers/AdminEmailController.js";
+import {
   type AdminPinController,
   AdminPinIdParamSchema,
   AdminPinsQuerySchema,
@@ -141,6 +147,7 @@ export interface PrivateRouteControllers {
   pinTipController: PinTipController;
   moderationController: ModerationController;
   adminOpsController: AdminOpsController;
+  adminEmailController?: AdminEmailController;
   adminPinController: AdminPinController;
   cheatController: CheatController;
   fashionController: FashionController;
@@ -177,6 +184,7 @@ export function registerPrivateRoutes(
     pinTipController,
     moderationController,
     adminOpsController,
+    adminEmailController,
     adminPinController,
     cheatController,
     fashionController,
@@ -1475,6 +1483,101 @@ export function registerPrivateRoutes(
     },
     adminOpsController.updateUserPlan
   );
+
+  if (adminEmailController) {
+    app.get(
+      "/v1/admin/emails/templates",
+      {
+        preHandler: [authGuard.requirePermission("users:manage")],
+        schema: {
+          tags: ["Administração"],
+          summary:
+            "Lista templates de e-mails automáticos editáveis, variáveis dinâmicas e contagem de destinatários",
+          security: [{ bearerAuth: [] }],
+          response: {
+            200: apiEnvelopeSchema("Templates de e-mails automáticos"),
+            ...errorResponses(401, 403),
+          },
+        },
+      },
+      adminEmailController.listTemplates
+    );
+
+    app.put<{ Params: { slug: string } }>(
+      "/v1/admin/emails/templates/:slug",
+      {
+        preHandler: [authGuard.requirePermission("users:manage")],
+        schema: {
+          tags: ["Administração"],
+          summary:
+            "Salva alterações de título, HTML/CSS e status de um template de e-mail automático",
+          security: [{ bearerAuth: [] }],
+          body: zodToOpenApi(UpdateAutomatedEmailBodySchema),
+          response: {
+            200: apiEnvelopeSchema("Template de e-mail atualizado"),
+            ...errorResponses(400, 401, 403, 404),
+          },
+        },
+      },
+      adminEmailController.updateTemplate
+    );
+
+    app.post<{ Params: { slug: string } }>(
+      "/v1/admin/emails/templates/:slug/reset",
+      {
+        preHandler: [authGuard.requirePermission("users:manage")],
+        schema: {
+          tags: ["Administração"],
+          summary:
+            "Restaura o título e HTML/CSS padrão de fábrica do template de e-mail automático",
+          security: [{ bearerAuth: [] }],
+          response: {
+            200: apiEnvelopeSchema("Template de e-mail restaurado"),
+            ...errorResponses(401, 403, 404),
+          },
+        },
+      },
+      adminEmailController.resetTemplate
+    );
+
+    app.post<{ Params: { slug: string } }>(
+      "/v1/admin/emails/templates/:slug/test",
+      {
+        preHandler: [authGuard.requirePermission("users:manage")],
+        schema: {
+          tags: ["Administração"],
+          summary:
+            "Envia e-mail de teste sempre para contato@vcguide.com.br usando os dados reais do admin",
+          security: [{ bearerAuth: [] }],
+          body: zodToOpenApi(SendTestAutomatedEmailBodySchema),
+          response: {
+            200: apiEnvelopeSchema("E-mail de teste enviado"),
+            ...errorResponses(400, 401, 403, 404, 503),
+          },
+        },
+      },
+      adminEmailController.sendTestEmail
+    );
+
+    app.post<{ Params: { slug: string } }>(
+      "/v1/admin/emails/templates/:slug/send",
+      {
+        preHandler: [authGuard.requirePermission("users:manage")],
+        schema: {
+          tags: ["Administração"],
+          summary:
+            "Dispara o e-mail automático personalizado para todos os usuários cadastrados",
+          security: [{ bearerAuth: [] }],
+          body: zodToOpenApi(SendBroadcastAutomatedEmailBodySchema),
+          response: {
+            200: apiEnvelopeSchema("Disparo em massa concluído"),
+            ...errorResponses(400, 401, 403, 404, 409, 503),
+          },
+        },
+      },
+      adminEmailController.sendBroadcast
+    );
+  }
 
   /* --- Fashion & Outfits (Privado) --- */
   app.get(

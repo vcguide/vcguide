@@ -162,6 +162,56 @@ export interface AdminPinDto {
   updatedAt: number;
 }
 
+export interface AdminAutomatedEmailTemplateDto {
+  id: number;
+  slug: string;
+  name: string;
+  description: string;
+  subject: string;
+  htmlBody: string;
+  enabled: boolean;
+  scheduleCron: string | null;
+  lastTestSentAt: number | null;
+  lastBroadcastAt: number | null;
+  lastBroadcastCount: number;
+  updatedByUserId: number | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface AdminAutomatedEmailVariableDto {
+  token: string;
+  label: string;
+  example: string;
+}
+
+export interface AdminAutomatedEmailsBundleDto {
+  templates: AdminAutomatedEmailTemplateDto[];
+  totalRecipients: number;
+  totalPublishedPins: number;
+  testRecipient: string;
+  mailConfigured: boolean;
+  variables: AdminAutomatedEmailVariableDto[];
+}
+
+export interface AdminAutomatedEmailTestResultDto {
+  sent: boolean;
+  slug: string;
+  to: string;
+  subject: string;
+  messageId?: string;
+  sentAt: number;
+}
+
+export interface AdminAutomatedEmailBroadcastResultDto {
+  slug: string;
+  totalRecipients: number;
+  sentCount: number;
+  failedCount: number;
+  sentAt: number;
+  failures: Array<{ username: string; error: string }>;
+}
+
 export class AdminApiService {
   private readonly httpClient: HttpClient;
 
@@ -540,5 +590,76 @@ export class AdminApiService {
       `/v1/admin/cheats/${encodeURIComponent(slug)}`,
       { bearerToken: token }
     );
+  }
+
+  public async listAutomatedEmails(
+    token?: string
+  ): Promise<AdminAutomatedEmailsBundleDto> {
+    const res = await this.httpClient.get<
+      ApiEnvelopeDto<AdminAutomatedEmailsBundleDto>
+    >("/v1/admin/emails/templates", { bearerToken: token });
+    return res.data;
+  }
+
+  public async updateAutomatedEmail(
+    token: string | undefined,
+    slug: string,
+    payload: {
+      name?: string;
+      description?: string;
+      subject: string;
+      htmlBody: string;
+      enabled?: boolean;
+    }
+  ): Promise<AdminAutomatedEmailTemplateDto> {
+    const res = await this.httpClient.put<
+      ApiEnvelopeDto<AdminAutomatedEmailTemplateDto>
+    >(`/v1/admin/emails/templates/${encodeURIComponent(slug)}`, payload, {
+      bearerToken: token,
+    });
+    return res.data;
+  }
+
+  public async resetAutomatedEmail(
+    token: string | undefined,
+    slug: string
+  ): Promise<AdminAutomatedEmailTemplateDto> {
+    const res = await this.httpClient.post<
+      ApiEnvelopeDto<AdminAutomatedEmailTemplateDto>
+    >(
+      `/v1/admin/emails/templates/${encodeURIComponent(slug)}/reset`,
+      {},
+      { bearerToken: token }
+    );
+    return res.data;
+  }
+
+  public async sendTestAutomatedEmail(
+    token: string | undefined,
+    slug: string,
+    payload?: { subject?: string; htmlBody?: string }
+  ): Promise<AdminAutomatedEmailTestResultDto> {
+    const res = await this.httpClient.post<
+      ApiEnvelopeDto<AdminAutomatedEmailTestResultDto>
+    >(
+      `/v1/admin/emails/templates/${encodeURIComponent(slug)}/test`,
+      payload ?? {},
+      { bearerToken: token }
+    );
+    return res.data;
+  }
+
+  public async sendBroadcastAutomatedEmail(
+    token: string | undefined,
+    slug: string
+  ): Promise<AdminAutomatedEmailBroadcastResultDto> {
+    const res = await this.httpClient.post<
+      ApiEnvelopeDto<AdminAutomatedEmailBroadcastResultDto>
+    >(
+      `/v1/admin/emails/templates/${encodeURIComponent(slug)}/send`,
+      { confirm: true },
+      { bearerToken: token, timeoutMs: 120_000 }
+    );
+    return res.data;
   }
 }

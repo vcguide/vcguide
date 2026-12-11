@@ -1315,7 +1315,7 @@ export const mailDeliveryLogs = pgTable(
     ),
     check(
       "chk_mail_delivery_logs_category",
-      sql`${table.category} IN ('email_verification', 'welcome', 'password_reset', 'account_recovery', 'verification_invite', 'contact_form', 'system_other')`
+      sql`${table.category} IN ('email_verification', 'welcome', 'password_reset', 'account_recovery', 'verification_invite', 'contact_form', 'automated_campaign', 'system_other')`
     ),
     check(
       "chk_mail_delivery_logs_provider",
@@ -1412,5 +1412,39 @@ export const mailServerMessages = pgTable(
       table.direction,
       table.receivedAt.desc()
     ),
+  ]
+);
+
+export const automatedEmailTemplates = pgTable(
+  "automated_email_templates",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    slug: varchar("slug", { length: 80 }).notNull().unique(),
+    name: varchar("name", { length: 140 }).notNull(),
+    description: varchar("description", { length: 400 }).notNull().default(""),
+    subject: varchar("subject", { length: 200 }).notNull(),
+    htmlBody: text("html_body").notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    scheduleCron: varchar("schedule_cron", { length: 64 }),
+    lastTestSentAt: bigint("last_test_sent_at", { mode: "number" }),
+    lastBroadcastAt: bigint("last_broadcast_at", { mode: "number" }),
+    lastBroadcastCount: integer("last_broadcast_count").notNull().default(0),
+    updatedByUserId: bigint("updated_by_user_id", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
+    createdAt: bigint("created_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+    updatedAt: bigint("updated_at", { mode: "number" })
+      .notNull()
+      .default(epochMsNowDefault),
+  },
+  (table) => [
+    check(
+      "chk_automated_email_broadcast_count",
+      sql`${table.lastBroadcastCount} >= 0`
+    ),
+    index("idx_automated_email_templates_slug").on(table.slug),
   ]
 );

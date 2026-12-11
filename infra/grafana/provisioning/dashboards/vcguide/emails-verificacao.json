@@ -454,7 +454,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT CASE category WHEN 'email_verification' THEN 'Verificação de E-mail (OTP)' WHEN 'welcome' THEN 'Boas-vindas' WHEN 'password_reset' THEN 'Redefinição de Senha' WHEN 'account_recovery' THEN 'Recuperação de Conta' WHEN 'verification_invite' THEN 'Convite para Verificar' WHEN 'contact_form' THEN 'Formulário de Contato' ELSE 'Outros do Sistema' END AS \"Categoria\", COUNT(*) AS \"Enviados\" FROM mail_delivery_logs WHERE status = 'delivered' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint GROUP BY category ORDER BY \"Enviados\" DESC;"
+          "rawSql": "SELECT CASE category WHEN 'email_verification' THEN 'Verificação de E-mail (OTP)' WHEN 'welcome' THEN 'Boas-vindas' WHEN 'password_reset' THEN 'Redefinição de Senha' WHEN 'account_recovery' THEN 'Recuperação de Conta' WHEN 'verification_invite' THEN 'Convite para Verificar' WHEN 'contact_form' THEN 'Formulário de Contato' WHEN 'automated_campaign' THEN 'E-mail Automático (Admin)' ELSE 'Outros do Sistema' END AS \"Categoria\", COUNT(*) AS \"Enviados\" FROM mail_delivery_logs WHERE status = 'delivered' AND created_at >= (EXTRACT(EPOCH FROM NOW() - INTERVAL '30 days') * 1000)::bigint GROUP BY category ORDER BY \"Enviados\" DESC;"
         }
       ]
     },
@@ -586,7 +586,7 @@
       "targets": [
         {
           "format": "table",
-          "rawSql": "SELECT to_char(to_timestamp(created_at / 1000.0), 'DD/MM HH24:MI:SS') AS \"Data/Hora\", CASE category WHEN 'email_verification' THEN 'Verificação OTP' WHEN 'welcome' THEN 'Boas-vindas' WHEN 'password_reset' THEN 'Reset Senha' WHEN 'account_recovery' THEN 'Recuperação' WHEN 'verification_invite' THEN 'Convite Verificação' WHEN 'contact_form' THEN 'Contato' ELSE category END AS \"Categoria\", CASE status WHEN 'delivered' THEN 'Entregue' WHEN 'failed' THEN 'Falhou' ELSE status END AS \"Status\", COALESCE(recipient_domain, '—') AS \"Destino/Domínio\", provider AS \"Provedor\", latency_ms AS \"Latência (ms)\", COALESCE(error_message, '—') AS \"Erro\" FROM mail_delivery_logs ORDER BY created_at DESC LIMIT 50;"
+          "rawSql": "SELECT to_char(to_timestamp(created_at / 1000.0), 'DD/MM HH24:MI:SS') AS \"Data/Hora\", CASE category WHEN 'email_verification' THEN 'Verificação OTP' WHEN 'welcome' THEN 'Boas-vindas' WHEN 'password_reset' THEN 'Reset Senha' WHEN 'account_recovery' THEN 'Recuperação' WHEN 'verification_invite' THEN 'Convite Verificação' WHEN 'contact_form' THEN 'Contato' WHEN 'automated_campaign' THEN 'E-mail Automático' ELSE category END AS \"Categoria\", CASE status WHEN 'delivered' THEN 'Entregue' WHEN 'failed' THEN 'Falhou' ELSE status END AS \"Status\", COALESCE(recipient_domain, '—') AS \"Destino/Domínio\", provider AS \"Provedor\", latency_ms AS \"Latência (ms)\", COALESCE(error_message, '—') AS \"Erro\" FROM mail_delivery_logs ORDER BY created_at DESC LIMIT 50;"
         }
       ]
     },

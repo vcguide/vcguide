@@ -5,6 +5,7 @@ import { Activity, ExternalLink, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AdminDatabaseTab } from "@/components/admin/AdminDatabaseTab";
+import { AdminEmailsTab } from "@/components/admin/AdminEmailsTab";
 import {
   AdminEntityEditorModal,
   type AdminEditorTarget,
@@ -46,7 +47,8 @@ type AdminTab =
   | "redis"
   | "database"
   | "errors"
-  | "users";
+  | "users"
+  | "emails";
 
 const DEFAULT_ROLE_OPTIONS = [
   { code: "member", namePt: "Membro" },
@@ -757,7 +759,13 @@ export default function AdminOperationsPage() {
     },
     { id: "users", label: t("ui.admin.tab_users", "Usuários") },
     ...(isFullAdmin
-      ? [{ id: "roles" as const, label: t("ui.admin.tab_roles", "Cargos RBAC") }]
+      ? [
+          {
+            id: "emails" as const,
+            label: t("ui.admin.tab_emails", "E-mails Automáticos"),
+          },
+          { id: "roles" as const, label: t("ui.admin.tab_roles", "Cargos RBAC") },
+        ]
       : []),
   ];
 
@@ -1010,6 +1018,13 @@ export default function AdminOperationsPage() {
             onUpdatePlan={(targetUser, plan) =>
               void handleUpdateUserPlan(targetUser, plan)
             }
+          />
+        )}
+
+        {activeTab === "emails" && isFullAdmin && (
+          <AdminEmailsTab
+            showDedicatedPageLink
+            onNotify={notify}
           />
         )}
       </main>

@@ -745,7 +745,7 @@ CREATE TABLE IF NOT EXISTS mail_delivery_logs (
     direction VARCHAR(16) NOT NULL DEFAULT 'outbound'
         CHECK (direction IN ('outbound', 'inbound')),
     category VARCHAR(48) NOT NULL
-        CHECK (category IN ('email_verification', 'welcome', 'password_reset', 'account_recovery', 'verification_invite', 'contact_form', 'system_other')),
+        CHECK (category IN ('email_verification', 'welcome', 'password_reset', 'account_recovery', 'verification_invite', 'contact_form', 'automated_campaign', 'system_other')),
     provider VARCHAR(24) NOT NULL
         CHECK (provider IN ('smtp', 'resend', 'noop')),
     status VARCHAR(16) NOT NULL
@@ -804,6 +804,44 @@ CREATE TABLE IF NOT EXISTS mail_server_messages (
 );
 CREATE INDEX IF NOT EXISTS idx_mail_server_messages_dir_received ON mail_server_messages(direction, received_at DESC);
 CREATE INDEX IF NOT EXISTS idx_mail_server_messages_account_dir ON mail_server_messages(account_email, direction, received_at DESC);
+
+-- Atualiza constraint de categoria em mail_delivery_logs para incluir automated_campaign de forma idempotente
+DO $$
+DECLARE
+  c_name text;
+BEGIN
+  FOR c_name IN
+    SELECT conname
+    FROM pg_constraint
+    WHERE conrelid = 'mail_delivery_logs'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) ILIKE '%category%'
+  LOOP
+    EXECUTE format('ALTER TABLE mail_delivery_logs DROP CONSTRAINT IF EXISTS %I', c_name);
+  END LOOP;
+  ALTER TABLE mail_delivery_logs
+    ADD CONSTRAINT chk_mail_delivery_logs_category
+    CHECK (category IN ('email_verification', 'welcome', 'password_reset', 'account_recovery', 'verification_invite', 'contact_form', 'automated_campaign', 'system_other'));
+END $$;
+
+-- 23. AUTOMATED_EMAIL_TEMPLATES (Templates editáveis de e-mails automáticos no painel Admin)
+CREATE TABLE IF NOT EXISTS automated_email_templates (
+    id BIGSERIAL PRIMARY KEY,
+    slug VARCHAR(80) NOT NULL UNIQUE,
+    name VARCHAR(140) NOT NULL,
+    description VARCHAR(400) NOT NULL DEFAULT '',
+    subject VARCHAR(200) NOT NULL,
+    html_body TEXT NOT NULL,
+    enabled BOOLEAN NOT NULL DEFAULT true,
+    schedule_cron VARCHAR(64),
+    last_test_sent_at BIGINT,
+    last_broadcast_at BIGINT,
+    last_broadcast_count INTEGER NOT NULL DEFAULT 0 CHECK (last_broadcast_count >= 0),
+    updated_by_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint,
+    updated_at BIGINT NOT NULL DEFAULT (extract(epoch from now()) * 1000)::bigint
+);
+CREATE INDEX IF NOT EXISTS idx_automated_email_templates_slug ON automated_email_templates(slug);
 
 DO $$
 BEGIN
