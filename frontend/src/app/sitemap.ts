@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
 import { getDistinctOutfitStyleTags } from "@/services/seo/CatalogPageData";
+import { isSubstantialPinGuide } from "@/utils/seoQuality";
 import { resolveCanonicalBaseUrl } from "@/utils/seoSchema";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -189,11 +190,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly" as const,
       priority: 0.85,
     })),
-    ...pins.map((pin) => ({
-      url: `${baseUrl}/locais/${encodeURIComponent(pin.slug)}`,
-      lastModified: now,
-      changeFrequency: "monthly" as const,
-      priority: 0.75,
-    })),
+    ...pins
+      .filter((pin) => isSubstantialPinGuide(pin))
+      .map((pin) => ({
+        url: `${baseUrl}/locais/${encodeURIComponent(pin.slug)}`,
+        lastModified: now,
+        changeFrequency: "monthly" as const,
+        priority: 0.75,
+      })),
   ];
 }

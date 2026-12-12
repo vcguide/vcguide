@@ -16,6 +16,10 @@ export async function generateMetadata({
     alternates: {
       canonical: `/perfil/${encodeURIComponent(clean)}`,
     },
+    robots: {
+      index: false,
+      follow: true,
+    },
   };
 }
 

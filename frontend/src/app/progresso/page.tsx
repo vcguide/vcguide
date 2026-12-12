@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { ProgressHubClient } from "@/components/progress/ProgressHubClient";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
 import { buildCollectionJsonLd, buildStandardMetadata } from "@/utils/seoSchema";
@@ -43,19 +42,11 @@ export default function ProgressoPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <Suspense
-        fallback={
-          <div className="min-h-screen bg-[#0d0a1a] p-8 text-center text-sm text-white/70">
-            Carregando guia de progresso...
-          </div>
-        }
-      >
-        <ProgressHubClient
-          activeSubTab="checklist"
-          catalog={catalog}
-          totalTrackablePins={totalTrackablePins}
-        />
-      </Suspense>
+      <ProgressHubClient
+        activeSubTab="checklist"
+        catalog={catalog}
+        totalTrackablePins={totalTrackablePins}
+      />
     </>
   );
 }

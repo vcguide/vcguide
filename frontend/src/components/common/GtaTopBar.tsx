@@ -32,6 +32,7 @@ export type GtaTopBarTab =
   | "vehicles"
   | "easter-eggs"
   | "cheats"
+  | "about"
   | "profile"
   | "admin";
 
@@ -42,6 +43,11 @@ interface GtaTopBarProps {
    * hovering the top edge, and opens cleanly via external mobile drawer trigger.
    */
   autoHide?: boolean;
+  /**
+   * Hides the mobile sticky header strip when another specialized mobile bar
+   * (such as MapSidebar on /) already renders the top search/menu controls.
+   */
+  hideMobileHeader?: boolean;
   mobileOpen?: boolean;
   onMobileOpenChange?: (open: boolean) => void;
   onOpenAuthModal?: () => void;
@@ -50,6 +56,7 @@ interface GtaTopBarProps {
 export function GtaTopBar({
   activeTab,
   autoHide = false,
+  hideMobileHeader = false,
   mobileOpen: controlledMobileOpen,
   onMobileOpenChange,
   onOpenAuthModal,
@@ -226,6 +233,18 @@ export function GtaTopBar({
         {t("ui.nav.cheats", "Códigos")}
       </Link>
 
+      <Link
+        href="/sobre"
+        onClick={() => telemetry.trackButtonClick("nav_about", "topbar_desktop")}
+        className={`font-gta text-xs tracking-wider uppercase transition sm:text-[13px] ${
+          activeTab === "about"
+            ? "border-b-2 border-sky-300 pb-0.5 font-extrabold text-sky-300"
+            : "font-bold text-white/60 hover:text-white"
+        }`}
+      >
+        {t("ui.nav.about", "Sobre")}
+      </Link>
+
       {profileHref ? (
         <Link
           href={profileHref}
@@ -375,6 +394,14 @@ export function GtaTopBar({
       active: activeTab === "cheats",
       accent: "text-sky-200",
       icon: Gamepad2,
+    },
+    {
+      key: "about",
+      href: "/sobre",
+      label: t("ui.nav.about", "Sobre & Contato"),
+      active: activeTab === "about",
+      accent: "text-sky-300",
+      icon: Globe,
     },
   ];
 
@@ -529,13 +556,18 @@ export function GtaTopBar({
     </div>
   ) : null;
 
-  /* Fixed Sticky Mode (Profile, Cheats, Outfits, Vehicles, Progress, Admin) */
+  /* Fixed Sticky Mode (Map desktop, Profile, Cheats, Outfits, Vehicles, Progress, Admin) */
   if (!autoHide) {
     return (
       <>
-        <header className="sticky top-0 z-30 border-b border-white/15 bg-[#141026]/90 backdrop-blur-xl">
+        <header
+          className={`sticky top-0 z-30 border-b border-white/15 bg-[#141026]/90 backdrop-blur-xl ${
+            hideMobileHeader ? "hidden md:block" : ""
+          }`}
+        >
           <div className="hidden md:block">{desktopBarContent}</div>
-          <div className="flex h-14 items-center justify-between gap-2 px-3 md:hidden">
+          {!hideMobileHeader && (
+            <div className="flex h-14 items-center justify-between gap-2 px-3 md:hidden">
             <button
               type="button"
               onClick={() => {
@@ -572,7 +604,8 @@ export function GtaTopBar({
                 {t("ui.nav.sign_in", "Entrar")}
               </button>
             )}
-          </div>
+            </div>
+          )}
         </header>
         {mobileDrawer}
       </>

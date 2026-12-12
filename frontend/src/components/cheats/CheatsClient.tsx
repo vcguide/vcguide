@@ -574,6 +574,51 @@ export function CheatsClient({ initialCheats }: CheatsClientProps) {
           })}
         </div>
         )}
+
+        <section
+          aria-labelledby="cheats-editorial-guide"
+          className="mt-10 space-y-4 rounded-xl border border-white/15 bg-[#141026]/85 p-6 text-sm leading-relaxed text-white/80"
+        >
+          <h2
+            id="cheats-editorial-guide"
+            className="font-gta text-lg font-extrabold tracking-wider text-sky-300 uppercase"
+          >
+            {isEn
+              ? "How Cheat Codes Work in GTA 6 (PS5 & Xbox Series X|S)"
+              : "Como Funcionam os Códigos de Trapaça no GTA 6 (PS5 e Xbox)"}
+          </h2>
+          <p>
+            {isEn
+              ? "To activate any Story Mode cheat on PlayStation 5 or Xbox Series X|S, hold the shoulder bumper pair shown above (L1 + R1 on DualSense or LB + RB on Xbox) or type the exact directional D-Pad and face button sequence smoothly during free roam without pausing the game."
+              : "Para ativar qualquer código de trapaça no Modo História do GTA 6 no PlayStation 5 ou Xbox Series X|S, segure os gatilhos superiores indicados (L1 + R1 no DualSense ou LB + RB no Xbox) ou digite a sequência completa no direcional (D-Pad) e botões principais em ritmo contínuo durante o jogo aberto, sem abrir o menu de pausa."}
+          </p>
+          <div className="grid gap-4 pt-2 sm:grid-cols-2">
+            <div className="rounded-lg border border-amber-400/25 bg-amber-500/10 p-4 text-xs">
+              <h3 className="font-gta font-bold tracking-wider text-amber-300 uppercase">
+                {isEn
+                  ? "Manual Save Before Activating"
+                  : "Salve Antes de Ativar Códigos"}
+              </h3>
+              <p className="mt-1.5 text-white/80">
+                {isEn
+                  ? "Activating cheats temporarily disables PlayStation Trophies and Xbox Achievements for the active session. Always create a separate manual save slot before experimenting with weather, combat, or vehicle spawns."
+                  : "A ativação de trapaças bloqueia temporariamente Troféus no PlayStation e Conquistas no Xbox durante a sessão atual. Crie sempre um salvamento manual separado antes de testar códigos de clima, combate ou invocação de veículos."}
+              </p>
+            </div>
+            <div className="rounded-lg border border-sky-400/25 bg-sky-500/10 p-4 text-xs">
+              <h3 className="font-gta font-bold tracking-wider text-sky-300 uppercase">
+                {isEn
+                  ? "Verification & Disabling Effects"
+                  : "Verificação e Remoção de Efeitos"}
+              </h3>
+              <p className="mt-1.5 text-white/80">
+                {isEn
+                  ? "Toggleable codes (such as super jump, weather switches, or screen filters) can be turned off by entering the same button combination again or by reloading your saved game."
+                  : "Códigos alternáveis — como clima, filtros visuais e habilidades especiais — podem ser desativados repetindo a mesma combinação de botões ou recarregando seu arquivo salvo."}
+              </p>
+            </div>
+          </div>
+        </section>
       </div>
       <div className="mx-auto w-full max-w-6xl px-4">
         <AdSlot slotKey="catalog_bottom" className="my-6" />

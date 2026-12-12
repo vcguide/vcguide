@@ -918,5 +918,7 @@
   "ui.email_verify_banner.signin_prompt": "Sign in to your account to complete email verification.",
   "ui.email_verify_banner.signin_cta": "Sign in to verify",
   "ui.email_verify_banner.verified_badge": "Email verified",
-  "ui.email_verify_banner.unverified_badge": "Email verification pending"
+  "ui.email_verify_banner.unverified_badge": "Email verification pending",
+  "ui.nav.about": "About",
+  "ui.home.editorial_jump": "Leonida Guide & About ↓"
 }

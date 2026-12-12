@@ -53,6 +53,7 @@ interface MapSidebarProps {
   categories: CategoryConfigItemDto[];
   regions: RegionConfigItemDto[];
   allPins: PinFeatureDto[];
+  initialTotalPinsCount?: number;
   foundPinIds: number[];
   visiblePinsCount: number;
   isLoadingPins: boolean;
@@ -80,6 +81,7 @@ export function MapSidebar({
   categories,
   regions,
   allPins,
+  initialTotalPinsCount,
   foundPinIds,
   visiblePinsCount,
   isLoadingPins,
@@ -291,12 +293,16 @@ export function MapSidebar({
     [categories]
   );
 
+  const effectiveTotalPinsCount =
+    allPins.length > 1
+      ? allPins.length
+      : (initialTotalPinsCount ?? allPins.length);
   const displayFoundCount = mapHydrated ? foundPinIds.length : 0;
   const completionPct =
-    allPins.length > 0
+    effectiveTotalPinsCount > 0
       ? Math.min(
           100,
-          Math.round((displayFoundCount / allPins.length) * 1000) / 10
+          Math.round((displayFoundCount / effectiveTotalPinsCount) * 1000) / 10
         )
       : 0;
 
@@ -937,7 +943,7 @@ export function MapSidebar({
           Replaces legacy bulky left card so ~90% of screen remains pure map
           and Login / Search / Menu / Filters never clip or overlap.
          =================================================================== */}
-      <div className="fixed inset-x-2 top-2 z-30 flex h-12 items-center gap-1.5 rounded-xl border border-white/20 bg-[#141026]/94 px-2 text-white shadow-2xl backdrop-blur-xl md:hidden">
+      <div className="absolute inset-x-2 top-2 z-30 flex h-12 items-center gap-1.5 rounded-xl border border-white/20 bg-[#141026]/94 px-2 text-white shadow-2xl backdrop-blur-xl md:hidden">
         <button
           type="button"
           onClick={() => {
@@ -1024,7 +1030,7 @@ export function MapSidebar({
 
       {/* Mobile Bottom Action Dock (Left of Zoom Controls) */}
       {!sidebarOpen && (
-        <div className="fixed bottom-3 left-3 z-20 flex items-center gap-2 md:hidden">
+        <div className="absolute bottom-3 left-3 z-20 flex items-center gap-2 md:hidden">
           <button
             type="button"
             onClick={() => {
@@ -1101,7 +1107,7 @@ export function MapSidebar({
                 <p className="text-[11px] text-white/65">
                   {visiblePinsCount.toLocaleString("pt-BR")}{" "}
                   {t("ui.map.visible_pins", "visíveis")} • {displayFoundCount}/
-                  {allPins.length} ({completionPct}%)
+                  {effectiveTotalPinsCount} ({completionPct}%)
                 </p>
               </div>
               <button
@@ -1140,7 +1146,7 @@ export function MapSidebar({
          =================================================================== */}
       <aside
         aria-label={t("ui.map.filters_aria", "Filtros do mapa")}
-        className={`fixed left-3 z-30 hidden w-[356px] flex-col overflow-hidden rounded-lg border border-white/20 bg-[#141026]/95 text-white shadow-2xl backdrop-blur-xl transition-all duration-300 md:flex ${
+        className={`absolute left-3 z-30 hidden w-[356px] flex-col overflow-hidden rounded-lg border border-white/20 bg-[#141026]/95 text-white shadow-2xl backdrop-blur-xl transition-all duration-300 md:flex ${
           sidebarOpen ? "inset-y-3" : "top-3 max-h-[218px]"
         }`}
       >
@@ -1249,8 +1255,8 @@ export function MapSidebar({
             <p className="mt-0.5 text-xs font-medium text-white/75">
               {t(
                 "ui.map.subtitle_local",
-                `${allPins.length} locais • ${displayFoundCount} encontrados`,
-                { total: allPins.length, found: displayFoundCount }
+                `${effectiveTotalPinsCount} locais • ${displayFoundCount} encontrados`,
+                { total: effectiveTotalPinsCount, found: displayFoundCount }
               )}
             </p>
             <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-black/35">

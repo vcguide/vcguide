@@ -46,7 +46,7 @@ export function MapControls({
   return (
     <>
       {/* Desktop Top-Right HUD (hidden on mobile; mobile has its dedicated slim top bar + bottom dock) */}
-      <div className="fixed top-3 right-3 z-20 hidden items-center gap-2 md:flex">
+      <div className="absolute top-3 right-3 z-20 hidden items-center gap-2 md:flex">
         {totalTrackableCount > 0 && (
           <Link
             href="/progresso"
@@ -143,7 +143,7 @@ export function MapControls({
       </div>
 
       {/* Bottom-Right Zoom & Reset Compass Controls */}
-      <div className="fixed right-3 bottom-3 z-20 flex flex-col gap-1 rounded-xl border border-white/20 bg-[#141026]/90 p-1.5 shadow-xl backdrop-blur-xl">
+      <div className="absolute right-3 bottom-3 z-20 flex flex-col gap-1 rounded-xl border border-white/20 bg-[#141026]/90 p-1.5 shadow-xl backdrop-blur-xl">
         <button
           type="button"
           onClick={() => {

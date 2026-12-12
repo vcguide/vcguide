@@ -87,7 +87,7 @@
     "adsenseClientId": "ca-pub-4932847183713785",
     "consentModeDefaultDenied": true,
     "adsTxtConfigured": true,
-    "fallbackEnabled": true,
+    "fallbackEnabled": false,
     "slots": {
       "catalog_top": {
         "enabled": true,
@@ -118,21 +118,21 @@
         "minHeightPx": 100
       },
       "map_sidebar_footer": {
-        "enabled": true,
+        "enabled": false,
         "provider": "adsense",
         "adsenseSlotId": "",
         "format": "rectangle",
         "minHeightPx": 84
       },
       "pin_drawer_bottom": {
-        "enabled": true,
+        "enabled": false,
         "provider": "adsense",
         "adsenseSlotId": "",
         "format": "rectangle",
         "minHeightPx": 84
       },
       "mobile_nav_drawer": {
-        "enabled": true,
+        "enabled": false,
         "provider": "adsense",
         "adsenseSlotId": "",
         "format": "rectangle",
@@ -198,7 +198,7 @@
   },
   "announcement": {
     "id": "hosting-migration-2026-12",
-    "enabled": true,
+    "enabled": false,
     "startsAt": "2026-12-09T00:00:00Z",
     "expiresAt": "2026-12-24T23:59:59Z"
   }

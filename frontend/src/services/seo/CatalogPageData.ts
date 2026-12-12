@@ -218,7 +218,7 @@ export async function loadOutfitsPageData(filters?: {
 
   return {
     meta: fallback.meta,
-    items: fallback.items,
+    items: [],
     outfits: liveOutfits ?? filteredFallback.slice(0, limit),
     totalCount: liveTotalCount ?? filteredFallback.length,
     styleTags,

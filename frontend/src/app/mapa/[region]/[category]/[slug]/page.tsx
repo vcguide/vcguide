@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import { cache, Suspense } from "react";
+import { cache } from "react";
 import { MapWorkspace } from "@/components/map/MapWorkspace";
-import { MapShellSkeleton } from "@/components/skeletons/MapShellSkeleton";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
 import { mapApi } from "@/services/api/clients";
 import type { PinDetailDto, PinFeatureDto } from "@/types/config";
+import { projectPointToPlanarIdentity } from "@/data/planarProjection";
+import { isSubstantialPinGuide } from "@/utils/seoQuality";
 
 interface MapPinPageProps {
   params: Promise<{ region: string; category: string; slug: string }>;
@@ -64,12 +65,14 @@ export async function generateMetadata({
       `Localização de ${livePin.titlePt} em ${livePin.regionNamePt ?? "Leonida"} no mapa interativo do GTA 6.`;
     const canonicalRegion = livePin.regionSlug ?? decodeURIComponent(region);
     const canonicalCategory = livePin.categorySlug || decodeURIComponent(category);
+    const substantial = isSubstantialPinGuide(livePin);
     return {
       title,
       description,
       alternates: {
         canonical: `/mapa/${encodeURIComponent(canonicalRegion)}/${encodeURIComponent(canonicalCategory)}/${encodeURIComponent(livePin.slug)}`,
       },
+      ...(substantial ? {} : { robots: { index: false, follow: true } }),
       openGraph: {
         title,
         description,
@@ -83,12 +86,14 @@ export async function generateMetadata({
   if (!pin) {
     return { title: "Local não encontrado" };
   }
+  const substantial = isSubstantialPinGuide(pin);
   return {
     title: `${pin.titlePt} — Mapa Interativo do GTA 6`,
     description: pin.descriptionPt,
     alternates: {
       canonical: `/mapa/${encodeURIComponent(pin.regionSlug)}/${encodeURIComponent(pin.categorySlug)}/${encodeURIComponent(pin.slug)}`,
     },
+    ...(substantial ? {} : { robots: { index: false, follow: true } }),
   };
 }
 
@@ -103,21 +108,18 @@ export default async function MapPinCanonicalPage({ params }: MapPinPageProps) {
   const regionsConfig = LocalConfigLoader.getRegionsConfig();
   const categoriesConfig = LocalConfigLoader.getCategoriesConfig();
   const videoProvidersConfig = LocalConfigLoader.getVideoProvidersConfig();
-  const initialPins = LocalConfigLoader.buildFallbackPinCollection();
+  const seedConfig = LocalConfigLoader.getPinsSeedConfig();
 
-  const existingFeature = initialPins.features.find(
-    (f) => f.properties.slug === decodedSlug
-  );
+  const seedIdx = seedConfig.pins.findIndex((p) => p.slug === decodedSlug);
+  const seedPin = seedIdx >= 0 ? seedConfig.pins[seedIdx] : undefined;
   const livePin = await resolveLivePin(decodedSlug);
 
-  if (!existingFeature && !livePin) notFound();
+  if (!seedPin && !livePin) notFound();
 
   const canonicalRegion =
-    livePin?.regionSlug ?? existingFeature?.properties.regionSlug ?? decodedRegion;
+    livePin?.regionSlug ?? seedPin?.regionSlug ?? decodedRegion;
   const canonicalCategory =
-    livePin?.categorySlug ??
-    existingFeature?.properties.categorySlug ??
-    decodedCategory;
+    livePin?.categorySlug ?? seedPin?.categorySlug ?? decodedCategory;
 
   if (
     canonicalRegion !== decodedRegion ||
@@ -128,23 +130,60 @@ export default async function MapPinCanonicalPage({ params }: MapPinPageProps) {
     );
   }
 
-  if (!existingFeature && livePin) {
-    initialPins.features.push(pinDetailToFeature(livePin));
-    initialPins.totalCount = initialPins.features.length;
+  let initialSelectedPinFeature: PinFeatureDto | null = null;
+  if (livePin) {
+    initialSelectedPinFeature = pinDetailToFeature(livePin);
+  } else if (seedPin) {
+    const categoryMeta = categoriesConfig.categories.find(
+      (c) => c.slug === seedPin.categorySlug
+    );
+    const regionMeta = regionsConfig.regions.find(
+      (r) => r.slug === seedPin.regionSlug
+    );
+    const coordinates = projectPointToPlanarIdentity(
+      seedPin.x,
+      seedPin.y,
+      mapConfig.bounds,
+      mapConfig.planarExtent
+    );
+    const videoCount = seedPin.videos?.length ?? 0;
+    initialSelectedPinFeature = {
+      type: "Feature",
+      id: seedIdx + 1,
+      geometry: { type: "Point", coordinates },
+      properties: {
+        id: seedIdx + 1,
+        slug: seedPin.slug,
+        titlePt: seedPin.titlePt,
+        titleEn: seedPin.titleEn ?? null,
+        descriptionPt: seedPin.descriptionPt,
+        categorySlug: seedPin.categorySlug,
+        categoryNamePt: categoryMeta?.namePt ?? seedPin.categorySlug,
+        iconKey: categoryMeta?.iconKey ?? "map-pin",
+        colorHex: categoryMeta?.colorHex ?? "#38bdf8",
+        regionSlug: seedPin.regionSlug,
+        regionNamePt: regionMeta?.namePt ?? null,
+        x: seedPin.x,
+        y: seedPin.y,
+        elevationHint: seedPin.elevationHint ?? null,
+        verified: seedPin.verified ?? true,
+        hasVideo: videoCount > 0,
+        videoCount,
+      },
+    };
   }
 
   return (
-    <Suspense fallback={<MapShellSkeleton />}>
-      <MapWorkspace
-        appConfig={appConfig}
-        themeConfig={themeConfig}
-        mapConfig={mapConfig}
-        regions={regionsConfig.regions}
-        categories={categoriesConfig.categories}
-        videoProviders={videoProvidersConfig}
-        initialPins={initialPins}
-        initialSelectedPinSlug={decodedSlug}
-      />
-    </Suspense>
+    <MapWorkspace
+      appConfig={appConfig}
+      themeConfig={themeConfig}
+      mapConfig={mapConfig}
+      regions={regionsConfig.regions}
+      categories={categoriesConfig.categories}
+      videoProviders={videoProvidersConfig}
+      initialSelectedPinFeature={initialSelectedPinFeature}
+      initialTotalPinsCount={seedConfig.pins.length}
+      initialSelectedPinSlug={decodedSlug}
+    />
   );
 }

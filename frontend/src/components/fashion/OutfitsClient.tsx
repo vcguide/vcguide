@@ -349,7 +349,7 @@ export function OutfitsClient({
         return initialItems;
       }
     },
-    initialData: initialItems,
+    ...(initialItems.length > 0 ? { initialData: initialItems } : {}),
   });
 
   const { data: myOutfits } = useQuery({

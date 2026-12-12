@@ -21,7 +21,7 @@ import {
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import React, { useEffect, useMemo, useState } from "react";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { GtaFooter } from "@/components/common/GtaFooter";
@@ -36,6 +36,7 @@ import { TrophiesTab } from "@/components/progress/TrophiesTab";
 import { VehicleCollectionsTab } from "@/components/progress/VehicleCollectionsTab";
 import { WildlifeTab } from "@/components/progress/WildlifeTab";
 import { useTranslation } from "@/context/TranslationContext";
+import { useUrlParamsHydration } from "@/hooks/useUrlParamsHydration";
 import { telemetry } from "@/services/analytics/TelemetryClient";
 import { progressApi } from "@/services/api/clients";
 import { ErrorMapper } from "@/services/errors/ErrorMapper";
@@ -150,10 +151,12 @@ export function ProgressHubClient({
   const { language, t } = useTranslation();
   const isEn = language === "en-US";
   const router = useRouter();
-  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
 
-  const shareSlugParam = searchParams.get("share")?.trim() || null;
+  const [shareSlugParam, setShareSlugParam] = useState<string | null>(null);
+  useUrlParamsHydration((params) => {
+    setShareSlugParam(params.get("share")?.trim() || null);
+  });
 
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const authUser = useAuthStore((s) => s.user);

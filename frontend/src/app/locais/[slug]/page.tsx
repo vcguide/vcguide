@@ -7,6 +7,7 @@ import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
 import { mapApi } from "@/services/api/clients";
+import { isSubstantialPinGuide } from "@/utils/seoQuality";
 
 interface PinPageProps {
   params: Promise<{ slug: string }>;
@@ -70,12 +71,14 @@ export async function generateMetadata({
   if (!pin) {
     return { title: "Local não encontrado" };
   }
+  const substantial = isSubstantialPinGuide(pin);
   return {
     title: `${pin.titlePt} — Onde Encontrar no GTA 6`,
     description: pin.descriptionPt,
     alternates: {
       canonical: `/locais/${encodeURIComponent(pin.slug)}`,
     },
+    ...(substantial ? {} : { robots: { index: false, follow: true } }),
   };
 }
 

@@ -12,6 +12,9 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: [
           "Googlebot",
           "Googlebot-Image",
+          "Mediapartners-Google",
+          "AdsBot-Google",
+          "AdsBot-Google-Mobile",
           "Bingbot",
           "Applebot",
           "DuckDuckBot",

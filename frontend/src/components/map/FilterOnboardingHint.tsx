@@ -62,7 +62,7 @@ export function FilterOnboardingHint({
         "ui.map.filters_onboarding_aria",
         "Guia rápido de filtros do mapa"
       )}
-      className="fixed top-16 right-2 left-2 z-25 mx-auto max-w-sm rounded-xl border border-sky-400/35 bg-[#141026]/95 p-3.5 text-white shadow-2xl backdrop-blur-xl md:top-16 md:right-auto md:left-[374px]"
+      className="absolute top-16 right-2 left-2 z-25 mx-auto max-w-sm rounded-xl border border-sky-400/35 bg-[#141026]/95 p-3.5 text-white shadow-2xl backdrop-blur-xl md:top-16 md:right-auto md:left-[374px]"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-extrabold tracking-wider text-sky-300 uppercase">

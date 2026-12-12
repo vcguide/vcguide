@@ -918,5 +918,7 @@
   "ui.email_verify_banner.signin_prompt": "Entre na sua conta para concluir a confirmação do seu e-mail.",
   "ui.email_verify_banner.signin_cta": "Entrar para verificar",
   "ui.email_verify_banner.verified_badge": "E-mail verificado",
-  "ui.email_verify_banner.unverified_badge": "E-mail pendente de verificação"
+  "ui.email_verify_banner.unverified_badge": "E-mail pendente de verificação",
+  "ui.nav.about": "Sobre",
+  "ui.home.editorial_jump": "Guia de Leonida & Sobre ↓"
 }

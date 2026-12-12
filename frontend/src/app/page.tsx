@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { MapWorkspace } from "@/components/map/MapWorkspace";
-import { MapShellSkeleton } from "@/components/skeletons/MapShellSkeleton";
 import { LocalConfigLoader } from "@/services/api/LocalConfigLoader";
 
 export const metadata: Metadata = {
@@ -15,22 +13,18 @@ export default function HomePage() {
   const regionsConfig = LocalConfigLoader.getRegionsConfig();
   const categoriesConfig = LocalConfigLoader.getCategoriesConfig();
   const videoProvidersConfig = LocalConfigLoader.getVideoProvidersConfig();
-  const initialPins = LocalConfigLoader.buildFallbackPinCollection();
-  const initialNeighborhoods =
-    LocalConfigLoader.buildFallbackNeighborhoodsGeoJson();
+  const totalPinsCount = LocalConfigLoader.getPinsSeedConfig().pins.length;
 
   return (
-    <Suspense fallback={<MapShellSkeleton />}>
-      <MapWorkspace
-        appConfig={appConfig}
-        themeConfig={themeConfig}
-        mapConfig={mapConfig}
-        regions={regionsConfig.regions}
-        categories={categoriesConfig.categories}
-        videoProviders={videoProvidersConfig}
-        initialPins={initialPins}
-        initialNeighborhoods={initialNeighborhoods}
-      />
-    </Suspense>
+    <MapWorkspace
+      appConfig={appConfig}
+      themeConfig={themeConfig}
+      mapConfig={mapConfig}
+      regions={regionsConfig.regions}
+      categories={categoriesConfig.categories}
+      videoProviders={videoProvidersConfig}
+      initialTotalPinsCount={totalPinsCount}
+      showEditorialGuide
+    />
   );
 }

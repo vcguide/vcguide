@@ -1,16 +1,18 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { MapPin, X } from "lucide-react";
+import { BookOpen, MapPin, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { GuestAccountNudge } from "@/components/auth/GuestAccountNudge";
 import { SyncProgressDialog } from "@/components/auth/SyncProgressDialog";
 import { WelcomeGuestModal } from "@/components/auth/WelcomeGuestModal";
+import { GtaFooter } from "@/components/common/GtaFooter";
 import { GtaTopBar } from "@/components/common/GtaTopBar";
 import { CommandPalette } from "@/components/map/CommandPalette";
 import { FilterOnboardingHint } from "@/components/map/FilterOnboardingHint";
+import { HomeEditorialGuide } from "@/components/map/HomeEditorialGuide";
 import { MapControls } from "@/components/map/MapControls";
 import { MapSidebar } from "@/components/map/MapSidebar";
 import { NeighborhoodDrawer } from "@/components/map/NeighborhoodDrawer";
@@ -54,6 +56,7 @@ import type {
   MapConfigDto,
   NeighborhoodGeoJsonCollectionDto,
   PinFeatureCollectionDto,
+  PinFeatureDto,
   PinRarityMapDto,
   RegionConfigItemDto,
   ThemeConfigDto,
@@ -74,9 +77,12 @@ interface MapWorkspaceProps {
   regions: RegionConfigItemDto[];
   categories: CategoryConfigItemDto[];
   videoProviders: VideoProvidersConfigDto;
-  initialPins: PinFeatureCollectionDto;
+  initialPins?: PinFeatureCollectionDto;
   initialNeighborhoods?: NeighborhoodGeoJsonCollectionDto;
+  initialSelectedPinFeature?: PinFeatureDto | null;
+  initialTotalPinsCount?: number;
   initialSelectedPinSlug?: string | null;
+  showEditorialGuide?: boolean;
 }
 
 export function MapWorkspace({
@@ -88,7 +94,10 @@ export function MapWorkspace({
   videoProviders,
   initialPins,
   initialNeighborhoods,
+  initialSelectedPinFeature = null,
+  initialTotalPinsCount,
   initialSelectedPinSlug = null,
+  showEditorialGuide = false,
 }: MapWorkspaceProps) {
   const { setLanguage, t } = useTranslation();
   const queryClient = useQueryClient();
@@ -227,9 +236,13 @@ export function MapWorkspace({
         ? new URLSearchParams(window.location.search).get("pin")
         : null);
     if (pinSlugParam) {
-      const match = initialPins.features.find(
-        (item) => item.properties.slug === pinSlugParam
-      );
+      const match =
+        initialPins?.features.find(
+          (item) => item.properties.slug === pinSlugParam
+        ) ??
+        (initialSelectedPinFeature?.properties.slug === pinSlugParam
+          ? initialSelectedPinFeature
+          : undefined);
       if (match) {
         return {
           x: match.properties.x,
@@ -276,6 +289,7 @@ export function MapWorkspace({
   const pendingDeepLinkPinSlugRef = useRef<string | null>(
     initialSelectedPinSlug
   );
+  const pendingNeighborhoodSlugRef = useRef<string | null>(null);
   const [zoomCommand, setZoomCommand] = useState<{
     delta: number;
     nonce: number;
@@ -445,12 +459,16 @@ export function MapWorkspace({
     }
 
     const bairroParam = params.get("bairro") ?? params.get("neighborhood");
-    if (bairroParam && initialNeighborhoods) {
-      const matchNbh = initialNeighborhoods.features.find(
-        (n) => n.properties.slug === bairroParam
-      );
-      if (matchNbh) {
-        setSelectedNeighborhoodSlug(matchNbh.properties.slug);
+    if (bairroParam) {
+      if (initialNeighborhoods) {
+        const matchNbh = initialNeighborhoods.features.find(
+          (n) => n.properties.slug === bairroParam
+        );
+        if (matchNbh) {
+          setSelectedNeighborhoodSlug(matchNbh.properties.slug);
+        }
+      } else {
+        pendingNeighborhoodSlugRef.current = bairroParam;
       }
     }
 
@@ -530,31 +548,6 @@ export function MapWorkspace({
     return () => window.clearTimeout(timer);
   }, [toast, clearToast]);
 
-  useEffect(() => {
-    if (typeof window === "undefined" || isAuthenticated || announcementOpen) {
-      return undefined;
-    }
-    const timer = window.setTimeout(() => {
-      try {
-        const dismissed = window.localStorage.getItem(
-          "gta6maps-welcome-dismissed-v1"
-        );
-        if (
-          !dismissed &&
-          !useAuthStore.getState().isAuthenticated &&
-          !announcementOpen
-        ) {
-          setWelcomeModalOpen(true);
-        }
-      } catch {
-        if (!useAuthStore.getState().isAuthenticated && !announcementOpen) {
-          setWelcomeModalOpen(true);
-        }
-      }
-    }, 600);
-    return () => window.clearTimeout(timer);
-  }, [isAuthenticated, announcementOpen]);
-
   const dismissWelcomeModal = useCallback(() => {
     setWelcomeModalOpen(false);
     try {
@@ -606,7 +599,9 @@ export function MapWorkspace({
     useQuery<PinFeatureCollectionDto>({
       queryKey: ["public-pins"],
       queryFn: () => mapApi.getPins(),
-      initialData: initialPins,
+      ...(initialPins && initialPins.features.length > 1
+        ? { initialData: initialPins }
+        : {}),
       staleTime: 5 * 60 * 1000,
       refetchOnWindowFocus: false,
       retry: 1,
@@ -616,7 +611,9 @@ export function MapWorkspace({
     useQuery<NeighborhoodGeoJsonCollectionDto>({
       queryKey: ["public-neighborhoods"],
       queryFn: () => mapApi.getNeighborhoods(),
-      initialData: initialNeighborhoods,
+      ...(initialNeighborhoods && initialNeighborhoods.features.length > 0
+        ? { initialData: initialNeighborhoods }
+        : {}),
       staleTime: 10 * 60 * 1000,
       refetchOnWindowFocus: false,
       retry: 1,
@@ -641,7 +638,7 @@ export function MapWorkspace({
   });
 
   useEffect(() => {
-    if (!catalogSummary?.pinsHash) return;
+    if (!catalogSummary?.pinsHash || !liveCollection) return;
     if (lastPinsHashRef.current === null) {
       lastPinsHashRef.current = catalogSummary.pinsHash;
       if (catalogSummary.totalPins !== liveCollection.totalCount) {
@@ -653,9 +650,39 @@ export function MapWorkspace({
       lastPinsHashRef.current = catalogSummary.pinsHash;
       void queryClient.invalidateQueries({ queryKey: ["public-pins"] });
     }
-  }, [catalogSummary, liveCollection.totalCount, queryClient]);
+  }, [catalogSummary, liveCollection, queryClient]);
 
-  const allPins = liveCollection.features;
+  const allPins = useMemo(
+    () =>
+      liveCollection?.features ??
+      initialPins?.features ??
+      (initialSelectedPinFeature ? [initialSelectedPinFeature] : []),
+    [liveCollection, initialPins, initialSelectedPinFeature]
+  );
+
+  const effectiveTotalPinsCount =
+    allPins.length > 1
+      ? allPins.length
+      : (initialTotalPinsCount ?? allPins.length);
+
+  useEffect(() => {
+    const targetSlug = pendingNeighborhoodSlugRef.current;
+    if (!targetSlug || !neighborhoodsCollection) return;
+    const matchNbh = neighborhoodsCollection.features.find(
+      (n) => n.properties.slug === targetSlug
+    );
+    pendingNeighborhoodSlugRef.current = null;
+    if (!matchNbh) return;
+    setSelectedNeighborhoodSlug(matchNbh.properties.slug);
+    const [lon, lat] = matchNbh.properties.centerCoordinates;
+    const worldPt = unprojectPlanarIdentityToPoint(
+      lon,
+      lat,
+      mapConfig.bounds,
+      mapConfig.planarExtent
+    );
+    focusCoords(worldPt.x, worldPt.y, 4.5);
+  }, [neighborhoodsCollection, mapConfig, focusCoords, setSelectedNeighborhoodSlug]);
 
   useEffect(() => {
     const targetSlug = pendingDeepLinkPinSlugRef.current;
@@ -995,13 +1022,24 @@ export function MapWorkspace({
     null;
 
   return (
-    <main
-      className="relative h-[100dvh] w-screen overflow-hidden overscroll-none select-none transition-colors duration-300"
-      style={{
-        backgroundColor:
-          themeConfig.gradients.oceanWater ?? BASEMAP_PALETTES[activeBasemap].ocean,
-      }}
-    >
+    <div className="h-[100dvh] w-full overflow-y-auto overscroll-y-contain bg-[#141026]">
+      <GtaTopBar
+        activeTab="map"
+        hideMobileHeader
+        mobileOpen={mobileNavOpen}
+        onMobileOpenChange={setMobileNavOpen}
+        onOpenAuthModal={() => setAuthModalOpen(true)}
+      />
+
+      <main>
+        <section
+          aria-label={t("ui.map.title", "Mapa de Exploração")}
+          className="relative h-[100dvh] w-full shrink-0 overflow-hidden overscroll-none select-none transition-colors duration-300 md:h-[calc(100dvh-45px)]"
+          style={{
+            backgroundColor:
+              themeConfig.gradients.oceanWater ?? BASEMAP_PALETTES[activeBasemap].ocean,
+          }}
+        >
       <LeonidaMap
         mapConfig={mapConfig}
         themeConfig={themeConfig}
@@ -1058,7 +1096,7 @@ export function MapWorkspace({
       />
 
       {previewPin && (
-        <div className="fixed top-16 left-1/2 z-30 flex max-w-[92vw] -translate-x-1/2 items-center gap-2.5 rounded-full border border-amber-400/50 bg-[#141026]/95 px-3.5 py-1.5 text-xs text-white shadow-2xl backdrop-blur-xl md:top-3">
+        <div className="absolute top-16 left-1/2 z-30 flex max-w-[92vw] -translate-x-1/2 items-center gap-2.5 rounded-full border border-amber-400/50 bg-[#141026]/95 px-3.5 py-1.5 text-xs text-white shadow-2xl backdrop-blur-xl md:top-3">
           <MapPin className="size-3.5 shrink-0 text-amber-300" />
           <div className="flex min-w-0 items-center gap-2">
             <span className="truncate font-bold text-white">
@@ -1090,6 +1128,7 @@ export function MapWorkspace({
         categories={categories}
         regions={regions}
         allPins={allPins}
+        initialTotalPinsCount={effectiveTotalPinsCount}
         foundPinIds={foundPinIds}
         visiblePinsCount={filteredPins.length}
         isLoadingPins={isFetching}
@@ -1123,7 +1162,7 @@ export function MapWorkspace({
 
       <FilterOnboardingHint
         visiblePinsCount={filteredPins.length}
-        totalPinsCount={allPins.length}
+        totalPinsCount={effectiveTotalPinsCount}
         onSelectEssentials={() => {
           setAllCategoriesVisible(allCategorySlugs, false);
           setAllCategoriesVisible(essentialCategorySlugs, true);
@@ -1139,7 +1178,7 @@ export function MapWorkspace({
       <MapControls
         visiblePinsCount={filteredPins.length}
         foundTrackableCount={foundTrackableCount}
-        totalTrackableCount={totalTrackableCount}
+        totalTrackableCount={totalTrackableCount || effectiveTotalPinsCount}
         onZoomIn={() =>
           setZoomCommand((prev) => ({
             delta: 1,
@@ -1172,13 +1211,22 @@ export function MapWorkspace({
         }}
       />
 
-      <GtaTopBar
-        activeTab="map"
-        autoHide
-        mobileOpen={mobileNavOpen}
-        onMobileOpenChange={setMobileNavOpen}
-        onOpenAuthModal={() => setAuthModalOpen(true)}
-      />
+      {showEditorialGuide && (
+        <button
+          type="button"
+          onClick={() => {
+            document
+              .getElementById("guia-leonida")
+              ?.scrollIntoView({ behavior: "smooth" });
+          }}
+          className="font-gta absolute bottom-3 left-1/2 z-20 hidden -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-[#141026]/90 px-3.5 py-1.5 text-[11px] font-extrabold tracking-wider text-white/90 uppercase shadow-xl backdrop-blur-xl transition hover:border-sky-300 hover:bg-white hover:text-[#141026] md:inline-flex"
+        >
+          <BookOpen className="size-3.5 text-sky-300" />
+          <span>
+            {t("ui.home.editorial_jump", "Guia de Leonida & Sobre ↓")}
+          </span>
+        </button>
+      )}
 
       {activeRoute && !selectedFeature && (
         <RoutePlannerDrawer
@@ -1381,6 +1429,18 @@ export function MapWorkspace({
           {toast.text}
         </div>
       )}
-    </main>
+        </section>
+
+        {showEditorialGuide && (
+          <HomeEditorialGuide
+            regions={regions}
+            categories={categories}
+            totalPinsCount={effectiveTotalPinsCount}
+          />
+        )}
+      </main>
+
+      {showEditorialGuide && <GtaFooter />}
+    </div>
   );
 }

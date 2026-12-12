@@ -83,6 +83,44 @@ export default function AboutPage() {
         </ul>
       </section>
 
+      <section className="space-y-2">
+        <h2 className="font-gta text-lg font-bold tracking-wider text-sky-300 uppercase">
+          Metodologia Editorial e Curadoria da Comunidade
+        </h2>
+        <p>
+          Cada guia publicado no <strong>{brandName}</strong> passa por um fluxo
+          estruturado de verificação para evitar desinformação, guias incompletos
+          ou spoilers acidentais. Nossos editores revisam coordenadas, nomes de
+          bairros, rotas entre pontos de interesse, preços in-game das peças de
+          roupas, estatísticas de desempenho de veículos e pré-requisitos de
+          Easter Eggs antes que qualquer conteúdo receba o selo de verificado.
+        </p>
+        <p>
+          Contribuições da comunidade — como dicas textuais, novos marcadores,
+          combinações de outfits ou clipes em vídeo com marcação exata do momento
+          da descoberta — passam por fila de moderação dedicada, preservando os
+          créditos de quem encontrou e garantindo uma base limpa, útil e
+          atualizada conforme novas informações de Grand Theft Auto VI são
+          confirmadas.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-gta text-lg font-bold tracking-wider text-sky-300 uppercase">
+          Independência Editorial, Acessibilidade e Transparência
+        </h2>
+        <p>
+          O {brandName} é mantido de forma independente, sem vínculos societários
+          com a Rockstar Games ou a Take-Two Interactive Software, Inc. Nosso
+          compromisso é manter o acesso gratuito a todos os mapas, listas de
+          colecionáveis, filtros por região e guias em português e inglês,
+          financiando a infraestrutura de servidores com publicidade transparente
+          e respeito integral à privacidade (LGPD e Consent Mode v2). Não
+          exigimos cadastro para explorar, traçar rotas ou salvar o progresso
+          localmente no navegador.
+        </p>
+      </section>
+
       <section id="contato" className="scroll-mt-24 space-y-4">
         <h2 className="font-gta text-lg font-bold tracking-wider text-sky-300 uppercase">
           Contato, Parcerias, Privacidade e Publicidade

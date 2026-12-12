@@ -141,7 +141,7 @@ export function RoutePlannerDrawer({
     return (
       <aside
         aria-label={t("ui.map.route_second_screen", "Segunda Tela")}
-        className="fixed inset-x-2 bottom-2 z-30 flex flex-col gap-3 rounded-lg border border-white/20 bg-[#141026]/95 p-4 text-white shadow-2xl backdrop-blur-xl md:inset-x-auto md:top-3 md:right-3 md:bottom-auto md:w-[360px]"
+        className="fixed inset-x-2 bottom-2 z-30 flex flex-col gap-3 rounded-lg border border-white/20 bg-[#141026]/95 p-4 text-white shadow-2xl backdrop-blur-xl md:absolute md:inset-x-auto md:top-3 md:right-3 md:bottom-auto md:w-[360px]"
       >
         <div className="flex items-center justify-between gap-2 border-b border-white/15 pb-2.5">
           <span className="font-gta inline-flex items-center gap-1.5 text-sm font-bold tracking-wider text-sky-300 uppercase">
@@ -226,7 +226,7 @@ export function RoutePlannerDrawer({
   return (
     <aside
       aria-label={t("ui.map.route_title", "Rota ativa")}
-      className="fixed inset-x-0 bottom-0 z-35 flex max-h-[72dvh] flex-col overflow-hidden rounded-t-2xl border-t border-white/20 bg-[#141026]/97 text-white shadow-2xl backdrop-blur-xl transition-all duration-200 md:inset-x-auto md:top-3 md:right-3 md:bottom-auto md:max-h-[calc(100dvh-1.5rem)] md:w-[392px] md:rounded-lg md:border"
+      className="fixed inset-x-0 bottom-0 z-35 flex max-h-[72dvh] flex-col overflow-hidden rounded-t-2xl border-t border-white/20 bg-[#141026]/97 text-white shadow-2xl backdrop-blur-xl transition-all duration-200 md:absolute md:inset-x-auto md:top-3 md:right-3 md:bottom-auto md:max-h-[calc(100%-1.5rem)] md:w-[392px] md:rounded-lg md:border"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 border-b border-white/15 bg-gradient-to-r from-[#281d4f] via-[#342466] to-[#1e1738] px-4 py-3">

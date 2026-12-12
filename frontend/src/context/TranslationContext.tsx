@@ -100,7 +100,6 @@ export function TranslationProvider({
           const dismissed =
             window.localStorage.getItem(BANNER_DISMISSED_KEY) === "1";
           if (!dismissed && detected.language !== initialLanguage) {
-            setShowLanguageBanner(true);
             telemetry.track({
               eventType: "language_auto_detected",
               language: detected.language,
